@@ -16,6 +16,7 @@ import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
 import { AcceptanceChecks } from './acceptance-checks';
 import { CodOrderNamedIndexes } from './cod-order-indexes';
 import { CORE_ID_COLUMN } from './core-id.column';
+import { FoundParcelConstraints, FoundParcelOfOrder } from './found-parcel-link';
 import { PayoutConstraints } from './payout-constraints';
 import { STORE_REQUIRED_CHECK } from './store-required';
 
@@ -35,6 +36,7 @@ import { STORE_REQUIRED_CHECK } from './store-required';
 @Index(['businessId', 'phoneE164'])
 @Index(['businessId', 'storeId', 'status', 'createdAt', 'id'])
 @Index(['businessId', 'cancelReasonId'])
+@FoundParcelConstraints
 @CodOrderNamedIndexes
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
@@ -267,6 +269,12 @@ export class CodOrderEntity extends TenantEntity {
   /** On an exchange: what the buyer paid for the goods they give back, whole DZD, frozen at placement (D5315). */
   @Column({ type: 'integer', nullable: true })
   exchangeCredit!: number | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  foundParcelOfOrderId!: string | null;
+
+  @FoundParcelOfOrder
+  foundParcelOf?: CodOrderEntity | null;
 
   @Column({ type: 'integer', nullable: true })
   acceptedTotal!: number | null;

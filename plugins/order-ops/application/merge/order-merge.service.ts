@@ -93,8 +93,9 @@ export class OrderMergeService {
     if (!stillTwins.includes(twin.id)) throw new OrderMergeNoTwinError();
     // A pending order whose parcel once ended: a return may count its lines, so neither side may give or take units.
     // An exchange carries the credit of one order's goods and is bound to that order's parcel (D5310).
-    if ([own, other].some(({ editable }) => editable.hasFixedLines || editable.isExchange))
-      throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
+    const isBound = ({ editable }: typeof own): boolean =>
+      editable.hasFixedLines || editable.isExchange || editable.isForFoundParcel;
+    if (isBound(own) || isBound(other)) throw new OrderEditRefusedError(C.ORDER_NOT_EDITABLE);
     const [kept, merged] = plan.kept.id === own.side.id ? [own, other] : [other, own];
     const variantIds = [...inVendure, ...variantIdsOf(own.side), ...variantIdsOf(other.side)];
     const held = [...merged.editable.appliedOffers, ...kept.editable.appliedOffers];

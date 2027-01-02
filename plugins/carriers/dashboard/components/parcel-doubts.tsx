@@ -4,8 +4,8 @@ import { useLingui } from '@lingui/react';
 import { Alert, AlertDescription, Button, useLocalFormat } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
 import { DOUBT_TEST_ID } from '../constants';
-import { doubtMessageIdOf } from '../model/parcel-doubt';
-import { ANSWER_LABEL_IDS, ParcelAnswerDialog } from './parcel-answer-dialog';
+import { answerTextsOf, doubtMessageIdOf } from '../model/parcel-doubt';
+import { ParcelAnswerDialog } from './parcel-answer-dialog';
 
 interface ParcelDoubtsProps extends OrderParcelNoticeProps {
   readonly doubts: readonly ParcelDoubtView[];
@@ -67,7 +67,7 @@ function DoubtNotice({ doubt, ...props }: { readonly doubt: ParcelDoubtView } & 
           {answers.map((one) => (
             <NoticeButton
               key={one}
-              label={i18n._(ANSWER_LABEL_IDS[one])}
+              label={i18n._(answerTextsOf(doubt, one).label)}
               onClick={() => {
                 setAnswer(one);
               }}

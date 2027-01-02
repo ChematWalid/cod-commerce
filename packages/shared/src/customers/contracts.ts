@@ -179,4 +179,6 @@ export interface CustomerBlockView {
   readonly inDoubt: number;
   /** Unshipped orders in the caller's cancel reach left untried past the inline cap; a new block cancels them (D4720). */
   readonly remaining: number;
+  /** Numbers of the unshipped orders left as they are because they were made for a parcel found at the carrier. */
+  readonly madeForParcels: readonly string[];
 }

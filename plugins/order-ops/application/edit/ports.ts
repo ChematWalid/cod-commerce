@@ -39,6 +39,7 @@ export interface EditableOrder {
   readonly hasUnsettledParcel: boolean;
   /** It gives goods of another order back, so it is never merged (P5.S3). */
   readonly isExchange: boolean;
+  readonly isForFoundParcel: boolean;
   readonly items: readonly StoredEditItem[];
   readonly recordedContents: readonly RecordedPack[];
 }
@@ -69,6 +70,20 @@ export interface OrderEditProjection {
   save(scope: TenantScope, id: string, fields: EditedOrderFields, items: readonly NewEditItem[] | null): Promise<void>;
   /** Moves the order to the guest customer of `phoneE164` (one per business and phone, ADR 0009 §7). */
   relinkGuest(scope: TenantScope, storeId: string, id: string, phoneE164: string): Promise<void>;
+}
+
+export interface LinkedOrder {
+  readonly id: string;
+  readonly orderId: string;
+  readonly storeId: string;
+}
+
+export interface LinkedOrders {
+  lockAround(
+    scope: TenantScope,
+    order: LinkedOrder & { readonly foundParcelOfOrderId: string | null },
+  ): Promise<readonly LinkedOrder[]>;
+  followPhone(scope: TenantScope, from: LinkedOrder, to: LinkedOrder, phoneE164: string): Promise<void>;
 }
 
 /** What an edit asks the engine: the order's cart as stored and as edited, priced with its own uses given back. */

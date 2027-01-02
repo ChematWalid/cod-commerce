@@ -44,6 +44,7 @@ export interface ActionOrder {
   readonly confirmedAt: Date | null;
   /** Its place among exchanges; null for an order that is no exchange and has none (P5.S3). */
   readonly exchange: OrderExchange | null;
+  readonly foundParcelOfOrderId: string | null;
   readonly outcome: ParcelOutcome;
   readonly items: readonly ActionOrderLine[];
 }

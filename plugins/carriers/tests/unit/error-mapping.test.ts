@@ -22,6 +22,10 @@ describe("carriers' REST error mapping", () => {
     for (const texts of [ar, en]) expect(texts.error).toHaveProperty([code.replace('.', '-')]);
   });
 
+  it.each([ar, en])('says of a parcel settled by an order of its own that it has one', (texts) => {
+    expect(texts.error['carriers-parcel-answered']).toContain('ownOrder {');
+  });
+
   it("answers 409 for order-ops' move conflict (#607, M10)", () => {
     // Act
     const status = restStatusOf(new MoveConflict('lost'));

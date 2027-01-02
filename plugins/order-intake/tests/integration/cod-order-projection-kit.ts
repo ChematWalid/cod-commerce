@@ -75,6 +75,9 @@ export function projectionKit(app: INestApplicationContext, firstId: number) {
     return { id, orderId: id };
   };
 
+  const linkToFirst = (madeId: string, firstId: string): Promise<unknown> =>
+    sql('UPDATE cod_order SET "foundParcelOfOrderId" = $2 WHERE "id" = $1', [madeId, firstId]);
+
   const packInto = (codOrderId: string, variantId: string, quantity: number): Promise<unknown> => {
     next += 1;
     return sql(
@@ -116,5 +119,5 @@ export function projectionKit(app: INestApplicationContext, firstId: number) {
   const channelOf = async (store: StoreFixture): Promise<number> =>
     (await sql<{ channelId: number }>(`SELECT "channelId" FROM store WHERE "id" = $1`, [store.id]))[0]?.channelId ?? 0;
 
-  return { sql, seedOrder, packInto, countOf, rowOf, scopeOf, channelOf };
+  return { sql, seedOrder, linkToFirst, packInto, countOf, rowOf, scopeOf, channelOf };
 }

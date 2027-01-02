@@ -149,6 +149,18 @@ export const detailAdminApiSchema = gql`
     conflictWith: String
   }
 
+  type CodOrderDetailLinkedOrder {
+    id: String!
+    orderNumber: String
+  }
+
+  "A parcel an order could no longer follow, which became an order of its own."
+  type CodOrderDetailFoundParcel {
+    "Set on an order made for a found parcel."
+    firstOrder: CodOrderDetailLinkedOrder
+    madeOrders: [CodOrderDetailLinkedOrder!]!
+  }
+
   "What staff recorded once the parcel ended: \`kind\` is \`partly-accepted\`, \`kept-everything\`, \`paid-on-return\` or \`back-unpaid\`, \`cash\` what the courier took, whole DZD."
   type CodOrderDetailAcceptance {
     acceptanceId: String!
@@ -180,6 +192,7 @@ export const detailAdminApiSchema = gql`
     "The carrier account chosen for the order; it may no longer exist."
     carrierAccountId: String
     exchange: CodOrderDetailExchange
+    foundParcel: CodOrderDetailFoundParcel
     "Null for an order nobody recorded a partial acceptance or a payment on return of."
     acceptance: CodOrderDetailAcceptance
     source: CodOrderDetailSource!

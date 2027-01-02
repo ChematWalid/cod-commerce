@@ -59,7 +59,7 @@ describe('the units of an unanswered dispatch', { timeout: TEST_TIMEOUT_MS }, ()
     const settled = await settle(order, { parcelId, answer: 'neverSent' });
 
     expect(refused).toEqual({ onHand: 3, allocated: 0 });
-    expect(settled.body).toEqual({ outcome: 'neverSent', shortItems: [] });
+    expect(settled.body).toEqual({ outcome: 'neverSent', shortItems: [], ownOrder: null });
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 2 });
     await kit.expectBooksToAgree(variantId);
   });
@@ -127,7 +127,7 @@ describe('the carrier has a parcel it never confirmed', { timeout: TEST_TIMEOUT_
       expect.objectContaining({ state: 'notAdopted', foundNumber: numberAtCarrier, answers: ['carrierHasIt'] }),
     ]);
     expect(before).toEqual({ onHand: 5, allocated: 2 });
-    expect(followed.body).toEqual({ outcome: 'shipped', shortItems: [] });
+    expect(followed.body).toEqual({ outcome: 'shipped', shortItems: [], ownOrder: null });
     expect(await dispatching.orderRowOf(order)).toMatchObject({ status: 'Shipped', trackingNumber: numberAtCarrier });
     await kit.consume(order);
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 3, allocated: 0 });
@@ -145,7 +145,7 @@ describe('POST /orders/:id/parcel-doubts/settle', { timeout: TEST_TIMEOUT_MS }, 
     const settled = await settle(order, { ...answer, trackingNumber: `TYPED-${parcelId}` });
 
     expect([codeOf(without), malformed.status]).toEqual([[422, C.TRACKING_NUMBER_REQUIRED], 422]);
-    expect(settled.body).toEqual({ outcome: 'shipped', shortItems: [] });
+    expect(settled.body).toEqual({ outcome: 'shipped', shortItems: [], ownOrder: null });
     const rows = await dispatching
       .api()
       .sql(`SELECT kind, "actorKind", payload FROM order_event WHERE "codOrderId" = $1 AND kind = 'edit'`, [

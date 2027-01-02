@@ -13,6 +13,7 @@ export class OrderOpsFulfilments implements OrderFulfilments, UnitsAsSent {
   readonly openAsSent: OrderFulfilments['openAsSent'];
   readonly ship: OrderFulfilments['ship'];
   readonly stillHeld: UnitsAsSent['stillHeld'];
+  readonly leftByHand: UnitsAsSent['leftByHand'];
 
   constructor(
     @Inject(ORDER_DISPATCH) private readonly port: OrderDispatchPort,
@@ -23,6 +24,7 @@ export class OrderOpsFulfilments implements OrderFulfilments, UnitsAsSent {
     this.openAsSent = (scope, order) => port.openAsSent(scope, order);
     this.ship = (scope, order) => port.ship(scope, order);
     this.stillHeld = (scope, order) => port.isAsSent(scope, order);
+    this.leftByHand = (scope, order) => port.leftByHand(scope, order);
   }
 
   /** Not for an order cancelled on Vendure's own screens: that gave its units back, and this would do it twice. */

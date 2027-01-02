@@ -1,7 +1,8 @@
-import type { SpamBlockReason, TenantScope } from '@cod/shared';
+import type { CodOrderState, SpamBlockReason, TenantScope } from '@cod/shared';
 import type { BanAuthority } from '../../domain/customer-reach';
 import type {
   BuyerAddress,
+  BuyerOrder,
   BuyerContact,
   BuyerCounts,
   BuyerOrderPage,
@@ -26,6 +27,12 @@ export interface BuyerOrdersPort {
     phoneE164: string,
     query: BuyerOrderQuery,
   ): Promise<BuyerOrderPage>;
+  madeForParcelsOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    phoneE164: string,
+    states: readonly CodOrderState[],
+  ): Promise<readonly Pick<BuyerOrder, 'storeId' | 'orderNumber'>[]>;
   /** The contact of each phone's latest order in `storeIds`; a phone without one there is left out. */
   contactsOf(
     scope: TenantScope,

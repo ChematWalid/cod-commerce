@@ -1566,7 +1566,7 @@
           "range": true
         }
       ],
-      "description": "How parcels whose create got no answer ended: taken, taken_outdated (sent with older details), none (proven never sent), member (staff answered), not_adopted (no order follows it), faulted. See the runbook."
+      "description": "How parcels whose create got no answer ended: taken, taken_outdated (sent with older details), none (proven never sent), member (staff answered), own_order (its order could not follow, so one was made for it), not_adopted (no order follows it), faulted. See the runbook."
     },
     {
       "id": 29,

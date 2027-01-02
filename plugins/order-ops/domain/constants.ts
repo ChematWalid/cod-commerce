@@ -115,6 +115,7 @@ export const ORDER_OPS_ERROR_CODES = {
   ORDER_MERGE_RESTORE_REFUSED: 'order-ops.order-merge-restore-refused',
   /** A restore of a cancelled exchange: its credit and goods may be on another one by now (P5.S3, D5317, 409). */
   EXCHANGE_RESTORE_REFUSED: 'order-ops.exchange-restore-refused',
+  FOUND_PARCEL_RESTORE_REFUSED: 'order-ops.found-parcel-restore-refused',
   /** Both carts summed go over the quote bounds: a variant over `MAX_LINE_QUANTITY` or over `MAX_QUOTE_LINES` (422). */
   ORDER_MERGE_TOO_LARGE: 'order-ops.order-merge-too-large',
 } as const;

@@ -123,6 +123,7 @@ export class DispatchViewsService<Ctx> {
       id,
       state,
       reason,
+      hasOwnOrder: parcel.ownOrderId !== null,
       agent: agent ?? { id: carrierAccountId, name: '', system: '' },
       trackingNumber,
       trackingStatus: state === 'failed' ? null : trackingStatus,

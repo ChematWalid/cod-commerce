@@ -456,6 +456,10 @@ msgid "customers.result-skipped"
 msgstr "{count, plural, one {# order left as it is: you can't cancel it} other {# orders left as they are: you can't cancel them}}"
 
 #. js-lingui-explicit-id
+msgid "customers.result-made-for-parcels"
+msgstr "{count, plural, one {Order {numbers} left as it is: it was made for a parcel found at the delivery company. Cancel it on its own page.} other {Orders {numbers} left as they are: they were made for parcels found at the delivery company. Cancel each on its own page.}}"
+
+#. js-lingui-explicit-id
 msgid "customers.result-failed"
 msgstr "{count, plural, one {# order could not be canceled: cancel it by hand} other {# orders could not be canceled: cancel them by hand}}"
 

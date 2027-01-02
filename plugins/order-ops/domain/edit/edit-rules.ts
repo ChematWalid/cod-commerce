@@ -38,6 +38,7 @@ export type EditReach = 'all' | 'contact' | 'note-only';
 export interface EditedOrderState {
   readonly status: CodOrderState;
   readonly hasFixedLines: boolean;
+  readonly isForFoundParcel: boolean;
   readonly hasParcelInDoubt: boolean;
   readonly hasUnsettledParcel: boolean;
 }
@@ -48,11 +49,12 @@ export interface EditedOrderState {
  * One whose goods reached the buyer or came back keeps its lines and price for good, whatever its status (P5.S3).
  */
 export function editReachOf(
-  { status, hasFixedLines, hasParcelInDoubt }: EditedOrderState,
+  { status, hasFixedLines, isForFoundParcel, hasParcelInDoubt }: EditedOrderState,
   hasLiveFulfilment: boolean,
 ): EditReach {
   if (hasFixedLines) return 'note-only';
-  if (FULLY_EDITABLE.has(status) && !hasLiveFulfilment && !hasParcelInDoubt) return 'all';
+  const keepsItsGoods = isForFoundParcel || hasLiveFulfilment || hasParcelInDoubt;
+  if (FULLY_EDITABLE.has(status) && !keepsItsGoods) return 'all';
   return CONTACT_EDITABLE.has(status) ? 'contact' : 'note-only';
 }
 

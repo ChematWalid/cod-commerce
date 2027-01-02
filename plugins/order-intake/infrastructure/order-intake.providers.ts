@@ -7,6 +7,7 @@ import { HoldReview, type HoldReviewPorts } from '../application/hold-review';
 import { IntakeHoldPurgeService, type IntakeHoldPurgePorts } from '../application/intake-hold-purge.service';
 import { IntakeService, type IntakeServicePorts } from '../application/intake.service';
 import { IntakeSignalsService, type IntakeSignalsPorts } from '../application/intake-signals.service';
+import { FoundOrderPlacer, type FoundOrderPorts } from '../application/found-order.placer';
 import { OrderGoodsWriter, type OrderGoodsPorts } from '../application/order-goods.writer';
 import { IntakeTransaction, type IntakeTransactionPorts } from '../application/intake-transaction';
 import { VisitorFlushService, type VisitorFlushPorts } from '../application/visitor-flush.service';
@@ -80,6 +81,9 @@ import { IoredisVisitorValkey, VISITOR_VALKEY } from './visitor-valkey';
 import { VisitorsBootstrap } from './visitors-bootstrap';
 import { TenancySpoolStoreContexts } from './spool-store-contexts';
 import { OrderStockReader } from './order-stock.reader';
+import { LinkedOrdersWriter } from './linked-orders.writer';
+import { OriginalOrders } from './original-orders.adapter';
+import { SentLinesWriter } from './vendure/sent-lines.writer';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 import { StockRowLocks } from './vendure/stock-row-locks';
 import { VariantStockRules } from './vendure/variant-stock-rules';
@@ -94,6 +98,9 @@ const ADAPTERS: Provider[] = [
   SaleableStockCheck,
   OrderStockReader,
   VendureOrderWriter,
+  SentLinesWriter,
+  OriginalOrders,
+  LinkedOrdersWriter,
   CodOrderHistoryRepository,
   OrderSamples,
   BuyerOrders,
@@ -175,6 +182,16 @@ const TRANSACTION_PORTS = {
   products: CatalogOrderableProducts,
   packOrders: PackOrderSignals,
 } as const satisfies Record<keyof IntakeTransactionPorts, InjectionToken>;
+
+const FOUND_ORDER_PORTS = {
+  originals: OriginalOrders,
+  lines: SentLinesWriter,
+  writer: VendureOrderWriter,
+  goods: OrderGoodsWriter,
+  orders: TypeOrmCodOrderStore,
+  numbers: TenancyOrderNumbers,
+  ids: SNOWFLAKE_ID_GENERATOR,
+} as const satisfies Record<keyof FoundOrderPorts, InjectionToken>;
 
 const SERVICE_PORTS = {
   pricing: OffersIntakePricing,
@@ -262,6 +279,7 @@ export const ORDER_INTAKE_PROVIDERS: Provider[] = [
   fromPorts(IntakeSignalsService, SIGNALS_PORTS),
   fromPorts(OrderGoodsWriter, ORDER_GOODS_PORTS),
   fromPorts(IntakeTransaction, TRANSACTION_PORTS),
+  fromPorts(FoundOrderPlacer, FOUND_ORDER_PORTS),
   fromPorts(IntakeService, SERVICE_PORTS, withPhaseSignals),
   fromPorts(HoldReview, HOLD_REVIEW_PORTS),
   fromPorts(CodOrderQueryService, QUERY_PORTS),
