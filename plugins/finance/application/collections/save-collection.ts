@@ -33,7 +33,7 @@ async function payIntoWallet(
 }
 
 export async function saveCollection(ports: CollectionPorts, caller: FinanceCaller, draft: Draft): Promise<string> {
-  const { orders, charges, receivedAmount, walletId, isOpeningBalance, carrierAccountId, difference } = draft;
+  const { orders, charges, receivedAmount, walletId, isOpeningBalance, carrierAccountId, difference, note } = draft;
   if (orders.length === 0 && charges === 0 && receivedAmount === 0) throw new NothingToCollectError();
   const { scope, actorId } = caller;
   const createdAt = new Date();
@@ -46,7 +46,8 @@ export async function saveCollection(ports: CollectionPorts, caller: FinanceCall
   );
   await settleCharges(ports, caller, id, saved);
   await payIntoWallet(ports, caller, id, saved);
-  await ports.activity.record(caller, isOpeningBalance ? 'opening-balance-recorded' : 'collection-recorded', id);
+  const change = isOpeningBalance ? 'opening-balance-recorded' : 'collection-recorded';
+  await ports.activity.record(caller, change, id, { note });
   await ports.signals.done(scope, isOpeningBalance ? 'opening-balance' : 'recorded', {
     ...{ collectionId: id, carrierAccountId, walletId, orderCount: orders.length, receivedAmount, difference },
   });

@@ -39,7 +39,7 @@ export async function moveCompensation(
   due: Compensation,
   move: CompensationMove,
 ): Promise<void> {
-  const { kind, entryId: groupId, amount, walletId, occurredAt, note } = move;
+  const { kind, entryId: groupId, amount, walletId, occurredAt, note, correctsId } = move;
   if (kind === 'kept') return;
   if (walletId === null) {
     await chargeNextPayout(ports, caller, due, move);
@@ -51,6 +51,6 @@ export async function moveCompensation(
       ? ({ type: 'carrier-compensation', amount } as const)
       : ({ type: 'carrier-compensation-returned', amount: -amount } as const);
   await moveWallet(ports, caller, due, {
-    ...{ ...signed, groupId, walletId, occurredAt, note, parcelId, carrierAccountId },
+    ...{ ...signed, groupId, walletId, occurredAt, note, parcelId, carrierAccountId, correctsId },
   });
 }

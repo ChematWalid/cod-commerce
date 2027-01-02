@@ -22,7 +22,7 @@ beforeAll(async () => {
 
 type Work = (tx: TenantScope) => Promise<unknown>;
 const requestOf = (): OperationRequest => ({ key: newId(), bodyHash: 'body' });
-const callerOf = (scope: TenantScope) => ({ scope, actorId: undefined });
+const callerOf = (scope: TenantScope) => ({ scope, actorId: undefined, mayWriteOff: true });
 
 async function first(one: Work, thenOther: Work): Promise<PromiseSettledResult<unknown>> {
   const holding = await heldTransaction(kit, a.businessId, one);

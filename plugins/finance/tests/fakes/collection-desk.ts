@@ -1,22 +1,31 @@
 import { OpeningBalanceService } from '../../application/collections/opening-balance.service';
 import { type PayoutDraft, PreviewCollectionService } from '../../application/collections/preview-collection.service';
-import { type Payout, RecordCollectionService } from '../../application/collections/record-collection.service';
+import {
+  type Payout,
+  type PayoutRecorder,
+  RecordCollectionService,
+} from '../../application/collections/record-collection.service';
 import { UndoCollectionService } from '../../application/collections/undo-collection.service';
 import { collectionWorld } from './collection-world';
 import { CALLER, newRequest } from './wallet-world';
 
 export const DECEMBER = new Date('2026-11-30T23:00:00Z');
 
+export const OWNER: PayoutRecorder = { ...CALLER, mayWriteOff: true };
+export const COLLECTOR: PayoutRecorder = { ...CALLER, actorId: 4, mayWriteOff: false };
+
 export function desk() {
   const world = collectionWorld();
   const { ports, wallets, openOf, keyOf, heldOf, orders, saved } = world;
   const [carrierAccountId, walletId] = [world.addCarrier(), wallets.add()];
-  const record = (change: Partial<Payout> = {}, request = newRequest()) => {
+  const recordAs = (recorder: PayoutRecorder, change: Partial<Payout> = {}, request = newRequest()) => {
     const payout = { carrierAccountId, walletId, heldKey: keyOf(carrierAccountId), ...change };
-    return new RecordCollectionService(ports).record(CALLER, payout, request);
+    return new RecordCollectionService(ports).record(recorder, payout, request);
   };
-  const preview = (change: Partial<PayoutDraft> = {}) =>
-    new PreviewCollectionService(ports).payout(CALLER.scope, {
+  const record = (change: Partial<Payout> = {}, request = newRequest()) =>
+    recordAs(OWNER, { note: 'agreed', ...change }, request);
+  const preview = (change: Partial<PayoutDraft> = {}, recorder = OWNER) =>
+    new PreviewCollectionService(ports).payout(recorder, {
       ...{ carrierAccountId, heldKey: keyOf(carrierAccountId) },
       ...change,
     });
@@ -46,6 +55,7 @@ export function desk() {
     ...world,
     carrierAccountId,
     walletId,
+    recordAs,
     record,
     preview,
     open,

@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import { useCallback } from 'react';
 import { HOME_CURRENCY, sizeOf } from '../model/amount';
-import { errorWordsOf, givenElsewhereWordsOf } from '../model/errors';
+import { archivedWalletWordsOf, errorWordsOf, givenElsewhereWordsOf } from '../model/errors';
 
 export function useWords() {
   const { i18n } = useLingui();
@@ -16,7 +16,8 @@ export function useWords() {
     [i18n],
   );
   const sayError = useCallback(
-    (error: unknown): string => say(givenElsewhereWordsOf(error, money) ?? errorWordsOf(error)),
+    (error: unknown): string =>
+      say(givenElsewhereWordsOf(error, money) ?? archivedWalletWordsOf(error) ?? errorWordsOf(error)),
     [say, money],
   );
   const day = useCallback(

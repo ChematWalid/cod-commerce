@@ -18,7 +18,13 @@ export function WalletSwitch({ isOn, onChange }: WalletSwitchProps): ReactNode {
           {i18n._('inventory.from-wallet-hint')}
         </p>
       </div>
-      <Switch id={id} className="shrink-0" aria-describedby={`${id}-hint`} checked={isOn} onCheckedChange={onChange} />
+      <Switch
+        id={id}
+        className="me-3 shrink-0 after:-inset-y-3.5"
+        aria-describedby={`${id}-hint`}
+        checked={isOn}
+        onCheckedChange={onChange}
+      />
     </div>
   );
 }

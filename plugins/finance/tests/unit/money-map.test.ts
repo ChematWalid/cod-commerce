@@ -3,6 +3,7 @@ import { HeldCashService } from '../../application/collections/held-cash.service
 import { RecordCollectionService } from '../../application/collections/record-collection.service';
 import { MoneyMapService } from '../../application/outlook/money-map.service';
 import { WalletViews } from '../../application/wallets/wallet-views.service';
+import { OWNER } from '../fakes/collection-desk';
 import { collectionWorld } from '../fakes/collection-world';
 import { CALLER, newRequest } from '../fakes/wallet-world';
 
@@ -60,8 +61,8 @@ describe('your money right now', () => {
     deliver(other, 2_000);
     const record = (carrierAccountId: string) =>
       new RecordCollectionService(ports).record(
-        CALLER,
-        { carrierAccountId, walletId: null, heldKey: keyOf(carrierAccountId) },
+        OWNER,
+        { carrierAccountId, walletId: null, heldKey: keyOf(carrierAccountId), note: 'agreed' },
         newRequest(),
       );
     const { id: newer } = await record(carrier);

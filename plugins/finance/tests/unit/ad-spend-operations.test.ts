@@ -130,7 +130,7 @@ describe('correcting a booked amount', () => {
     await wallets.ports.wallets.change(CALLER.scope, walletId, { archivedAt: NOW });
 
     await expect(correct(id, 0)).rejects.toMatchObject({
-      ...{ code: C.WALLET_ARCHIVED, details: { wallet: { id: walletId } } },
+      ...{ code: C.WALLET_ARCHIVED, details: { wallet: { id: walletId, name: `W${walletId}` } } },
     });
   });
 });

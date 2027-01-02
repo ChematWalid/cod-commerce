@@ -5,7 +5,7 @@ import { Body, Controller, HttpCode, HttpStatus, Post, UseFilters } from '@nestj
 import { Ctx, type RequestContext } from '@vendure/core';
 import { PreviewCollectionService } from '../../application/collections/preview-collection.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
-import { scopeOf } from '../finance-desk';
+import { memberOf, scopeOf } from '../finance-desk';
 import { FinanceGate } from '../finance-gate';
 import { parsed, startOfDay } from '../finance-request';
 import { FINANCE_KEYS_OF as K } from '../permissions';
@@ -24,15 +24,16 @@ export class CollectionPreviewController {
   @HttpCode(HttpStatus.OK)
   @requireAnyPermission(K.recordCollections, K.correctCarrierBalance)
   async preview(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CollectionPreviewView> {
-    await this.gate.requireAny(ctx, [K.recordCollections, K.correctCarrierBalance]);
+    const { holds } = await this.gate.requireAny(ctx, [K.recordCollections, K.correctCarrierBalance]);
     const draft = parsed(collectionPreviewBodySchema, body);
     const isOpening = 'deliveredBefore' in draft;
     await this.gate.require(ctx, isOpening ? K.correctCarrierBalance : K.recordCollections, K.viewCarrierCash);
     const scope = scopeOf(ctx);
-    const { businessId } = scope;
-    await this.throttle.spend('finance-preview-actor', { businessId, userId: String(ctx.activeUserId) });
+    await this.throttle.spend('finance-preview-actor', memberOf(ctx));
+    const mayWriteOff = holds(K.correctCarrierBalance);
     const { deliveryAgentId: carrierAccountId, ...asked } = draft;
-    if (!('deliveredBefore' in asked)) return this.previews.payout(scope, { carrierAccountId, ...asked });
+    if (!('deliveredBefore' in asked))
+      return this.previews.payout({ scope, mayWriteOff }, { carrierAccountId, ...asked });
     const { deliveredBefore, ...opening } = asked;
     return this.previews.opening(scope, { carrierAccountId, endedBefore: startOfDay(deliveredBefore), ...opening });
   }

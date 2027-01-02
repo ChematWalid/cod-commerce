@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { FINANCE_ERROR_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  archivedWalletWordsOf,
   errorWordsOf,
   failureOf,
   FinanceApiError,
@@ -52,6 +53,23 @@ describe('the words of the wallets page', () => {
 
     expect([...SHOWN_CODES].sort()).toEqual(Object.values(FINANCE_ERROR_CODES).sort());
     expect(ids).not.toContain('finance.error-generic');
+  });
+
+  it('tell why a write-off is refused, not only that it is', () => {
+    const refused = new FinanceApiError(403, FINANCE_ERROR_CODES.WRITE_OFF_NOT_ALLOWED);
+
+    expect(errorWordsOf(refused).id).toBe('finance.code-write-off-not-allowed');
+  });
+
+  it('name the archived wallet when the server does, for the member who has to bring it back', () => {
+    const refused = (wallet: object) =>
+      archivedWalletWordsOf(new FinanceApiError(409, FINANCE_ERROR_CODES.WALLET_ARCHIVED, { wallet }));
+
+    expect(refused({ id: '7', name: 'Drawer' })).toMatchObject({
+      ...{ id: 'finance.code-archived-wallet-named', values: { name: expect.stringContaining('Drawer') as string } },
+    });
+    expect(refused({ id: '7' })).toBeUndefined();
+    expect(archivedWalletWordsOf(new TypeError('offline'))).toBeUndefined();
   });
 
   it('name a cost without a name by its category', () => {

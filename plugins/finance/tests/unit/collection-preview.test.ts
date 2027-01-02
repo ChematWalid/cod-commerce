@@ -12,7 +12,7 @@ it('works out what a collection would save, and saves nothing', async () => {
 
   expect(worked).toEqual({
     ...{ orderCount: 1, coveredAmount: 3_500, charges: 200, expectedAmount: 3_300, receivedAmount: 3_300 },
-    ...{ difference: 0, unpaidAmount: 0, unexplained: 0 },
+    ...{ difference: 0, unpaidAmount: 0, unexplained: 0, needsNote: false, isAllowed: true },
   });
   expect(state()).toEqual({ held: 2, open: 200, wallet: 0 });
   expect(wallets.activity).toEqual([]);
@@ -66,6 +66,7 @@ it('works out an opening balance to what it would save', async () => {
   const { id } = await open(DECEMBER, { leaveOutOrderIds: [left] });
 
   expect(worked).toMatchObject({ orderCount: 1, coveredAmount: 4_000, difference: 0, unexplained: 0 });
+  expect(worked).toMatchObject({ needsNote: true, isAllowed: true });
   expect(collected(id)).toMatchObject({
     ...{ coveredAmount: worked.coveredAmount, charges: worked.charges, orderCount: worked.orderCount },
     receivedAmount: worked.receivedAmount,
