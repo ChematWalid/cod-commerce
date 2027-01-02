@@ -88,13 +88,14 @@ export class OrderExportJobStore implements OrderExportJobsPort<Ctx> {
     await this.patchOpen(scopeOf(ctx), id, { status: 'running', updatedAt: at });
   }
 
-  async finish(ctx: Ctx, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<void> {
+  async finish(ctx: Ctx, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<boolean> {
     const request = () => WITHOUT_SEARCH_SQL;
-    await this.patchOpen(scopeOf(ctx), id, { status: 'done', rowCount: done.rowCount, updatedAt: done.at, request });
+    const patch = { status: 'done', rowCount: done.rowCount, updatedAt: done.at, request } as const;
+    return (await this.patchOpen(scopeOf(ctx), id, patch)) > 0;
   }
 
-  async fail(ctx: Ctx, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<void> {
-    await this.markFailed(scopeOf(ctx), id, failure);
+  fail(ctx: Ctx, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<boolean> {
+    return this.markFailed(scopeOf(ctx), id, failure);
   }
 
   /** Ends the scope's open row `id` as failed with `failure.errorCode`; false when there was none to end. */

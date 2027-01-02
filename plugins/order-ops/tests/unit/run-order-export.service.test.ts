@@ -165,6 +165,21 @@ describe('the queued orders export worker (D4207)', () => {
       expect(jobs.moves.at(-1)).toBe(`failed:${ID}:order-ops.export-too-many-rows`);
     });
 
+    it('counts and records nothing for a job that was ended while it ran', async () => {
+      // Arrange
+      const [written, tooMany] = [runnerOver(3), runnerOver(ORDER_EXPORT_MAX_ROWS + 150)];
+      written.jobs.endedMeanwhile = true;
+      tooMany.jobs.endedMeanwhile = true;
+
+      // Act
+      await written.runner.run('ctx', ID);
+      await tooMany.runner.run('ctx', ID);
+
+      // Assert
+      expect([written.meter.done, written.meter.ended, written.recorded]).toEqual([[], [], []]);
+      expect([tooMany.meter.done, tooMany.meter.ended]).toEqual([[], []]);
+    });
+
     it('counts a job that throws as failed and rethrows so the queue retries', async () => {
       // Arrange
       const { runner, files, meter } = runnerOver(3);

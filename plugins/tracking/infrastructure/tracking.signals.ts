@@ -147,34 +147,34 @@ export class OtelTrackingSignals
     });
   }
 
-  labelling<T>(end: 'queued' | 'printed', work: () => Promise<T>): Promise<T> {
-    return traced(TRACKING_SPANS.labels, async () => {
+  labelling<T>(work: () => Promise<T>): Promise<T> {
+    return this.printing(async () => {
       try {
         const done = await work();
-        this.record((on) => {
-          on.labels.add(1, { outcome: end });
-        });
+        this.countLabels('queued');
         return done;
       } catch (error: unknown) {
-        // `labels-failed`: the carrier gave none of the job's labels, which is an outage, not an answer to the merchant.
-        const refusal = error instanceof TrackingRefusalError && error.code !== C.LABELS_FAILED ? error : null;
-        this.record((on) => {
-          on.labels.add(1, { outcome: refusal === null ? 'failed' : 'refused' });
-        });
-        if (refusal === null) Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
-        // `printed` is the job's run; a refused request (`queued`) is answered to the caller.
-        if (refusal !== null && end === 'printed')
-          Logger.warn(line('parcel.labels.refused', { code: refusal.code }), LOG_CONTEXT);
+        this.countUnlabelled(error);
         throw error;
       }
     });
   }
 
-  /** The worker was lost with the job, so no run of it was there to count. */
+  printing<T>(work: () => Promise<T>): Promise<T> {
+    return traced(TRACKING_SPANS.labels, work);
+  }
+
+  labelsPrinted(): void {
+    this.countLabels('printed');
+  }
+
+  labelsNotPrinted(error: unknown): void {
+    const refusal = this.countUnlabelled(error);
+    if (refusal !== null) Logger.warn(line('parcel.labels.refused', { code: refusal.code }), LOG_CONTEXT);
+  }
+
   labelJobGivenUp(ref: { readonly businessId: string; readonly jobId: string }): void {
-    this.record((on) => {
-      on.labels.add(1, { outcome: 'failed' });
-    });
+    this.countLabels('failed');
     Logger.error(line('parcel.labels.given_up', ref), LOG_CONTEXT);
   }
 
@@ -252,6 +252,19 @@ export class OtelTrackingSignals
 
   eventsRejected(rejected: Parameters<TrackingActionSignals['eventsRejected']>[0]): void {
     Logger.warn(line('tracking.parcel_event.undated', rejected), LOG_CONTEXT);
+  }
+
+  private countLabels(outcome: 'queued' | 'printed' | 'refused' | 'failed'): void {
+    this.record((on) => {
+      on.labels.add(1, { outcome });
+    });
+  }
+
+  private countUnlabelled(error: unknown): TrackingRefusalError | null {
+    const refusal = error instanceof TrackingRefusalError && error.code !== C.LABELS_FAILED ? error : null;
+    this.countLabels(refusal === null ? 'failed' : 'refused');
+    if (refusal === null) Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
+    return refusal;
   }
 
   private record(write: (on: Instruments) => void): void {

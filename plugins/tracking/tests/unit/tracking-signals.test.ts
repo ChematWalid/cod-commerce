@@ -86,12 +86,11 @@ describe('tracking signals', () => {
   it('counts label requests and jobs as queued, printed, refused or failed, and times the drawing', async () => {
     const { signals, of } = recording();
 
-    await signals.labelling('queued', () => Promise.resolve());
-    await signals.labelling('printed', () => signals.rendering(() => Promise.resolve('pdf')));
-    await expect(
-      signals.labelling('queued', () => Promise.reject(new TrackingRefusalError(C.NOT_FOUND))),
-    ).rejects.toThrow();
-    await expect(signals.labelling('printed', () => Promise.reject(new Error('s3')))).rejects.toThrow();
+    await signals.labelling(() => Promise.resolve());
+    await signals.printing(() => signals.rendering(() => Promise.resolve('pdf')));
+    signals.labelsPrinted();
+    await expect(signals.labelling(() => Promise.reject(new TrackingRefusalError(C.NOT_FOUND)))).rejects.toThrow();
+    signals.labelsNotPrinted(new Error('s3'));
 
     expect(of(M.labels).map(([on]) => on)).toEqual([
       { outcome: 'queued' },
@@ -103,13 +102,11 @@ describe('tracking signals', () => {
     expect(lines.map(({ event }) => event)).toEqual(['parcel.labels.failed']);
   });
 
-  it('starts the failed label series at zero, and logs a refused job with its code', async () => {
+  it('starts the failed label series at zero, and logs a refused job with its code', () => {
     const { signals, of } = recording();
 
     signals.start();
-    await expect(
-      signals.labelling('printed', () => Promise.reject(new TrackingRefusalError(C.NOT_FOUND))),
-    ).rejects.toThrow();
+    signals.labelsNotPrinted(new TrackingRefusalError(C.NOT_FOUND));
 
     expect(of(M.labels)).toEqual([
       [{ outcome: 'failed' }, 0],
@@ -118,12 +115,10 @@ describe('tracking signals', () => {
     expect(lines).toEqual([{ event: 'parcel.labels.refused', code: C.NOT_FOUND }]);
   });
 
-  it('counts a job whose labels are all missing for an outage as failed, for the alert', async () => {
+  it('counts a job whose labels are all missing for an outage as failed, for the alert', () => {
     const { signals, of } = recording();
 
-    await expect(
-      signals.labelling('printed', () => Promise.reject(new TrackingRefusalError(C.LABELS_FAILED))),
-    ).rejects.toThrow();
+    signals.labelsNotPrinted(new TrackingRefusalError(C.LABELS_FAILED));
 
     expect(of(M.labels)).toEqual([[{ outcome: 'failed' }, 1]]);
     expect(lines.map(({ event }) => event)).toEqual(['parcel.labels.failed']);

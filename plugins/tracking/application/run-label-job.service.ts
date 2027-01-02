@@ -47,14 +47,21 @@ export class RunLabelJobService<Ctx> {
     if (job === null || job.status === 'done' || job.status === 'failed') return;
     await jobs.move(scope, id, { status: 'running' });
     try {
-      const missing = await signals.labelling('printed', () => this.print(scope, job, isLast));
-      await jobs.move(scope, id, { status: 'done', ...(missing !== null && { errorCode: missing }) });
+      const missing = await signals.printing(() => this.print(scope, job, isLast));
+      const isEnded = await jobs.move(scope, id, { status: 'done', ...(missing !== null && { errorCode: missing }) });
+      if (isEnded) signals.labelsPrinted();
     } catch (error: unknown) {
-      const refused = error instanceof TrackingRefusalError;
-      const errorCode = refused ? error.code : C.LABELS_FAILED;
-      if (refused || isLast) await jobs.move(scope, id, { status: 'failed', errorCode });
-      if (!refused) throw error;
+      await this.notPrinted(scope, id, error, isLast);
+      if (!(error instanceof TrackingRefusalError)) throw error;
     }
+  }
+
+  private async notPrinted(scope: TenantScope, id: string, error: unknown, isLast: boolean): Promise<void> {
+    const { jobs, signals } = this.ports;
+    const refusal = error instanceof TrackingRefusalError ? error.code : null;
+    const isRepeated = refusal === null && !isLast;
+    const failed = { status: 'failed', errorCode: refusal ?? C.LABELS_FAILED } as const;
+    if (isRepeated || (await jobs.move(scope, id, failed))) signals.labelsNotPrinted(error);
   }
 
   /**

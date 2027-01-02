@@ -12,7 +12,7 @@ import type {
 } from '../domain/ports/order-export.port';
 import type { OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
 import { readExportCells } from './order-export-cells';
-import { settled } from './order-export-signals';
+import { doneBy, endedBy, inWriteSpan } from './order-export-signals';
 
 /** What {@link RunOrderExportService} runs through. */
 export interface RunOrderExportDeps<C> {
@@ -49,37 +49,52 @@ export class RunOrderExportService<C> {
     const job = await this.deps.jobs.byId(ctx, id);
     if (job === undefined || !RUNNABLE.includes(job.status)) return;
     const { request } = job;
-    if (request === null) return this.fail(ctx, id, CATALOG_IMPORT_JOB_ERROR_CODES.FAILED);
+    if (request === null) {
+      await this.fail(ctx, id, CATALOG_IMPORT_JOB_ERROR_CODES.FAILED);
+      return;
+    }
     // A role lost since the request queued the row: refused as the request would be now (D4203).
-    if (!(await this.deps.reads.mayStillExport(ctx, request)))
-      return this.fail(ctx, id, ORDER_OPS_ERROR_CODES.LIST_STORE_REFUSED);
+    if (!(await this.deps.reads.mayStillExport(ctx, request))) {
+      await this.fail(ctx, id, ORDER_OPS_ERROR_CODES.LIST_STORE_REFUSED);
+      return;
+    }
     await this.deps.jobs.markRunning(ctx, id, this.now());
-    const ref = { exportId: id, format: job.format, mode: 'job' } as const;
+    await this.writeAndCount(ctx, job, request);
+  }
+
+  private async writeAndCount(ctx: C, job: OrderExportJob, request: OrderExportJobRequest): Promise<void> {
+    const { meter } = this.deps;
+    const ref = { exportId: job.id, format: job.format, mode: 'job' } as const;
+    const started = performance.now();
     try {
-      await settled(this.deps.meter, ref, () => this.write(ctx, job, request));
+      const { rowCount, isEnded } = await inWriteSpan(meter, ref, () => this.write(ctx, job, request));
+      if (isEnded) doneBy(meter, ref, started, rowCount);
     } catch (error: unknown) {
-      if (!(error instanceof OrderExportTooManyRowsError)) throw error;
-      // The filter grew past the cap since it was queued: a settled refusal, not a fault to retry.
-      await this.fail(ctx, id, error.code);
+      const isRefused = error instanceof OrderExportTooManyRowsError;
+      if (!isRefused || (await this.fail(ctx, job.id, error.code))) endedBy(meter, ref, started, error);
+      if (!isRefused) throw error;
     }
   }
 
   /** Reads, writes and finishes one job; returns its row count. */
-  private async write(ctx: C, job: OrderExportJob, request: OrderExportJobRequest): Promise<{ rowCount: number }> {
+  private async write(
+    ctx: C,
+    job: OrderExportJob,
+    request: OrderExportJobRequest,
+  ): Promise<{ rowCount: number; isEnded: boolean }> {
     const walk = { ...request, single: false, max: ORDER_EXPORT_MAX_ROWS };
     const rows = await readExportCells(this.deps.reads, ctx, walk);
     if (rows.length > ORDER_EXPORT_MAX_ROWS) throw new OrderExportTooManyRowsError();
     const ref = { storeId: job.storeId, exportId: job.id };
     const table = withoutIdleColumns(request.columns, { header: request.header, rows });
     await this.deps.files.store(ctx, ref, await this.deps.files.write(job.format, table.header, table.rows));
-    await this.finish(ctx, job, rows.length);
-    return { rowCount: rows.length };
+    return { rowCount: rows.length, isEnded: await this.finish(ctx, job, rows.length) };
   }
 
-  private async finish(ctx: C, job: OrderExportJob, rowCount: number): Promise<void> {
+  private async finish(ctx: C, job: OrderExportJob, rowCount: number): Promise<boolean> {
     const at = this.now();
-    await this.deps.units.run(ctx, async (tx) => {
-      await this.deps.jobs.finish(tx, job.id, { rowCount, at });
+    return this.deps.units.run(ctx, async (tx) => {
+      if (!(await this.deps.jobs.finish(tx, job.id, { rowCount, at }))) return false;
       await this.deps.activity.recordExport(tx, {
         exportId: job.id,
         storeId: job.storeId,
@@ -87,10 +102,11 @@ export class RunOrderExportService<C> {
         format: job.format,
         rowCount,
       });
+      return true;
     });
   }
 
-  private async fail(ctx: C, id: string, errorCode: string): Promise<void> {
-    await this.deps.jobs.fail(ctx, id, { errorCode, at: this.now() });
+  private fail(ctx: C, id: string, errorCode: string): Promise<boolean> {
+    return this.deps.jobs.fail(ctx, id, { errorCode, at: this.now() });
   }
 }
