@@ -261,11 +261,11 @@ msgstr "سُجّل: ليست لديك تكاليف متكررة"
 
 #. js-lingui-explicit-id
 msgid "profit.missing-units"
-msgstr "{count, plural, zero {لا تنقص أي قطعة.} one {قطعة واحدة لم ترجع مع مرتجعها ولم تُسوَّ بعد.} two {قطعتان لم ترجعا مع مرتجعهما ولم تُسوَّيا بعد.} few {# قطع لم ترجع مع مرتجعاتها ولم تُسوَّ بعد.} many {# قطعة لم ترجع مع مرتجعاتها ولم تُسوَّ بعد.} other {# قطعة لم ترجع مع مرتجعاتها ولم تُسوَّ بعد.}}"
+msgstr "{count, plural, zero {لا تنقص أي وحدة.} one {وحدة واحدة لم ترجع مع مرتجعها ولم تُسوَّ بعد.} two {وحدتان لم ترجعا مع مرتجعهما ولم تُسوَّيا بعد.} few {# وحدات لم ترجع مع مرتجعاتها ولم تُسوَّ بعد.} many {# وحدة لم ترجع مع مرتجعاتها ولم تُسوَّ بعد.} other {# وحدة لم ترجع مع مرتجعاتها ولم تُسوَّ بعد.}}"
 
 #. js-lingui-explicit-id
 msgid "profit.see-missing-units"
-msgstr "عرض القطع الناقصة"
+msgstr "عرض الوحدات الناقصة"
 
 #. js-lingui-explicit-id
 msgid "profit.missing-refunds"
@@ -365,7 +365,7 @@ msgstr "أُلغي مرتجع"
 
 #. js-lingui-explicit-id
 msgid "profit.change-missing-settled"
-msgstr "سُوِّيت قطع ناقصة من مرتجع"
+msgstr "سُوِّيت وحدات ناقصة من مرتجع"
 
 #. js-lingui-explicit-id
 msgid "profit.change-cost-filled"
