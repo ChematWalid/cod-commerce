@@ -7,7 +7,7 @@ const INDEXES = [
   { name: 'finance_due_of_order', definition: `"finance_due" ("businessId", "codOrderId")` },
 ] as const;
 
-export class FinanceDayIndexes1800200000001 implements MigrationInterface {
+export class FinanceDayIndexes1800250000001 implements MigrationInterface {
   transaction = false as const;
 
   public async up(queryRunner: QueryRunner): Promise<void> {

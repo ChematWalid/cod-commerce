@@ -4,7 +4,7 @@ import { CarrierCharges1799300000000 } from '../../src/migrations/1799300000000-
 import { CarrierCollections1799500000002 } from '../../src/migrations/1799500000002-carrier-collections';
 import { OwedBackCorrections1799700000002 } from '../../src/migrations/1799700000002-owed-back-corrections';
 import { Compensations1799700000003 } from '../../src/migrations/1799700000003-compensations';
-import { FinanceDayIndexes1800200000001 } from '../../src/migrations/1800200000001-finance-day-indexes';
+import { FinanceDayIndexes1800250000001 } from '../../src/migrations/1800250000001-finance-day-indexes';
 import { checksOf, indexesOf, statementsOf, withoutConcurrently } from './finance-migration-parity';
 
 const TABLES = ['carrier_charge_entry', 'finance_settings'];
@@ -46,7 +46,7 @@ describe('the carrier charges migration', () => {
   it('makes, with those the payouts and the compensations add, every named index of the entities, with its condition', async () => {
     const indexes = indexesOf(TABLES);
     const added = await statementsOf(new CarrierCollections1799500000002());
-    const byDay = withoutConcurrently(await statementsOf(new FinanceDayIndexes1800200000001()));
+    const byDay = withoutConcurrently(await statementsOf(new FinanceDayIndexes1800250000001()));
 
     expect(indexes).toHaveLength(8);
     expect([...statements, ...added, ...byDay, ...compensations]).toEqual(expect.arrayContaining([...indexes]));

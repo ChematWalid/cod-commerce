@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CarrierCollections1799500000002 } from '../../src/migrations/1799500000002-carrier-collections';
-import { FinanceDayIndexes1800200000001 } from '../../src/migrations/1800200000001-finance-day-indexes';
+import { FinanceDayIndexes1800250000001 } from '../../src/migrations/1800250000001-finance-day-indexes';
 import { checksOf, indexesOf, statementsOf, withoutConcurrently } from './finance-migration-parity';
 
 const TABLES = ['carrier_collection', 'carrier_collection_difference', 'carrier_collection_order'];
@@ -22,7 +22,7 @@ describe('the carrier collections migration', () => {
 
   it('makes, with the one for reading by day, every named index of the entities, with its condition', async () => {
     const indexes = indexesOf(TABLES);
-    const added = withoutConcurrently(await statementsOf(new FinanceDayIndexes1800200000001()));
+    const added = withoutConcurrently(await statementsOf(new FinanceDayIndexes1800250000001()));
 
     expect(indexes).toHaveLength(7);
     expect([...statements, ...added]).toEqual(expect.arrayContaining([...indexes]));

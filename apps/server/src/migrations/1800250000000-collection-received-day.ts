@@ -1,6 +1,6 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class CollectionReceivedDay1800200000000 implements MigrationInterface {
+export class CollectionReceivedDay1800250000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "carrier_collection" ADD "occurredAt" TIMESTAMP WITH TIME ZONE`);
     await queryRunner.query(`UPDATE "carrier_collection" SET "occurredAt" = "createdAt"`);

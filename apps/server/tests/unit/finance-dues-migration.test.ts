@@ -2,7 +2,7 @@ import { FINANCE_DUE_GUARDS_SQL } from '@cod/plugin-finance';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FinanceDues1799700000001 } from '../../src/migrations/1799700000001-finance-dues';
 import { Compensations1799700000003 } from '../../src/migrations/1799700000003-compensations';
-import { FinanceDayIndexes1800200000001 } from '../../src/migrations/1800200000001-finance-day-indexes';
+import { FinanceDayIndexes1800250000001 } from '../../src/migrations/1800250000001-finance-day-indexes';
 import { checksOf, indexesOf, statementsOf, withoutConcurrently } from './finance-migration-parity';
 
 const TABLES = ['finance_due', 'finance_due_entry'];
@@ -26,7 +26,7 @@ describe('the finance dues migration', () => {
 
   it('makes, with those by day and by order, every named index of the entities, with its condition', async () => {
     const indexes = indexesOf(TABLES);
-    const added = withoutConcurrently(await statementsOf(new FinanceDayIndexes1800200000001()));
+    const added = withoutConcurrently(await statementsOf(new FinanceDayIndexes1800250000001()));
 
     expect(indexes).toHaveLength(11);
     expect([...statements, ...added]).toEqual(expect.arrayContaining([...indexes]));

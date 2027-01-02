@@ -7,7 +7,7 @@ import { revertThrough } from './support/revert-through';
 import { connectTo, createDatabase, dropDatabase } from './support/test-database';
 
 const DATABASE_NAME = `cod_receivedday_${String(process.pid)}`;
-const MIGRATION = 1800200000000;
+const MIGRATION = 1800250000000;
 const TYPED_AT = new Date('2026-12-20T10:00:00.000Z');
 
 async function migrateUp(env: AppEnv): Promise<void> {
