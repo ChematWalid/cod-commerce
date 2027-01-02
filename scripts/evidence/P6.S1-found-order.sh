@@ -58,8 +58,11 @@ found_order_api() {
 
 found_order_cash_arrives() {
   local deadline=$((SECONDS + FIGURES_WAIT_SECONDS))
-  rest POST "/orders/deliver/${IDS[made]}" - "$owner" "$demo"
-  expect_status "deliver the order of the found parcel" 201
+  rest POST "$(lost_path made)" "$(lost_body)" "$owner" "$demo"
+  expect_status "mark the found parcel lost" 201
+  end_of made
+  rest POST "$(correct_path made)" "{\"endId\":\"$END\",\"to\":\"delivered\"}" "$owner" "$demo"
+  expect_status "correct it to delivered" 201
   rest POST /customers/search "$(vars "{search:'$FOUND_ORDER_BUYER'}")" "$owner" "$demo"
   expect_status "find the buyer" 200
   IDS[found_buyer]=$(js 'b.items[0].id' "$work/b")
