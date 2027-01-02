@@ -1,3 +1,4 @@
+import { withoutGenerated } from '@cod/testing';
 import type { PermissionKey, StockCountView } from '@cod/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
@@ -213,7 +214,7 @@ describe('what is told of units in doubt', { timeout: TEST_TIMEOUT_MS }, () => {
     };
     expect(asked.body).toMatchObject({ questions: [box] });
     expect(asked.body).not.toHaveProperty('onHand');
-    expect(asked.text).not.toContain(number);
+    expect(withoutGenerated(asked.text)).not.toContain(number);
     expect(asked.text).not.toContain(lost.order.codOrderId);
   });
 

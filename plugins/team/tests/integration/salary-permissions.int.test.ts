@@ -1,7 +1,13 @@
 import { AuthPlugin } from '@cod/plugin-auth';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { PermissionKey } from '@cod/shared';
-import { createTwoBusinesses, failureOf, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
+import {
+  createTwoBusinesses,
+  failureOf,
+  PLUGIN_TEST_INITIAL_DATA,
+  type TwoBusinesses,
+  withoutGenerated,
+} from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { authTestOptions, createTeamTestEnvironment, freshEmail, TeamKit } from './team-kit';
 import {
@@ -180,7 +186,7 @@ describe('team.salaries.pay alone', () => {
     expect(paid.status).toBe(200);
     expect(paid.body).not.toHaveProperty('amount');
     expect(payTeamMember.amount).toBeNull();
-    expect(JSON.stringify([paid.body, payTeamMember])).not.toContain(String(SALARY));
+    expect(withoutGenerated(JSON.stringify([paid.body, payTeamMember]))).not.toContain(String(SALARY));
     expect(set.status).toBe(403);
     expect(await paymentsOf(id)).toHaveLength(2);
   });

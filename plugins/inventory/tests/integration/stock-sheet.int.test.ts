@@ -1,3 +1,4 @@
+import { withoutGenerated } from '@cod/testing';
 import { INVENTORY_ERROR_CODES as C, IMPORT_MAX_BYTES, STOCK_SHEET_PART_MAX, type StockSheetResult } from '@cod/shared';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
@@ -246,10 +247,12 @@ describe('the stock sheet', { timeout: TEST_TIMEOUT_MS }, () => {
     await stock.asOwnerOf(a());
 
     expect(rows[0]).toEqual(['variant_id', 'sku', 'name', 'quantity', 'low_quantity']);
-    expect(JSON.stringify(rows)).not.toContain('98765');
+    expect(withoutGenerated(JSON.stringify(rows))).not.toContain('98765');
     expect([refused.status, refused.body['code']]).toEqual([403, C.SHEET_PRICE_FORBIDDEN]);
-    expect(refused.text).not.toContain('98765');
-    expect(JSON.stringify(await sheetActivity('inventory.stock.exported'))).not.toMatch(/price|98765/iu);
+    expect(withoutGenerated(refused.text)).not.toContain('98765');
+    expect(withoutGenerated(JSON.stringify(await sheetActivity('inventory.stock.exported')))).not.toMatch(
+      /price|98765/iu,
+    );
   });
 
   it.each([

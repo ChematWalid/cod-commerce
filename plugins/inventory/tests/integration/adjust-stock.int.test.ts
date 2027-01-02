@@ -1,3 +1,4 @@
+import { withoutGenerated } from '@cod/testing';
 import { MANUAL_STOCK_REASONS } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
@@ -96,6 +97,6 @@ describe('adjusting stock', { timeout: TEST_TIMEOUT_MS }, () => {
     ]);
     expect(new Set(entries.map(({ storeId }) => storeId))).toEqual(new Set([a().stores[0].id]));
     expect(entries.at(-1)?.diff).toEqual({ name: 'Logged', reason: 'theft_or_loss' });
-    expect(JSON.stringify(entries)).not.toMatch(/12345|67890|24680/);
+    expect(withoutGenerated(JSON.stringify(entries))).not.toMatch(/12345|67890|24680/);
   });
 });

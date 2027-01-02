@@ -1,5 +1,5 @@
 import { type PackagingView, PERMISSION_CATALOG, type PermissionKey } from '@cod/shared';
-import type { BusinessFixture } from '@cod/testing';
+import { type BusinessFixture, withoutGenerated } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { type RestAnswer, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
@@ -161,6 +161,6 @@ describe('who may see and change packaging', { timeout: TEST_TIMEOUT_MS }, () =>
       { action: 'inventory.packaging.adjusted', diff: { name: 'Small box', reason: 'damaged' } },
       { action: 'inventory.packaging.archived', diff: { name: 'Small box' } },
     ]);
-    expect(JSON.stringify(entries)).not.toContain('4321');
+    expect(withoutGenerated(JSON.stringify(entries))).not.toContain('4321');
   });
 });

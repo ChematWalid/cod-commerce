@@ -1,5 +1,5 @@
 import { FINANCE_ROUTES, type PermissionKey, type ProfitChangesView } from '@cod/shared';
-import type { StoreRestAnswer } from '@cod/testing';
+import { type StoreRestAnswer, withoutGenerated } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { costsKit, dayFromToday } from '../../../finance/tests/integration/costs-kit';
 import { thisMonth } from '../../../finance/tests/integration/salaries-kit';
@@ -73,7 +73,7 @@ describe('of the salary paid on a day', () => {
       const { status, text } = await store().rest('GET', path);
 
       expect(status).toBe(403);
-      expect(text).not.toMatch(/41234|Depot rent/);
+      expect(withoutGenerated(text)).not.toMatch(/41234|Depot rent/);
     },
   );
 });

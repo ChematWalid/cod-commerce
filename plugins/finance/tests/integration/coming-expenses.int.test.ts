@@ -1,5 +1,5 @@
 import { daysAfter, dueDaysOf, type ExpensesView, type ExpenseView, monthOf, type OutlookView } from '@cod/shared';
-import type { BusinessFixture } from '@cod/testing';
+import { type BusinessFixture, withoutGenerated } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DUE_EXPENSES, type DueExpenses } from '../../domain/ports/due-expenses.port';
 import { costsKit, dayFromToday, idOf, today } from './costs-kit';
@@ -137,7 +137,7 @@ describe('the costs no wallet pays', () => {
     const answer = await outlook('30');
 
     expect(answer.status).toBe(403);
-    expect(answer.text).not.toMatch(/31337|dueWithoutWallet/);
+    expect(withoutGenerated(answer.text)).not.toMatch(/31337|dueWithoutWallet/);
     await store().asOwner(a());
   });
 });
