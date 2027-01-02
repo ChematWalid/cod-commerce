@@ -49,6 +49,24 @@ describe('work on each of many things', () => {
     ]);
   });
 
+  it('stops with the error of the one who is told, and leaves the rest undone', async () => {
+    // Arrange
+    const done: number[] = [];
+
+    // Act
+    const attempt = attemptEach([1, 2, 3], {
+      work: (item) => (item === 2 ? Promise.reject(new TypeError('broken')) : Promise.resolve(void done.push(item))),
+      failed: () => {
+        throw new Error('nobody can be told');
+      },
+      error: (failures) => new Error(`${String(failures)} failed`),
+    });
+
+    // Assert
+    await expect(attempt).rejects.toThrow('nobody can be told');
+    expect(done).toEqual([1]);
+  });
+
   it('ends with the failure of the walk itself, which is no failure of one of them', async () => {
     // Act
     const { attempt, done, told } = attemptsOn(pages(true));
