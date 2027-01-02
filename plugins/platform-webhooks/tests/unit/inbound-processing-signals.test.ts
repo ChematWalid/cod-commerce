@@ -83,6 +83,18 @@ describe('what a run of a stored webhook counts as (issue 557)', () => {
     expect(ended.mock.calls).toEqual([['demo', 'failed', WAITED_MS]]);
   });
 
+  it('counts no failure of a webhook that ended meanwhile', async () => {
+    // Arrange
+    handle.mockRejectedValue(new Error('boom'));
+    finish.mockResolvedValue(false);
+
+    // Act
+    await build().processor.run(DATA, LAST_TRY);
+
+    // Assert
+    expect(ended).not.toHaveBeenCalled();
+  });
+
   it('leaves a failure it could not record to the reconciler, which counts it', async () => {
     // Arrange
     handle.mockRejectedValue(new Error('boom'));
