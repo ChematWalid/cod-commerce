@@ -460,6 +460,10 @@ msgid "spam.error-rules-full"
 msgstr "You have reached the limit of rules for this store. Delete one to add another."
 
 #. js-lingui-explicit-id
+msgid "spam.error-rule-outdated"
+msgstr "Someone else changed this meanwhile, so nothing was saved. Look at the new version, then make your change again."
+
+#. js-lingui-explicit-id
 msgid "spam.rule.new"
 msgstr "New rule"
 

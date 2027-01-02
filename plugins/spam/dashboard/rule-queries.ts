@@ -1,5 +1,5 @@
 import { readRequestToken, sendForStore, type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
-import type { SpamRuleBacktestView, SpamRuleDraft, SpamRuleSchemaView, SpamRuleView } from '@cod/shared';
+import type { SavedSpamRule, SpamRuleBacktestView, SpamRuleDraft, SpamRuleSchemaView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
@@ -22,7 +22,7 @@ export function useRuleSchema(scope: StoreScope | null) {
 export function useSpamRules(scope: StoreScope | null) {
   return useQuery(
     storeQuery([...SPAM_QUERY_KEY, 'rules'], scope, () =>
-      spamRequest<SpamRuleView[]>(`${RULES_PATH}${queryOf({ storeId: scope?.storeId })}`),
+      spamRequest<SavedSpamRule[]>(`${RULES_PATH}${queryOf({ storeId: scope?.storeId })}`),
     ),
   );
 }
@@ -44,7 +44,7 @@ export function useRuleBacktest(scope: StoreScope | null) {
 /** One write of the rules API: `suffix` is what follows `/spam/rules` (`''`, `/order` or `/<id>`). */
 export interface RuleWrite {
   readonly suffix: string;
-  readonly method: 'POST' | 'PUT' | 'DELETE';
+  readonly method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly body?: unknown;
 }
 

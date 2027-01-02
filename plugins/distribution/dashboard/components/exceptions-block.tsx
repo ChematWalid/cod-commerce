@@ -1,5 +1,5 @@
 import { ConfirmDeleteDialog, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type AssignmentRuleView, DISTRIBUTION_LIMITS } from '@cod/shared';
+import { type SavedAssignmentRule, DISTRIBUTION_LIMITS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
@@ -17,12 +17,12 @@ interface ExceptionsProps extends TargetsMembers {
 }
 
 /** The rule being edited, a new one, or none. */
-type Editing = AssignmentRuleView | 'new' | null;
+type Editing = SavedAssignmentRule | 'new' | null;
 
 type Actions = ReturnType<typeof useRuleActions>;
 
 interface LoadedProps extends ExceptionsProps {
-  readonly rules: readonly AssignmentRuleView[];
+  readonly rules: readonly SavedAssignmentRule[];
 }
 
 function Header({ props, onNew }: { readonly props: LoadedProps; readonly onNew: () => void }): ReactNode {
@@ -104,7 +104,7 @@ function DeleteDialog({ actions, dialogs }: Omit<DialogsProps, 'props'>): ReactN
 /** Which rule the edit dialog shows (or a new one) and which the delete dialog asks about. */
 function useDialogs() {
   const [editing, setEditing] = useState<Editing>(null);
-  const [removing, setRemoving] = useState<AssignmentRuleView | null>(null);
+  const [removing, setRemoving] = useState<SavedAssignmentRule | null>(null);
   return { editing, setEditing, removing, setRemoving };
 }
 

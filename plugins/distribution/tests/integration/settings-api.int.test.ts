@@ -38,6 +38,11 @@ const pointerOf = async (businessId: string): Promise<string | null> => {
   return row?.turnPointer ?? null;
 };
 
+const save = async (settings: object) => {
+  const read = await kit.rest('GET', R.settings);
+  return kit.rest('PUT', R.settings, { ...settings, expectedUpdatedAt: fieldsOf(read)['updatedAt'] ?? null });
+};
+
 /** P4.S4 Task 5 (D4401, D4405, D4417): the settings routes. */
 describe('GET and PUT /orders/assignment-settings', () => {
   it(
@@ -53,7 +58,7 @@ describe('GET and PUT /orders/assignment-settings', () => {
       const denied = await kit.rest('GET', R.settings);
 
       // Assert
-      expect(allowed).toEqual({ status: 200, body: DISTRIBUTION_DEFAULTS });
+      expect(allowed).toEqual({ status: 200, body: { ...DISTRIBUTION_DEFAULTS, updatedAt: null } });
       expect(denied.status).toBe(403);
     },
     TEST_TIMEOUT_MS,
@@ -66,19 +71,23 @@ describe('GET and PUT /orders/assignment-settings', () => {
       const { a } = fixtures;
       const owner = await kit.ownerId(a);
       await kit.asMember(a, ['store.settings.edit', 'orders.view']);
-      const first = await kit.rest('PUT', R.settings, EVENLY);
+      const first = await save(EVENLY);
       await kit.sql('UPDATE assignment_settings SET "turnPointer" = $2 WHERE "businessId" = $1', [a.businessId, owner]);
 
       // Act
-      const second = await kit.rest('PUT', R.settings, { ...EVENLY, mode: 'in-turn' });
-      const same = await kit.rest('PUT', R.settings, { ...EVENLY, mode: 'in-turn' });
+      const second = await save({ ...EVENLY, mode: 'in-turn' });
+      const same = await save({ ...EVENLY, mode: 'in-turn' });
       const read = await kit.rest('GET', R.settings);
+      const late = { ...EVENLY, expectedUpdatedAt: fieldsOf(second)['updatedAt'] };
+      const atOnce = await Promise.all([3, 4].map((maxHops) => kit.rest('PUT', R.settings, { ...late, maxHops })));
 
       // Assert
       expect([first.status, second.status, same.status]).toEqual([200, 200, 200]);
-      expect(read.body).toEqual({ ...EVENLY, mode: 'in-turn' });
+      expect(read.body).toMatchObject({ ...EVENLY, mode: 'in-turn' });
+      expect(atOnce.map(({ status }) => status).toSorted()).toEqual([200, 409]);
+      expect(atOnce.map((answer) => fieldsOf(answer)['code'])).toContain(C.OUTDATED);
       expect(await pointerOf(a.businessId)).toBe(owner);
-      expect(await kit.activityCount(a, ACTIVITY_ACTIONS.ASSIGNMENT_SETTINGS_UPDATED)).toBe(2);
+      expect(await kit.activityCount(a, ACTIVITY_ACTIONS.ASSIGNMENT_SETTINGS_UPDATED)).toBe(3);
     },
     TEST_TIMEOUT_MS,
   );
@@ -93,7 +102,7 @@ describe('GET and PUT /orders/assignment-settings', () => {
       await kit.asMember(a, ['store.settings.edit', 'orders.view'], [a.stores[0]]);
 
       // Act
-      const denied = await kit.rest('PUT', R.settings, { ...EVENLY, mode: 'nobody' });
+      const denied = await save({ ...EVENLY, mode: 'nobody' });
       const after = await kit.rest('GET', R.settings);
 
       // Assert
@@ -119,10 +128,10 @@ describe('GET and PUT /orders/assignment-settings', () => {
 
       // Act
       const answers = await Promise.all([
-        kit.rest('PUT', R.settings, { ...EVENLY, reclaimMinutes: 61, workingHours: oneHourWeek }),
-        kit.rest('PUT', R.settings, { ...EVENLY, mode: 'everyone' }),
-        kit.rest('PUT', R.settings, { ...EVENLY, maxHops: 0 }),
-        kit.rest('PUT', R.settings, { ...EVENLY, turnPointer: '1' }),
+        save({ ...EVENLY, reclaimMinutes: 61, workingHours: oneHourWeek }),
+        save({ ...EVENLY, mode: 'everyone' }),
+        save({ ...EVENLY, maxHops: 0 }),
+        save({ ...EVENLY, turnPointer: '1' }),
       ]);
 
       // Assert
@@ -143,18 +152,18 @@ describe('GET and PUT /orders/assignment-settings', () => {
       // Arrange
       const { a, b } = fresh;
       await kit.asOwner(a);
-      await kit.rest('PUT', R.settings, EVENLY);
+      await save(EVENLY);
 
       // Act
       await kit.asOwner(b);
       const readByB = await kit.rest('GET', R.settings);
-      await kit.rest('PUT', R.settings, { ...EVENLY, mode: 'in-turn' });
+      await save({ ...EVENLY, mode: 'in-turn' });
       await kit.asOwner(a);
       const readByA = await kit.rest('GET', R.settings);
 
       // Assert
-      expect(readByB.body).toEqual(DISTRIBUTION_DEFAULTS);
-      expect(readByA.body).toEqual(EVENLY);
+      expect(readByB.body).toMatchObject(DISTRIBUTION_DEFAULTS);
+      expect(readByA.body).toMatchObject(EVENLY);
     },
     TEST_TIMEOUT_MS,
   );
@@ -165,7 +174,7 @@ describe('GET and PUT /orders/assignment-settings', () => {
       // Arrange
       const { a } = await createTwoBusinesses(adminClient);
       await kit.asOwner(a);
-      await kit.rest('PUT', R.settings, EVENLY);
+      await save(EVENLY);
       await kit.sql(`UPDATE assignment_settings SET "workingHours" = '{}'::jsonb WHERE "businessId" = $1`, [
         a.businessId,
       ]);
@@ -173,7 +182,7 @@ describe('GET and PUT /orders/assignment-settings', () => {
       // Act
       const settings = await kit.rest('GET', R.settings);
       const summary = await kit.rest('GET', R.summary);
-      const saved = await kit.rest('PUT', R.settings, EVENLY);
+      const saved = await save(EVENLY);
       const read = await kit.rest('GET', R.settings);
 
       // Assert
@@ -183,7 +192,7 @@ describe('GET and PUT /orders/assignment-settings', () => {
       ]);
       expect(fieldsOf(settings)['message']).not.toBe(C.SETTINGS_INVALID);
       expect(saved.status).toBe(200);
-      expect(read).toEqual({ status: 200, body: EVENLY });
+      expect(read).toMatchObject({ status: 200, body: EVENLY });
     },
     TEST_TIMEOUT_MS,
   );

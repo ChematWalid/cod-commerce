@@ -480,6 +480,10 @@ msgid "distribution.error-rule-limit"
 msgstr "بلغت الحد الأقصى من الاستثناءات. احذف أحدها أولًا."
 
 #. js-lingui-explicit-id
+msgid "distribution.error-outdated"
+msgstr "غيّر شخص آخر هذا في هذه الأثناء، فلم يُحفظ شيء. اطّلع على النسخة الجديدة ثم أعد تعديلك."
+
+#. js-lingui-explicit-id
 msgid "distribution.error-rule-not-found"
 msgstr "هذا الاستثناء لم يعد موجودًا. تم تحديث القائمة."
 

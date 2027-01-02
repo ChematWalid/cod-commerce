@@ -28,7 +28,7 @@ interface ApiCalls {
     stores?: readonly StoreFixture[],
   ): Promise<TestMember>;
   ownerId(business: BusinessFixture): Promise<string>;
-  rest(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<RestAnswer>;
+  rest(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<RestAnswer>;
   activityCount(business: BusinessFixture, action: string): Promise<number>;
 }
 
@@ -64,7 +64,11 @@ export function distributionApiKit(
     String(await team.administratorIdOf(business.owner.email));
 
   /** A REST call with the client's session and channel; a body goes as JSON. */
-  const rest = async (method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<RestAnswer> => {
+  const rest = async (
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: unknown,
+  ): Promise<RestAnswer> => {
     const { port } = (app.getHttpServer() as Server).address() as AddressInfo;
     const init = { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) };
     const response = await client.fetch(`http://localhost:${String(port)}${path}`, init);

@@ -43,6 +43,14 @@ export class SpamRuleNotFoundError extends DomainError {
   }
 }
 
+export class SpamRuleOutdatedError extends DomainError {
+  readonly code = SPAM_ERROR_CODES.RULE_OUTDATED;
+
+  constructor() {
+    super('The spam rule was changed since it was read');
+  }
+}
+
 /** The store's rules together would hold more list characters than `maxListCharsBusiness` (400 on `conditions`, D4615). */
 export class SpamRuleListsTooLargeError extends DomainError {
   readonly code = SPAM_ERROR_CODES.INVALID_INPUT;

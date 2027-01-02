@@ -6,7 +6,7 @@ import {
   useHeldPermissions,
   useStoreScope,
 } from '@cod/plugin-merchant-shell/shell-api';
-import type { SpamRuleView } from '@cod/shared';
+import type { SavedSpamRule } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { Button, Page, PageBlock, PageLayout, PageTitle } from '@vendure/dashboard';
@@ -75,7 +75,7 @@ function RuleSelected({
   ruleId,
   rules,
   ...input
-}: Omit<RuleEditorInput, 'rule'> & { readonly ruleId: string | null; readonly rules: readonly SpamRuleView[] }) {
+}: Omit<RuleEditorInput, 'rule'> & { readonly ruleId: string | null; readonly rules: readonly SavedSpamRule[] }) {
   const { i18n } = useLingui();
   const rule = rules.find(({ id }) => id === ruleId) ?? null;
   if (ruleId !== null && rule === null) {

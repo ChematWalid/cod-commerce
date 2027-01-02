@@ -21,6 +21,7 @@ const codeOf = (name: string): string => ['distribution', name].join('.');
 export const ERROR_CODES = {
   SETTINGS_INVALID: codeOf('assignment-settings-invalid'),
   RECLAIM_EXCEEDS_WEEK: codeOf('reclaim-exceeds-week'),
+  OUTDATED: codeOf('outdated'),
   RULE_LIMIT: codeOf('assignment-rule-limit'),
   RULE_NOT_FOUND: codeOf('assignment-rule-not-found'),
   RULE_ORDER_MISMATCH: codeOf('assignment-rule-order-mismatch'),

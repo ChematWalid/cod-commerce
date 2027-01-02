@@ -1,5 +1,5 @@
 import { storePathFor } from '@cod/plugin-merchant-shell/shell-api';
-import type { SpamRuleAction, SpamRuleView } from '@cod/shared';
+import type { SpamRuleAction, SavedSpamRule } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import { Badge, Button, Switch } from '@vendure/dashboard';
@@ -16,7 +16,7 @@ const ACTION_BADGE_VARIANTS = {
 } as const satisfies Record<SpamRuleAction, 'destructive' | 'warning' | 'success'>;
 
 export interface RuleLineProps {
-  readonly rule: SpamRuleView;
+  readonly rule: SavedSpamRule;
   readonly index: number;
   readonly count: number;
   readonly schema: RuleSchema;
@@ -25,9 +25,9 @@ export interface RuleLineProps {
   readonly canManage: boolean;
   /** A write is in flight: the controls wait so two moves never cross. */
   readonly busy: boolean;
-  readonly onToggle: (rule: SpamRuleView) => void;
-  readonly onMove: (rule: SpamRuleView, by: -1 | 1) => void;
-  readonly onDelete: (rule: SpamRuleView) => void;
+  readonly onToggle: (rule: SavedSpamRule) => void;
+  readonly onMove: (rule: SavedSpamRule, by: -1 | 1) => void;
+  readonly onDelete: (rule: SavedSpamRule) => void;
 }
 
 /** Its place, name (a link to the builder), action and on/off switch. */

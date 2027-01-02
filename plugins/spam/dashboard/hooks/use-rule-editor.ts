@@ -1,5 +1,5 @@
 import { type StoreScope, storePathFor } from '@cod/plugin-merchant-shell/shell-api';
-import type { SpamRuleSchemaView, SpamRuleView } from '@cod/shared';
+import type { SpamRuleSchemaView, SavedSpamRule } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from '@vendure/dashboard';
@@ -14,7 +14,7 @@ import { useRuleWords } from './use-rule-words';
 export interface RuleEditorInput {
   readonly view: SpamRuleSchemaView;
   /** The rule being edited; `null` for a new one. */
-  readonly rule: SpamRuleView | null;
+  readonly rule: SavedSpamRule | null;
   /** The ready-made rule a new rule starts from, by its id. */
   readonly templateId: string | undefined;
   readonly scope: StoreScope;
@@ -38,14 +38,14 @@ function useRuleSave(input: RuleEditorInput, setIssues: (issues: GroupedIssues) 
   const { i18n } = useLingui();
   const navigate = useNavigate();
   const bypass = useRef(false);
-  const write = useRuleWrite<SpamRuleView>(input.scope, true);
+  const write = useRuleWrite<SavedSpamRule>(input.scope, true);
   const save = (form: RuleForm): void => {
     const editing = input.rule;
     write.mutate(
       {
         suffix: editing === null ? '' : `/${encodeURIComponent(editing.id)}`,
         method: editing === null ? 'POST' : 'PUT',
-        body: draftOf(form),
+        body: editing === null ? draftOf(form) : { ...draftOf(form), expectedUpdatedAt: editing.updatedAt },
       },
       {
         onSuccess: () => {
@@ -65,10 +65,10 @@ function useRuleSave(input: RuleEditorInput, setIssues: (issues: GroupedIssues) 
 /** The builder's state: the form, what was last saved, the refusals of the last save, and how to change or save it. */
 export function useRuleEditor(input: RuleEditorInput) {
   const words = useRuleWords();
-  const [start] = useState(() => startForms(input, words.translate));
+  const [start] = useState(() => ({ ...startForms(input, words.translate), rule: input.rule }));
   const [form, setForm] = useState<RuleForm>(start.form);
   const [issues, setIssues] = useState<GroupedIssues>(NO_ISSUES);
-  const { save, saving, bypass } = useRuleSave(input, setIssues);
+  const { save, saving, bypass } = useRuleSave({ ...input, rule: start.rule }, setIssues);
   return {
     words,
     form,

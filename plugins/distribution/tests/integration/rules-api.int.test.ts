@@ -28,6 +28,11 @@ afterAll(async () => {
 });
 
 const ruleUrl = (id: unknown): string => R.rule.replace(':id', String(id));
+const READ_LONG_AGO = new Date(0).toISOString();
+const updateOf = (rule: Readonly<Record<string, unknown>>, body: object) => ({
+  ...body,
+  expectedUpdatedAt: rule['updatedAt'] ?? READ_LONG_AGO,
+});
 const idsOf = (answer: { body: unknown }): unknown[] => rowsOf(answer as never).map((row) => row['id']);
 const positionsOf = (answer: { body: unknown }): unknown[] => rowsOf(answer as never).map((row) => row['position']);
 
@@ -67,7 +72,10 @@ describe('the assignment rules over REST', () => {
         answers.toSorted((x, y) => Number(fieldsOf(x)['position']) - Number(fieldsOf(y)['position'])),
       );
       const [first, second, third] = created.map((answer) => fieldsOf(answer)['id']);
-      const updated = await kit.rest('PUT', ruleUrl(second), { ...ruleBody(owner, 'renamed'), enabled: false });
+      const update = updateOf(created.map(fieldsOf)[1] ?? {}, { ...ruleBody(owner, 'renamed'), enabled: false });
+      const updated = await kit.rest('PUT', ruleUrl(second), update);
+      const outdated = await kit.rest('PUT', ruleUrl(second), update);
+      const switched = await kit.rest('PATCH', ruleUrl(second), { enabled: true });
       const reordered = await kit.rest('PUT', R.rulesReorder, { ids: [third, first, second] });
       const deleted = await kit.rest('DELETE', ruleUrl(first));
       const listed = await kit.rest('GET', R.rules);
@@ -79,12 +87,14 @@ describe('the assignment rules over REST', () => {
         [201, 2],
       ]);
       expect(fieldsOf(updated)).toMatchObject({ id: second, name: 'renamed', enabled: false, position: 1 });
+      expect([outdated.status, fieldsOf(outdated)['code']]).toEqual([409, C.OUTDATED]);
+      expect(fieldsOf(switched)).toMatchObject({ id: second, name: 'renamed', enabled: true, position: 1 });
       expect(idsOf(reordered)).toEqual([third, first, second]);
       expect(deleted).toEqual({ status: 204, body: null });
       expect(idsOf(listed)).toEqual([third, second]);
       expect(positionsOf(listed)).toEqual([0, 1]);
       // The three posts run at once, so which name got position 2 is not fixed: read it from the answer.
-      expect(rowsOf(listed)[0]).toEqual({
+      expect(rowsOf(listed)[0]).toMatchObject({
         ...ruleBody(owner, String(created.map((answer) => fieldsOf(answer)['name'])[2])),
         id: third,
         position: 0,
@@ -97,7 +107,7 @@ describe('the assignment rules over REST', () => {
           ACTIVITY_ACTIONS.ASSIGNMENT_RULE_DELETED,
         ].map((action) => kit.activityCount(a, action)),
       );
-      expect(counts).toEqual([3, 1, 1, 1]);
+      expect(counts).toEqual([3, 2, 1, 1]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -116,14 +126,15 @@ describe('the assignment rules over REST', () => {
       // Act
       const writes = await Promise.all([
         kit.rest('POST', R.rules, ruleBody(owner, 'limited')),
-        kit.rest('PUT', ruleUrl(kept['id']), ruleBody(owner, 'limited')),
+        kit.rest('PUT', ruleUrl(kept['id']), updateOf(kept, ruleBody(owner, 'limited'))),
+        kit.rest('PATCH', ruleUrl(kept['id']), { enabled: false }),
         kit.rest('PUT', R.rulesReorder, { ids: idsOf(before).toReversed() }),
         kit.rest('DELETE', ruleUrl(kept['id'])),
       ]);
       const after = await kit.rest('GET', R.rules);
 
       // Assert
-      expect(writes.map((answer) => answer.status)).toEqual([403, 403, 403, 403]);
+      expect(writes.map((answer) => answer.status)).toEqual([403, 403, 403, 403, 403]);
       expect(after.body).toEqual(before.body);
     },
     TEST_TIMEOUT_MS,
@@ -142,7 +153,7 @@ describe('the assignment rules over REST', () => {
       // Act
       const answers = await Promise.all([
         kit.rest('POST', R.rules, ruleBody(foreignOwner)),
-        kit.rest('PUT', ruleUrl(rule['id']), ruleBody(foreignOwner)),
+        kit.rest('PUT', ruleUrl(rule['id']), updateOf(rule, ruleBody(foreignOwner))),
         kit.rest('POST', R.rules, { ...ruleBody(owner), conditions: { storeIds: [b.stores[0].id] } }),
         kit.rest('POST', R.rules, { ...ruleBody(owner), conditions: { wilayaCodes: ['99'] } }),
         kit.rest('POST', R.rules, { ...ruleBody(owner), conditions: {} }),
@@ -175,9 +186,10 @@ describe('the assignment rules over REST', () => {
 
       // Act
       const answers = await Promise.all([
-        kit.rest('PUT', ruleUrl(foreign['id']), ruleBody(owner, 'taken over')),
+        kit.rest('PUT', ruleUrl(foreign['id']), updateOf(foreign, ruleBody(owner, 'taken over'))),
+        kit.rest('PATCH', ruleUrl(foreign['id']), { enabled: false }),
         kit.rest('DELETE', ruleUrl(foreign['id'])),
-        kit.rest('PUT', ruleUrl('not-an-id'), ruleBody(owner)),
+        kit.rest('PUT', ruleUrl('not-an-id'), updateOf({}, ruleBody(owner))),
       ]);
       const reorder = await kit.rest('PUT', R.rulesReorder, { ids: [foreign['id']] });
       const listedByA = await kit.rest('GET', R.rules);
@@ -186,6 +198,7 @@ describe('the assignment rules over REST', () => {
 
       // Assert
       expect(answers.map((answer) => [answer.status, fieldsOf(answer)['code']])).toEqual([
+        [404, C.RULE_NOT_FOUND],
         [404, C.RULE_NOT_FOUND],
         [404, C.RULE_NOT_FOUND],
         [404, C.RULE_NOT_FOUND],

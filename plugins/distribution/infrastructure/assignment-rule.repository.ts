@@ -7,8 +7,8 @@ import {
 import {
   type AssignmentRuleDraft,
   assignmentRuleDraftSchema,
-  type AssignmentRuleView,
   isSnowflake,
+  type SavedAssignmentRule,
   type TenantScope,
 } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
@@ -19,10 +19,12 @@ import { AssignmentRuleEntity } from './assignment-rule.entity';
  * was saved, a source no order comes from) is shown off, without conditions or targets, never thrown, so it neither
  * stops the other rules nor hides the list from the merchant who must fix it.
  */
-function viewOf({ id, name, enabled, conditions, targetIds, position }: AssignmentRuleEntity): AssignmentRuleView {
+function viewOf(row: Omit<AssignmentRuleEntity, 'businessId' | 'storeId' | 'createdAt'>): SavedAssignmentRule {
+  const { id, name, enabled, conditions, targetIds, position } = row;
+  const updatedAt = row.updatedAt.toISOString();
   const draft = assignmentRuleDraftSchema.safeParse({ name, enabled, conditions, targetIds });
-  if (draft.success) return { ...draft.data, id, position };
-  return { id, name, enabled: false, conditions: {}, targetIds: [], position };
+  if (draft.success) return { ...draft.data, id, position, updatedAt };
+  return { id, name, enabled: false, conditions: {}, targetIds: [], position, updatedAt };
 }
 
 /**
@@ -42,23 +44,27 @@ export class AssignmentRuleRepository {
   }
 
   /** The business's rules, first tried first. */
-  async list(scope: TenantScope): Promise<AssignmentRuleView[]> {
+  async list(scope: TenantScope): Promise<SavedAssignmentRule[]> {
     const rows = await this.rules.find(scope, { order: { position: 'ASC', id: 'ASC' } });
     return rows.map(viewOf);
   }
 
   /** Adds a rule at `position`. */
-  async insert(scope: TenantScope, draft: AssignmentRuleDraft, position: number): Promise<AssignmentRuleView> {
+  async insert(scope: TenantScope, draft: AssignmentRuleDraft, position: number): Promise<SavedAssignmentRule> {
     const now = new Date();
     const row = { ...draft, targetIds: [...draft.targetIds], id: this.ids.next(), position, createdAt: now };
     await this.rules.insert(scope, { ...row, storeId: null, updatedAt: now });
-    return { ...draft, id: row.id, position };
+    return viewOf({ ...row, updatedAt: now });
   }
 
-  /** Replaces the rule's draft; null when the business has no such rule. */
-  async update(scope: TenantScope, id: string, draft: AssignmentRuleDraft): Promise<AssignmentRuleView | null> {
+  /** Changes the parts of the rule `change` names; null when the business has no such rule. */
+  async update(
+    scope: TenantScope,
+    id: string,
+    { targetIds, ...change }: Partial<AssignmentRuleDraft>,
+  ): Promise<SavedAssignmentRule | null> {
     if (!isSnowflake(id)) return null;
-    const patch = { ...draft, targetIds: [...draft.targetIds], updatedAt: new Date() };
+    const patch = { ...change, ...(targetIds && { targetIds: [...targetIds] }), updatedAt: new Date() };
     if ((await this.rules.update(scope, { id }, patch)) === 0) return null;
     const row = await this.rules.findOne(scope, { id });
     return row === null ? null : viewOf(row);

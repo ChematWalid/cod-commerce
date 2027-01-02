@@ -7,9 +7,9 @@ import {
 import {
   isSnowflake,
   ruleDraftSchema,
+  type SavedSpamRule,
   SPAM_RULE_ACTIONS,
   type SpamRuleDraft,
-  type SpamRuleView,
   type StoreId,
   type TenantScope,
 } from '@cod/shared';
@@ -23,12 +23,13 @@ import { SpamRuleEntity } from './spam-rule.entity';
  * or value refused since it was saved) is marked `invalid`, off and without conditions, never thrown, so one bad row
  * neither stops the other rules at the gate nor hides the list from the merchant who must delete it.
  */
-function viewOf({ id, name, enabled, action, conditions, position }: SpamRuleEntity): SpamRuleView {
+function viewOf({ id, name, enabled, action, conditions, position, ...row }: SpamRuleEntity): SavedSpamRule {
+  const updatedAt = row.updatedAt.toISOString();
   const live = Array.isArray(conditions) ? conditions.map(withoutDeadPrefixes) : conditions;
   const draft = ruleDraftSchema.safeParse({ name, enabled, action, conditions: live });
-  if (draft.success) return { ...draft.data, id, position };
+  if (draft.success) return { ...draft.data, id, position, updatedAt };
   const shownAction = SPAM_RULE_ACTIONS.includes(action) ? action : 'flag';
-  return { id, name, enabled: false, action: shownAction, conditions: [], position, invalid: true };
+  return { id, name, enabled: false, action: shownAction, conditions: [], position, updatedAt, invalid: true };
 }
 
 /**
@@ -47,7 +48,7 @@ export class TypeOrmSpamRules implements SpamRuleStore {
     this.rules = repositories.for(SpamRuleEntity);
   }
 
-  async list(scope: TenantScope, storeId: StoreId): Promise<SpamRuleView[]> {
+  async list(scope: TenantScope, storeId: StoreId): Promise<SavedSpamRule[]> {
     const rows = await this.rules.find(scope, { where: { storeId }, order: { position: 'ASC', id: 'ASC' } });
     return rows.map(viewOf);
   }
@@ -62,16 +63,21 @@ export class TypeOrmSpamRules implements SpamRuleStore {
     return rows.map(({ id, position, updatedAt }) => `${id}:${String(position)}:${updatedAt.toISOString()}`).join(',');
   }
 
-  async insert(scope: TenantScope, storeId: StoreId, draft: SpamRuleDraft, position: number): Promise<SpamRuleView> {
+  async insert(scope: TenantScope, storeId: StoreId, draft: SpamRuleDraft, position: number): Promise<SavedSpamRule> {
     const now = new Date();
     const row = { ...draft, id: this.ids.next(), storeId, position, createdAt: now, updatedAt: now };
     await this.rules.insert(scope, row);
     return viewOf({ ...row, businessId: scope.businessId });
   }
 
-  async update(scope: TenantScope, storeId: StoreId, id: string, draft: SpamRuleDraft): Promise<SpamRuleView | null> {
+  async update(
+    scope: TenantScope,
+    storeId: StoreId,
+    id: string,
+    change: Partial<SpamRuleDraft>,
+  ): Promise<SavedSpamRule | null> {
     if (!isSnowflake(id)) return null;
-    if ((await this.rules.update(scope, { storeId, id }, { ...draft, updatedAt: new Date() })) === 0) return null;
+    if ((await this.rules.update(scope, { storeId, id }, { ...change, updatedAt: new Date() })) === 0) return null;
     const row = await this.rules.findOne(scope, { storeId, id });
     return row === null ? null : viewOf(row);
   }

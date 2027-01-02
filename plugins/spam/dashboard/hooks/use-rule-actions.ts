@@ -1,22 +1,21 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import type { SpamRuleView } from '@cod/shared';
+import type { SavedSpamRule } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { toast } from '@vendure/dashboard';
 import { useState } from 'react';
-import { draftOfView } from '../model/rule-draft';
 import { movedIds } from '../model/rule-list';
 import { type RuleWrite, useRuleWrite } from '../rule-queries';
 
-const suffixOf = (rule: SpamRuleView): string => `/${encodeURIComponent(rule.id)}`;
+const suffixOf = (rule: SavedSpamRule): string => `/${encodeURIComponent(rule.id)}`;
 
-const toggleWrite = (rule: SpamRuleView): RuleWrite => ({
+const toggleWrite = (rule: SavedSpamRule): RuleWrite => ({
   suffix: suffixOf(rule),
-  method: 'PUT',
-  body: draftOfView(rule, !rule.enabled),
+  method: 'PATCH',
+  body: { enabled: !rule.enabled },
 });
 
 /** The reorder write for moving `rule` one place, and the place it lands on; `null` at either end of the list. */
-function moveWrite(rules: readonly SpamRuleView[], rule: SpamRuleView, by: -1 | 1) {
+function moveWrite(rules: readonly SavedSpamRule[], rule: SavedSpamRule, by: -1 | 1) {
   const index = rules.findIndex(({ id }) => id === rule.id);
   const ids = movedIds(
     rules.map(({ id }) => id),
@@ -31,17 +30,17 @@ function moveWrite(rules: readonly SpamRuleView[], rule: SpamRuleView, by: -1 | 
  * The writes of the rules list: switch, move one place, delete. After a move the sentence a screen reader hears is
  * kept as `announcement`; a refusal shows as a toast (`useRuleWrite`).
  */
-export function useRuleActions(scope: StoreScope, rules: readonly SpamRuleView[]) {
+export function useRuleActions(scope: StoreScope, rules: readonly SavedSpamRule[]) {
   const { i18n } = useLingui();
   const write = useRuleWrite(scope);
   const [announcement, setAnnouncement] = useState('');
   return {
     announcement,
     busy: write.isPending,
-    toggle: (rule: SpamRuleView): void => {
+    toggle: (rule: SavedSpamRule): void => {
       write.mutate(toggleWrite(rule));
     },
-    move: (rule: SpamRuleView, by: -1 | 1): void => {
+    move: (rule: SavedSpamRule, by: -1 | 1): void => {
       const move = moveWrite(rules, rule, by);
       if (move === null) return;
       const name = `⁨${rule.name}⁩`;
@@ -51,7 +50,7 @@ export function useRuleActions(scope: StoreScope, rules: readonly SpamRuleView[]
         },
       });
     },
-    remove: (rule: SpamRuleView, onSettled: () => void): void => {
+    remove: (rule: SavedSpamRule, onSettled: () => void): void => {
       write.mutate(
         { suffix: suffixOf(rule), method: 'DELETE' },
         {

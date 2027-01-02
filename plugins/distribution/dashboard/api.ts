@@ -2,7 +2,7 @@ import { getApiBaseUrl } from '@/vdb/utils/config-utils.js';
 import { readRequestToken } from '@cod/plugin-merchant-shell/shell-api';
 import { DistributionApiError } from './model/errors';
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 async function refusalOf(response: Response): Promise<DistributionApiError> {
   // A proxy can answer an error page instead of JSON: the status alone still tells the UI what to say.

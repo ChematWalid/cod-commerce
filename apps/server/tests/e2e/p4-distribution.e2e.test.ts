@@ -1,5 +1,5 @@
 import { ReclaimService } from '@cod/plugin-distribution';
-import { DISTRIBUTION_DEFAULTS, DISTRIBUTION_ROUTES as R } from '@cod/shared';
+import { DISTRIBUTION_DEFAULTS, DISTRIBUTION_ROUTES as R, type SavedAssignmentSettings } from '@cod/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { acceptedOf } from '../isolation/intake-world';
 import { restAs, type SpamBusiness, spamSuite, submitFrom } from '../isolation/spam-world';
@@ -39,10 +39,17 @@ describe('P4 order distribution', () => {
     await world.destroy();
   });
 
+  const saveSettings = async (settings: object) => {
+    const read = await restAs(world, a.owner, a.stores[0], { method: 'GET', path: R.settings });
+    const { updatedAt } = read.body as SavedAssignmentSettings;
+    const body = { ...settings, expectedUpdatedAt: updatedAt };
+    return restAs(world, a.owner, a.stores[0], { method: 'PUT', path: R.settings, body });
+  };
+
   it("hands A's storefront order out evenly, lets A's owner reassign it, and gives B's owner not-found", async () => {
     // Arrange
     const settings = { ...DISTRIBUTION_DEFAULTS, mode: 'evenly' };
-    const saved = await restAs(world, a.owner, a.stores[0], { method: 'PUT', path: R.settings, body: settings });
+    const saved = await saveSettings(settings);
     const { id } = acceptedOf(await submitFrom(world, a.stores[0], { phone: '0661000201' }));
     const auto = await until(
       async () => ((await assignmentRows(id)).length === 1 ? (await assignmentRows(id))[0] : undefined),
@@ -81,7 +88,7 @@ describe('P4 order distribution', () => {
     // Arrange: Sunday 2026-06-07 11:00 in Algiers; A reclaims after 30 working minutes, B has reclaim off
     const now = new Date('2026-06-07T10:00:00.000Z');
     const settings = { ...DISTRIBUTION_DEFAULTS, mode: 'evenly', reclaimMinutes: 30 };
-    await restAs(world, a.owner, a.stores[0], { method: 'PUT', path: R.settings, body: settings });
+    await saveSettings(settings);
     const inA = acceptedOf(await submitFrom(world, a.stores[0], { phone: '0661000202' })).id;
     const inB = acceptedOf(await submitFrom(world, b.stores[0], { phone: '0661000203' })).id;
     await until(async () => ((await assignmentRows(inA)).length === 1 ? true : undefined), ASSIGN_TIMEOUT_MS);

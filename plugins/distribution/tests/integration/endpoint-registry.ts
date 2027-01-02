@@ -14,7 +14,7 @@ export type ForeignOutcome = 'not-found' | 'each-not-found' | 'own-only';
 
 /** One REST route. */
 export interface RouteEntry {
-  readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly route: string;
   readonly access: PermissionKey;
   readonly foreign: ForeignOutcome;
@@ -34,15 +34,41 @@ export const ruleBody = (targetId: string, name = 'Algiers'): Readonly<Record<st
   targetIds: [targetId],
 });
 
+const ruleUpdate = (targetId: string): Readonly<Record<string, unknown>> => ({
+  ...ruleBody(targetId),
+  expectedUpdatedAt: new Date(0).toISOString(),
+});
+
 /** Every REST route the plugin's controllers declare. */
 export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { method: 'GET', route: R.settings, access: VIEW, foreign: 'own-only' },
-  { method: 'PUT', route: R.settings, access: SETTINGS, foreign: 'own-only', body: () => DISTRIBUTION_DEFAULTS },
+  {
+    method: 'PUT',
+    route: R.settings,
+    access: SETTINGS,
+    foreign: 'own-only',
+    body: () => ({ ...DISTRIBUTION_DEFAULTS, expectedUpdatedAt: null }),
+  },
   { method: 'GET', route: R.summary, access: 'team.members.view', foreign: 'own-only' },
   { method: 'GET', route: R.rules, access: VIEW, foreign: 'own-only' },
   { method: 'POST', route: R.rules, access: SETTINGS, foreign: 'own-only', body: ruleBody },
   { method: 'PUT', route: R.rulesReorder, access: SETTINGS, foreign: 'own-only', body: () => ({ ids: [] }) },
-  { method: 'PUT', route: R.rule, access: SETTINGS, foreign: 'not-found', notFound: C.RULE_NOT_FOUND, body: ruleBody },
+  {
+    method: 'PUT',
+    route: R.rule,
+    access: SETTINGS,
+    foreign: 'not-found',
+    notFound: C.RULE_NOT_FOUND,
+    body: ruleUpdate,
+  },
+  {
+    method: 'PATCH',
+    route: R.rule,
+    access: SETTINGS,
+    foreign: 'not-found',
+    notFound: C.RULE_NOT_FOUND,
+    body: () => ({ enabled: false }),
+  },
   { method: 'DELETE', route: R.rule, access: SETTINGS, foreign: 'not-found', notFound: C.RULE_NOT_FOUND },
   { method: 'POST', route: R.assignee, access: 'orders.edit', foreign: 'each-not-found' },
 ];

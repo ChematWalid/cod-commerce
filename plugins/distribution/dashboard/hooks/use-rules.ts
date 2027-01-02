@@ -1,5 +1,5 @@
 import { readRequestToken, sendForStore, type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
-import { type AssignmentRuleDraft, type AssignmentRuleView, isolateName } from '@cod/shared';
+import { type AssignmentRuleDraft, isolateName, type SavedAssignmentRule } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
@@ -7,13 +7,12 @@ import { useState } from 'react';
 import { distributionRequest } from '../api';
 import { DISTRIBUTION_QUERY_KEY, RULES_PATH, RULES_REORDER_PATH } from '../constants';
 import { errorMessageIdOf } from '../model/errors';
-import { draftWithEnabled } from '../model/rule-form';
 
 /** The rules, first tried first. */
 export function useRules(scope: StoreScope | null) {
   return useQuery(
     storeQuery([...DISTRIBUTION_QUERY_KEY, 'rules'], scope, () =>
-      distributionRequest<AssignmentRuleView[]>(RULES_PATH),
+      distributionRequest<SavedAssignmentRule[]>(RULES_PATH),
     ),
   );
 }
@@ -21,7 +20,7 @@ export function useRules(scope: StoreScope | null) {
 /** One write of the rules API. */
 interface RuleWrite {
   readonly path: string;
-  readonly method: 'POST' | 'PUT' | 'DELETE';
+  readonly method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly body?: unknown;
 }
 
@@ -44,7 +43,7 @@ function useRuleWrite(scope: StoreScope | null) {
   });
 }
 
-const rulePath = (rule: AssignmentRuleView): string => `${RULES_PATH}/${encodeURIComponent(rule.id)}`;
+const rulePath = (rule: SavedAssignmentRule): string => `${RULES_PATH}/${encodeURIComponent(rule.id)}`;
 
 /** The ids once the rule at `index` moves `by` places; `null` at either end of the list. */
 function movedIds(ids: readonly string[], index: number, by: -1 | 1): readonly string[] | null {
@@ -58,13 +57,13 @@ type Write = ReturnType<typeof useRuleWrite>;
 
 const toggleOf =
   (write: Write) =>
-  (rule: AssignmentRuleView): void => {
-    write.mutate({ path: rulePath(rule), method: 'PUT', body: draftWithEnabled(rule, !rule.enabled) });
+  (rule: SavedAssignmentRule): void => {
+    write.mutate({ path: rulePath(rule), method: 'PATCH', body: { enabled: !rule.enabled } });
   };
 
 const removeOf =
   (write: Write, onDone: (message: string) => void) =>
-  (rule: AssignmentRuleView, onSettled: () => void): void => {
+  (rule: SavedAssignmentRule, onSettled: () => void): void => {
     write.mutate(
       { path: rulePath(rule), method: 'DELETE' },
       {
@@ -78,11 +77,11 @@ const removeOf =
 
 const saveOf =
   (write: Write, onDone: (message: string) => void) =>
-  (rule: AssignmentRuleView | null, draft: AssignmentRuleDraft, onSaved: () => void): void => {
+  (rule: SavedAssignmentRule | null, draft: AssignmentRuleDraft, onSaved: () => void): void => {
     const request: RuleWrite =
       rule === null
         ? { path: RULES_PATH, method: 'POST', body: draft }
-        : { path: rulePath(rule), method: 'PUT', body: draft };
+        : { path: rulePath(rule), method: 'PUT', body: { ...draft, expectedUpdatedAt: rule.updatedAt } };
     write.mutate(request, {
       onSuccess: () => {
         onDone('distribution.rule-saved');
@@ -95,7 +94,7 @@ const saveOf =
  * The writes of the rules list. After a move the sentence a screen reader hears is kept as `announcement`; a
  * dialog's save runs through `save` (create when `rule` is null, else replace).
  */
-export function useRuleActions(scope: StoreScope | null, rules: readonly AssignmentRuleView[]) {
+export function useRuleActions(scope: StoreScope | null, rules: readonly SavedAssignmentRule[]) {
   const { i18n } = useLingui();
   const write = useRuleWrite(scope);
   const [announcement, setAnnouncement] = useState('');
@@ -108,7 +107,7 @@ export function useRuleActions(scope: StoreScope | null, rules: readonly Assignm
     toggle: toggleOf(write),
     remove: removeOf(write, toastDone),
     save: saveOf(write, toastDone),
-    move: (rule: AssignmentRuleView, by: -1 | 1): void => {
+    move: (rule: SavedAssignmentRule, by: -1 | 1): void => {
       const index = rules.findIndex(({ id }) => id === rule.id);
       const ids = movedIds(
         rules.map(({ id }) => id),

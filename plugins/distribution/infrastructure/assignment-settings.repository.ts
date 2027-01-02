@@ -14,7 +14,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import { AssignmentSettingsInvalidError } from '../domain/errors';
-import type { StoredAssignmentSettings } from '../domain/ports/assignment-store.port';
+import type { SavedSettings } from '../domain/ports/settings-store.port';
 import { AssignmentSettingsEntity } from './assignment-settings.entity';
 
 /**
@@ -24,14 +24,14 @@ import { AssignmentSettingsEntity } from './assignment-settings.entity';
  */
 const UPSERT_SQL =
   'INSERT INTO "assignment_settings" ("id", "businessId", "storeId", "mode", "reclaimMinutes", "maxHops", ' +
-  '"workingHours", "turnPointer", "updatedAt") VALUES ($1, $2, NULL, $3, $4, $5, $6::jsonb, $7, now()) ' +
-  'ON CONFLICT ("businessId") DO UPDATE SET "updatedAt" = EXCLUDED."updatedAt", ';
+  '"workingHours", "turnPointer", "updatedAt") VALUES ($1, $2, NULL, $3, $4, $5, $6::jsonb, $7, $8) ' +
+  'ON CONFLICT ("businessId") DO UPDATE SET ';
 /** A settings save keeps the pointer (m9). */
 const SAVE_SETTINGS_SQL =
   UPSERT_SQL +
-  '"mode" = EXCLUDED."mode", "reclaimMinutes" = EXCLUDED."reclaimMinutes", "maxHops" = EXCLUDED."maxHops", ' +
+  '"updatedAt" = EXCLUDED."updatedAt", "mode" = EXCLUDED."mode", "reclaimMinutes" = EXCLUDED."reclaimMinutes", "maxHops" = EXCLUDED."maxHops", ' +
   '"workingHours" = EXCLUDED."workingHours"';
-/** A pointer save keeps the settings. */
+/** A pointer save keeps the settings, and when they were saved. */
 const SAVE_POINTER_SQL = `${UPSERT_SQL}"turnPointer" = EXCLUDED."turnPointer"`;
 
 /**
@@ -55,18 +55,18 @@ export class AssignmentSettingsRepository {
    *
    * @throws {AssignmentSettingsInvalidError} when the stored row no longer parses.
    */
-  async find(scope: TenantScope): Promise<StoredAssignmentSettings | null> {
+  async find(scope: TenantScope): Promise<SavedSettings | null> {
     const row = await this.rows.findOne(scope, {});
     if (row === null) return null;
     const { mode, reclaimMinutes, maxHops, workingHours, turnPointer } = row;
     const settings = assignmentSettingsSchema.safeParse({ mode, reclaimMinutes, maxHops, workingHours });
     if (!settings.success) throw new AssignmentSettingsInvalidError();
-    return { settings: settings.data, turnPointer };
+    return { settings: settings.data, turnPointer, updatedAt: row.updatedAt.toISOString() };
   }
 
-  /** Saves the business's settings and keeps its pointer. */
-  async save(scope: TenantScope, settings: AssignmentSettings): Promise<void> {
-    await this.upsert(SAVE_SETTINGS_SQL, scope, settings, null);
+  /** Saves the business's settings and keeps its pointer; answers when it did. */
+  async save(scope: TenantScope, settings: AssignmentSettings): Promise<string> {
+    return this.upsert(SAVE_SETTINGS_SQL, scope, settings, null);
   }
 
   /** Saves the in-turn pointer; a business with no row gets the defaults beside it. */
@@ -79,7 +79,8 @@ export class AssignmentSettingsRepository {
     scope: TenantScope,
     { mode, reclaimMinutes, maxHops, workingHours }: AssignmentSettings,
     turnPointer: string | null,
-  ): Promise<void> {
+  ): Promise<string> {
+    const savedAt = new Date();
     await this.connection
       .getRepository(requestContextOf(scope), AssignmentSettingsEntity)
       .query(sql, [
@@ -90,6 +91,8 @@ export class AssignmentSettingsRepository {
         maxHops,
         JSON.stringify(workingHours),
         turnPointer,
+        savedAt,
       ]);
+    return savedAt.toISOString();
   }
 }

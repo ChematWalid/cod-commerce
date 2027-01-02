@@ -202,6 +202,7 @@ export const SPAM_ERROR_CODES = {
   TRUSTED_DEVICES_FULL: 'spam.trusted-devices-full',
   RULES_FULL: 'spam.rules-full',
   RULE_NOT_FOUND: 'spam.rule-not-found',
+  RULE_OUTDATED: 'spam.rule-outdated',
 } as const;
 
 /** The 409 body of a hold "Not spam" cannot place now; the hold stays. */

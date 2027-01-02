@@ -52,8 +52,8 @@ const rulesBlock = (
 function useSettingsPage(scope: ReturnType<typeof useStoreScope>) {
   const { i18n } = useLingui();
   const settings = useSettings(scope);
-  const save = useSaveSettings(scope);
   const invalid = isSettingsInvalid(settings.error);
+  const save = useSaveSettings(scope, invalid ? null : (settings.data?.updatedAt ?? null));
   const draft = useSettingsDraft(invalid ? DISTRIBUTION_DEFAULTS : settings.data, invalid);
   const onSave = (): void => {
     const parsed = draft.form === null ? null : settingsOfForm(draft.form);

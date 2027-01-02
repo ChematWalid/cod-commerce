@@ -1,4 +1,4 @@
-import { type AssignmentRuleDraft, type AssignmentRuleView, DISTRIBUTION_LIMITS } from '@cod/shared';
+import { type AssignmentRuleDraft, type SavedAssignmentRule, DISTRIBUTION_LIMITS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Button,
@@ -27,7 +27,7 @@ import { RuleTargets, type TargetsMembers } from './rule-targets';
 
 interface RuleDialogProps extends TargetsMembers {
   /** The rule to edit; `null` starts a new one. */
-  readonly rule: AssignmentRuleView | null;
+  readonly rule: SavedAssignmentRule | null;
   readonly busy: boolean;
   readonly onSave: (draft: AssignmentRuleDraft) => void;
   readonly onClose: () => void;

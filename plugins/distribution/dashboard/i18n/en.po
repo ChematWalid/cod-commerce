@@ -480,6 +480,10 @@ msgid "distribution.error-rule-limit"
 msgstr "You have reached the most exceptions allowed. Delete one first."
 
 #. js-lingui-explicit-id
+msgid "distribution.error-outdated"
+msgstr "Someone else changed this meanwhile, so nothing was saved. Look at the new version, then make your change again."
+
+#. js-lingui-explicit-id
 msgid "distribution.error-rule-not-found"
 msgstr "This exception no longer exists. The list has been refreshed."
 

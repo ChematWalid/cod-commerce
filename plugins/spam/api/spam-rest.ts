@@ -1,4 +1,5 @@
 import {
+  type DomainError,
   type HeldReleasedView,
   type HoldReleaseResult,
   ruleDraftSchema,
@@ -23,6 +24,7 @@ import {
   SpamRuleListsTooLargeError,
   SpamRuleNotFoundError,
   SpamRuleOrderError,
+  SpamRuleOutdatedError,
   SpamRulesFullError,
   SpamStoreRefusedError,
   TrustedDevicesFullError,
@@ -81,13 +83,15 @@ function faultOf(error: unknown): InternalServerErrorException {
   return new InternalServerErrorException({ code: INTERNAL_CODE });
 }
 
+const CONFLICTS = [TrustedDevicesFullError, SpamRulesFullError, SpamRuleOutdatedError] as const;
+
 /** The HTTP answer of a spam refusal, or null for an error that is not one. */
 function refusalOf(error: unknown): HttpException | null {
   if (error instanceof SpamStoreRefusedError || error instanceof SpamBusinessRefusedError) {
     return new ForbiddenException({ code: error.code });
   }
-  if (error instanceof TrustedDevicesFullError || error instanceof SpamRulesFullError) {
-    return new ConflictException({ code: error.code });
+  if (CONFLICTS.some((Conflict) => error instanceof Conflict)) {
+    return new ConflictException({ code: (error as DomainError).code });
   }
   if (error instanceof SpamRuleNotFoundError) return notFound(error.code);
   if (error instanceof SpamRuleOrderError) return new BadRequestException({ code: error.code, fields: ['ids'] });

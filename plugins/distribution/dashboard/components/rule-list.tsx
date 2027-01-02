@@ -1,4 +1,4 @@
-import { type AssignmentRuleView, type AssignmentSummaryMember, isolateName } from '@cod/shared';
+import { type SavedAssignmentRule, type AssignmentSummaryMember, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Button,
@@ -18,22 +18,22 @@ import { sentenceOf } from '../model/rule-sentence';
 type Actions = ReturnType<typeof useRuleActions>;
 
 interface RuleListProps {
-  readonly rules: readonly AssignmentRuleView[];
+  readonly rules: readonly SavedAssignmentRule[];
   readonly members: readonly AssignmentSummaryMember[] | undefined;
   readonly words: RuleWords;
   readonly canEdit: boolean;
   readonly actions: Actions;
-  readonly onEdit: (rule: AssignmentRuleView) => void;
-  readonly onDelete: (rule: AssignmentRuleView) => void;
+  readonly onEdit: (rule: SavedAssignmentRule) => void;
+  readonly onDelete: (rule: SavedAssignmentRule) => void;
 }
 
 interface RowProps extends Omit<RuleListProps, 'rules'> {
-  readonly rule: AssignmentRuleView;
+  readonly rule: SavedAssignmentRule;
   readonly index: number;
   readonly count: number;
 }
 
-function MoreTrigger({ rule, busy }: { readonly rule: AssignmentRuleView; readonly busy: boolean }): ReactNode {
+function MoreTrigger({ rule, busy }: { readonly rule: SavedAssignmentRule; readonly busy: boolean }): ReactNode {
   const { i18n } = useLingui();
   return (
     <DropdownMenuTrigger
