@@ -49,7 +49,7 @@ team_api() {
   as_member "$team_editor"
   step "$d/members-list.md" "Without it: the field is absent" GET "$list" - 200 'b.items.length===1&&!("baseSalary" in b.items[0])'
 
-  begin "$d/pay-salary.md" "POST /employees/:id/pay" "Paying needs \`team.salaries.pay\`; the answer holds the amount only with \`team.salaries.view\`."
+  begin "$d/pay-salary.md" "POST /employees/:id/pay" "Paying needs \`team.salaries.pay\` on every store; the answer holds the amount only with \`team.salaries.view\`."
   as_member "$team_editor"
   step "$d/pay-salary.md" "With \`team.members.edit\` only: 403" POST "$member/pay" "$pay" 403
   as_member "$payroll_clerk"
