@@ -3,6 +3,7 @@ import {
   INVENTORY_ROUTES,
   LOCATION_ROUTES,
   type LocationView,
+  type MissingCostsPage,
   type MissingUnitsPage,
   PACKAGING_ROUTES,
   type PackagingView,
@@ -45,6 +46,9 @@ export const usePackages = (scope: StoreScope | null) =>
 
 export const useMissingUnits = (scope: StoreScope | null, params: Params | null) =>
   useQuery(readOf<MissingUnitsPage>(scope, INVENTORY_ROUTES.missing, params));
+
+export const useMissingCosts = (scope: StoreScope | null, params: Params) =>
+  useQuery(readOf<MissingCostsPage>(scope, INVENTORY_ROUTES.missingOrderCosts, params));
 
 const PRODUCTS_PATH = '/catalog/products';
 

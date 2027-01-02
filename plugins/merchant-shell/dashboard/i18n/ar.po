@@ -104,6 +104,10 @@ msgid "shell.nav.inventory.missing"
 msgstr "وحدات ناقصة"
 
 #. js-lingui-explicit-id
+msgid "shell.nav.inventory.buy-prices"
+msgstr "أسعار شراء ناقصة"
+
+#. js-lingui-explicit-id
 msgid "shell.nav.finance"
 msgstr "المالية"
 
