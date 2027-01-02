@@ -69,5 +69,6 @@ export const E2E_PORTS = {
   p6FinanceIsolation: 3099,
   p6SoldOutProjection: 3100,
   p6StockLocationsMigration: 3101,
+  p6StockEntryCorrections: 3102,
   websocketUpgrade: 3110,
 } as const;

@@ -48,6 +48,10 @@ msgid "profit.store"
 msgstr "المتجر"
 
 #. js-lingui-explicit-id
+msgid "profit.store-archived"
+msgstr "{name} (مؤرشف)"
+
+#. js-lingui-explicit-id
 msgid "profit.every-store"
 msgstr "كل المتاجر"
 
@@ -424,6 +428,10 @@ msgid "profit.change-salary-changed"
 msgstr "الرواتب: سُجّلت دفعة أو صُحّحت"
 
 #. js-lingui-explicit-id
+msgid "profit.change-some-cost-changed"
+msgstr "سُجّل مصروف أو تغيّر"
+
+#. js-lingui-explicit-id
 msgid "profit.change-ad-spend-changed"
 msgstr "سُجّل إنفاق إعلاني أو صُحّح"
 
@@ -618,6 +626,10 @@ msgstr "تكلفة الإعلان"
 #. js-lingui-explicit-id
 msgid "profit.after-ads"
 msgstr "الربح بعد الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "profit.ads-unlisted"
+msgstr "تظهر هنا الإعلانات ذات أكثر الطلبات فقط. عدد الإعلانات غير الظاهرة: {count}."
 
 #. js-lingui-explicit-id
 msgid "profit.no-ads"

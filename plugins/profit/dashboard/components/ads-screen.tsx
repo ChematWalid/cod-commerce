@@ -93,7 +93,8 @@ interface AdsViewProps extends Pick<AskedProduct, 'access' | 'params'> {
 }
 
 function AdsView({ view, ...asked }: AdsViewProps): ReactNode {
-  const { productName, rows, breakEven, withoutOrder } = view;
+  const { i18n } = useLingui();
+  const { productName, rows, unlisted, breakEven, withoutOrder } = view;
   const showsProfit = breakEven !== undefined;
   return (
     <>
@@ -109,6 +110,9 @@ function AdsView({ view, ...asked }: AdsViewProps): ReactNode {
           rows={listedAdsOf(rows)}
           columns={showsProfit ? [...SOLD, ...EARNED] : SOLD}
         />
+      )}
+      {unlisted > 0 && (
+        <p className="text-muted-foreground text-sm">{i18n._('profit.ads-unlisted', { count: unlisted })}</p>
       )}
       <WithoutOrder without={withoutOrder} noteId="profit.without-order-note" />
     </>

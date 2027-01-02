@@ -1,4 +1,12 @@
-import { Day, ListToolbar, NameText, RowList, Section, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import {
+  ActionButton,
+  Day,
+  ListToolbar,
+  NameText,
+  RowList,
+  Section,
+  type StoreScope,
+} from '@cod/plugin-merchant-shell/shell-api';
 import {
   categoryLabelOf,
   type ExpenseEntriesView,
@@ -8,7 +16,6 @@ import {
 } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
-import { ActionButton } from '../../components/action-button';
 import { DayFilters } from '../../components/day-filters';
 import { Footnote } from '../../components/footnote';
 import { useEntryDialog } from '../../hooks/use-entry-dialog';

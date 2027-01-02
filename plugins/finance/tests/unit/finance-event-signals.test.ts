@@ -30,7 +30,10 @@ describe('the events finance heard', () => {
   it('start every source and outcome at 0', () => {
     const { seeded, added } = booted();
 
-    const sources = ['stock-purchase', 'refund-due', 'lost-parcel', 'return-fee', 'end-corrected', 'salary-paid'];
+    const sources = [
+      ...['stock-purchase', 'stock-correction', 'refund-due', 'lost-parcel'],
+      ...['return-fee', 'end-corrected', 'salary-paid'],
+    ];
     const expected = sources.flatMap((source) =>
       ['posted', 'repeated', 'ignored', 'failed'].map((outcome) => ['finance_events_total', { source, outcome }]),
     );

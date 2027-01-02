@@ -64,7 +64,7 @@ function ChosenProduct({ title, onRemove }: ChosenProductProps): ReactNode {
       </span>
       <TapButton
         variant="outline"
-        aria-label={i18n._('finance.action-on', {
+        aria-label={i18n._('shell.action-on', {
           action: i18n._('finance.remove-product'),
           name: isolateName(title),
         })}

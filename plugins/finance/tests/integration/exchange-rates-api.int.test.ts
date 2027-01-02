@@ -1,7 +1,7 @@
 import { dzdOf, dzdSql, type ExchangeRatesView, FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SetExchangeRateService } from '../../application/costs/set-exchange-rate.service';
-import type { CostRight } from '../../domain/costs/expense';
+import type { CostRight } from '../../domain/costs/rights';
 import { costsKit, dayFromToday, idOf, today } from './costs-kit';
 import { financeApiKit } from './finance-api-kit';
 import { heldTransaction, untilWaiting } from './finance-kit';
@@ -33,6 +33,19 @@ describe('an exchange rate', () => {
 
     await store().asOwner(a());
     expect((await spendOf(id)).dzd).toBe(20_000);
+  });
+
+  it('of a day before the first one is refused to who only sets rates, and the ad spend says who may', async () => {
+    await store().signInAsMember(a(), [...EDITS, 'finance.ad-spend.record']);
+    const spentOn = dayFromToday(-11);
+
+    const spend = await refusedWithoutAWrite(
+      () => recordAdSpend({ platform: 'google', currency: 'USD', amount: 10_000, spentOn }),
+      422,
+    );
+
+    expect(spend.body).toMatchObject({ code: C.RATE_MISSING, setWithAnyOf: ['correct'] });
+    await refusedWithoutAWrite(() => setRate(usd(24_000, spentOn)), 403);
   });
 
   it('from today on needs the right to set rates', async () => {

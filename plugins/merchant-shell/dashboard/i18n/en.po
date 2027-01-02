@@ -560,5 +560,9 @@ msgid "shell.order-link-unnumbered"
 msgstr "Open the order"
 
 #. js-lingui-explicit-id
+msgid "shell.action-on"
+msgstr "{action}: {name}"
+
+#. js-lingui-explicit-id
 msgid "shell.col-actions"
 msgstr "Actions"

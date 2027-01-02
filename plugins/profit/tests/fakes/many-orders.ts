@@ -6,6 +6,7 @@ export interface SeededFrom {
   readonly orderId: string;
   readonly firstId: number;
   readonly times: number;
+  readonly days?: number;
   readonly links?: Readonly<Partial<Record<Link, number>>>;
 }
 
@@ -16,7 +17,7 @@ export interface SeededRange {
 }
 
 const DAYS_WITH_ORDERS = 15;
-const PER_ORDER_COSTS = 10;
+export const PER_ORDER_COSTS = 10;
 const COST_RISES_ON = '2026-11-16';
 const DAYS_BEFORE_IT_RISES = 6;
 const [COST_BEFORE, COST_AFTER] = [5, 7];
@@ -48,20 +49,21 @@ export const BIG_TABLES: readonly string[] = [
 ];
 export const SMALL_TABLES = ['carrier_collection', 'carrier_collection_difference', 'expense', 'expense_amount'];
 
-const onItsDay = (column: string): string =>
-  `'${column}', row."${column}" + (n % ${String(DAYS_WITH_ORDERS)}) * interval '1 day'`;
+const onItsDay = (column: string, days: number): string =>
+  `'${column}', row."${column}" + (n % ${String(days)}) * interval '1 day'`;
 
 const copying =
   (tables: readonly Copied[]) =>
-  async (sql: Sql, { orderId, firstId, times, links = {} }: SeededFrom): Promise<void> => {
+  async (sql: Sql, { orderId, firstId, times, days = DAYS_WITH_ORDERS, links = {} }: SeededFrom): Promise<void> => {
     const linked = Object.entries(links).map(([column, first]) => `'${column}', ${String(first)} + n`);
     for (const { table, ownIds, from } of tables) {
       const ids = ownIds.map((column) => `'${column}', $2::bigint + n`);
-      const days = table === 'cod_order' ? [onItsDay('deliveredAt'), onItsDay('returnedAt')] : [];
+      const ended = table === 'cod_order' ? [onItsDay('deliveredAt', days), onItsDay('returnedAt', days)] : [];
+      const processed = table === 'return_record' ? [onItsDay('processedAt', days)] : [];
       await sql(
         `INSERT INTO ${table} SELECT made.* FROM ${table} row
            CROSS JOIN generate_series(1, $3::int) n
-           CROSS JOIN LATERAL jsonb_populate_record(row, jsonb_build_object(${[...ids, ...linked, ...days].join(', ')})) made
+           CROSS JOIN LATERAL jsonb_populate_record(row, jsonb_build_object(${[...ids, ...linked, ...ended, ...processed].join(', ')})) made
            WHERE row."${from}" = $1`,
         [orderId, firstId, times],
       );
@@ -89,12 +91,13 @@ const ENDS = `INSERT INTO parcel_end (id, "businessId", "storeId", "codOrderId",
 
 const BOXES = `WITH box AS (
     INSERT INTO packaging (id, "businessId", "storeId", name)
-    SELECT MIN(o.id), $1, o."storeId", 'Box' FROM ${ORDERS_OF_RANGE} GROUP BY o."storeId"
+    SELECT MIN(o.id), $1, o."storeId", 'Box of ' || MIN(o.id) FROM ${ORDERS_OF_RANGE} GROUP BY o."storeId"
     RETURNING id, "storeId"
   )
   INSERT INTO packaging_use (id, "businessId", "storeId", "codOrderId", "packagingId", "isWanted", "unitCost")
   SELECT o.id, o."businessId", o."storeId", o.id, box.id, true, ${String(BOX)}
-  FROM cod_order o JOIN box ON box."storeId" = o."storeId" WHERE o."businessId" = $1`;
+  FROM cod_order o JOIN box ON box."storeId" = o."storeId" WHERE o."businessId" = $1
+    AND ${ENDED_AT} >= $2 AND ${ENDED_AT} < $3`;
 
 const PAYOUTS = `WITH made AS (
     INSERT INTO carrier_collection (id, "businessId", "carrierAccountId", "walletId", "coveredAmount", charges,
@@ -154,8 +157,10 @@ const COSTS = `WITH made AS (
   CROSS JOIN (VALUES (1, date '2026-01-01', ${String(COST_BEFORE)}), (2, date '${COST_RISES_ON}', ${String(COST_AFTER)}))
     AS valid (place, day, amount)`;
 
-export async function moneyOfOrders(sql: Sql, { businessId, from, before }: SeededRange, firstCostId: number) {
+export async function moneyOfOrders(sql: Sql, { businessId, from, before }: SeededRange): Promise<void> {
   for (const statement of [PARCELS, ENDS, BOXES, PAYOUTS, RETURN_FEES, DUES])
     await sql(statement, [businessId, from, before]);
-  await sql(COSTS, [businessId, firstCostId]);
 }
+
+export const costsPerOrder = (sql: Sql, businessId: string, firstCostId: number): Promise<unknown> =>
+  sql(COSTS, [businessId, firstCostId]);

@@ -1,6 +1,6 @@
 import type { PermissionKey } from '@cod/shared';
 import { ForbiddenError } from '@vendure/core';
-import type { RequireRight } from '../../domain/costs/expense';
+import type { RequireRight } from '../../domain/costs/rights';
 import type { FinanceAccess } from '../finance-gate';
 
 export const requireRightBy =

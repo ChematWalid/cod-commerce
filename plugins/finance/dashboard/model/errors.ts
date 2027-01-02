@@ -85,6 +85,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.EXPENSE_STOP_IN_PAST]: 'finance.code-expense-stop-in-past',
   [C.EXPENSE_ENDED]: 'finance.code-expense-ended',
   [C.AD_SPEND_NOT_FOUND]: 'finance.code-ad-spend-not-found',
+  [C.AD_SPEND_TOO_OLD]: 'finance.code-ad-spend-too-old',
   [C.AD_NOT_OF_PRODUCT]: 'finance.code-ad-not-of-product',
   [C.RATE_MISSING]: 'finance.code-rate-missing',
   [C.IDEMPOTENCY_KEY_REUSED]: 'finance.code-idempotency-key-reused',

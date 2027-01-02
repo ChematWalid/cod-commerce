@@ -37,7 +37,8 @@ describe('finance signals', () => {
 
     expect(seeded).toEqual(
       [
-        ...['stock-purchase', 'carrier-payout', 'carrier-charge-paid', 'add-cash', 'spend', 'transfer-in'],
+        ...['stock-purchase', 'stock-purchase-correction', 'carrier-payout', 'carrier-charge-paid'],
+        ...['add-cash', 'spend', 'transfer-in'],
         ...['transfer-out', 'balance-correction', 'capital-add', 'capital-reduce', 'buyer-refund'],
         ...['carrier-compensation', 'carrier-compensation-returned', 'expense', 'expense-correction'],
         ...['ad-spend', 'ad-spend-correction', 'salary', 'salary-correction', 'undo'],

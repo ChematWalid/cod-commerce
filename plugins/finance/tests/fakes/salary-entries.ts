@@ -59,6 +59,7 @@ export function salaryEntries(nextId: () => string) {
     },
   };
   const booked: BookedAmounts = {
+    kind: 'salary',
     ledgerType: 'salary-correction',
     change: 'salary-corrected',
     lockStanding: (_tx, id) => {

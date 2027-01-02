@@ -1,6 +1,6 @@
 import { quietly, type TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
-import { type Counter, type Histogram, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
+import { type Counter, type Histogram, metrics } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
 import {
   COLLECTION_DURATION_BUCKETS_S,
@@ -17,6 +17,7 @@ import {
   type VoidedEndEffect,
   type VoidedEndFacts,
 } from '../../domain/ports/collection-events.port';
+import { inFinanceSpan } from '../finance-span';
 import { contextOf } from '../scope-context';
 
 const LOG_CONTEXT = 'Finance';
@@ -82,17 +83,10 @@ export class OtelCollectionSignals implements CollectionSignals, OnApplicationBo
     work: () => Promise<T>,
   ): Promise<T> {
     const startedAt = performance.now();
-    return trace.getTracer(FINANCE_METER_NAME).startActiveSpan(FINANCE_SPANS[step], async (span) => {
-      try {
-        const done = await work();
-        if (done.isNew) await this.events.publish(new CollectionTimedEvent(contextOf(tx), step, startedAt));
-        return done;
-      } catch (error: unknown) {
-        span.setStatus({ code: SpanStatusCode.ERROR });
-        throw error;
-      } finally {
-        span.end();
-      }
+    return inFinanceSpan(FINANCE_SPANS[step], async () => {
+      const done = await work();
+      if (done.isNew) await this.events.publish(new CollectionTimedEvent(contextOf(tx), step, startedAt));
+      return done;
     });
   }
 

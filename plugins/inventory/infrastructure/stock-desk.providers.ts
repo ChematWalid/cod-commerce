@@ -1,5 +1,6 @@
 import type { Provider } from '@nestjs/common';
 import { AdjustStockService } from '../application/adjust-stock.service';
+import { CorrectEntryService } from '../application/correct-entry.service';
 import { CountBasis } from '../application/count-basis.service';
 import { CountQuestions } from '../application/count-questions.service';
 import { CountStockService } from '../application/count-stock.service';
@@ -21,6 +22,7 @@ import { MissingCostsRepository } from './missing-costs.repository';
 import { OpenShipmentsQuery } from './open-shipments.query';
 import { PackagingCostsRepository } from './packaging/packaging-costs.repository';
 import { StockActivityAdapter } from './stock-activity.adapter';
+import { StockEntriesQuery } from './stock-entries.query';
 import { StockRequestKeyRepository } from './stock-request-key.repository';
 import { VendureShelf } from './vendure-shelf';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
@@ -39,6 +41,14 @@ type PortDependencies = [
   CatalogStorefrontNews,
 ];
 
+type CorrectEntryDependencies = [
+  StockDeskPorts,
+  InventoryItemRepository,
+  StockEntriesQuery,
+  MovementRecorder,
+  StockItemWriter,
+];
+
 export const STOCK_DESK_PROVIDERS: Provider[] = [
   CatalogStockProducts,
   StockActivityAdapter,
@@ -48,6 +58,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   PackagingCostsRepository,
   FillableGoods,
   FillablePackaging,
+  StockEntriesQuery,
   {
     provide: STOCK_DESK_PORTS,
     useFactory: (
@@ -89,6 +100,12 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
     provide: AdjustStockService,
     useFactory: (ports: StockDeskPorts, writer: StockItemWriter) => new AdjustStockService(ports, writer),
     inject: [STOCK_DESK_PORTS, StockItemWriter],
+  },
+  {
+    provide: CorrectEntryService,
+    useFactory: (...[{ requests, shelf, places }, items, entries, recorder, writer]: CorrectEntryDependencies) =>
+      new CorrectEntryService({ requests, shelf, places, items, entries, recorder, writer, now: () => new Date() }),
+    inject: [STOCK_DESK_PORTS, InventoryItemRepository, StockEntriesQuery, MovementRecorder, StockItemWriter],
   },
   {
     provide: CountQuestions,

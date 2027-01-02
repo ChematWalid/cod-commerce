@@ -11,6 +11,8 @@ import { type CarrierRows, type Refusal, type SweptCarrierRoute, UNKNOWN_ROWS } 
 
 export interface InventoryRows extends CarrierRows {
   readonly itemId: string;
+  readonly entryId: string;
+  readonly entryRecordedAt: string;
   readonly variantId: string;
   readonly productId: string;
   readonly storeId: string;
@@ -24,6 +26,8 @@ export interface InventoryRows extends CarrierRows {
 export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
   ...UNKNOWN_ROWS,
   itemId: '9007199254740901',
+  entryId: '9007199254740913',
+  entryRecordedAt: '2026-12-31T23:00:00.000Z',
   variantId: '999999992',
   productId: '999999993',
   storeId: '9007199254740903',
@@ -40,6 +44,7 @@ const NOT_THEIR_STORE: Refusal = { status: 403, code: C.STORE_STOCK_FORBIDDEN };
 const NOTHING: Refusal = { status: 200, empty: true };
 const NO_SHEET: Refusal = { status: 404, code: C.SHEET_NOT_FOUND };
 const NO_ITEM: Refusal = { status: 404, code: C.ITEM_NOT_FOUND };
+const NO_ENTRY: Refusal = { status: 404, code: C.ENTRY_NOT_FOUND };
 const NO_MISSING_UNITS: Refusal = { status: 404, code: C.MISSING_NOT_FOUND };
 const NO_SOLD_GOODS: Refusal = { status: 404, code: C.ORDER_COSTS_NOT_FOUND };
 const NO_LOCATION: Refusal = { status: 404, code: C.LOCATION_NOT_FOUND };
@@ -94,6 +99,12 @@ const SHEET_FILE = { format: 'csv', size: 10, contentType: IMPORT_CONTENT_TYPE_O
 const adding = ({ variantId }: InventoryRows) => ({
   path: R.batch,
   body: { inventories: [{ variantId, quantity: 1 }] },
+  ...keyed(),
+});
+
+const correcting = ({ entryId, entryRecordedAt: recordedAt }: InventoryRows) => ({
+  path: R.correctEntry.replace(':id', entryId),
+  body: { recordedAt, units: 1 },
   ...keyed(),
 });
 
@@ -269,6 +280,13 @@ export const INVENTORY_SWEEP: readonly Route[] = [
     call: adding,
     foreign: [{ label: 'their variant', call: (_own, theirs) => adding(theirs), refusal: NO_ITEM }],
     secondStoreMember: NO_ITEM,
+  },
+  {
+    method: 'POST',
+    route: R.correctEntry,
+    call: correcting,
+    foreign: [{ label: 'their stock entry', call: (_own, theirs) => correcting(theirs), refusal: NO_ENTRY }],
+    secondStoreMember: NO_ENTRY,
   },
   naming('POST', R.add, { quantity: 1 }),
   naming('POST', R.adjust, { delta: 1, reason: 'correction' }),

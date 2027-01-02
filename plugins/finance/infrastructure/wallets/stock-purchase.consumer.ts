@@ -1,21 +1,14 @@
-import {
-  type OutboxConsumer,
-  OutboxConsumerRegistry,
-  type OutboxDelivery,
-  payloadOf,
-} from '@cod/plugin-platform-outbox';
-import { stockMovementRecordedPayloadSchema, type TenantScope } from '@cod/shared';
+import { type OutboxConsumer, OutboxConsumerRegistry, type OutboxDelivery } from '@cod/plugin-platform-outbox';
+import type { TenantScope } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import { z } from 'zod';
 import { PostStockPurchaseService } from '../../application/wallets/post-stock-purchase.service';
 import { purchaseOf } from '../../domain/wallets/stock-purchase';
 import { FINANCE_EVENTS_QUEUE, handleFinanceEvent } from '../finance-event.handling';
 import { FinanceEventSignals } from '../finance-event.signals';
+import { heardMovementOf } from './heard-movement';
 
 export const FINANCE_STOCK_PURCHASE_CONSUMER = 'finance-stock-purchase';
 const SOURCE = 'stock-purchase';
-
-const heardMovementSchema = stockMovementRecordedPayloadSchema.extend({ reason: z.string() });
 
 @Injectable()
 export class StockPurchaseConsumer implements OnModuleInit {
@@ -38,7 +31,7 @@ export class StockPurchaseConsumer implements OnModuleInit {
   handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
     const heard = { signals: this.signals, source: SOURCE, delivery, scope } as const;
     return handleFinanceEvent(heard, async () => {
-      const purchase = purchaseOf(payloadOf(heardMovementSchema, delivery));
+      const purchase = purchaseOf(heardMovementOf(delivery));
       return purchase === null ? 'ignored' : this.purchases.post(scope, purchase);
     });
   }

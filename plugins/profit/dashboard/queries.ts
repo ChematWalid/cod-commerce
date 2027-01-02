@@ -5,7 +5,6 @@ import {
   type ProductProfitsView,
   PROFIT_ROUTES,
   type ProfitChangesView,
-  type ProfitHealthView,
   type WilayaProfitsView,
 } from '@cod/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,9 +20,6 @@ const readOf = <T>(scope: StoreScope | null, path: string, params: ReportParams)
 
 export const useReport = (scope: StoreScope | null, params: ReportParams) =>
   useQuery(readOf<Pnl>(scope, PROFIT_ROUTES.report, params));
-
-export const useProfitHealth = (scope: StoreScope | null, params: ReportParams) =>
-  useQuery(readOf<ProfitHealthView>(scope, PROFIT_ROUTES.health, params));
 
 export const useProfitChanges = (scope: StoreScope | null, params: ReportParams) =>
   useStorePages<ProfitChangesView>({

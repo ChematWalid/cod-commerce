@@ -2,12 +2,13 @@ import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import { commaListOf } from '../text/comma-list';
 import type { WalletCurrency } from './currencies';
-import { pageFields } from './fields';
+import { daySchema, pageFields } from './fields';
 import { LEDGER_FILTER_MAX_VALUES } from './limits';
 import type { MemberNamesView } from './members';
 
 export const LEDGER_TYPES = [
   'stock-purchase',
+  'stock-purchase-correction',
   'carrier-payout',
   'carrier-charge-paid',
   'add-cash',
@@ -39,8 +40,8 @@ export const ledgerQuerySchema = z
     walletIds: commaListOf(idSchema, LEDGER_FILTER_MAX_VALUES).optional(),
     types: commaListOf(z.enum(LEDGER_TYPES), LEDGER_FILTER_MAX_VALUES).optional(),
     direction: z.enum(LEDGER_DIRECTIONS).optional(),
-    from: z.iso.date().optional(),
-    to: z.iso.date().optional(),
+    from: daySchema.optional(),
+    to: daySchema.optional(),
     ...pageFields,
   })
   .refine(({ from, to }) => from === undefined || to === undefined || from <= to);
@@ -61,6 +62,8 @@ export interface LedgerRowView {
   readonly quantity: number | null;
   readonly actorId: string | null;
   readonly note: string | null;
+  /** When the purchase was booked that a `stock-purchase-correction` row corrects. */
+  readonly correctsPurchaseOf?: string;
   /** The row stands for every salary entry of its day, since its reader may not see single ones. */
   readonly isDayTotal?: true;
 }

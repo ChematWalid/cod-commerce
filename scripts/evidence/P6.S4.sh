@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S4 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=5
+TRANSCRIPT_COUNT=29
 SCREEN_COUNT=216
 SCREEN_PARTS=(team costs report views prices archived)
 ev_stack_env
@@ -41,6 +41,10 @@ ev_signins
 . scripts/evidence/P6.S4-views-data.sh
 # shellcheck source=P6.S4-prices-data.sh
 . scripts/evidence/P6.S4-prices-data.sh
+# shellcheck source=P6.S4-finance-api.sh
+. scripts/evidence/P6.S4-finance-api.sh
+
+no_mismatch() { ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"; }
 
 reset_limits
 team_setup
@@ -49,7 +53,7 @@ costs_setup
 report_setup
 views_setup
 prices_setup
-((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
+no_mismatch
 
 for part in "${SCREEN_PARTS[@]}"; do
   [[ "$part" != archived ]] || archive_demo_store
@@ -62,7 +66,8 @@ for part in "${SCREEN_PARTS[@]}"; do
 done
 reopen_demo_store
 shelf_prices_api
-((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
+finance_api
+no_mismatch
 
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"

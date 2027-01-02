@@ -392,10 +392,6 @@ msgid "finance.archived-wallets"
 msgstr "المحافظ المؤرشفة"
 
 #. js-lingui-explicit-id
-msgid "finance.action-on"
-msgstr "{action}: {name}"
-
-#. js-lingui-explicit-id
 msgid "finance.overdrawn"
 msgstr "خرج منها أكثر مما دخل، وغالبًا لأن المال الذي بدأت به لم يُسجَّل. سجّل ما لديك فعلًا."
 
@@ -470,6 +466,14 @@ msgstr "إلى"
 #. js-lingui-explicit-id
 msgid "finance.type-stock-purchase"
 msgstr "شراء مخزون"
+
+#. js-lingui-explicit-id
+msgid "finance.type-stock-purchase-correction"
+msgstr "تصحيح إدخال مخزون"
+
+#. js-lingui-explicit-id
+msgid "finance.corrects-purchase-of"
+msgstr "يصحّح شراء يوم {date}"
 
 #. js-lingui-explicit-id
 msgid "finance.type-carrier-payout"
@@ -1500,6 +1504,10 @@ msgid "finance.code-ad-spend-not-found"
 msgstr "لم نجد هذا الإنفاق الإعلاني."
 
 #. js-lingui-explicit-id
+msgid "finance.code-ad-spend-too-old"
+msgstr "يمكن تسجيل الإنفاق على الإعلانات قبل سنة واحدة على الأكثر. اختر يومًا أقرب."
+
+#. js-lingui-explicit-id
 msgid "finance.code-ad-not-of-product"
 msgstr "لم يأتِ أي طلب لهذا المنتج من هذا الإعلان. اختر إعلانًا آخر."
 
@@ -1900,6 +1908,10 @@ msgid "finance.every-ad-of-product"
 msgstr "كل إعلانات هذا المنتج"
 
 #. js-lingui-explicit-id
+msgid "finance.more-ads-of-product"
+msgstr "تظهر هنا الإعلانات التي جلبت أكثر الطلبات فقط، وعددها {count}."
+
+#. js-lingui-explicit-id
 msgid "finance.no-ads-of-product"
 msgstr "لم يأتِ أي طلب لهذا المنتج من إعلان بعد، لذلك يُحسب على المنتج كله."
 
@@ -1922,6 +1934,10 @@ msgstr "1 {currency} بالدينار"
 #. js-lingui-explicit-id
 msgid "finance.rate-needed"
 msgstr "أدخل السعر بالأرقام، مثل 245.50."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-not-yours"
+msgstr "سعر الصرف ليوم {day} غير محدَّد، ويتطلب تحديده صلاحية «{permission}»."
 
 #. js-lingui-explicit-id
 msgid "finance.rate-from-day"

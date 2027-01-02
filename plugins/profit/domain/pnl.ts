@@ -10,6 +10,7 @@ import {
   type PnlPart,
   PROFIT_LINES,
   type ProfitGroup,
+  type ProfitHealthItem,
   type ProfitLineKey,
   wholePercentOf,
   wholeQuotientOf,
@@ -23,7 +24,7 @@ export interface PnlFacts {
   readonly isOneStore: boolean;
   readonly rows: readonly ReportRow[];
   readonly orders: OrderCounts;
-  readonly missingCount: number;
+  readonly missing: readonly ProfitHealthItem[];
   readonly changedSince: number | null;
   readonly seesExpenses: boolean;
 }
@@ -77,7 +78,7 @@ export function pnlOf({ days, isOneStore, rows, orders, seesExpenses, ...told }:
     grossProfit: figureOf(net - amountIn(AFTER_GROSS_PROFIT), collected),
     netProfit: figureOf(net, collected),
     sharedElsewhere: isOneStore ? sumOf(rows.filter(({ isShared }) => isShared)) : null,
-    ...{ missingCount: told.missingCount, changedSince: told.changedSince },
+    ...{ missing: told.missing, missingCount: told.missing.length, changedSince: told.changedSince },
     perDelivered: perDeliveredOf(net, delivered, isAnyUnpriced(counted)),
     adCostPerDelivered: delivered === 0 ? null : wholeQuotientOf(0 - amountIn(['ads']), delivered),
     deliveryRate: deliveryRateOf({ delivered, cameBack }),

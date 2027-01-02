@@ -28,7 +28,7 @@ describe('nothing moves unexplained', { timeout: TIMEOUT_MS }, () => {
   const figuresOf = (world: ProfitWorld) =>
     overRows(kit.sql)<object>(`${REPORT_ROWS_SQL} ORDER BY 1, 2, 3, 4`, RANGE, profitRows(world));
   const changesOf = async (world: ProfitWorld): Promise<number | undefined> =>
-    (await overRows(kit.sql)<{ changes: number }>(CHANGE_COUNT_SQL, RANGE, profitRows(world)))[0]?.changes;
+    (await overRows(kit.sql)<{ changes: number }>(CHANGE_COUNT_SQL, [...RANGE, true], profitRows(world)))[0]?.changes;
 
   it('over random histories, a past range that reads otherwise than at its end always says why', async () => {
     const upTo = sameNumbers(6_444);

@@ -52,7 +52,7 @@ describe('the profit of a range', () => {
     ]);
   });
 
-  it('says how many things are missing, as its checklist does', async () => {
+  it('says what is missing, as its checklist does', async () => {
     const { service } = desk();
 
     const { items, missingCount } = await service.health(SCOPE, DECEMBER, SEES_ALL);
@@ -61,7 +61,8 @@ describe('the profit of a range', () => {
       { key: 'buy-prices', count: 1 },
       { key: 'refunds-owed', count: 2 },
     ]);
-    expect([missingCount, (await service.report(SCOPE, DECEMBER, SEES_ALL)).missingCount]).toEqual([2, 2]);
+    const report = await service.report(SCOPE, DECEMBER, SEES_ALL);
+    expect([missingCount, report.missingCount, report.missing]).toEqual([2, 2, items]);
   });
 
   it('misses the fixed costs until they are added or said not to exist', async () => {
@@ -92,7 +93,7 @@ describe('the profit of a range', () => {
     const sight = { ...SEES_ALL, seesRefunds: false };
 
     expect((await service.health(SCOPE, DECEMBER, sight)).items).toEqual([{ key: 'buy-prices', count: 1 }]);
-    expect((await service.report(SCOPE, DECEMBER, sight)).missingCount).toBe(1);
+    expect((await service.report(SCOPE, DECEMBER, sight)).missing).toEqual([{ key: 'buy-prices', count: 1 }]);
     expect(owedCount).not.toHaveBeenCalled();
   });
 

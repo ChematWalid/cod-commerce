@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PostStockPurchaseService } from '../../application/wallets/post-stock-purchase.service';
 import type { FinanceEventSignals } from '../../infrastructure/finance-event.signals';
 import { StockPurchaseConsumer } from '../../infrastructure/wallets/stock-purchase.consumer';
-import { MOVEMENT } from '../fakes/stock-movement';
+import { CORRECTION_PAYLOAD, MOVEMENT } from '../fakes/stock-movement';
 
 const SCOPE = { businessId: toBusinessId('9') };
 const deliveryOf = (payload: object): OutboxDelivery => ({
@@ -58,6 +58,15 @@ describe('hearing that stock moved', () => {
       expect(failed).not.toHaveBeenCalled();
     },
   );
+
+  it('leaves a corrected stock entry to the consumer of corrections', async () => {
+    const { consumer, posted, handled } = consumerOver();
+
+    await consumer.handle(deliveryOf(CORRECTION_PAYLOAD), SCOPE);
+
+    expect(posted).not.toHaveBeenCalled();
+    expect(handled).toHaveBeenCalledWith(SCOPE, 'stock-purchase', 'ignored');
+  });
 
   it('posts a purchase whose event does not say if it is already paid', async () => {
     const { consumer, posted } = consumerOver();

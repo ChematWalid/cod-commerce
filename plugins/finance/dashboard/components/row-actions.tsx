@@ -1,5 +1,5 @@
+import { ActionButton } from '@cod/plugin-merchant-shell/shell-api';
 import type { ReactNode } from 'react';
-import { ActionButton } from './action-button';
 
 export interface RowAction {
   readonly isOpen: boolean;

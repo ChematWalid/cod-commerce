@@ -100,6 +100,8 @@ export interface AdProfitView extends Sold {
 export interface AdProfitsView {
   readonly productName: string;
   readonly rows: readonly AdProfitView[];
+  /** How many ads are not in `rows`, which hold those with the most orders. */
+  readonly unlisted: number;
   readonly breakEven?: number | null;
   readonly withoutOrder?: WithoutOrderView;
 }

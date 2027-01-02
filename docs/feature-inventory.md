@@ -105,7 +105,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [x] | Delivery pricing options: name, carrier, overweight charge, per-wilaya home and stop-desk prices for 58 wilayas (69 since law 26-06), apply-to-all, per-wilaya delivery toggle, overrides, sync defaults from carrier | C | `/delivery?tab=pricing`; sync tested against simulated carriers only |
 | [ ] | Dispatch to carrier API, tracking number back, carrier rejection reason | I | |
 | [ ] | Status sync from carriers (webhook/polling) | I | |
-| [ ] | Carrier cash collection and payouts tracking | C | finance |
+| [x] | Carrier cash collection and payouts tracking | C | finance |
 | [x] | Wilaya and commune reference data | C | `/provinces`, `/provinces/code/:code` |
 
 ## 7. Products, catalog, offers
@@ -163,14 +163,14 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Profit report for a date range: collected revenue − product cost − delivery (net) − returns = gross profit − ad spend − expenses = net; profit and ad cost per delivered order; delivery and confirmation rates | C | `/finance` |
 | [ ] | "Missing from this profit" checklist (no buy price, ad account disconnected, no costs) | S | |
 | [ ] | Money in / money out, your money right now, cash outlook | S | `/finance/money-map`, `/finance/outlook` |
-| [ ] | Carrier cash: held per carrier, payouts, record a collection into a wallet, opening balance | C | `/finance/cashout/delivery/*` |
+| [x] | Carrier cash: held per carrier, payouts, record a collection into a wallet, opening balance | C | `/finance/cashout/delivery/*` |
 | [ ] | Expenses: one-time / recurring / per order, categories (packaging, confirmation calls, shoot, influencer, rent, salaries, calls, other), scope (product / store / business), paid from wallet, next due, process due | C | `?tab=costs` |
 | [ ] | Ad spend records: platform, currency (DZD/USD/EUR), amount, date, product, wallet | C | |
 | [ ] | Exchange rates (what 1 USD costs you, history) | C | |
 | [ ] | Per-product profit (losing money filter, spread shared costs) | C | `?tab=products` |
 | [ ] | Per-product by wilaya and per-product by ad (break-even cost per order) | S | `?tab=wilayas`, `?tab=ads` |
 | [ ] | Link ad campaigns to products | C | `/finance/campaigns` |
-| [ ] | Wallets: create (DZD/USD/EUR), add cash, spend, move money, correct balance, rename, archive; ledger with filters; capital add/reduce | S | `/finance/wallets` |
+| [x] | Wallets: create (DZD/USD/EUR), add cash, spend, move money, correct balance, rename, archive; ledger with filters; capital add/reduce | S | `/finance/wallets` |
 | [x] | Product study simulator: buy/sale price, ad budget, ad cost per order, USD rate, confirmation and delivery rates, packaging, COD fee, return fee, delivery fee difference, fixed costs | S | `/finance/simulator` |
 | [ ] | Plan gate: full finance on Advanced only | C | |
 
@@ -252,7 +252,7 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
 | [x] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |
 | [x] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
-| [ ] | Automatic wallet ledger: stock purchases, return fees, carrier payouts; overdrawn warning; "What's coming" cash forecast | S | Finance |
+| [x] | Automatic wallet ledger: stock purchases, return fees, carrier payouts; overdrawn warning; "What's coming" cash forecast | S | Finance |
 | [ ] | Carrier collection with expected vs received and difference category | C | Finance |
 | [ ] | P&L "at most" with missing-cost warnings; working money (carriers + road + stock) | C | Finance |
 | [ ] | Product types incl. Pack (bundle pricing/variant/weight modes); AI image clean-up; product store-page template | S | Products |

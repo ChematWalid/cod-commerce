@@ -82,4 +82,13 @@ export class InventoryMovementEntity extends TenantEntity {
 
   @Column({ type: 'jsonb', nullable: true })
   countedShipments!: readonly CountedShipment[] | null;
+
+  @Column({ type: 'integer', nullable: true })
+  shelfCounts!: number | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  correctsMovementId!: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  correctedUnits!: number | null;
 }

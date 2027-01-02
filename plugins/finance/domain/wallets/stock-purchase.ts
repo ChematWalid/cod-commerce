@@ -1,4 +1,4 @@
-import type { StockMovementRecordedPayload } from '@cod/shared';
+import type { CorrectedStockEntry, StockMovementRecordedPayload } from '@cod/shared';
 import type { LedgerItem } from './ledger-types';
 
 type MovementFacts =
@@ -16,6 +16,7 @@ export interface HeardMovement extends Pick<StockMovementRecordedPayload, Moveme
   readonly movementId: string;
   readonly storeId: string;
   readonly reason: string;
+  readonly corrects: CorrectedStockEntry | null;
 }
 
 export interface StockPurchase {
@@ -25,6 +26,18 @@ export interface StockPurchase {
   readonly cost: number;
   readonly item: LedgerItem;
 }
+
+export interface StockPurchaseCorrection {
+  readonly movementId: string;
+  readonly entryId: string;
+  readonly entryRecordedAt: Date;
+  readonly storeId: string;
+  readonly recordedAt: Date;
+  readonly amount: number;
+  readonly item: LedgerItem;
+}
+
+export const stockKeyOf = (movementId: string): string => `stock:${movementId}`;
 
 const PURCHASE_REASON: StockMovementRecordedPayload['reason'] = 'received';
 
@@ -37,4 +50,18 @@ export function purchaseOf(movement: HeardMovement): StockPurchase | null {
   if (cost === 0) return null;
   const item = { itemType, itemId, itemName, quantity };
   return { movementId, storeId, recordedAt: new Date(recordedAt), cost, item };
+}
+
+export function correctionOf(movement: HeardMovement): StockPurchaseCorrection | null {
+  const { movementId, storeId, itemType, itemId, itemName, unitCost, corrects, recordedAt } = movement;
+  if (corrects === null || corrects.isAlreadyPaid || unitCost === null || unitCost === 0) return null;
+  return {
+    movementId,
+    entryId: corrects.movementId,
+    entryRecordedAt: new Date(corrects.recordedAt),
+    storeId,
+    recordedAt: new Date(recordedAt),
+    amount: -corrects.units * unitCost,
+    item: { itemType, itemId, itemName, quantity: Math.abs(corrects.units) },
+  };
 }

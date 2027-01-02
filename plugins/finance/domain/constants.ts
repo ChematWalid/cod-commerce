@@ -13,6 +13,7 @@ export const FINANCE_METRICS = {
   collections: 'finance_collections_total',
   dueEntries: 'finance_due_entries_total',
   expensesBooked: 'finance_expenses_booked_total',
+  corrections: 'finance_corrections_total',
   collectionDuration: 'carrier_collection_duration_seconds',
 } as const;
 export const COLLECTION_DURATION_BUCKETS_S = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30];
@@ -25,5 +26,6 @@ export const FINANCE_SPANS = {
 export const EXPENSES_PROCESS_DUE_TASK_ID = 'expenses-process-due';
 export const EXPENSES_PROCESS_DUE_SCHEDULE = '0 5 * * *';
 export const EXPENSES_PROCESS_DUE_TIMEOUT_MS = 600_000;
+export const EXPENSES_BOOK_DUE_SPAN = 'finance.expenses.book_due';
 
 export const FINANCE_FAILURE_MAX_LENGTH = 200;

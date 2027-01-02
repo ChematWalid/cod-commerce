@@ -6,7 +6,7 @@ import {
   type LedgerTotalView,
   type TenantScope,
 } from '@cod/shared';
-import { WalletNotFoundError } from '../../domain/errors';
+import { LedgerGroupMissingError, WalletNotFoundError } from '../../domain/errors';
 import { newestOf, pageOf, type PagePosition, type PageWindow } from '../../domain/page';
 import type { LedgerFilter, LedgerRow } from '../../domain/ports/ledger-reads.port';
 import {
@@ -25,6 +25,9 @@ interface FoundEntries {
   readonly found: readonly LedgerRow[];
   readonly flows: readonly WalletFlow[];
 }
+
+const correctedPurchaseOf = ({ type, groupId }: LedgerRow): string | null =>
+  type === 'stock-purchase-correction' ? groupId : null;
 
 const rowView = (row: LedgerRow): LedgerRowView => ({
   ...row,
@@ -57,7 +60,24 @@ export class LedgerListService {
     if (filter.walletIds?.every(isKnown) === false) throw new WalletNotFoundError();
 
     const { rows, next } = pageOf(found, limit);
-    return { rows: rows.map(rowView), next, totals: totalsByCurrency(flows, known).map(totalView) };
+    return {
+      rows: await this.views(scope, rows),
+      next,
+      totals: totalsByCurrency(flows, known).map(totalView),
+    };
+  }
+
+  private async views(scope: TenantScope, rows: readonly LedgerRow[]): Promise<readonly LedgerRowView[]> {
+    const ids = rows.map(correctedPurchaseOf).filter((id) => id !== null);
+    if (ids.length === 0) return rows.map(rowView);
+    const times = await this.ports.reads.purchaseTimes(scope, [...new Set(ids)]);
+    return rows.map((row) => {
+      const purchaseId = correctedPurchaseOf(row);
+      if (purchaseId === null) return rowView(row);
+      const purchasedAt = times.get(purchaseId);
+      if (purchasedAt === undefined) throw new LedgerGroupMissingError();
+      return { ...rowView(row), correctsPurchaseOf: purchasedAt.toISOString() };
+    });
   }
 
   private async entries(scope: TenantScope, filter: LedgerFilter, window: PageWindow): Promise<FoundEntries> {

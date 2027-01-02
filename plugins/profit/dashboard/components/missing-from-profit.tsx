@@ -7,15 +7,14 @@ import { useNoFixedCosts } from '../hooks/use-no-fixed-costs';
 import type { ReportAccess } from '../model/access';
 import type { ReportParams } from '../model/report-search';
 import { unpricedWordsOf } from '../model/buy-prices';
-import { useProfitHealth } from '../queries';
 import { AddBuyPrices } from './add-buy-prices';
 import { GoTo } from './go-to';
-import { Loaded } from './list-states';
 
 interface MissingProps {
   readonly scope: StoreScope | null;
   readonly access: ReportAccess;
   readonly params: ReportParams;
+  readonly items: readonly ProfitHealthItem[];
 }
 
 const ITEM_IDS: Readonly<Record<Exclude<ProfitHealthKey, 'buy-prices'>, string>> = {
@@ -39,7 +38,7 @@ function FixedCostsAnswers({ scope }: Pick<MissingProps, 'scope'>): ReactNode {
   );
 }
 
-function Answers({ itemKey, scope, access, params }: MissingProps & { readonly itemKey: ProfitHealthKey }): ReactNode {
+function Answers({ itemKey, scope, access, params }: Omit<MissingProps, 'items'> & { readonly itemKey: ProfitHealthKey }): ReactNode {
   const answers: Readonly<Record<ProfitHealthKey, ReactNode>> = {
     'buy-prices': access.addsBuyPrices && <AddBuyPrices params={params} />,
     'fixed-costs': access.addsCosts && <FixedCostsAnswers scope={scope} />,
@@ -52,7 +51,7 @@ function Answers({ itemKey, scope, access, params }: MissingProps & { readonly i
 const wordsOf = (item: ProfitHealthItem): readonly Words[] =>
   item.key === 'buy-prices' ? unpricedWordsOf(item) : [{ id: ITEM_IDS[item.key], values: { count: item.count } }];
 
-function Item({ item, ...props }: MissingProps & { readonly item: ProfitHealthItem }): ReactNode {
+function Item({ item, ...props }: Omit<MissingProps, 'items'> & { readonly item: ProfitHealthItem }): ReactNode {
   const { i18n } = useLingui();
   return (
     <li
@@ -69,20 +68,15 @@ function Item({ item, ...props }: MissingProps & { readonly item: ProfitHealthIt
   );
 }
 
-export function MissingFromProfit(props: MissingProps): ReactNode {
+export function MissingFromProfit({ items, ...props }: MissingProps): ReactNode {
   const { i18n } = useLingui();
-  const health = useProfitHealth(props.scope, props.params);
   return (
     <Section titleId="profit.missing">
-      <Loaded answer={health}>
-        {({ items }) => (
-          <ul aria-label={i18n._('profit.missing')} className="grid grid-cols-1 gap-2">
-            {items.map((item) => (
-              <Item key={item.key} item={item} {...props} />
-            ))}
-          </ul>
-        )}
-      </Loaded>
+      <ul aria-label={i18n._('profit.missing')} className="grid grid-cols-1 gap-2">
+        {items.map((item) => (
+          <Item key={item.key} item={item} {...props} />
+        ))}
+      </ul>
     </Section>
   );
 }

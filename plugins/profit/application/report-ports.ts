@@ -29,9 +29,16 @@ export interface ToldChanges {
   readonly next: ChangePosition | null;
 }
 
+export interface ReportSight {
+  readonly seesExpenses: boolean;
+  readonly seesRefunds: boolean;
+}
+
+export type ChangeSight = Pick<ReportSight, 'seesExpenses'>;
+
 export interface ChangeReads {
-  count(scope: TenantScope, range: ReportRange): Promise<number>;
-  newestFirst(scope: TenantScope, range: ReportRange, window: ChangeWindow): Promise<ToldChanges>;
+  count(scope: TenantScope, range: ReportRange, sight: ChangeSight): Promise<number>;
+  newestFirst(scope: TenantScope, range: ReportRange, window: ChangeWindow, sight: ChangeSight): Promise<ToldChanges>;
 }
 
 export type NamesById = ReadonlyMap<string, string | null>;
@@ -78,9 +85,4 @@ export interface ChangePorts {
   readonly expenses: ExpenseNames;
   readonly stores: Stores;
   readonly signals: ReportSignals;
-}
-
-export interface ReportSight {
-  readonly seesExpenses: boolean;
-  readonly seesRefunds: boolean;
 }
