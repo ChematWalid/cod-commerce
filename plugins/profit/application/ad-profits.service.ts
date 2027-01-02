@@ -31,12 +31,10 @@ export class AdProfitsService {
       const range = await ownRangeOf(this.ports.stores, scope, asked);
       await requireOwnProduct(this.ports.names, scope, productId);
       const split = splitOf(await this.ports.views.ofAds(scope, range, productId));
-      const ads = await this.ports.ads.of(scope, productId);
-      const campaigns = new Map(ads.map(({ adId, campaign }) => [adId, campaign]));
       return {
         rows: rankedByOrders(split.inside).map((row) => ({
           adId: row.key,
-          campaign: row.key === null ? null : (campaigns.get(row.key) ?? null),
+          campaign: row.campaign ?? null,
           orders: row.placed,
           delivered: row.delivered,
           deliveryRate: deliveryRateOf(row),

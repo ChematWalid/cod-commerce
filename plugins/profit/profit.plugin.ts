@@ -1,7 +1,7 @@
 import { CatalogPlugin, ProductNamesReader } from '@cod/plugin-catalog';
 import { ExpenseNames, FinancePlugin, FixedCosts, OwedRefunds, StoresAdapter } from '@cod/plugin-finance';
 import { RestI18nMiddleware } from '@cod/plugin-finance/desk';
-import { CodOrderRefundsReader, OrderIntakePlugin, ProductAdIdsReader } from '@cod/plugin-order-intake';
+import { CodOrderRefundsReader, OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -31,15 +31,9 @@ type PortsOfChanges = [
   ChangePorts['stores'],
   ChangePorts['signals'],
 ];
-type PortsOfViews = [
-  ViewPorts['views'],
-  ViewPorts['names'],
-  ViewPorts['ads'],
-  ViewPorts['stores'],
-  ViewPorts['signals'],
-];
+type PortsOfViews = [ViewPorts['views'], ViewPorts['names'], ViewPorts['stores'], ViewPorts['signals']];
 
-const VIEW_PORTS = [ProfitRepository, ProductNamesReader, ProductAdIdsReader, StoresAdapter, OtelProfitSignals];
+const VIEW_PORTS = [ProfitRepository, ProductNamesReader, StoresAdapter, OtelProfitSignals];
 const VIEWS = [ProductProfitsService, WilayaProfitsService, AdProfitsService] as const;
 
 /** What a business earned in a range of days, over REST. */
@@ -62,8 +56,7 @@ const VIEWS = [ProductProfitsService, WilayaProfitsService, AdProfitsService] as
     },
     ...VIEWS.map((View) => ({
       provide: View,
-      useFactory: (...[views, names, ads, stores, signals]: PortsOfViews) =>
-        new View({ views, names, ads, stores, signals }),
+      useFactory: (...[views, names, stores, signals]: PortsOfViews) => new View({ views, names, stores, signals }),
       inject: VIEW_PORTS,
     })),
   ],

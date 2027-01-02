@@ -12,17 +12,9 @@ export interface ProductNames {
   of(scope: TenantScope, productIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
 }
 
-export interface ProductAds {
-  of(
-    scope: TenantScope,
-    productId: string,
-  ): Promise<readonly { readonly adId: string; readonly campaign: string | null }[]>;
-}
-
 export interface ViewPorts {
   readonly views: ViewReads;
   readonly names: ProductNames;
-  readonly ads: ProductAds;
   readonly stores: Stores;
   readonly signals: ReportSignals;
 }

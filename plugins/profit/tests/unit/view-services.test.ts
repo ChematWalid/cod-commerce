@@ -25,7 +25,6 @@ function portsOver(rows: readonly ViewFigures[]): ViewPorts {
     names: {
       of: (_scope, ids) => Promise.resolve(new Map(ids.filter((id) => id !== '404').map((id) => [id, 'Shirt']))),
     },
-    ads: { of: () => Promise.resolve([{ adId: 'ad-1', campaign: 'Winter' }]) },
     stores: { has: () => Promise.resolve(true) },
     signals: { measured: (_view, _scope, work) => work() },
   };
@@ -77,7 +76,7 @@ describe('the products of a range', () => {
 
 describe('the wilayas and the ads of a product', () => {
   const rows = [
-    figures('ad-1', { profit: 1_500, adCost: 2_000, placed: 4, delivered: 3 }),
+    figures('ad-1', { campaign: 'Winter', profit: 1_500, adCost: 2_000, placed: 4, delivered: 3 }),
     figures('ad-2', { profit: 300, placed: 1 }),
     OUTSIDE,
   ];

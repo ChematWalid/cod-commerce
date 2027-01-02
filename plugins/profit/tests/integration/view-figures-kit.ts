@@ -5,7 +5,7 @@ import { PRODUCT_FIGURES_SQL } from '../../infrastructure/product-figures.sql';
 import { AD_FIGURES_SQL, WILAYA_FIGURES_SQL } from '../../infrastructure/product-part-figures.sql';
 import { REPORT_ROWS_SQL } from '../../infrastructure/report-rows.sql';
 
-type Figure = Exclude<keyof ViewFigures, 'key' | 'isOutside' | 'isIncomplete'>;
+type Figure = Exclude<keyof ViewFigures, 'key' | 'isOutside' | 'isIncomplete' | 'campaign'>;
 type Stored = { readonly [K in keyof ViewFigures]: ViewFigures[K] | string };
 
 export const FIGURES: readonly Figure[] = ['profit', 'collected', 'adCost', 'delivered', 'cameBack', 'placed'];

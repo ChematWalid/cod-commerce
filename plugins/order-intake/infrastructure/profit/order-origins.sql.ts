@@ -1,23 +1,27 @@
 import type { ProfitParameters } from '@cod/shared';
 
-const AD_ID = `"attribution" ->> 'adId'`;
+const broughtBySql = (order: string): string =>
+  `${order}.id AS "firstOrderId", ${order}."attribution" ->> 'adId' AS "adId",
+      ${order}."attribution" ->> 'utmCampaign' AS campaign`;
 
-/** The wilaya of each order of a business, and the ad that brought it: for an exchange, and for the order of a found parcel, the ad of the first order of its chain (D6427, D6442). */
+/** The wilaya of each order of a business, and the ad and campaign that brought it, with the order they came with: for an exchange, and for the order of a found parcel, those of the first order of its chain (D6427, D6442). */
 export const orderOriginsSql = ({ business }: Pick<ProfitParameters, 'business'>): string => `
   WITH RECURSIVE made AS MATERIALIZED (
     SELECT o.id, COALESCE(o."exchangeOfOrderId", o."foundParcelOfOrderId") AS "madeFor" FROM cod_order o
     WHERE o."businessId" = ${business}
       AND (o."exchangeOfOrderId" IS NOT NULL OR o."foundParcelOfOrderId" IS NOT NULL)
   ), later AS (
-    SELECT made.id, first.${AD_ID} AS "adId"
+    SELECT made.id, ${broughtBySql('first')}
     FROM made
     JOIN cod_order first ON first."businessId" = ${business} AND first.id = made."madeFor"
     WHERE first."exchangeOfOrderId" IS NULL AND first."foundParcelOfOrderId" IS NULL
     UNION ALL
-    SELECT made.id, later."adId" FROM later JOIN made ON made."madeFor" = later.id
+    SELECT made.id, later."firstOrderId", later."adId", later.campaign FROM later JOIN made ON made."madeFor" = later.id
   )
-  SELECT o.id AS "codOrderId", o."wilayaCode",
-    CASE WHEN later.id IS NULL THEN o.${AD_ID} ELSE later."adId" END AS "adId"
+  SELECT o.id AS "codOrderId", o."wilayaCode", later."firstOrderId", later."adId", later.campaign
+  FROM later
+  JOIN cod_order o ON o."businessId" = ${business} AND o.id = later.id
+  UNION ALL
+  SELECT o.id, o."wilayaCode", ${broughtBySql('o')}
   FROM cod_order o
-  LEFT JOIN later ON later.id = o.id
-  WHERE o."businessId" = ${business}`;
+  WHERE o."businessId" = ${business} AND o."exchangeOfOrderId" IS NULL AND o."foundParcelOfOrderId" IS NULL`;

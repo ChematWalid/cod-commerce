@@ -15,7 +15,7 @@ const moneyOf = ({ profit, delivered, isIncomplete }: ViewFigures) => ({
 });
 
 export class ProductProfitsService {
-  constructor(private readonly ports: Pick<ViewPorts, 'views' | 'names' | 'stores' | 'signals'>) {}
+  constructor(private readonly ports: ViewPorts) {}
 
   list(
     scope: TenantScope,
