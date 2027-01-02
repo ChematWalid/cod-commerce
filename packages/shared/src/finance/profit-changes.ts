@@ -1,7 +1,8 @@
 import { type ProfitParameters, businessDaySql } from './profit-row';
 
 /** Why a past day of the profit report is no longer what it was when it ended (D6438). */
-export type ProfitChangeKind = 'return-reversed' | 'missing-settled' | 'cost-filled';
+export type ProfitChangeKind =
+  'return-reversed' | 'missing-settled' | 'cost-filled' | 'end-corrected' | 'end-told-late' | 'acceptance-changed';
 
 /** The SQL of each column of a change; `at` is the instant whose day changed, and `recordedAt` when that was told. */
 export interface ProfitChangeColumns {
@@ -34,3 +35,30 @@ export const changedSinceSql = (
   { from, before }: Pick<ProfitParameters, 'from' | 'before'>,
   { at, recordedAt }: Pick<ProfitChangeColumns, 'at' | 'recordedAt'>,
 ): string => `(${at} >= ${from} AND ${at} < ${before} AND ${recordedAt} >= ${before})`;
+
+export interface OrderChanges {
+  readonly kind: ProfitChangeKind;
+  /** A query of what was told of orders: `storeId`, `codOrderId`, the instants it moved (`days`), `recordedAt`, and whether it changes what the returns of its order gave back (`movesReturns`). */
+  readonly causes: string;
+  /** A query of the processed returns of a business: `storeId`, `codOrderId`, `processedAt`. */
+  readonly processedReturns: string;
+}
+
+/** The changes of a range that were told of orders after its end: one for each instant moved, also those at which a return of the order was processed (D6438). */
+export const orderChangesSql = (
+  range: Pick<ProfitParameters, 'from' | 'before'>,
+  { kind, causes, processedReturns }: OrderChanges,
+): string => {
+  const [at, recordedAt] = ['moved.at', 'cause."recordedAt"'];
+  return `
+  ${profitChangeSql({ kind, storeId: 'cause."storeId"', codOrderId: 'cause."codOrderId"', at, recordedAt })}
+  FROM (${causes}) cause
+  CROSS JOIN LATERAL (
+    SELECT unnest(cause.days) AS at
+    UNION
+    SELECT processed."processedAt" FROM (${processedReturns}) processed
+    WHERE cause."movesReturns" AND processed."storeId" = cause."storeId"
+      AND processed."codOrderId" = cause."codOrderId"
+  ) moved
+  WHERE ${changedSinceSql(range, { at, recordedAt })}`;
+};

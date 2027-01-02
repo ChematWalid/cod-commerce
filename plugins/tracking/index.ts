@@ -13,5 +13,6 @@ export {
 export { RegisteredCorrectedStock } from './infrastructure/corrected-stock.registry';
 export { UnknownParcelEndError } from './domain/errors';
 export type { ParcelEventInput } from './domain/ports/apply-parcel-event.port';
+export { endChangesSql } from './infrastructure/profit/end-changes.sql';
 export { PARCEL_EVENT_SCHEMA } from './infrastructure/parcel-event-schema';
 export { PAGE_TEST_ID as TRACKING_PAGE_TEST_ID } from './dashboard/constants';
