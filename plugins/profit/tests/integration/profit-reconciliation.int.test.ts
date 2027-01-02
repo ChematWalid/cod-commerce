@@ -1,6 +1,6 @@
 import type { CarrierCashSummaryView, HeldOrdersView, ProfitLineKey } from '@cod/shared';
 import type { StoreRestAnswer } from '@cod/testing';
-import { beforeAll, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { lostParcelsKit } from '../../../finance/tests/integration/compensations-kit';
 import { costsKit } from '../../../finance/tests/integration/costs-kit';
 import { endedParcelsKit } from '../../../finance/tests/integration/ended-parcels-kit';
@@ -8,13 +8,14 @@ import { ON_THE_WAY } from '../../../finance/tests/integration/held-orders-kit';
 import { refundsKit } from '../../../finance/tests/integration/refunds-kit';
 import { salariesKit } from '../../../finance/tests/integration/salaries-kit';
 import { AROUND_NOW, profitKit, TODAY } from './profit-kit';
+import { viewsHttpKit } from './views-http-kit';
 
 const kit = profitKit(1012);
 const { a, cameBack, madeProduct, report, sentOf, sold, sql, store } = kit;
 const { hearReturn, hearCorrection, parcelOf } = endedParcelsKit(kit);
 const { compensationWith } = lostParcelsKit(kit);
 const { dueWith } = refundsKit(kit);
-const { add } = costsKit(kit);
+const { add, productIn } = costsKit(kit);
 const { employee, paid } = salariesKit(kit);
 
 type Lines = Readonly<Partial<Record<ProfitLineKey, number>>>;
@@ -165,4 +166,84 @@ it('is what the wallets and the carriers gained, less the goods used up and the 
   expect([moved?.cents, held]).toEqual(['-10050', STILL_HELD]);
   const gained = Number(moved?.dinars) - PUT_IN + ADS_IN_DINARS + held;
   expect(gained).toBe(netProfit.amount + COST_OF_GOODS + COSTS_NO_WALLET_PAID);
+});
+
+describe('the same profit by product, wilaya and ad', () => {
+  const views = viewsHttpKit(kit);
+  const [SHIRT, SHOES, PACK, BAG] = [0, 1, 2, 3];
+  const PRODUCT_OF_ORDER = [SHIRT, PACK, SHIRT, SHOES, SHIRT, SHOES, BAG, SHIRT, BAG, BAG, BAG, BAG];
+  const ORANIAN = [3, 8, 10];
+  const FROM_AN_AD = [0, 2];
+  const NO_PRODUCT = -40 - 20_000 - 30_000 + ADS_IN_DINARS;
+  const SHIRTS = { first: 1_850 - 1_000, exchanged: 2_750 - 2_500, inPart: 850 };
+  const PROFITS = [1_950, 2_999, 2_950, 1_000];
+  const products: string[] = [];
+
+  const sumOf = (amounts: readonly (number | undefined)[]): number =>
+    amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
+
+  beforeAll(async () => {
+    for (let made = 0; made < 4; made += 1) products.push(await productIn(a(), a().stores[0]));
+    const orders = await sql<{ id: string }>('SELECT id::text FROM cod_order WHERE "businessId" = $1 ORDER BY id', [
+      a().businessId,
+    ]);
+    for (const [index, { id }] of orders.entries()) {
+      const productId = products[PRODUCT_OF_ORDER[index] ?? SHIRT];
+      await sql('UPDATE cod_order_item SET "productId" = $2 WHERE "codOrderId" = $1', [id, productId]);
+      await sql('UPDATE cod_order SET "wilayaCode" = $2, attribution = $3 WHERE id = $1', [
+        ...[id, ORANIAN.includes(index) ? '31' : '16'],
+        FROM_AN_AD.includes(index) ? { adId: 'ad-1', utmCampaign: 'Winter' } : null,
+      ]);
+    }
+    await plannedReturn(orders[0]?.id, orders[5]?.id);
+    await sql(`UPDATE finance_due SET "codOrderId" = $1, "returnId" = NULL WHERE kind = 'buyer-refund'`, [
+      orders[3]?.id,
+    ]);
+  });
+
+  async function plannedReturn(originalId: string | undefined, exchangeId: string | undefined): Promise<void> {
+    const returnId = kit.newId();
+    await sql(
+      `INSERT INTO return_record (id, "businessId", "storeId", "codOrderId", "exchangeOrderId", kind, state, "openedAt",
+           "createdAt")
+         SELECT $2, "businessId", "storeId", id, $3, 'exchange', 'open', now(), now() FROM cod_order WHERE id = $1`,
+      [originalId, returnId, exchangeId],
+    );
+    await sql(
+      `INSERT INTO return_record_item (id, "businessId", "storeId", "returnId", "itemId", "variantId", quantity)
+         SELECT $2, "businessId", "storeId", $2, id, "variantId", 1 FROM cod_order_item WHERE "codOrderId" = $1`,
+      [originalId, returnId],
+    );
+  }
+
+  it('is that of each product by hand, and with what no product carries the net profit', async () => {
+    const { rows, tiedToNoProduct } = await views.products({ ...AROUND_NOW, sort: 'profit' });
+
+    expect(products.map((id) => rows.find(({ productId }) => productId === id)?.profit)).toEqual(PROFITS);
+    expect(tiedToNoProduct).toBe(NO_PRODUCT);
+    expect(sumOf(rows.map(({ profit }) => profit)) + NO_PRODUCT).toBe(NET_BY_HAND);
+  });
+
+  it('stays the net profit when the shared costs are spread', async () => {
+    const { rows, tiedToNoProduct } = await views.products({ ...AROUND_NOW, spread: 'true' });
+
+    expect(tiedToNoProduct).toBe(0);
+    expect(sumOf(rows.map(({ profit }) => profit))).toBe(NET_BY_HAND);
+  });
+
+  it('is that of each wilaya and each ad of a product', async () => {
+    const [shirt = '', shoes = ''] = products;
+    const ofShoes = await views.wilayas(shoes, { ...AROUND_NOW, sort: 'profit' });
+    const { rows, breakEven, withoutOrder } = await views.ads(shirt, AROUND_NOW);
+
+    expect(ofShoes.rows.map(({ wilayaCode, profitBeforeAds }) => [wilayaCode, profitBeforeAds])).toEqual([
+      ['31', 2_150],
+      ['16', 849],
+    ]);
+    expect(rows).toMatchObject([
+      { adId: 'ad-1', campaign: 'Winter', orders: 2, adCost: null, profitAfterAds: SHIRTS.first + SHIRTS.exchanged },
+      { adId: null, campaign: null, orders: 2, adCost: null, profitAfterAds: SHIRTS.inPart },
+    ]);
+    expect([breakEven, withoutOrder]).toEqual([Math.floor(1_950 / 4), 0]);
+  });
 });

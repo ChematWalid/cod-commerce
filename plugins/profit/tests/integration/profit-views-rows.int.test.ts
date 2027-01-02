@@ -77,6 +77,16 @@ describe('what an order earned, shared over its products', () => {
     expect(profitsIn(await products(given([order(lines, { delivery: 500 })], unpaid)))).toEqual({ 11: -167, 12: 167 });
   });
 
+  it('is incomplete only for the product without a buy price, and keeps what no product is known of in a row', async () => {
+    const lines = [line(A, 2_000), { ...line(B, 1_000), product: null }];
+    const rows = await products(given([order(lines, { costs: { [A]: 700 } })]));
+
+    expect(rows.map(({ key, isOutside, isIncomplete }) => [key, isOutside, isIncomplete]).sort()).toEqual([
+      [null, false, true],
+      ['11', false, false],
+    ]);
+  });
+
   it('goes by units when all are worth nothing', async () => {
     const gifts = [line(A, 0, { quantity: 3 }), line(B, 0)];
 
@@ -205,9 +215,9 @@ describe('the parts of one product', () => {
       ...[isOutside ? 'outside' : key, row.placed, row.delivered, row.cameBack, row.adCost, row.profit],
     ]);
     expect(told.sort()).toEqual([
+      [null, 1, 1, 0, null, 1_000],
       ['ad-1', 4, 2, 1, 2_000, 0],
       ['ad-2', 1, 1, 0, null, 1_000],
-      [null, 1, 1, 0, null, 1_000],
       ['outside', 0, 0, 0, 300, -300],
     ]);
   });
@@ -221,9 +231,9 @@ describe('the parts of one product', () => {
     const rows = await wilayas(given(orders, {}, { spends }), String(A));
 
     expect(rows.map(({ key, delivered, cameBack, profit }) => [key, delivered, cameBack, profit]).sort()).toEqual([
+      [null, 0, 0, -2_300],
       ['16', 1, 0, 1_000],
       ['31', 1, 1, 1_000],
-      [null, 0, 0, -2_300],
     ]);
   });
 });

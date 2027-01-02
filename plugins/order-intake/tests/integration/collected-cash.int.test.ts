@@ -5,6 +5,8 @@ import {
   collectedAtSql,
   collectedCashOf,
   collectedCashSql,
+  creditSplitSql,
+  goodsPaidOf,
   goodsPlaceOf,
   goodsPlaceSql,
   orderListQuerySchema,
@@ -124,6 +126,23 @@ describe('the cash collected on an order, in SQL (D6301)', () => {
       })),
     );
     expect(answers.filter(({ cash, goods, delivery }) => goods + delivery !== cash)).toEqual([]);
+  });
+
+  it('with the credit an exchange used is what its buyer paid for the goods, in every state', async () => {
+    const exchanges = EVERY_ROW.filter((row) => reachedBuyer(row) && row.exchangeCredit !== null);
+    const [cash, credit] = [paidSplitSql('o', '0'), creditSplitSql('o')];
+
+    const split = await kit.sql<{ goods: number; credit: number }>(
+      `${literalRowsSql(exchanges)} SELECT (${cash.goods} + ${credit.goods})::int AS goods,
+         (${credit.goods} + ${credit.delivery})::int AS credit FROM o ORDER BY o."id"`,
+    );
+
+    expect(split).toEqual(
+      exchanges.map((row) => ({
+        goods: goodsPaidOf({ ...row, shippingPrice: DELIVERY, isCreditPaid: true }),
+        credit: Math.min(row.exchangeCredit ?? 0, row.acceptedTotal ?? row.total),
+      })),
+    );
   });
 
   it.each<[string, Row, object]>([
