@@ -2,6 +2,12 @@ export const parcelUnconfirmedSql = (parcel: string): string => `${parcel}."stat
   AND ${parcel}."callStartedAt" IS NOT NULL AND ${parcel}."trackingNumber" IS NULL AND ${parcel}."ownOrderId" IS NULL
   AND ${parcel}."handledAt" IS NULL`;
 
+export const parcelSettledAsNoneSql = (
+  parcel: string,
+  { answeredSince, settledAfterMs }: { readonly answeredSince: string; readonly settledAfterMs: string },
+): string => `COALESCE(${parcel}."foundNumber" IS NULL AND ${parcel}."nextAttemptAt" >= ${answeredSince}
+  AND ${parcel}."nextAttemptAt" >= ${parcel}."callStartedAt" + ${settledAfterMs}::int * interval '1 millisecond', false)`;
+
 const lastUnconfirmedSql = (parcel: string): string => `${parcelUnconfirmedSql(parcel)}
   AND NOT EXISTS (SELECT 1 FROM "parcel" later WHERE later."businessId" = ${parcel}."businessId"
     AND later."codOrderId" = ${parcel}."codOrderId" AND later."reference" = ${parcel}."reference"

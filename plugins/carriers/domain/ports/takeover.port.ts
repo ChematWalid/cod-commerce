@@ -9,6 +9,9 @@ export interface UnconfirmedQuery {
   readonly askedBefore: Date;
   readonly since: Date;
   readonly limit: number;
+  /** One the carrier said it does not have, `settledAfterMs` after its create, waits until it answered this long ago. */
+  readonly noneAnsweredBefore: Date;
+  readonly settledAfterMs: number;
 }
 
 /** The scope's parcels that failed while the carrier may have them (issue 662). */
@@ -30,13 +33,7 @@ export interface UnconfirmedParcels {
 
 /** Every business's unconfirmed parcels that are due, ids only, for the timed check. */
 export interface DueUnconfirmed {
-  unconfirmedDue(
-    query: UnconfirmedQuery & {
-      /** One the carrier said it does not have, `settledAfterMs` after its create, waits until it answered this long ago. */
-      readonly noneAnsweredBefore: Date;
-      readonly settledAfterMs: number;
-    },
-  ): Promise<readonly { readonly id: string; readonly businessId: BusinessId }[]>;
+  unconfirmedDue(query: UnconfirmedQuery): Promise<readonly { readonly id: string; readonly businessId: BusinessId }[]>;
 }
 
 export interface DoubtEnd {

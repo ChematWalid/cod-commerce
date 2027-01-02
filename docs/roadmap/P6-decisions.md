@@ -425,3 +425,9 @@ The full text of D6700 to D6729 and D6745 to D6748 is in `docs/roadmap/plans/P6.
 | D6746 | A pack has no "Low". | The alert level belongs to a counted variant, and a pack is never counted. | A merchant sees "Low" on the product only. |
 | D6747 | The pack's stock setting is null, by two migrations. Sending it is refused, and so is a pack named by id in "Stop orders" or "Resume orders"; "for all" skips packs. | A value dropped in silence looks saved. | Old containers, also after a rollback, cannot list packs. No real store before P10. |
 | D6748 | Accepted: a pack saved while its product's stock moves can show an old badge until the next news of that product. | Closing it needs a lock between saving a pack and ordering, or one that could deadlock. | A buyer learns "sold out" from the quote. |
+
+## Before P7
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D6920 | A parcel the carrier said, 15 minutes or more after its create, it does not have is left alone for six hours on the webhook path too (issue 699). | One rule in one SQL part for both checks; unknown numbers kept spending calls meant for dispatches. | If that "none" was wrong, the parcel is taken over up to six hours later. |

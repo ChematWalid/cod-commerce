@@ -136,12 +136,7 @@ export class ParcelTakeoverService {
   /** The timed check of every business; one parcel that fails does not stop the others. */
   async runDue(): Promise<{ checked: number; failed: number }> {
     const counts = { checked: 0, failed: 0 };
-    const noneAnsweredBefore = new Date(this.ports.now().getTime() - TAKEOVER_NONE_ASK_AGAIN_MS);
-    const query = {
-      ...this.queryOf(TAKEOVER_TIMED_ASK_AGAIN_MS, TAKEOVER_RUN_PARCELS),
-      noneAnsweredBefore,
-      settledAfterMs: TAKEOVER_SETTLED_AFTER_MS,
-    };
+    const query = this.queryOf(TAKEOVER_TIMED_ASK_AGAIN_MS, TAKEOVER_RUN_PARCELS);
     for (const { id, businessId } of await this.ports.due.unconfirmedDue(query)) {
       try {
         await this.check(await this.ports.scopes.of(businessId), id);
@@ -171,7 +166,13 @@ export class ParcelTakeoverService {
 
   private queryOf(askAgainMs: number, limit: number): UnconfirmedQuery {
     const now = this.ports.now().getTime();
-    return { askedBefore: new Date(now - askAgainMs), since: new Date(now - TAKEOVER_WINDOW_MS), limit };
+    return {
+      askedBefore: new Date(now - askAgainMs),
+      since: new Date(now - TAKEOVER_WINDOW_MS),
+      noneAnsweredBefore: new Date(now - TAKEOVER_NONE_ASK_AGAIN_MS),
+      settledAfterMs: TAKEOVER_SETTLED_AFTER_MS,
+      limit,
+    };
   }
 
   private async look(scope: TenantScope, parcel: ParcelRecord): Promise<Looked> {

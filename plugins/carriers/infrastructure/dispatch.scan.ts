@@ -9,6 +9,7 @@ import {
   parcelInDoubtSql,
   parcelNotAdoptedSql,
   parcelOfOpenStoreSql,
+  parcelSettledAsNoneSql,
   parcelUnconfirmedSql,
 } from './parcel-in-doubt.sql';
 
@@ -66,8 +67,7 @@ const UNCONFIRMED_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "busin
   WHERE ${parcelUnconfirmedSql('"parcel"')}
     AND "stateAt" > $1
     AND ("lookupAt" IS NULL OR "lookupAt" < $2)
-    AND NOT COALESCE("foundNumber" IS NULL AND "nextAttemptAt" >= $3
-      AND "nextAttemptAt" >= "callStartedAt" + $4::int * interval '1 millisecond', false)
+    AND NOT ${parcelSettledAsNoneSql('"parcel"', { answeredSince: '$3', settledAfterMs: '$4' })}
   ORDER BY "lookupAt" NULLS FIRST, "id"
   LIMIT $5`;
 

@@ -12,9 +12,15 @@ import {
   parcelAwaitsAnswerSql,
   parcelInDoubtSql,
   parcelOfOpenStoreSql,
+  parcelSettledAsNoneSql,
   parcelUnconfirmedSql,
   parcelUnsettledSql,
 } from './parcel-in-doubt.sql';
+
+const SETTLED_AS_NONE = parcelSettledAsNoneSql('"parcel"', {
+  answeredSince: ':noneAnsweredBefore',
+  settledAfterMs: ':settledAfterMs',
+});
 
 type ParcelPredicate = (parcel: string) => string;
 
@@ -121,7 +127,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     carrierAccountId: string,
     query: UnconfirmedQuery & { readonly numbers: readonly string[]; readonly answeredBefore?: Date },
   ): Promise<readonly ParcelRecord[]> {
-    const { askedBefore, answeredBefore, since, limit, numbers } = query;
+    const { askedBefore, answeredBefore, since, limit, numbers, noneAnsweredBefore, settledAfterMs } = query;
     // On the partial index `parcel_unconfirmed`.
     const asked = this.those(parcelUnconfirmedSql, scope)
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
@@ -131,7 +137,8 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
         `(parcel.lookupAt IS NULL OR parcel.lookupAt < :askedBefore
           OR (parcel.foundNumber IS NOT NULL AND parcel.nextAttemptAt >= parcel.lookupAt))`,
         { askedBefore },
-      );
+      )
+      .andWhere(`NOT ${SETTLED_AS_NONE}`, { noneAnsweredBefore, settledAfterMs });
     // For what is left of a report: an asking the carrier did not answer does not count.
     if (answeredBefore !== undefined) {
       asked.andWhere('(parcel.nextAttemptAt IS NULL OR parcel.nextAttemptAt < :answeredBefore)', { answeredBefore });
