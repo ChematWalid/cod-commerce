@@ -84,7 +84,11 @@ collections_api() {
   shown collection-undo 'Taken back again: 409' POST "$path/$first/undo" "$(once_body "note:'Again'")" 409 'b.code==="finance.collection-already-undone"'
   probe collection-undo POST "$path/$first/undo" "$undo" finance.collection-not-found
   read_held "$courier"
-  quiet_post "$path" "$(collection_body "$fees,note:'The courier kept its fees'")" 'the collection that stands'
+  shown collection-record 'Money that is still to come: 422' POST "$path" "$(collection_body "$fees,occurredAt:'${TOMORROW}T10:00:00+01:00'")" 422 \
+    'b.code==="finance.date-in-future"'
+  shown collection-record 'Received yesterday and typed today: it counts yesterday' POST "$path" \
+    "$(collection_body "$fees,occurredAt:'${YESTERDAY}T10:00:00+01:00',note:'The courier kept its fees'")" 201 \
+    "b.occurredAt==='${YESTERDAY}T09:00:00.000Z'&&b.createdAt>b.occurredAt"
   remember_id COLLECTION "$(js 'b.id' "$work/b")"
 }
 

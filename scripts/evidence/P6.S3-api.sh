@@ -233,6 +233,8 @@ remember_keys() {
 
 finance_api() {
   TODAY=$(TZ=Africa/Algiers date +%F)
+  YESTERDAY=$(TZ=Africa/Algiers date -d yesterday +%F)
+  TOMORROW=$(TZ=Africa/Algiers date -d tomorrow +%F)
   CHARGES_TAKEN=1000
   describe_routes
   wallets_api
@@ -256,6 +258,6 @@ finance_api() {
 finance_facts() {
   local key entries=''
   for key in "${!IDS[@]}"; do entries+="\"$key\":{\"id\":\"${IDS[$key]}\",\"number\":\"${NUMBERS[$key]}\"},"; done
-  printf '{"channelToken":"%s","otherChannelToken":"%s","owner":"%s","otherOwner":"%s","member":"%s","courier":"%s","courierName":"%s","product":"Synthetic cap","returnId":"%s","orders":{%s}}' \
-    "$demo" "$second" "$OWNER" "$SECOND_OWNER" "$CLERK" "$courier" "$COURIER_NAME" "$back_return" "${entries%,}" >"$work/facts.json"
+  printf '{"channelToken":"%s","otherChannelToken":"%s","owner":"%s","otherOwner":"%s","member":"%s","courier":"%s","courierName":"%s","yesterday":"%s","product":"Synthetic cap","returnId":"%s","orders":{%s}}' \
+    "$demo" "$second" "$OWNER" "$SECOND_OWNER" "$CLERK" "$courier" "$COURIER_NAME" "$YESTERDAY" "$back_return" "${entries%,}" >"$work/facts.json"
 }

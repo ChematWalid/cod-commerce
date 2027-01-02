@@ -107,6 +107,11 @@ async function collectionOptions(page) {
   await openDetails(dialog, 'finance.more-options');
   await dialog.getByLabel(t('finance.charges-taken-out')).waitFor();
   await visible(dialog.getByText(numberOf('waiting'))).waitFor();
+  await dialog.getByLabel(t('finance.received-on')).fill(facts.yesterday);
+  await dialog
+    .getByRole('status')
+    .filter({ hasText: t('finance.received-on') })
+    .waitFor();
   await snap(page, 'collection-options');
 }
 

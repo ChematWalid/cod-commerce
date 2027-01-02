@@ -82,7 +82,7 @@ $(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basenam
 | \`wallets\`, \`ledger\` | The money map with the wallets, and the list of money in and out |
 | \`carrier-cash\`, \`to-give-back\`, \`lost-parcels\` | The three other tabs with rows |
 | \`collection-difference\` | A collection 500 short, with its two reasons |
-| \`collection-options\` | "More options": the wallet, the charges and the orders in it |
+| \`collection-options\` | "More options": the wallet, the day the money was received, the charges and the orders in it |
 | \`opening-balance\` | What was settled before the app was used |
 | \`charges\`, \`charge-billed-another\` | What a delivery company charges, and correcting a return fee |
 | \`charge-lost-parcel\` | The lost parcel that "See the lost parcel" opens |
