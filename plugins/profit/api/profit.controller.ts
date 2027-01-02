@@ -1,8 +1,23 @@
-import { FinanceDesk, FinanceGate, FinanceRestErrorFilter, parsed } from '@cod/plugin-finance/desk';
+import {
+  FinanceDesk,
+  FinanceGate,
+  FinanceRestErrorFilter,
+  nextCursorOf,
+  parsed,
+  windowOf,
+} from '@cod/plugin-finance/desk';
 import { requirePermission } from '@cod/plugin-rbac/guard';
-import { type Pnl, PROFIT_ROUTES as R, type ProfitHealthView, profitRangeQuerySchema } from '@cod/shared';
+import {
+  type Pnl,
+  PROFIT_ROUTES as R,
+  profitChangesQuerySchema,
+  type ProfitChangesView,
+  type ProfitHealthView,
+  profitRangeQuerySchema,
+} from '@cod/shared';
 import { Controller, Get, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
+import { ProfitChangesService } from '../application/profit-changes.service';
 import { ProfitReportService } from '../application/profit-report.service';
 import type { ReportSight } from '../application/report-ports';
 import { PROFIT_KEYS as K } from './permissions';
@@ -14,6 +29,7 @@ export class ProfitController {
     private readonly gate: FinanceGate,
     private readonly desk: FinanceDesk,
     private readonly reports: ProfitReportService,
+    private readonly changes: ProfitChangesService,
   ) {}
 
   @Get(R.report)
@@ -32,9 +48,19 @@ export class ProfitController {
     return this.desk.read(ctx, (scope) => this.reports.health(scope, asked, sight));
   }
 
+  @Get(R.changes)
+  @requirePermission(K.viewProfit)
+  async changed(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<ProfitChangesView> {
+    const sight = await this.sightOf(ctx);
+    const { cursor, limit, ...asked } = parsed(profitChangesQuerySchema, query);
+    const window = windowOf({ cursor, limit });
+    const { rows, next } = await this.desk.read(ctx, (scope) => this.changes.list(scope, asked, window, sight));
+    return { rows, nextCursor: nextCursorOf(next) };
+  }
+
   private async sightOf(ctx: RequestContext): Promise<ReportSight> {
     await this.gate.require(ctx, K.viewProfit);
     const { holds } = await this.gate.requireAny(ctx, [K.viewProfit, K.viewExpenses, K.viewRefunds]);
-    return { seesCategories: holds(K.viewExpenses), seesRefunds: holds(K.viewRefunds) };
+    return { seesExpenses: holds(K.viewExpenses), seesRefunds: holds(K.viewRefunds) };
   }
 }

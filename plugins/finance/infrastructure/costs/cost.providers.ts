@@ -20,6 +20,7 @@ import { RecordAdSpendService } from '../../application/costs/record-ad-spend.se
 import { SetExchangeRateService } from '../../application/costs/set-exchange-rate.service';
 import type { BookedAmounts } from '../../domain/ports/booked-amounts.port';
 import { DUE_EXPENSES } from '../../domain/ports/due-expenses.port';
+import { ExpenseNames } from '../../domain/ports/expense-names.port';
 import { FixedCosts } from '../../domain/ports/fixed-costs.port';
 import { FINANCE_KEYS } from '../../domain/ports/keys.port';
 import { LEDGER } from '../../domain/ports/ledger.port';
@@ -88,6 +89,7 @@ export const COST_PROVIDERS: Provider[] = [
   ProductAdsAdapter,
   OtelExpenseSignals,
   DueExpenseScan,
+  { provide: ExpenseNames, useExisting: ExpenseRepository },
   { provide: FixedCosts, useClass: FixedCostsReader },
   { provide: WALLET_USES, useExisting: ExpenseRepository },
   {

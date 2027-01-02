@@ -1,5 +1,5 @@
 import { toBusinessId, toSnowflake } from '@cod/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProfitReportService } from '../../application/profit-report.service';
 import type { ReportPorts, ReportRange } from '../../application/report-ports';
 import type { ReportRow } from '../../domain/report-facts';
@@ -7,11 +7,15 @@ import type { ReportRow } from '../../domain/report-facts';
 const SCOPE = { businessId: toBusinessId('9') };
 const [OWN_STORE, FOREIGN_STORE] = [toSnowflake('7'), toSnowflake('8')];
 const DECEMBER = { from: '2026-12-01', to: '2026-12-31' };
-const SEES_ALL = { seesCategories: true, seesRefunds: true };
+const SEES_ALL = { seesExpenses: true, seesRefunds: true };
 const LOST: ReportRow = {
   ...{ line: 'stock-lost', day: '2026-12-10', category: null, isShared: false },
   ...{ amount: 0, unpricedProductIds: ['3'] },
 };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function desk(rows: readonly ReportRow[] = [LOST], hasUntoldCosts = false) {
   const asked: ReportRange[] = [];
@@ -24,6 +28,10 @@ function desk(rows: readonly ReportRow[] = [LOST], hasUntoldCosts = false) {
       },
       orders: () => Promise.resolve({ delivered: 1, cameBack: 0, confirmed: 1, placed: 1 }),
       missingUnits: () => Promise.resolve(0),
+    },
+    changes: {
+      count: () => Promise.resolve(3),
+      newestFirst: () => Promise.reject(new Error('the report lists no change')),
     },
     refunds: { owedCount },
     fixedCosts: { areUntold: () => Promise.resolve(hasUntoldCosts) },
@@ -96,6 +104,16 @@ describe('the profit of a range', () => {
     await expect(service.report(SCOPE, query, SEES_ALL)).rejects.toMatchObject(refusal);
     await expect(service.health(SCOPE, query, SEES_ALL)).rejects.toMatchObject(refusal);
     expect(asked).toEqual([]);
+  });
+
+  it('says how often it changed since it ended, and nothing while it runs', async () => {
+    const { service } = desk();
+    vi.useFakeTimers({ toFake: ['Date'] });
+
+    vi.setSystemTime(new Date('2026-12-31T22:59:59Z'));
+    expect((await service.report(SCOPE, DECEMBER, SEES_ALL)).changedSince).toBeNull();
+    vi.setSystemTime(new Date('2026-12-31T23:00:00Z'));
+    expect((await service.report(SCOPE, DECEMBER, SEES_ALL)).changedSince).toBe(3);
   });
 
   it('tells what belongs to no store only when one store is asked for', async () => {

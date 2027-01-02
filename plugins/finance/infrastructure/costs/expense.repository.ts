@@ -11,6 +11,7 @@ import { In, IsNull, LessThanOrEqual, Not } from 'typeorm';
 import { ExpenseAmountMissingError, ExpenseNotFoundError } from '../../domain/costs/cost-errors';
 import type { DatedAmount, Expense, NewExpense } from '../../domain/costs/expense';
 import type { PageWindow } from '../../domain/page';
+import type { ExpenseNames } from '../../domain/ports/expense-names.port';
 import type {
   ByWhom,
   DueAmount,
@@ -40,7 +41,7 @@ const expenseOf = (row: ExpenseEntity): Expense => ({
 });
 
 @Injectable()
-export class ExpenseRepository implements Expenses {
+export class ExpenseRepository implements Expenses, ExpenseNames {
   private readonly expenses: TenantRepository<ExpenseEntity>;
   private readonly amounts: TenantRepository<ExpenseAmountEntity>;
   private readonly changes: TenantRepository<ExpenseChangeEntity>;
@@ -118,6 +119,11 @@ export class ExpenseRepository implements Expenses {
 
   async isInUse(tx: TenantScope, walletId: string): Promise<boolean> {
     return (await this.expenses.count(tx, { walletId, nextDueOn: Not(IsNull()) })) > 0;
+  }
+
+  async namesOf(scope: TenantScope, ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    const rows = await this.expenses.find(scope, { select: { id: true, name: true }, where: { id: In([...ids]) } });
+    return new Map(rows.map(({ id, name }) => [id, name]));
   }
 
   hasRecurring(scope: TenantScope): Promise<boolean> {

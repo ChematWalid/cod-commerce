@@ -20,4 +20,8 @@ const reporting = (route: string): SweptCarrierRoute<FinanceRows> => ({
   secondStoreMember: { status: 403, code: 'FORBIDDEN' },
 });
 
-export const PROFIT_SWEEP: readonly SweptCarrierRoute<FinanceRows>[] = [reporting(R.report), reporting(R.health)];
+export const PROFIT_SWEEP: readonly SweptCarrierRoute<FinanceRows>[] = [
+  reporting(R.report),
+  reporting(R.health),
+  reporting(R.changes),
+];

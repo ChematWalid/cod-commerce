@@ -14,6 +14,8 @@ describe('the profit isolation sweep', () => {
   it('meets routes that all ask for the key of the profit report', () => {
     const key = [vendurePermissionName('finance.profit.view')];
 
-    expect(declaredPermissionsOf(ProfitPlugin)).toEqual({ 'GET /finance/pnl': key, 'GET /finance/health': key });
+    expect(declaredPermissionsOf(ProfitPlugin)).toEqual({
+      ...{ 'GET /finance/pnl': key, 'GET /finance/health': key, 'GET /finance/pnl/changes': key },
+    });
   });
 });

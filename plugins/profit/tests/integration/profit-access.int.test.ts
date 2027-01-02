@@ -12,12 +12,13 @@ registerFeatureGate({
 });
 
 const kit = profitKit(1005);
-const { a, b, askReport, askHealth, report, stolen, store } = kit;
+const { a, b, askReport, askHealth, askChanges, report, stolen, store } = kit;
 const { anonymously, without, refusedWithoutAWrite } = refusalsKit(kit);
 const VIEW: PermissionKey = 'finance.profit.view';
 const ROUTES = [
   ['report', askReport],
   ['checklist', askHealth],
+  ['list of changes', askChanges],
 ] as const;
 
 beforeAll(async () => {

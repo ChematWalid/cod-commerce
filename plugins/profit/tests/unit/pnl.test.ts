@@ -12,7 +12,8 @@ const row = (line: ReportRow['line'], amount: number, more: Partial<ReportRow> =
 });
 const report = (rows: readonly ReportRow[], more: Partial<PnlFacts> = {}): Pnl =>
   pnlOf({
-    ...{ days: { from: DAY, to: DAY }, isOneStore: false, orders: NO_ORDERS, missingCount: 0, seesCategories: true },
+    ...{ days: { from: DAY, to: DAY }, isOneStore: false, orders: NO_ORDERS, seesExpenses: true },
+    ...{ missingCount: 0, changedSince: null },
     ...more,
     rows,
   });
@@ -117,7 +118,7 @@ describe('a profit report', () => {
       row('ad-spend', -7, { category: 'facebook' }),
     ];
 
-    const [seen, hidden] = [report(rows), report(rows, { seesCategories: false })];
+    const [seen, hidden] = [report(rows), report(rows, { seesExpenses: false })];
 
     expect(groupIn(seen, 'expenses')?.parts).toEqual([
       {

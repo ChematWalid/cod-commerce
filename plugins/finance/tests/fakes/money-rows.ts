@@ -63,7 +63,7 @@ function collectionRows(collections: readonly GivenCollection[], businessId: str
   );
   return {
     carrier_collection: numbered.map(({ id, at = AT, undoneAt = null, isOpeningBalance = false }) => ({
-      ...{ businessId, id, createdAt: at, undoneAt, isOpeningBalance },
+      ...{ businessId, id, createdAt: at, occurredAt: at, undoneAt, isOpeningBalance },
     })),
     carrier_collection_difference: numbered.flatMap(({ id, differences = {} }) =>
       Object.entries(differences).map(([category, amount], index) => ({

@@ -23,7 +23,8 @@ export interface PnlFacts {
   readonly rows: readonly ReportRow[];
   readonly orders: OrderCounts;
   readonly missingCount: number;
-  readonly seesCategories: boolean;
+  readonly changedSince: number | null;
+  readonly seesExpenses: boolean;
 }
 
 const GROUPS: readonly ProfitGroup[] = [...new Set(PROFIT_LINES.map(({ group }) => group))];
@@ -45,9 +46,9 @@ function partOf(line: ProfitLineKey, hasCategories: boolean, rows: readonly Repo
   return { line, amount: sumOf(ofLine), ...(hasCategories && { categories: categoriesIn(ofLine) }) };
 }
 
-function groupsOf(rows: readonly ReportRow[], seesCategories: boolean): readonly PnlGroup[] {
+function groupsOf(rows: readonly ReportRow[], seesExpenses: boolean): readonly PnlGroup[] {
   const groups = GROUPS.map((key) => {
-    const hasCategories = seesCategories && AFTER_GROSS_PROFIT.includes(key);
+    const hasCategories = seesExpenses && AFTER_GROSS_PROFIT.includes(key);
     const lines = PROFIT_LINES.filter(({ group }) => group === key);
     const parts = lines.map(({ key: line }) => partOf(line, hasCategories, rows));
     return { key, amount: sumOf(parts), parts };
@@ -64,9 +65,9 @@ function perDeliveredOf(net: number, delivered: number, isIncomplete: boolean): 
   return isIncomplete ? { state: 'incomplete' } : { state: 'known', amount: wholeQuotientOf(net, delivered) };
 }
 
-export function pnlOf({ days, isOneStore, rows, orders, missingCount, seesCategories }: PnlFacts): Pnl {
+export function pnlOf({ days, isOneStore, rows, orders, seesExpenses, ...told }: PnlFacts): Pnl {
   const counted = rows.filter(({ isShared }) => !isShared);
-  const groups = groupsOf(counted, seesCategories);
+  const groups = groupsOf(counted, seesExpenses);
   const amountIn = (keys: readonly ProfitGroup[]) => sumOf(groups.filter(({ key }) => keys.includes(key)));
   const [collected, net] = [amountIn(['collected']), sumOf(groups)];
   const { delivered, cameBack, confirmed, placed } = orders;
@@ -76,7 +77,7 @@ export function pnlOf({ days, isOneStore, rows, orders, missingCount, seesCatego
     grossProfit: figureOf(net - amountIn(AFTER_GROSS_PROFIT), collected),
     netProfit: figureOf(net, collected),
     sharedElsewhere: isOneStore ? sumOf(rows.filter(({ isShared }) => isShared)) : null,
-    missingCount,
+    ...{ missingCount: told.missingCount, changedSince: told.changedSince },
     perDelivered: perDeliveredOf(net, delivered, unpricedProductsIn(counted) > 0),
     adCostPerDelivered: delivered === 0 ? null : wholeQuotientOf(0 - amountIn(['ads']), delivered),
     deliveryRate: deliveryRateOf({ delivered, cameBack }),

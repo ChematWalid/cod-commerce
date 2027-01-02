@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import { daysAfter } from '../time/business-day';
+import { pageFields } from './fields';
+import type { ProfitChangeKind } from './profit-changes';
 import type { ProfitGroup, ProfitLineKey } from './profit-line-rules';
 import type { Rate } from './rates';
 
@@ -8,6 +10,7 @@ import type { Rate } from './rates';
 export const PROFIT_ROUTES = {
   report: '/finance/pnl',
   health: '/finance/health',
+  changes: '/finance/pnl/changes',
 } as const;
 
 /** The most days one report covers, the first and the last included. */
@@ -32,11 +35,12 @@ const isReportRange = (range: ReportDays): boolean => {
   return count >= 1 && count <= PROFIT_RANGE_MAX_DAYS && dayAfterRange.success;
 };
 
+const rangeFields = { from: z.iso.date(), to: z.iso.date(), storeId: idSchema.optional() };
 /** The days a report is asked for, both included, and the store it is limited to. */
-export const profitRangeQuerySchema = z
-  .strictObject({ from: z.iso.date(), to: z.iso.date(), storeId: idSchema.optional() })
-  .refine(isReportRange);
+export const profitRangeQuerySchema = z.strictObject(rangeFields).refine(isReportRange);
 export type ProfitRangeQuery = z.output<typeof profitRangeQuerySchema>;
+
+export const profitChangesQuerySchema = z.strictObject({ ...rangeFields, ...pageFields }).refine(isReportRange);
 
 /** A signed amount in whole DZD: above 0 adds to profit. `percent` is of the goods collected; null when nothing was. */
 export interface Figure {
@@ -82,11 +86,33 @@ export interface Pnl {
   /** What belongs to no single store and is not in the figures of the one asked for; null for the whole business. */
   readonly sharedElsewhere: number | null;
   readonly missingCount: number;
+  /** How many things changed these days after the last of them ended; null while they run. */
+  readonly changedSince: number | null;
   readonly perDelivered: PerDelivered;
   readonly adCostPerDelivered: number | null;
   readonly deliveryRate: Rate | null;
   readonly confirmationRate: Rate | null;
   readonly series: readonly PnlDay[];
+}
+
+/** One thing that changed `day` of a range after it ended; `expenseName` only for who may see costs, of a change that names one. */
+export interface ProfitChangeView {
+  readonly kind: ProfitChangeKind;
+  readonly storeId: string | null;
+  readonly day: string;
+  readonly recordedAt: string;
+  readonly codOrderId: string | null;
+  readonly orderNumber: string | null;
+  readonly expenseId: string | null;
+  readonly expenseName?: string;
+  readonly adSpendId: string | null;
+  readonly rateId: string | null;
+}
+
+/** What changed a range after it ended, the newest first. */
+export interface ProfitChangesView {
+  readonly rows: readonly ProfitChangeView[];
+  readonly nextCursor: string | null;
 }
 
 /** What can be missing from a profit: products without a buy price, costs that come back every month, units nobody settled, refunds still owed. */

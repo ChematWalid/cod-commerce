@@ -131,9 +131,9 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/simulator/infrastructure/pg-studies-lock.ts',
   // Runs only the transaction advisory lock that serialises the charges of one carrier account (P6.S3, D6315).
   '**/plugins/finance/infrastructure/charges/pg-carrier-lock.ts',
-  // Three reads bound to the scope's business, in one read-only snapshot: the amounts its owners export, grouped by line
-  // and day; counts of `cod_order` by how and when they ended and were placed; units missing in `goods_back`, with their
-  // return and order. Sums, counts, days, product ids and cost categories only (P6.S4, D6401, D6403).
+  // Reads bound to the scope's business, in one read-only snapshot, of what the owners of the tables export: amounts
+  // grouped by line and day, counts of orders and of missing units, and what changed a range after it ended. Sums,
+  // counts, days, ids and cost categories only (P6.S4, D6401, D6402, D6403, D6438).
   '**/plugins/profit/infrastructure/profit.repository.ts',
   // Runs only the transaction advisory lock that serialises one business's picks and rule writes (P4.S4, D4410).
   '**/plugins/distribution/infrastructure/pg-distribution-lock.ts',

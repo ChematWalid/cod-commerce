@@ -7,8 +7,10 @@ import {
   INVENTORY_ROUTES,
   type Pnl,
   PROFIT_ROUTES as R,
+  type ProfitChangesView,
   type ProfitGroup,
   type ProfitHealthView,
+  type ReturnKind,
   type StockItemView,
 } from '@cod/shared';
 import type { BusinessFixture, StoreFixture, StoreRestAnswer } from '@cod/testing';
@@ -26,7 +28,15 @@ export interface PlacedOrder {
   readonly store?: StoreFixture;
 }
 
+export interface SoldOrder {
+  readonly goods: number;
+  readonly units: number;
+  readonly unitCost: number;
+  readonly set: string;
+}
+
 export interface CameBack {
+  readonly kind?: ReturnKind;
   readonly at: string;
   readonly restocked?: number;
   readonly missing?: number;
@@ -36,6 +46,7 @@ export interface CameBack {
 export const TODAY = dayOf(new Date(), BUSINESS_TIME_ZONE);
 export const AROUND_NOW = { from: daysAfter(TODAY, -1), to: daysAfter(TODAY, 1) };
 export const [GOODS, DELIVERY] = [9_100, 800];
+export const DELIVERY_OF_SOLD = 500;
 export const DECEMBER = { from: '2026-12-01', to: '2026-12-31' };
 
 export const groupIn = ({ groups }: Pnl, key: ProfitGroup) => groups.find((group) => group.key === key);
@@ -61,6 +72,7 @@ export function profitKit(snowflakeWorkerId: number) {
     kit.store().rest('GET', `${route}?${new URLSearchParams(query).toString()}`);
   const askReport = (query: Query = DECEMBER) => asked(R.report, query);
   const askHealth = (query: Query = DECEMBER) => asked(R.health, query);
+  const askChanges = (query: Query = DECEMBER) => asked(R.changes, query);
   const report = async (query?: Query): Promise<Pnl> => {
     const answer = await askReport(query);
     expect(answer.status, answer.text).toBe(200);
@@ -92,14 +104,37 @@ export function profitKit(snowflakeWorkerId: number) {
     return id;
   };
 
-  const cameBack = async (orderId: string, { at, restocked = 0, missing = 0, reversedAt }: CameBack): Promise<void> => {
+  const sentOf = (orderId: string, variantId: string, units: number, unitCost: number): Promise<unknown> =>
+    kit.sql(
+      `INSERT INTO goods_out (id, "businessId", "storeId", "codOrderId", "variantId", "outQty", "isCounted", "unitCost")
+         SELECT $5, "businessId", "storeId", id, $2, $3, false, $4 FROM cod_order WHERE id = $1`,
+      [orderId, variantId, units, unitCost, kit.newId()],
+    );
+  const sold = async ({ goods, units, unitCost, set }: SoldOrder): Promise<string> => {
+    const now = new Date().toISOString();
+    const orderId = await orders.placed(kit.a(), { total: goods + DELIVERY_OF_SOLD, at: now });
+    const variantId = await firstVariant();
+    await kit.sql(
+      `UPDATE cod_order_item SET "variantId" = $2, quantity = $3, "unitPrice" = $4, "totalPrice" = $5
+         WHERE "codOrderId" = $1`,
+      [orderId, variantId, units, goods / units, goods],
+    );
+    await sentOf(orderId, variantId, units, unitCost);
+    await kit.sql(`UPDATE cod_order SET "confirmedAt" = $2, "dispatchedAt" = $2, ${set} WHERE id = $1`, [orderId, now]);
+    return orderId;
+  };
+
+  const cameBack = async (
+    orderId: string,
+    { kind = 'after-delivery', at, restocked = 0, missing = 0, reversedAt }: CameBack,
+  ): Promise<void> => {
     const state = reversedAt === undefined ? 'processed' : 'reversed';
     await kit.sql(
       `INSERT INTO return_record (id, "businessId", "storeId", "codOrderId", kind, state, "openedAt", "createdAt",
            "processedAt", "processedById")
-         SELECT id, "businessId", "storeId", id, 'after-delivery', $2::text, $3::timestamptz,
+         SELECT id, "businessId", "storeId", id, $4, $2::text, $3::timestamptz,
            $3::timestamptz, $3::timestamptz, 1 FROM cod_order WHERE id = $1`,
-      [orderId, state, at],
+      [orderId, state, at, kind],
     );
     await kit.sql(
       `INSERT INTO return_record_item (id, "businessId", "storeId", "returnId", "itemId", "variantId", quantity)
@@ -143,6 +178,12 @@ export function profitKit(snowflakeWorkerId: number) {
     await stock(INVENTORY_ROUTES.adjust.replace(':id', itemId), { delta: -units, reason: 'theft_or_loss' });
   };
 
-  const reads = { askReport, askHealth, report, health };
-  return { ...kit, ...reads, placed, cameBack, counted, editPrice, firstVariant, stolen };
+  const changes = async (query?: Query): Promise<ProfitChangesView> => {
+    const answer = await askChanges(query);
+    expect(answer.status, answer.text).toBe(200);
+    return answer.body as ProfitChangesView;
+  };
+
+  const reads = { askReport, askHealth, askChanges, report, health, changes };
+  return { ...kit, ...reads, placed, sold, sentOf, cameBack, madeProduct, counted, editPrice, firstVariant, stolen };
 }
