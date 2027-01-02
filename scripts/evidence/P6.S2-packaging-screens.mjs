@@ -40,9 +40,15 @@ async function list(page) {
 const loading = (page) => whileLoading(page, LIST, () => snap(page, 'loading'));
 const loadError = (page) => afterFailedLoad(page, LIST, () => snap(page, 'error'));
 
+const offered = (page) =>
+  dialogOf(page)
+    .getByRole('list', { name: t('inventory.products'), exact: true })
+    .getByRole('button');
+
 async function linkScarf(page) {
   await field(page, 'inventory.search-product').fill(facts.scarf);
-  await dialogOf(page).getByRole('button', { name: facts.scarf, exact: true }).click();
+  await offered(page).filter({ hasNotText: facts.scarf }).first().waitFor({ state: 'detached' });
+  await offered(page).filter({ hasText: facts.scarf }).click();
   await dialogOf(page)
     .getByRole('list', { name: t('inventory.packaging-products') })
     .getByText(facts.scarf)
@@ -88,8 +94,7 @@ async function rowMenu(page) {
 
 async function edit(page) {
   await openAction(page, facts.boxName, 'inventory.edit');
-  const offered = dialogOf(page).getByRole('list', { name: t('inventory.products'), exact: true });
-  await offered.getByRole('button').first().waitFor();
+  await offered(page).first().waitFor();
   await snap(page, 'edit');
 }
 
