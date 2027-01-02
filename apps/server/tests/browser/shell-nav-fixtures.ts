@@ -23,7 +23,6 @@ export const SKELETON_LEAVES = [
   '/analytics',
   '/analytics/team',
   '/analytics/marketing',
-  '/finance',
   '/finance/products',
   '/finance/wilayas',
   '/finance/ads',

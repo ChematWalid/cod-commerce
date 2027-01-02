@@ -1,0 +1,6 @@
+{
+  "today": { "days": 1 },
+  "last-7-days": { "days": 7 },
+  "this-month": { "monthsBack": 0 },
+  "last-month": { "monthsBack": 1 }
+}

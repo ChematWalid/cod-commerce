@@ -1,4 +1,5 @@
 import {
+  AFTER_GROSS_PROFIT,
   confirmationRateOf,
   deliveryRateOf,
   type Figure,
@@ -28,7 +29,6 @@ export interface PnlFacts {
 }
 
 const GROUPS: readonly ProfitGroup[] = [...new Set(PROFIT_LINES.map(({ group }) => group))];
-const AFTER_GROSS_PROFIT: readonly ProfitGroup[] = ['ads', 'expenses'];
 const SHOWN_WITH_AN_AMOUNT_ONLY: readonly ProfitGroup[] = ['carriers'];
 
 const figureOf = (amount: number, collected: number): Figure => ({

@@ -24,6 +24,7 @@ export {
   type ShipmentCardProps,
 } from './registry/dispatch-slot';
 export { CarriersTabSlot, type CarriersTabProps, registerCarriersTab } from './registry/carriers-tab-slot';
+export { type MoneyMapProps, MoneyMapSlot, registerMoneyMap } from './registry/money-map-slot';
 export { ACTIVE_STORE_ALIAS, storePathFor } from './model/store-path';
 export { settledStoresOf } from './model/store-session';
 export type { ShellLeafId } from './model/tree';

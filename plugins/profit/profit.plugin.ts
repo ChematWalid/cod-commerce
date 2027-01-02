@@ -46,6 +46,7 @@ type PortsOfChanges = [
     },
   ],
   controllers: [ProfitController],
+  dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
 export class ProfitPlugin implements NestModule {

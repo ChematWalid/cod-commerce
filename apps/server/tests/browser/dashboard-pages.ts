@@ -16,6 +16,7 @@ import { BUSINESS_CARD_TEST_ID, SETTINGS_PATH } from '@cod/plugin-merchant-shell
 import { COLLECTION_EDITOR_TEST_ID, COLLECTION_LIST_TEST_ID } from '@cod/plugin-collections-rules';
 import { OFFER_EDITOR_TEST_ID, OFFER_LIST_TEST_ID } from '@cod/plugin-offers';
 import { ORDER_CREATE_TEST_ID, ORDER_DETAIL_TEST_ID, ORDER_EDIT_TEST_ID } from '@cod/shared';
+import { PROFIT_REPORT_PAGE_TEST_ID } from '@cod/plugin-profit';
 import { SIMULATOR_PAGE_TEST_ID } from '@cod/plugin-simulator';
 import { PRICING_EDITOR_TEST_ID, PRICING_LIST_TEST_ID } from '@cod/plugin-delivery-pricing';
 
@@ -52,6 +53,7 @@ export const DASHBOARD_PAGES_UNDER_TEST: readonly DashboardPageUnderTest[] = [
   { path: '/inventory/movements', readyTestId: INVENTORY_MOVEMENTS_PAGE_TEST_ID, slug: 'inventory-movements' },
   { path: '/inventory/packaging', readyTestId: INVENTORY_PACKAGING_PAGE_TEST_ID, slug: 'inventory-packaging' },
   { path: '/inventory/missing', readyTestId: INVENTORY_MISSING_PAGE_TEST_ID, slug: 'inventory-missing' },
+  { path: '/finance', readyTestId: PROFIT_REPORT_PAGE_TEST_ID, slug: 'profit-report' },
   { path: '/finance/costs', readyTestId: FINANCE_COSTS_PAGE_TEST_ID, slug: 'costs' },
   { path: '/finance/wallets', readyTestId: FINANCE_WALLETS_PAGE_TEST_ID, slug: 'wallets' },
   { path: '/finance/study', readyTestId: SIMULATOR_PAGE_TEST_ID, slug: 'product-study' },

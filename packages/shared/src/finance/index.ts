@@ -22,6 +22,7 @@ export * from './profit-changes';
 export * from './profit-line-rules';
 export * from './profit-report';
 export * from './profit-row';
+export * from './report-presets';
 export * from './profit-share';
 export * from './rates';
 export * from './routes';
