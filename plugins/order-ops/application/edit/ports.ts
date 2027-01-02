@@ -1,4 +1,5 @@
 import type {
+  AgreedDeliveries,
   AgreedGoods,
   CodOrderState,
   LineProblem,
@@ -98,6 +99,7 @@ export interface RepriceRequest {
   readonly buyerOrdersBefore: number;
   readonly acceptedContents: readonly AcceptedPack[];
   readonly held: AgreedGoods;
+  readonly agreedDelivery: AgreedDeliveries;
 }
 
 /** The edited cart fully priced, with what the order stores; `before` is null when the stored cart has no price today. */
@@ -105,6 +107,7 @@ export interface PricedEdit {
   readonly available: true;
   readonly before: Quote | null;
   readonly after: Quote;
+  readonly hasDeliveryPrice: boolean;
   /** JSON of the edited cart's order discounts. */
   readonly quoteDiscounts: string;
   readonly appliedOffers: readonly HeldOffer[];

@@ -1,5 +1,6 @@
-import type { AgreedGoods, OrderEditInput } from '@cod/shared';
+import type { AgreedDeliveries, AgreedGoods, OrderEditInput } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { agreedDeliveriesOf } from '../../domain/edit/agreed-delivery';
 import { agreedGoodsOf } from '../../domain/edit/agreed-goods';
 import { buyerOf } from '../../domain/edit/buyer';
 import { type EditCart, editedCartOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
@@ -35,6 +36,7 @@ export interface RequestedEdit {
   readonly edited: EditCart;
   readonly storedAdjustment: ManualAdjustment;
   readonly held: AgreedGoods;
+  readonly agreedDelivery: AgreedDeliveries;
 }
 
 interface Adjustments {
@@ -90,6 +92,10 @@ export function requestedEditOf(caller: EditPricingCaller, loaded: LoadedOrder, 
     edited,
     storedAdjustment,
     held: agreedGoodsOf(order.items, loaded.merged.items),
+    agreedDelivery: agreedDeliveriesOf({
+      ...{ before: order.buyer, after: asked.buyer, charged: locked.quotedShipping },
+      ...{ stored: storedAdjustment, next: adjustment },
+    }),
   };
 }
 

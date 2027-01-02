@@ -1,6 +1,13 @@
 import { inOrderLockOrder, type OrderEditInput, type OrderEditPreview, type TenantScope } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { itemsOf, type NewEditItem, problemsAsSentOf, quantitiesOf, quoteRequestOf } from '../../domain/edit/cart';
+import { unpricedDeliveryCodeOf } from '../../domain/edit/agreed-delivery';
+import {
+  itemsOf,
+  type NewEditItem,
+  problemsAsSentOf,
+  quantitiesOf,
+  quoteRequestOf,
+} from '../../domain/edit/cart';
 import { buildEditDiff, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { assertEditable, needsPricing, outOfReachCodeOf, touchesContact } from '../../domain/edit/edit-rules';
 import { EditedCartRefusedError, OrderEditRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
@@ -197,10 +204,14 @@ export class OrderEditService {
         buyerOrdersBefore: order.buyerOrdersBefore,
         acceptedContents: order.recordedContents,
         held: edit.held,
+        agreedDelivery: edit.agreedDelivery,
       }),
     );
     if (!repriced.available) {
       throw new EditedCartRefusedError(problemsAsSentOf(repriced.lineProblems, edited, draft.input.lines));
+    }
+    if (!repriced.hasDeliveryPrice) {
+      throw new OrderEditRefusedError(unpricedDeliveryCodeOf(order.buyer, wanted.buyer));
     }
     const { before } = repriced;
     const beforeTotals = before === null ? null : adjustedTotalsOf(engineOf(before), storedAdjustment);

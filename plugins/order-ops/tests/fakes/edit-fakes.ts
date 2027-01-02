@@ -154,6 +154,7 @@ export class InMemoryEditPorts
   shipping = 600;
   lineProblems: LineProblem[] = [];
   hasPriceToday = true;
+  hasDeliveryPrice = true;
   readonly writes: string[] = [];
   readonly requests: RepriceRequest[] = [];
   readonly saved: { fields: EditedOrderFields; items: readonly NewEditItem[] | null }[] = [];
@@ -208,6 +209,7 @@ export class InMemoryEditPorts
       available: true,
       before: this.hasPriceToday ? this.priced(request.current) : null,
       after: this.priced(request.next),
+      hasDeliveryPrice: this.hasDeliveryPrice,
       quoteDiscounts: '[]',
       appliedOffers: [{ offerId: '501' }],
       buyerOrdersBefore: request.buyerOrdersBefore,

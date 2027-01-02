@@ -1568,6 +1568,10 @@ msgid "order-ops.idempotency-claim-unfinished"
 msgstr "ما زال الطلب قيد الإنشاء. انتظر قليلاً ثم راجع قائمة الطلبات قبل المحاولة مجدداً."
 
 #. js-lingui-explicit-id
+msgid "order-ops.edit-delivery-unpriced"
+msgstr "لم يعد المتجر يوصل إلى هذا المكان، فيبقى التوصيل بلا سعر بعد هذا التغيير. اكتب سعر التوصيل أو اختر مكاناً آخر أو أبقِ الطلب كما كان."
+
+#. js-lingui-explicit-id
 msgid "order-ops.edit-variant-unavailable"
 msgstr "منتج في هذا الطلب لم يعد متوفراً. أزله للمتابعة."
 
