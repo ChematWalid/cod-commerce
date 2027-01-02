@@ -20,6 +20,14 @@ msgid "order-ops.changed-parcel-by-hand-gone"
 msgstr "The parcel was dealt with by hand: its goods did not come back"
 
 #. js-lingui-explicit-id
+msgid "order-ops.goods-back-before-count"
+msgstr "{name}: already back at the last count"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-after-count"
+msgstr "{name}: came back after the last count"
+
+#. js-lingui-explicit-id
 msgid "order-ops.changed-parcel-followed-after-hand"
 msgstr "The delivery company has this parcel. This order was marked as shipped by hand, so it follows the parcel again."
 

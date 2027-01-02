@@ -5,13 +5,16 @@ import { type UnitsAtPlace, type UnitsFor, negated, unitsIn } from './placed-uni
 import { isCountedAfter, isLastCountedBetween, type LastShelfCounts } from './shelf-counts';
 import { atMost } from './shelf-parts';
 
-export interface FoundGoodsOfVariant {
+export interface GoodsSinceTheyLeft {
   readonly variantId: string;
   readonly outs: readonly ParcelOut[];
   readonly outsOfOthers: readonly ParcelOut[];
   readonly movesOf: (fulfilmentId: string) => readonly PlacedMove[];
   readonly counts: LastShelfCounts;
   readonly originId: string | null;
+}
+
+export interface FoundGoodsOfVariant extends GoodsSinceTheyLeft {
   readonly sales: readonly Pick<PlacedMove, 'places'>[];
 }
 
@@ -27,14 +30,14 @@ export const isCountedSale = (move: PlacedMove): boolean => move.isCounted && is
 
 const countsAtStart = ({ shelfCounts }: ParcelOut, variantId: string): number => shelfCounts[variantId] ?? 0;
 
-function passedOnAt(out: ParcelOut, { outsOfOthers, variantId }: FoundGoodsOfVariant): number | null {
+function passedOnAt(out: ParcelOut, { outsOfOthers, variantId }: GoodsSinceTheyLeft): number | null {
   const starts = outsOfOthers
     .filter(({ fulfilmentId }) => fulfilmentId === out.fulfilmentId)
     .map((other) => Math.max(countsAtStart(out, variantId), countsAtStart(other, variantId)));
   return starts.length === 0 ? null : Math.min(...starts);
 }
 
-function missedOnceOutWith(out: ParcelOut, found: FoundGoodsOfVariant): readonly UnitsMissed[] {
+function missedOnceOutWith(out: ParcelOut, found: GoodsSinceTheyLeft): readonly UnitsMissed[] {
   const moves = found.movesOf(out.fulfilmentId);
   const passedOn = passedOnAt(out, found);
   const countedInAt = out.countedInAt?.[found.variantId] ?? 0;
@@ -53,7 +56,7 @@ function missedOnceOutWith(out: ParcelOut, found: FoundGoodsOfVariant): readonly
     .map(({ units, isCounted }) => ({ since, isCounted, places: [{ locationId: found.originId, units }] }));
 }
 
-function leftOutBetween(out: ParcelOut, next: ParcelOut | undefined, found: FoundGoodsOfVariant): readonly UnitsFor[] {
+function leftOutBetween(out: ParcelOut, next: ParcelOut | undefined, found: GoodsSinceTheyLeft): readonly UnitsFor[] {
   const { counts, variantId, movesOf } = found;
   const until = next === undefined ? Number.POSITIVE_INFINITY : countsAtStart(next, variantId);
   const isCountedByThen = next === undefined || movesOf(next.fulfilmentId).some(isCountedSale);
@@ -67,8 +70,11 @@ function leftOutBetween(out: ParcelOut, next: ParcelOut | undefined, found: Foun
   });
 }
 
+export const unitsLeftOut = (found: GoodsSinceTheyLeft): readonly UnitsFor[] =>
+  found.outs.flatMap((out, index) => leftOutBetween(out, found.outs[index + 1], found));
+
 export function unitsCountedOut(found: FoundGoodsOfVariant): readonly UnitsAtPlace[] {
-  const countedOut = found.outs.flatMap((out, index) => leftOutBetween(out, found.outs[index + 1], found));
+  const countedOut = unitsLeftOut(found);
   const wasCountedAt = (place: UnitsAtPlace): boolean =>
     countedOut.some(({ locationId }) => locationId === place.locationId);
   const taken = found.sales.flatMap(({ places }) => places);

@@ -5,6 +5,7 @@ import {
   answerBodyOf,
   answerTextsOf,
   byHandBodyOf,
+  countKeyOf,
   doubtMessageIdOf,
   mayAllBeNeverSent,
   missingNumbersOf,
@@ -27,6 +28,7 @@ const DOUBT: ParcelDoubtView = {
   blockedBy: null,
   needsTrackingNumber: true,
   needsCarrierParcelId: false,
+  countedSince: [],
 };
 const FOUND = { ...DOUBT, state: 'notAdopted', foundNumber: 'T-1', answers: ['carrierHasIt'] } as const;
 const form = (trackingNumber: string, carrierParcelId = '') => ({ trackingNumber, carrierParcelId });
@@ -101,11 +103,30 @@ describe('dealing with a parcel by hand', () => {
   const SAID = { parcelId: '5', answer: 'handledByHand' } as const;
 
   it('needs to hear whether the goods came back, and sends a note only when there is one', () => {
-    expect(byHandBodyOf(LOST, { goods: undefined, note: 'Lost' })).toBeNull();
-    expect(byHandBodyOf(LOST, { goods: 'back', note: ' ' })).toEqual({ ...SAID, areGoodsBack: true });
-    expect(byHandBodyOf(LOST, { goods: 'gone', note: ' Lost ' })).toEqual({
+    expect(byHandBodyOf(LOST, { goods: undefined, note: 'Lost', atCount: {} })).toBeNull();
+    expect(byHandBodyOf(LOST, { goods: 'back', note: ' ', atCount: {} })).toEqual({ ...SAID, areGoodsBack: true });
+    expect(byHandBodyOf(LOST, { goods: 'gone', note: ' Lost ', atCount: {} })).toEqual({
       ...{ ...SAID, areGoodsBack: false, note: 'Lost' },
     });
+  });
+
+  it('needs an answer for each product counted since, for that very count, and only when the goods came back', () => {
+    const shirt = { variantId: '42', name: 'Shirt', countedAt: '2026-12-25T08:00:00.000Z' };
+    const cap = { variantId: '43', name: 'Cap', countedAt: '2026-12-26T08:00:00.000Z' };
+    const counted = { ...LOST, countedSince: [shirt, cap] };
+    const older = countKeyOf({ ...cap, countedAt: shirt.countedAt });
+    const back = { goods: 'back', note: '' } as const;
+    const shirtWasBack = { [countKeyOf(shirt)]: 'wasBack' } as const;
+
+    expect(byHandBodyOf(counted, { ...back, atCount: { ...shirtWasBack, [older]: 'wasBack' } })).toBeNull();
+    expect(byHandBodyOf(counted, { ...back, atCount: { ...shirtWasBack, [countKeyOf(cap)]: 'backLater' } })).toEqual({
+      ...{ ...SAID, areGoodsBack: true },
+      wereBackAtCount: [
+        { variantId: '42', countedAt: shirt.countedAt, wasBack: true },
+        { variantId: '43', countedAt: cap.countedAt, wasBack: false },
+      ],
+    });
+    expect(byHandBodyOf(counted, { ...back, goods: 'gone', atCount: {} })).toEqual({ ...SAID, areGoodsBack: false });
   });
 
   it('points to a wallet only who may add cash to one', () => {

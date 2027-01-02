@@ -20,6 +20,7 @@ import type {
 import type { StockCaller, StockItem, StockItemBook, StockVariant } from '../domain/ports/stock-desk.port';
 import { InventoryItemEntity } from './inventory-item.entity';
 import type { UnitsAtPlace } from '../domain/locations/placed-units';
+import type { LastCountDates } from '../domain/locations/shelf-counts';
 import { ShelfCountRepository } from './locations/shelf-count.repository';
 
 @Injectable()
@@ -49,6 +50,13 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
     return { shelf: item.shelfCounts, damaged: item.damagedCounts, lastShelfCounts, restartedAt: item.restartedAt };
   }
 
+  async countDatesOf(scope: TenantScope, item: Pick<ItemRef, 'storeId' | 'variantId'>): Promise<LastCountDates | null> {
+    const { storeId, variantId } = item;
+    const counted = await this.items.findOne(scope, { storeId, variantId });
+    if (counted === null) return null;
+    return { everywhere: counted.lastWholeCountAt, ...(await this.shelfCounts.lastDatesOf(scope, item)) };
+  }
+
   async counted(scope: TenantScope, item: ItemRef, part: CountedPart): Promise<void> {
     const { id, shelfCounts, damagedCounts } = await this.lockedItem(scope, item);
     if (part === 'damaged') {
@@ -57,7 +65,11 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
     }
     const count = shelfCounts + 1;
     if (part === 'every-location') {
-      await this.items.update(scope, { id }, { shelfCounts: count, lastWholeCount: count });
+      await this.items.update(
+        scope,
+        { id },
+        { shelfCounts: count, lastWholeCount: count, lastWholeCountAt: new Date() },
+      );
       await this.shelfCounts.forget(scope, item);
       return;
     }

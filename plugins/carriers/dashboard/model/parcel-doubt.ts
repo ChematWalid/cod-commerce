@@ -1,4 +1,5 @@
 import {
+  type CountedSinceView,
   type DoubtAnswer,
   FINANCE_KEYS_OF,
   isolateName,
@@ -6,6 +7,7 @@ import {
   type SettledDoubtView,
   type SettleDoubtRequest,
   toSnowflake,
+  type WasBackAtCount,
 } from '@cod/shared';
 
 export interface NumbersForm {
@@ -86,18 +88,27 @@ export function answerBodyOf(doubt: ParcelDoubtView, answer: AnswerOfDoubt, form
 }
 
 export type GoodsAnswer = 'back' | 'gone';
+export type AtCountAnswer = 'wasBack' | 'backLater';
 
 export interface ByHandForm {
   readonly goods: GoodsAnswer | undefined;
   readonly note: string;
+  readonly atCount: Readonly<Record<string, AtCountAnswer>>;
 }
 
-export const NOTHING_SAID: ByHandForm = { goods: undefined, note: '' };
+export const NOTHING_SAID: ByHandForm = { goods: undefined, note: '', atCount: {} };
 
 export const GOODS_LABEL_IDS: Readonly<Record<GoodsAnswer, string>> = {
   back: 'carriers.by-hand-back',
   gone: 'carriers.by-hand-gone',
 };
+
+export const AT_COUNT_LABEL_IDS: Readonly<Record<AtCountAnswer, string>> = {
+  wasBack: 'carriers.by-hand-was-back',
+  backLater: 'carriers.by-hand-back-later',
+};
+
+export const countKeyOf = ({ variantId, countedAt }: CountedSinceView): string => `${variantId} ${countedAt}`;
 
 export const GOODS_HINT_IDS: Readonly<Record<GoodsAnswer, string>> = {
   back: 'carriers.by-hand-back-hint',
@@ -107,10 +118,23 @@ export const GOODS_HINT_IDS: Readonly<Record<GoodsAnswer, string>> = {
 export const moneyMessageIdOf = (held: ReadonlySet<string>): string =>
   held.has(FINANCE_KEYS_OF.recordEntries) ? 'carriers.by-hand-money-add' : 'carriers.by-hand-money-tell';
 
-export function byHandBodyOf({ parcelId }: ParcelDoubtView, { goods, note }: ByHandForm): SettleDoubtRequest | null {
-  if (goods === undefined) return null;
-  const said = { parcelId: toSnowflake(parcelId), answer: 'handledByHand', areGoodsBack: goods === 'back' } as const;
-  return note.trim() === '' ? said : { ...said, note: note.trim() };
+function atCountOf(countedSince: readonly CountedSinceView[], { atCount }: ByHandForm): WasBackAtCount[] | null {
+  const said = countedSince.flatMap((counted) => {
+    const { variantId, countedAt } = counted;
+    const answer = atCount[countKeyOf(counted)];
+    return answer === undefined ? [] : [{ variantId, countedAt, wasBack: answer === 'wasBack' }];
+  });
+  return said.length === countedSince.length ? said : null;
+}
+
+export function byHandBodyOf({ parcelId, countedSince }: ParcelDoubtView, form: ByHandForm): SettleDoubtRequest | null {
+  if (form.goods === undefined) return null;
+  const note = form.note.trim();
+  const said = { parcelId: toSnowflake(parcelId), answer: 'handledByHand', ...(note === '' ? {} : { note }) } as const;
+  if (form.goods === 'gone') return { ...said, areGoodsBack: false };
+  const wereBackAtCount = atCountOf(countedSince, form);
+  if (wereBackAtCount === null) return null;
+  return { ...said, areGoodsBack: true, ...(wereBackAtCount.length === 0 ? {} : { wereBackAtCount }) };
 }
 
 const isUnfollowed = ({ state, leadsTo }: ParcelDoubtView): boolean => state === 'notAdopted' && leadsTo === null;

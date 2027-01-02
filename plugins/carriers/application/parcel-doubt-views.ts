@@ -7,12 +7,14 @@ import { holdingUnitsOf, inDoubtOf, notAdoptedOf } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import { type Ahead, aheadOf, noOrderCanEverFollow, orderMayFollow } from './may-follow';
 import type { OwnOrder } from './own-order';
+import type { ParcelSteps } from './parcel-steps';
 
 export interface ParcelDoubtViewPorts {
   readonly accounts: Pick<DispatchAccounts, 'named'>;
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly units: UnitsAsSent;
   readonly ownOrder: Pick<OwnOrder, 'planFor'>;
+  readonly steps: Pick<ParcelSteps, 'countedSince'>;
   readonly now: () => Date;
 }
 
@@ -55,6 +57,7 @@ export class ParcelDoubtViews {
     const adapter = agent === null ? undefined : this.ports.adapters.find(agent.system);
     const isWithinWindow = this.ports.now().getTime() - stateAt.getTime() < TAKEOVER_WINDOW_MS;
     const isNumberKnown = foundNumber !== null;
+    const isByHand = told.answers.includes('handledByHand');
     return {
       parcelId,
       ...told,
@@ -65,6 +68,7 @@ export class ParcelDoubtViews {
       isCarrierStillAsked: adapter?.findParcel !== undefined && isWithinWindow,
       needsTrackingNumber: !isNumberKnown,
       needsCarrierParcelId: !isNumberKnown && adapter?.capabilities.needsCarrierParcelId === true,
+      countedSince: isByHand ? await this.ports.steps.countedSince(scope, parcel) : [],
     };
   }
 }

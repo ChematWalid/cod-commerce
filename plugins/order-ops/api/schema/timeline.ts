@@ -33,6 +33,13 @@ export const timelineAdminApiSchema = gql`
     returnState: String
     "What staff wrote when they dealt with a parcel by hand; null on every other row."
     note: String
+    "The products of that parcel that were counted after it was sent: was each already back at its last count?"
+    atLastCount: [CodOrderGoodsAtCount!]!
+  }
+
+  type CodOrderGoodsAtCount {
+    name: String!
+    wasBack: Boolean!
   }
 
   type CodOrderTimeline {

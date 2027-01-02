@@ -1,4 +1,4 @@
-import { inOrderLockOrder, type ParcelState, type TenantScope } from '@cod/shared';
+import { type CountedSinceView, inOrderLockOrder, type ParcelState, type TenantScope } from '@cod/shared';
 import { isLiveParcel, type ParcelRecord } from '../domain/parcel';
 import type {
   DispatchAnnouncer,
@@ -7,7 +7,8 @@ import type {
   ParcelStore,
   ShippedOrder,
 } from '../domain/ports/dispatch-job.port';
-import type { DispatchOrigins, FoundParcelUnits } from '../domain/ports/dispatch-origins.port';
+import type { DispatchOrigins, FoundParcelUnits, UnitsBackOutcome } from '../domain/ports/dispatch-origins.port';
+import type { GoodsSaid } from '../domain/ports/doubt.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import { holdingUnitsOf } from '../domain/unanswered';
 
@@ -15,7 +16,10 @@ export interface ParcelStepPorts {
   readonly transactions: ScopedTransactions;
   readonly parcels: ParcelStore & Pick<OrderParcels, 'ofOrders'>;
   readonly fulfilments: OrderFulfilments;
-  readonly origins: Pick<DispatchOrigins, 'originOf' | 'wentOut' | 'keepCounted' | 'goneForGood'>;
+  readonly origins: Pick<
+    DispatchOrigins,
+    'originOf' | 'wentOut' | 'keepCounted' | 'goneForGood' | 'countedSince' | 'backOnShelf'
+  >;
   readonly announcer: DispatchAnnouncer;
   readonly now: () => Date;
 }
@@ -27,6 +31,8 @@ export interface LockedParcel {
 }
 
 export const NO_LONGER_ATTEMPTED = { claimedUntil: null, nextAttemptAt: null } as const;
+
+const NOTHING_BACK: UnitsBackOutcome = { kind: 'settled', products: [] };
 
 const isKnownAtCarrier = ({ trackingNumber, ownOrderId, handledAt }: ParcelRecord): boolean =>
   trackingNumber !== null || ownOrderId !== null || handledAt !== null;
@@ -93,11 +99,26 @@ export class ParcelSteps {
     return this.ports.origins.keepCounted(tx, await this.unitsOf(tx, parcel, taken));
   }
 
-  async goneForGood(tx: TenantScope, parcel: ParcelRecord, actorId: number | null): Promise<void> {
-    const { codOrderId, fulfilmentId } = parcel;
-    if (fulfilmentId === null) return;
-    const units = await this.unitsOf(tx, parcel, { codOrderId, fulfilmentId });
+  async handledByHand(
+    tx: TenantScope,
+    parcel: ParcelRecord,
+    { areGoodsBack, actorId, wereBackAtCount }: GoodsSaid,
+  ): Promise<UnitsBackOutcome> {
+    const units = await this.ownUnitsOf(tx, parcel);
+    if (units === null) return NOTHING_BACK;
+    if (areGoodsBack) return this.ports.origins.backOnShelf(tx, { ...units, actorId, wereBackAtCount });
     await this.ports.origins.goneForGood(tx, { ...units, actorId });
+    return NOTHING_BACK;
+  }
+
+  async countedSince(scope: TenantScope, parcel: ParcelRecord): Promise<readonly CountedSinceView[]> {
+    const units = await this.ownUnitsOf(scope, parcel);
+    return units === null ? [] : this.ports.origins.countedSince(scope, units);
+  }
+
+  private async ownUnitsOf(tx: TenantScope, parcel: ParcelRecord): Promise<FoundParcelUnits | null> {
+    const { codOrderId, fulfilmentId } = parcel;
+    return fulfilmentId === null ? null : this.unitsOf(tx, parcel, { codOrderId, fulfilmentId });
   }
 
   private async unitsOf(

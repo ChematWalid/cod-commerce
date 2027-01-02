@@ -24,6 +24,7 @@
     "carriers-carrier-parcel-id-required": "This delivery company also needs its own parcel number. Enter both.",
     "carriers-tracking-number-taken": "Another parcel already has this tracking number. Check the number.",
     "carriers-order-cannot-follow": "The order changed since this parcel was sent, or another parcel carries it, so it cannot follow this one.",
-    "carriers-parcel-not-by-hand": "An order can still follow this parcel, or another parcel of the order is being sent now. Reload the page."
+    "carriers-parcel-not-by-hand": "An order can still follow this parcel, or another parcel of the order is being sent now. Reload the page.",
+    "carriers-parcel-counted-since": "A product of this parcel was counted since. Say for each one whether it was already back at that count, then try again."
   }
 }

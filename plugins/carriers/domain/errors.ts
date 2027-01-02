@@ -2,6 +2,7 @@ import {
   CARRIER_ACCOUNT_ERROR_CODES,
   type CarrierAccountErrorCode,
   type CarrierFieldProblemsBody,
+  type CountedSinceView,
   DomainError,
   type DoubtAnswer,
   ORDER_CARRIER_ERROR_CODES,
@@ -37,6 +38,12 @@ export type SettledAs = DoubtAnswer | 'ownOrder';
 export class DoubtAnsweredError extends OrderCarrierRefusalError {
   constructor(readonly answer: SettledAs | null) {
     super(ORDER_CARRIER_ERROR_CODES.PARCEL_ANSWERED);
+  }
+}
+
+export class ParcelCountedSinceError extends OrderCarrierRefusalError {
+  constructor(readonly countedSince: readonly CountedSinceView[]) {
+    super(ORDER_CARRIER_ERROR_CODES.PARCEL_COUNTED_SINCE);
   }
 }
 

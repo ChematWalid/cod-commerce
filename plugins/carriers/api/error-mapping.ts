@@ -1,13 +1,20 @@
 import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import {
   CARRIER_ACCOUNT_ERROR_CODES as C,
+  type CountedSinceView,
   DomainError,
   MOVE_CONFLICT_CODE,
   ORDER_CARRIER_ERROR_CODES as O,
 } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
-import { CarrierAccountParcelsError, CarrierFieldsError, DoubtAnsweredError, type SettledAs } from '../domain/errors';
+import {
+  CarrierAccountParcelsError,
+  CarrierFieldsError,
+  DoubtAnsweredError,
+  ParcelCountedSinceError,
+  type SettledAs,
+} from '../domain/errors';
 
 const LOG_CONTEXT = 'CarriersApi';
 
@@ -41,6 +48,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [O.TRACKING_NUMBER_TAKEN, HttpStatus.CONFLICT],
   [O.ORDER_CANNOT_FOLLOW, HttpStatus.CONFLICT],
   [O.PARCEL_NOT_BY_HAND, HttpStatus.CONFLICT],
+  [O.PARCEL_COUNTED_SINCE, HttpStatus.CONFLICT],
   [MOVE_CONFLICT_CODE, HttpStatus.CONFLICT],
 ]);
 
@@ -62,9 +70,11 @@ function detailOf(error: DomainError): {
   readonly fields?: unknown;
   readonly parcels?: number;
   readonly answer?: SettledAs | null;
+  readonly countedSince?: readonly CountedSinceView[];
 } {
   if (error instanceof CarrierFieldsError) return { fields: error.problems };
   if (error instanceof DoubtAnsweredError) return { answer: error.answer };
+  if (error instanceof ParcelCountedSinceError) return { countedSince: error.countedSince };
   return error instanceof CarrierAccountParcelsError ? { parcels: error.parcels } : {};
 }
 

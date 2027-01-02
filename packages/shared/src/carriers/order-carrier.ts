@@ -53,6 +53,8 @@ export const ORDER_CARRIER_ERROR_CODES = {
   ORDER_CANNOT_FOLLOW: 'carriers.order-cannot-follow',
   /** An order can follow the parcel, or one may once another parcel of it has left, so it is not dealt with by hand (409). */
   PARCEL_NOT_BY_HAND: 'carriers.parcel-not-by-hand',
+  /** The answers about the last counts don't fit the counts there are; the body's `countedSince` lists them (409). */
+  PARCEL_COUNTED_SINCE: 'carriers.parcel-counted-since',
 } as const;
 /** One of the {@link ORDER_CARRIER_ERROR_CODES}. */
 export type OrderCarrierErrorCode = (typeof ORDER_CARRIER_ERROR_CODES)[keyof typeof ORDER_CARRIER_ERROR_CODES];
@@ -106,6 +108,14 @@ export type ParcelCheck = 'amountUnsure' | 'orderNotShipped';
 export const DOUBT_ANSWERS = ['neverSent', 'carrierHasIt', 'handledByHand'] as const;
 export type DoubtAnswer = (typeof DOUBT_ANSWERS)[number];
 
+/** A product of a parcel that was counted after its units were left out of the stock; `countedAt` names the count. */
+export interface CountedSinceView {
+  readonly variantId: string;
+  readonly name: string;
+  /** ISO 8601. */
+  readonly countedAt: string;
+}
+
 /** A parcel the carrier never confirmed: nobody knows whether it has it, or it was found and the order does not follow it. */
 export interface ParcelDoubtView {
   readonly parcelId: string;
@@ -125,6 +135,8 @@ export interface ParcelDoubtView {
   /** What must come with `carrierHasIt`. */
   readonly needsTrackingNumber: boolean;
   readonly needsCarrierParcelId: boolean;
+  /** What must be answered with `handledByHand` when the goods came back. */
+  readonly countedSince: readonly CountedSinceView[];
 }
 
 /** `shipped`: the order follows its parcel. `ownOrder`: one made for it does. `ownOrderFailed`: making it failed and is tried again. `recorded`: only shown. `handledByHand`: no order follows it, for good. */

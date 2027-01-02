@@ -24,6 +24,9 @@ export class ShelfCountEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   mendedSinceCount!: number;
 
+  @Column({ type: 'timestamptz', default: () => 'now()' })
+  lastCountAt!: Date;
+
   @ManyToOne(() => InventoryItemEntity, { nullable: false })
   @JoinColumn([
     { name: 'businessId', referencedColumnName: 'businessId' },

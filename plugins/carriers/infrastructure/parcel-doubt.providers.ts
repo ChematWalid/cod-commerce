@@ -28,7 +28,7 @@ import { ParcelSteps } from '../application/parcel-steps';
 import { RegisteredReturnedGoods } from '../application/returned-goods-registry';
 import { SentVersion } from '../application/sent-version';
 import { SettleDoubtService } from '../application/settle-doubt.service';
-import type { AnswerSaid, DoubtJournal, FollowJournal, ShortItems } from '../domain/ports/doubt.port';
+import type { AnswerSaid, DoubtJournal, FollowJournal, HandledByHand, ShortItems } from '../domain/ports/doubt.port';
 import { CarrierAccountRepository } from './carrier-account.repository';
 import { carrierSignals } from './carriers.signals';
 import { OutboxDispatchAnnouncer } from './dispatch-announcer';
@@ -63,8 +63,13 @@ function entryOf(said: AnswerSaid): JournalEntry {
   return said.areGoodsBack ? GOODS_BACK : GOODS_GONE;
 }
 
-const noteIn = (said: AnswerSaid): { readonly byHandNote?: string } =>
-  said.answer === 'handledByHand' && said.note !== null ? { byHandNote: said.note } : {};
+function byHandFactsOf(
+  said: AnswerSaid,
+): Pick<Partial<HandledByHand>, 'atLastCount'> & { readonly byHandNote?: string } {
+  if (said.answer !== 'handledByHand') return {};
+  const { note, atLastCount } = said;
+  return { ...(note === null ? {} : { byHandNote: note }), ...(atLastCount.length === 0 ? {} : { atLastCount }) };
+}
 
 const memberOf =
   (administrators: AdministratorService) =>
@@ -85,7 +90,7 @@ const journalOf = (
       kind: 'edit',
       actorKind: 'staff',
       actorId: await actorOf(scope),
-      payload: { changedFields, ...noteIn(said) },
+      payload: { changedFields, ...byHandFactsOf(said) },
     });
     await activity.recordOrder(scope, {
       action: ACTIVITY_ACTIONS.ORDER_UPDATED,
@@ -191,13 +196,15 @@ const VERSION: Provider = {
 
 const VIEWS: Provider = {
   provide: ParcelDoubtViews,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
   useFactory: (
     accounts: CarrierAccountRepository,
     adapters: CarrierAdapterRegistry,
     units: OrderOpsFulfilments,
     ownOrder: OwnOrder,
-  ) => new ParcelDoubtViews({ accounts, adapters, units, ownOrder, now }),
-  inject: [CarrierAccountRepository, CarrierAdapterRegistry, OrderOpsFulfilments, OwnOrder],
+    steps: ParcelSteps,
+  ) => new ParcelDoubtViews({ accounts, adapters, units, ownOrder, steps, now }),
+  inject: [CarrierAccountRepository, CarrierAdapterRegistry, OrderOpsFulfilments, OwnOrder, ParcelSteps],
 };
 
 type SettleDeps = [

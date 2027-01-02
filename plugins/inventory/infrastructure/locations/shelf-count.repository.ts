@@ -7,13 +7,13 @@ import {
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { UnitsAtPlace } from '../../domain/locations/placed-units';
-import type { LastShelfCounts } from '../../domain/locations/shelf-counts';
+import type { LastCountDates, LastShelfCounts } from '../../domain/locations/shelf-counts';
 import { totalAfter } from '../../domain/movement';
 import type { ItemRef } from '../../domain/ports/movement-recorder.port';
 import { ShelfCountEntity } from './shelf-count.entity';
 
 type CountedItemRef = Pick<ItemRef, 'storeId' | 'variantId'>;
-type Figures = Pick<ShelfCountEntity, 'lastCount' | 'mendedSinceCount'>;
+type Figures = Pick<ShelfCountEntity, 'lastCount' | 'lastCountAt' | 'mendedSinceCount'>;
 
 @Injectable()
 export class ShelfCountRepository {
@@ -34,6 +34,14 @@ export class ShelfCountRepository {
     };
   }
 
+  async lastDatesOf(scope: TenantScope, item: CountedItemRef): Promise<Omit<LastCountDates, 'everywhere'>> {
+    const rows = await this.of(scope, item);
+    return {
+      atRest: rows.find(({ location }) => location?.holdsRest === true)?.lastCountAt,
+      perLocation: new Map(rows.map(({ locationId, lastCountAt }) => [locationId, lastCountAt])),
+    };
+  }
+
   async mendedAt(scope: TenantScope, item: CountedItemRef): Promise<readonly UnitsAtPlace[]> {
     return (await this.of(scope, item))
       .filter(({ mendedSinceCount }) => mendedSinceCount > 0)
@@ -41,7 +49,7 @@ export class ShelfCountRepository {
   }
 
   counted(scope: TenantScope, item: CountedItemRef, locationId: string, lastCount: number): Promise<void> {
-    return this.set(scope, item, locationId, { lastCount, mendedSinceCount: 0 });
+    return this.set(scope, item, locationId, { lastCount, lastCountAt: new Date(), mendedSinceCount: 0 });
   }
 
   async mended(scope: TenantScope, item: CountedItemRef, { locationId, units }: UnitsAtPlace): Promise<void> {

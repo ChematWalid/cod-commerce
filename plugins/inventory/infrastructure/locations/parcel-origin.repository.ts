@@ -12,6 +12,9 @@ import type { ParcelOut } from '../../domain/locations/parcel-out';
 import type { OutsByParcel, ParcelOrigins, RememberedOrigin } from '../../domain/ports/placed-moves.port';
 import { ParcelOriginEntity } from './parcel-origin.entity';
 
+const outsByParcel = (rows: readonly ParcelOriginEntity[]): OutsByParcel =>
+  new Map(rows.map(({ parcelId, outs }) => [parcelId, outs ?? []]));
+
 @Injectable()
 export class ParcelOriginRepository implements ParcelOrigins {
   private readonly origins: TenantRepository<ParcelOriginEntity>;
@@ -32,6 +35,10 @@ export class ParcelOriginRepository implements ParcelOrigins {
     return (await this.origins.findOne(scope, { parcelId }))?.locationId ?? null;
   }
 
+  async outsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<OutsByParcel> {
+    return outsByParcel(await this.origins.find(scope, { where: { parcelId: In([...parcelIds]) } }));
+  }
+
   lockedOutsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<OutsByParcel> {
     return this.lockedOuts(scope, { parcelId: In([...parcelIds]) });
   }
@@ -46,7 +53,7 @@ export class ParcelOriginRepository implements ParcelOrigins {
       .orderBy('origin.id', 'ASC')
       .setLock('pessimistic_write')
       .getMany();
-    return new Map(rows.map(({ parcelId, outs }) => [parcelId, outs ?? []]));
+    return outsByParcel(rows);
   }
 
   async setOuts(scope: TenantScope, parcelId: string, outs: readonly ParcelOut[]): Promise<void> {

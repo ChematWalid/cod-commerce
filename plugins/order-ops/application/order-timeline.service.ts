@@ -40,6 +40,12 @@ export interface OrderTimelineEvent {
   /** What a return's row says happened to it (`open`, `processed`, `void`, `reversed`, `paid-first`, `refused-first`); null on every other row. */
   readonly returnState: string | null;
   readonly note: string | null;
+  readonly atLastCount: readonly GoodsAtCount[];
+}
+
+export interface GoodsAtCount {
+  readonly name: string;
+  readonly wasBack: boolean;
 }
 
 /** What an order edit recorded, whole DZD: never a buyer value (D4309). */
@@ -91,7 +97,16 @@ const returnsFactsOf = ({ kind, payload }: OrderEventRow) => ({
   returnState: kind === 'return' ? textOf(payload?.['returnState']) : null,
 });
 
-const noteOf = ({ payload }: OrderEventRow): string | null => textOf(payload?.['byHandNote']);
+const isGoodsAtCount = (value: unknown): value is GoodsAtCount =>
+  typeof value === 'object' && value !== null && 'name' in value && 'wasBack' in value;
+
+function byHandFactsOf({ payload }: OrderEventRow): Pick<OrderTimelineEvent, 'note' | 'atLastCount'> {
+  const counted = payload?.['atLastCount'];
+  return {
+    note: textOf(payload?.['byHandNote']),
+    atLastCount: Array.isArray(counted) ? counted.filter(isGoodsAtCount) : [],
+  };
+}
 
 const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
   const { occurredAt, kind, from, to, actorKind, actorId, payload } = row;
@@ -110,7 +125,7 @@ const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
     changedFields: Array.isArray(changedFields) ? changedFields : [],
     diff: editDiffOf(row),
     mergedWith: mergedWithOf(row),
-    note: noteOf(row),
+    ...byHandFactsOf(row),
     ...returnsFactsOf(row),
   };
 };

@@ -5,20 +5,15 @@ import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/car
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
-import { foundCountKit } from './found-count-kit';
+import { BACK, byHandKit, GONE, LOCK_ORDER_SQL } from './by-hand-kit';
 import { orderStockSuite } from './order-stock-kit';
-import { packStockKit } from './pack-stock-kit';
 
 const suite = orderStockSuite(470);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
-const counting = foundCountKit(suite, dispatching, orders);
-const { kit, doubts, found, stock, unconfirmed, count, sentAgain, onShelf } = counting;
-const packs = packStockKit(suite, orders, kit);
+const { counting, deleted, foundWithADeletedProduct } = byHandKit(suite, dispatching, orders);
+const { kit, doubts, found, sentAgain } = counting;
 
-const LOCK_ORDER_SQL = 'SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE';
-const GONE = { answer: 'handledByHand', areGoodsBack: false } as const;
-const BACK = { answer: 'handledByHand', areGoodsBack: true } as const;
 const LOST_TWO = ['theft_or_loss', 'out', 2];
 const LOST_ONE = ['theft_or_loss', 'out', 1];
 
@@ -29,37 +24,6 @@ interface ByHand {
   readonly lines: readonly unknown[];
 }
 
-const deleted = (variantId: string) =>
-  kit.sql('UPDATE product_variant SET "deletedAt" = now() WHERE id = $1', [variantId]);
-
-async function tenOf(title: string) {
-  const variantId = await kit.aProduct(title);
-  const { id: itemId } = await stock.counted({ variantId, quantity: 10, price: 900 });
-  return { variantId, itemId };
-}
-
-async function foundWithADeletedProduct(title: string, counted?: number) {
-  const [kept, gone] = [await tenOf(`${title}, kept`), await tenOf(`${title}, deleted`)];
-  const sent = await packs.ordered([
-    { variantId: kept.variantId, quantity: 2 },
-    { variantId: gone.variantId, quantity: 1 },
-  ]);
-  const { order, parcelId, accountId, numberAtCarrier } = await unconfirmed(true, sent);
-  await doubts.settle(order, { parcelId, answer: 'neverSent' });
-  await kit.cancelOrder(order);
-  if (counted !== undefined) await count(kept.itemId, counted - 10);
-  await deleted(gone.variantId);
-  await doubts.takeOver();
-  const shelves = async () => [await onShelf(kept.variantId), await onShelf(gone.variantId)];
-  const expectShelves = async (units: readonly number[]): Promise<void> => {
-    expect(await shelves()).toEqual(units);
-    for (const { variantId } of [kept, gone]) await kit.expectBooksToAgree(variantId);
-  };
-  expect(await found.doubtsOf(order)).toMatchObject([{ blockedBy: 'productDeleted', answers: ['handledByHand'] }]);
-  const answer = (said: object) => doubts.settle(order, { parcelId, ...said });
-  return { order, parcelId, accountId, numberAtCarrier, answer, expectShelves };
-}
-
 describe('a found parcel no order can follow, dealt with by hand', { timeout: TEST_TIMEOUT_MS }, () => {
   afterEach(() => dispatching.api().asOwner(kit.a()));
 
@@ -67,7 +31,6 @@ describe('a found parcel no order can follow, dealt with by hand', { timeout: TE
     ['goods gone', { said: GONE, shelves: [8, 9], lines: [LOST_ONE, LOST_TWO] }],
     ['goods gone, counted without them since', { said: GONE, counted: 8, shelves: [8, 9], lines: [LOST_ONE] }],
     ['goods back', { said: BACK, shelves: [10, 10], lines: [] }],
-    ['goods back, counted since', { said: BACK, counted: 8, shelves: [8, 10], lines: [] }],
   ] as readonly (readonly [string, ByHand])[])('%s: each product ends where it is', async (title, byHand) => {
     const { said, counted, shelves, lines } = byHand;
     const { order, parcelId, answer, expectShelves } = await foundWithADeletedProduct(title, counted);

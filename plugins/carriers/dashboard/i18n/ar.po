@@ -57,7 +57,7 @@ msgstr "لا، لم تعد"
 
 #. js-lingui-explicit-id
 msgid "carriers.by-hand-back-hint"
-msgstr "يبقى المخزون كما هو. إن كنتم قد عددتم هذه المنتجات قبل عودتها، فأعيدوا عدّها."
+msgstr "تبقى المنتجات على الرف، أو تعود إليه."
 
 #. js-lingui-explicit-id
 msgid "carriers.by-hand-gone-hint"
@@ -66,6 +66,22 @@ msgstr "تخرج المنتجات من المخزون وتُحسب خسارة، 
 #. js-lingui-explicit-id
 msgid "carriers.by-hand-answer-needed"
 msgstr "حدّدوا هل عادت المنتجات."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-counted"
+msgstr "عددتم {name} بتاريخ {date}، بعد إرسال هذا الطرد. هل كانت القطع قد عادت حينها؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-was-back"
+msgstr "نعم، كانت قد عادت"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-back-later"
+msgstr "لا، عادت بعد ذلك"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-counted-needed"
+msgstr "أجيبوا: هل كانت القطع قد عادت حينها؟"
 
 #. js-lingui-explicit-id
 msgid "carriers.by-hand-money-add"
@@ -238,6 +254,10 @@ msgstr "تغيّر الطلب منذ إرسال هذا الطرد، أو يحم�
 #. js-lingui-explicit-id
 msgid "carriers.error-parcel-not-by-hand"
 msgstr "ما زال بإمكان طلب أن يتابع هذا الطرد، أو يجري الآن إرسال طرد آخر للطلب. أعيدوا تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-parcel-counted-since"
+msgstr "جُرد المخزون في هذه الأثناء. راجعوا الأسئلة، ثم أعيدوا المحاولة."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-parcel-answered"

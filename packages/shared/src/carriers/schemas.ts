@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { MONEY_MAX_DZD } from '../catalog/money';
 import { isCleanLine } from '../delivery/schema-parts';
-import { idSchema } from '../ids/id-schema';
+import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { textSchema } from '../orders/order-actions';
+import { RETURN_PRODUCTS_MAX } from '../returns/api';
 import { DISPATCH_REASONS } from './dispatch';
 import { CARRIER_LIMITS } from './limits';
 
@@ -96,6 +97,23 @@ export const carrierRefundRatesSchema = z.strictObject({ home: dzd.nullable(), d
 /** `PATCH /orders/:id/carrier`; null clears the order's carrier. */
 export const orderCarrierUpdateSchema = z.strictObject({ agentId: idSchema.nullable() });
 
+const wasBackAtCountSchema = z.strictObject({
+  variantId: coreIdSchema,
+  countedAt: z.iso.datetime(),
+  wasBack: z.boolean(),
+});
+
+/** Whether a product was already back when it was last counted. */
+export type WasBackAtCount = z.output<typeof wasBackAtCountSchema>;
+
+const byHandSchema = z.strictObject({
+  parcelId: idSchema,
+  answer: z.literal('handledByHand'),
+  areGoodsBack: z.boolean(),
+  wereBackAtCount: z.array(wasBackAtCountSchema).max(RETURN_PRODUCTS_MAX).optional(),
+  note: textSchema(CARRIER_LIMITS.byHandNoteMax, true).optional(),
+});
+
 /** `POST /orders/:id/parcel-doubts/settle`; `parcelId` is the parcel the member saw. */
 export const settleDoubtRequestSchema = z.discriminatedUnion('answer', [
   z.strictObject({ parcelId: idSchema, answer: z.literal('neverSent') }),
@@ -105,12 +123,7 @@ export const settleDoubtRequestSchema = z.discriminatedUnion('answer', [
     trackingNumber: carrierIdSchema.optional(),
     carrierParcelId: carrierIdSchema.optional(),
   }),
-  z.strictObject({
-    parcelId: idSchema,
-    answer: z.literal('handledByHand'),
-    areGoodsBack: z.boolean(),
-    note: textSchema(CARRIER_LIMITS.byHandNoteMax, true).optional(),
-  }),
+  byHandSchema.refine(({ areGoodsBack, wereBackAtCount }) => areGoodsBack || wereBackAtCount === undefined),
 ]);
 
 /** A parsed answer about a parcel in doubt. */

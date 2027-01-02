@@ -7,7 +7,13 @@ import {
   type SettleDoubtRequest,
   type TenantScope,
 } from '@cod/shared';
-import { DoubtAnsweredError, errorNameOf, OrderCarrierRefusalError, type SettledAs } from '../domain/errors';
+import {
+  DoubtAnsweredError,
+  errorNameOf,
+  OrderCarrierRefusalError,
+  ParcelCountedSinceError,
+  type SettledAs,
+} from '../domain/errors';
 import type { ParcelRecord } from '../domain/parcel';
 import type { CarrierAccountStore } from '../domain/ports/account-store.port';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
@@ -126,14 +132,15 @@ export class SettleDoubtService<Ctx> {
   private async handledByHand(
     scope: TenantScope,
     codOrderId: string,
-    { parcelId, answer, areGoodsBack, note = null }: ByHand,
+    { parcelId, answer, areGoodsBack, wereBackAtCount = [], note = null }: ByHand,
   ): Promise<Settled> {
     const parcel = await this.parcelOf(scope, codOrderId, parcelId);
     const actorId = await this.ports.memberOf(scope);
-    const settled = await this.ports.doubts.handledByHand(scope, parcelId, { areGoodsBack, actorId });
+    const settled = await this.ports.doubts.handledByHand(scope, parcelId, { areGoodsBack, actorId, wereBackAtCount });
     if (settled === null) throw await this.answeredAlready(scope, parcelId);
     if (settled === 'notByHand') throw new OrderCarrierRefusalError(C.PARCEL_NOT_BY_HAND);
-    await this.ports.journal.answered(scope, parcel, { answer, areGoodsBack, note });
+    if (settled.kind === 'countedSince') throw new ParcelCountedSinceError(settled.products);
+    await this.ports.journal.answered(scope, parcel, { answer, areGoodsBack, note, atLastCount: settled.products });
     return { ...NOTHING_MORE, outcome: 'handledByHand', end: await this.endOf(scope, parcel, 'handled_by_hand') };
   }
 

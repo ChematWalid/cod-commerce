@@ -1,4 +1,5 @@
-import type { OrderTimelineDto, TimelineEventDto } from '../dto';
+import { isolateName, type Words } from '@cod/shared';
+import type { GoodsAtCountDto, OrderTimelineDto, TimelineEventDto } from '../dto';
 
 /** The catalogue id of each field name an edit row lists (the server sends names, never values). */
 export const CHANGED_FIELD_IDS: Readonly<Record<string, string>> = {
@@ -70,7 +71,13 @@ export interface TimelineRow {
   /** The other order of an exchange or a merge, which the row links. */
   readonly otherOrderId: string | null;
   readonly note: string | null;
+  readonly atLastCount: readonly Words[];
 }
+
+const wordsAtCount = ({ name, wasBack }: GoodsAtCountDto): Words => ({
+  id: wasBack ? 'order-ops.goods-back-before-count' : 'order-ops.goods-back-after-count',
+  values: { name: isolateName(name) },
+});
 
 /** The link row of a merge is an edit row with no fields: it reads as the merge, not as an empty edit. */
 const kindIdOf = ({ kind, mergedWith, exchangeCode, returnState }: TimelineEventDto): string => {
@@ -97,6 +104,7 @@ function rowOf(event: TimelineEventDto, index: number): TimelineRow {
     total: event.diff === null ? null : { before: event.diff.totalBefore, after: event.diff.totalAfter },
     otherOrderId: event.exchangeWith ?? event.mergedWith,
     note: event.note ?? null,
+    atLastCount: (event.atLastCount ?? []).map(wordsAtCount),
   };
 }
 

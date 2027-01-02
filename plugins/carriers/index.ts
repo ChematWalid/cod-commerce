@@ -52,7 +52,9 @@ export type {
   OrderOrigin,
   OriginsFound,
   ParcelOrigin,
+  ProductBack,
   TakenBackParcel,
+  UnitsBackOutcome,
 } from './domain/ports/dispatch-origins.port';
 export { ownStep, OwnStepError } from './application/own-step';
 // The kit a networked adapter is built from (P5.S6): the paced client, the signals, the places, the create gate and the

@@ -18,6 +18,7 @@ describe("carriers' REST error mapping", () => {
     [O.LOCATION_UNAVAILABLE, HttpStatus.CONFLICT],
     [O.LOCATION_FORBIDDEN, HttpStatus.FORBIDDEN],
     [O.PARCEL_NOT_BY_HAND, HttpStatus.CONFLICT],
+    [O.PARCEL_COUNTED_SINCE, HttpStatus.CONFLICT],
   ])('answers %s with %d, in Arabic and in English', (code, status) => {
     expect(restStatusOf(new OrderCarrierRefusalError(code))).toBe(status);
     for (const texts of [ar, en]) expect(texts.error).toHaveProperty([code.replace('.', '-')]);

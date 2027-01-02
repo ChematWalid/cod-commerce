@@ -29,3 +29,4 @@ export const CANCEL_QUESTION_TEST_ID = 'carriers-cancel-question';
 export const CANCEL_NEVER_SENT_TEST_ID = 'carriers-cancel-never-sent';
 export const UNFOLLOWED_TEST_ID = 'carriers-unfollowed-parcel';
 export const BY_HAND_GOODS_TEST_ID = 'carriers-by-hand-goods';
+export const BY_HAND_COUNTED_TEST_ID = 'carriers-by-hand-counted';

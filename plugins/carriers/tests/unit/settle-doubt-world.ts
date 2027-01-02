@@ -66,7 +66,7 @@ export function serviceOf({
     views: new ParcelDoubtViews({
       accounts: { named: () => Promise.resolve({ id: '9', name: 'Main', system: adapter.system }) },
       units,
-      ...{ adapters, ownOrder: world.ownOrder, now: () => NOW },
+      ...{ adapters, ownOrder: world.ownOrder, steps: world.parcelSteps, now: () => NOW },
     }),
     version: { isOutdated: () => Promise.resolve(false) },
     journal: {

@@ -11,7 +11,10 @@ describe('a member deals by hand with a found parcel no order can follow', () =>
 
     expect(settled).toEqual({ outcome: 'handledByHand', shortItems: [], ownOrder: null });
     expect(rows.get('5')).toMatchObject({ state: 'failed', foundNumber: 'T-1', handledAt: NOW, sentOrder: null });
-    expect([ended, byHand]).toEqual([['handled_by_hand'], [{ ...BY_HAND, note: 'Given back by the driver' }]]);
+    expect([ended, byHand]).toEqual([
+      ['handled_by_hand'],
+      [{ ...BY_HAND, note: 'Given back by the driver', atLastCount: [] }],
+    ]);
     expect(await service.doubts(null, ORDER_ID)).toEqual([]);
   });
 
@@ -51,6 +54,35 @@ describe('a member deals by hand with a found parcel no order can follow', () =>
     await expect(settle(BY_HAND)).rejects.toMatchObject({ code: C.PARCEL_NOT_BY_HAND });
 
     expect([patches, answered, ended]).toEqual([[], [], []]);
+  });
+
+  const COUNTED = { variantId: '42', name: 'Shirt', countedAt: '2026-12-21T08:00:00.000Z' } as const;
+  const CAME_BACK = { ...BY_HAND, areGoodsBack: true } as const;
+  const saidOf = (wasBack: boolean) => [{ variantId: COUNTED.variantId, countedAt: COUNTED.countedAt, wasBack }];
+
+  it('asks about a product counted since, writes nothing without the answer, and keeps the answer', async () => {
+    const world = serviceOf({ ...DELETED, row: FOUND_ROW, countedSince: [COUNTED] });
+    const [view] = await world.service.doubts(null, ORDER_ID);
+
+    await expect(world.settle(CAME_BACK)).rejects.toMatchObject({
+      code: C.PARCEL_COUNTED_SINCE,
+      countedSince: [COUNTED],
+    });
+    expect([view?.countedSince, world.patches, world.byHand]).toEqual([[COUNTED], [], []]);
+
+    await world.settle({ ...CAME_BACK, wereBackAtCount: saidOf(false) });
+    expect(world.back).toMatchObject([{ parcelId: '5', actorId: 3, wereBackAtCount: saidOf(false) }]);
+    expect(world.byHand).toMatchObject([{ atLastCount: [{ name: 'Shirt', wasBack: false }] }]);
+  });
+
+  it('needs no such answer when the goods did not come back, and refuses one', async () => {
+    const world = serviceOf({ ...DELETED, row: FOUND_ROW, countedSince: [COUNTED] });
+    const request = { parcelId: '5', ...BY_HAND, wereBackAtCount: saidOf(true) };
+
+    await world.settle(BY_HAND);
+
+    expect(world.byHand).toMatchObject([{ areGoodsBack: false, atLastCount: [] }]);
+    expect(settleDoubtRequestSchema.safeParse(request).success).toBe(false);
   });
 
   it('never without saying whether the goods came back', () => {

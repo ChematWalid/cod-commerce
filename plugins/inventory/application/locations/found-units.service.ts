@@ -1,14 +1,14 @@
 import type { TenantScope } from '@cod/shared';
 import { placesOf } from '../../domain/goods-out';
-import { type FoundGoodsOfVariant, isCountedSale, unitsCountedOut } from '../../domain/locations/found-units';
-import type { ParcelOut } from '../../domain/locations/parcel-out';
+import { isCountedSale, unitsCountedOut } from '../../domain/locations/found-units';
 import { negated, netPerPlace, rowsOf, type UnitsAtPlace, unitsIn } from '../../domain/locations/placed-units';
 import type { LastShelfCounts } from '../../domain/locations/shelf-counts';
 import type { ItemRef, MovementDraft } from '../../domain/ports/movement-recorder.port';
 import type { OrderStockLocks, StockedOrder } from '../../domain/ports/order-stock.port';
-import type { ParcelOrigins, PlacedMove, PlacedMoves } from '../../domain/ports/placed-moves.port';
+import type { ParcelOrigins, PlacedMoves } from '../../domain/ports/placed-moves.port';
 import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { type CountedPorts, countsNow } from '../counts-now';
+import { backIn, type FoundUnitsOfParcel, goodsOf, type ParcelOuts, parcelOutsOf, variantsOf } from './parcel-units';
 import type { ShelfPlacer } from './shelf-placer.service';
 
 export interface FoundUnitsPorts extends CountedPorts {
@@ -25,13 +25,6 @@ export interface ParcelOutWith {
   readonly fulfilmentId: string;
 }
 
-export interface FoundUnitsOfParcel extends StockedOrder {
-  readonly parcelId: string;
-  readonly originId: string | null;
-  readonly otherParcelIds: readonly string[];
-  readonly fulfilmentId: string;
-}
-
 export interface GoneUnitsOfParcel extends FoundUnitsOfParcel {
   readonly actorId: number | null;
 }
@@ -41,34 +34,10 @@ interface CountedVariant {
   readonly counts: LastShelfCounts;
 }
 
-interface ParcelOuts {
-  readonly outs: readonly ParcelOut[];
-  readonly outsOfOthers: readonly ParcelOut[];
-  readonly moves: ReadonlyMap<string, readonly PlacedMove[]>;
-}
-
 interface UnitsBack extends Pick<CountedVariant, 'item'> {
   readonly codOrderId: string;
   readonly unitCost: number | null;
 }
-
-const variantsOf = (moves: readonly PlacedMove[]): readonly string[] => [
-  ...new Set(moves.map(({ variantId }) => variantId)),
-];
-
-const ofVariantIn =
-  (moves: ParcelOuts['moves'], variantId: string) =>
-  (fulfilmentId: string): readonly PlacedMove[] =>
-    (moves.get(fulfilmentId) ?? []).filter((move) => move.variantId === variantId);
-
-const goodsOf = (
-  { moves, ...outs }: ParcelOuts,
-  variantId: string,
-): Pick<FoundGoodsOfVariant, 'variantId' | 'outs' | 'outsOfOthers' | 'movesOf'> => ({
-  ...outs,
-  variantId,
-  movesOf: ofVariantIn(moves, variantId),
-});
 
 export class FoundUnits {
   constructor(private readonly ports: FoundUnitsPorts) {}
@@ -104,7 +73,7 @@ export class FoundUnits {
   async goneForGood(scope: TenantScope, parcel: GoneUnitsOfParcel): Promise<void> {
     const { storeId, codOrderId, originId, fulfilmentId, actorId } = parcel;
     const store: StoreScope = { scope, storeId };
-    const back = (await this.ports.placed.ofFulfilment(store, fulfilmentId)).filter(({ units }) => units < 0);
+    const back = backIn(await this.ports.placed.ofFulfilment(store, fulfilmentId));
     const counted = await this.countedAmong(scope, parcel, variantsOf(back));
     if (counted.length === 0) return;
     const outs = await this.outsBeside(scope, parcel);
@@ -125,18 +94,9 @@ export class FoundUnits {
     }
   }
 
-  private async outsBeside(
-    scope: TenantScope,
-    { parcelId, storeId, otherParcelIds }: FoundUnitsOfParcel,
-  ): Promise<ParcelOuts> {
-    const outsOf = await this.ports.origins.lockedOutsOf(scope, [parcelId, ...otherParcelIds]);
-    const outs = outsOf.get(parcelId) ?? [];
-    const store: StoreScope = { scope, storeId };
-    const moves = new Map<string, readonly PlacedMove[]>();
-    for (const { fulfilmentId } of outs) {
-      moves.set(fulfilmentId, await this.ports.placed.ofFulfilment(store, fulfilmentId));
-    }
-    return { outs, outsOfOthers: otherParcelIds.flatMap((id) => outsOf.get(id) ?? []), moves };
+  private outsBeside(scope: TenantScope, parcel: FoundUnitsOfParcel): Promise<ParcelOuts> {
+    const { placed, origins } = this.ports;
+    return parcelOutsOf(placed, { scope, storeId: parcel.storeId }, parcel, (ids) => origins.lockedOutsOf(scope, ids));
   }
 
   private async countedAmong(

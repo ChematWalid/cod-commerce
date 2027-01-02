@@ -2,7 +2,7 @@ import type { TenantScope } from '@cod/shared';
 import type { CountedShipment, ShipmentAnswer } from '../count-basis';
 import type { Movement, StockBucket } from '../movement-types';
 import type { UnitsAtPlace } from '../locations/placed-units';
-import type { LastShelfCounts } from '../locations/shelf-counts';
+import type { LastCountDates, LastShelfCounts } from '../locations/shelf-counts';
 import type { SellableChange } from '../sellable';
 
 export interface ItemRef {
@@ -97,6 +97,7 @@ export interface DamagedGoods {
 export interface StockItems {
   has(scope: TenantScope, item: ItemRef): Promise<boolean>;
   countsOf(scope: TenantScope, item: Pick<ItemRef, 'storeId' | 'variantId'>): Promise<BucketCounts | null>;
+  countDatesOf(scope: TenantScope, item: Pick<ItemRef, 'storeId' | 'variantId'>): Promise<LastCountDates | null>;
   counted(scope: TenantScope, item: ItemRef, part: CountedPart): Promise<void>;
   changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void>;
   mended(scope: TenantScope, item: ItemRef, mended: UnitsAtPlace): Promise<void>;
@@ -134,7 +135,7 @@ export interface MovementRecorderPorts {
   readonly basis: CountBooks;
   readonly shelf: Shelf;
   readonly places: PlacedShelf;
-  readonly items: Omit<StockItems, 'countsOf'>;
+  readonly items: Omit<StockItems, 'countsOf' | 'countDatesOf'>;
   readonly storefront: StorefrontNews;
   readonly journal: MovementJournal;
   readonly events: MovementEvents;
