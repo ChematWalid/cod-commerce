@@ -16,9 +16,9 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S4 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=3
-SCREEN_COUNT=208
-SCREEN_PARTS=(team costs report views prices)
+TRANSCRIPT_COUNT=5
+SCREEN_COUNT=216
+SCREEN_PARTS=(team costs report views prices archived)
 ev_stack_env
 
 trap on_exit EXIT
@@ -52,6 +52,7 @@ prices_setup
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 
 for part in "${SCREEN_PARTS[@]}"; do
+  [[ "$part" != archived ]] || archive_demo_store
   for tag in ar-desktop ar-mobile en-desktop en-mobile; do
     reset_limits
     timeout 1500 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "scripts/evidence/P6.S4-$part-screens.mjs" "$api/dashboard" \
@@ -59,6 +60,9 @@ for part in "${SCREEN_PARTS[@]}"; do
     command cp -f "$work"/shots/*.png "$out/screens/"
   done
 done
+reopen_demo_store
+shelf_prices_api
+((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
