@@ -16,7 +16,7 @@ import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { AD_ROW_TEST_ID, ADS_PAGE, BREAK_EVEN_TEST_ID } from '../constants';
 import type { ReportAccess } from '../model/access';
-import { anyIncomplete, type ListedAd, listedAdsOf } from '../model/view-rows';
+import { isAnyPartIncomplete, type ListedAd, listedAdsOf } from '../model/view-rows';
 import { useAdProfits } from '../queries';
 import { BELOW_ZERO } from './flow';
 import { Loaded } from './list-states';
@@ -96,7 +96,7 @@ function AdsView({ view, access }: { readonly view: AdProfitsView; readonly acce
     <>
       <ProductHeading name={productName} />
       {showsProfit && <BreakEven amount={breakEven} />}
-      <ViewNotes access={access} showsProfit={showsProfit} isIncomplete={anyIncomplete(rows)} />
+      <ViewNotes access={access} showsProfit={showsProfit} isIncomplete={isAnyPartIncomplete(view)} />
       {rows.length === 0 ? (
         <Quiet id="profit.no-ads" />
       ) : (
@@ -107,7 +107,7 @@ function AdsView({ view, access }: { readonly view: AdProfitsView; readonly acce
           columns={showsProfit ? [...SOLD, ...EARNED] : SOLD}
         />
       )}
-      <WithoutOrder amount={withoutOrder} noteId="profit.without-order-note" />
+      <WithoutOrder without={withoutOrder} noteId="profit.without-order-note" />
     </>
   );
 }

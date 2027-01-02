@@ -11,7 +11,7 @@ import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { WILAYA_ROW_TEST_ID, WILAYAS_PAGE } from '../constants';
 import type { ReportAccess } from '../model/access';
-import { anyIncomplete, type ListedWilaya, listedWilayasOf } from '../model/view-rows';
+import { isAnyPartIncomplete, type ListedWilaya, listedWilayasOf } from '../model/view-rows';
 import { sortChosen, sortsFor, wilayasParamsOf } from '../model/view-search';
 import { useWilayaProfits } from '../queries';
 import { BELOW_ZERO } from './flow';
@@ -59,7 +59,7 @@ function WilayasView({ view, access }: WilayasViewProps): ReactNode {
   return (
     <>
       <ProductHeading name={productName} />
-      <ViewNotes access={access} showsProfit={showsProfit} isIncomplete={anyIncomplete(rows)} />
+      <ViewNotes access={access} showsProfit={showsProfit} isIncomplete={isAnyPartIncomplete(view)} />
       {rows.length === 0 ? (
         <Quiet id="profit.no-wilayas" />
       ) : (
@@ -70,7 +70,7 @@ function WilayasView({ view, access }: WilayasViewProps): ReactNode {
           columns={showsProfit ? [...SOLD, ...EARNED] : SOLD}
         />
       )}
-      <WithoutOrder amount={withoutOrder} noteId="profit.without-order-before-ads" />
+      <WithoutOrder without={withoutOrder} noteId="profit.without-order-before-ads" />
     </>
   );
 }

@@ -42,7 +42,10 @@ export class AdProfitsService {
           collected: row.collected,
           ...(seesBuyPrices && moneyOf(row)),
         })),
-        ...(seesBuyPrices && { breakEven: breakEvenOf(split), withoutOrder: split.outside.profit }),
+        ...(seesBuyPrices && {
+          breakEven: breakEvenOf(split),
+          withoutOrder: { profit: split.outside.profit, incomplete: split.outside.isIncomplete },
+        }),
       };
     });
   }

@@ -127,6 +127,13 @@ describe('a lost order whose goods are on no record', () => {
 
 describe('the costs no product carries', () => {
   const twoOrders = [order([line(A, 2_000)]), order([line(B, 1_000)], { storeId: OTHER_STORE })];
+  const withStolen = (unit: { readonly unitCost: number | null; readonly productId: number | null }): GivenRows => {
+    const stolen = {
+      ...{ businessId: BUSINESS, storeId: STORE, bucket: 'shelf', reason: 'theft_or_loss', direction: 'out' },
+      ...{ quantity: 1, recordedAt: '2026-12-15T10:00:00.000Z', ...unit },
+    };
+    return together(given(twoOrders), { inventory_movement: [stolen] });
+  };
 
   it('are shared over the products by the goods they sold', async () => {
     const rows = given(twoOrders, {}, rent(3_000));
@@ -142,16 +149,31 @@ describe('the costs no product carries', () => {
   });
 
   it('leave the products that share a cost without a price incomplete, and those of another store not', async () => {
-    const stolen = {
-      ...{ businessId: BUSINESS, storeId: STORE, bucket: 'shelf', reason: 'theft_or_loss', direction: 'out' },
-      ...{ quantity: 1, unitCost: null, productId: null, recordedAt: '2026-12-15T10:00:00.000Z' },
-    };
-    const rows = together(given(twoOrders), { inventory_movement: [stolen] });
+    const rows = withStolen({ unitCost: null, productId: null });
     const incomplete = async (isSpread: boolean) =>
       (await products(rows, isSpread)).filter(({ isIncomplete }) => isIncomplete).map(({ key }) => key);
 
     expect(await incomplete(false)).toEqual([null]);
     expect((await incomplete(true)).sort()).toEqual(['11', null]);
+  });
+
+  it.each([
+    ['wilayas', wilayas],
+    ['ads', ads],
+  ])('leave what no order cost incomplete among the %s of a product stolen without a price', async (_view, read) => {
+    const isRestIncomplete = async (unitCost: number | null) =>
+      (await read(withStolen({ unitCost, productId: A }), String(A)))
+        .map(({ isOutside, isIncomplete }) => [isOutside, isIncomplete])
+        .sort();
+
+    expect(await isRestIncomplete(null)).toEqual([
+      [false, false],
+      [true, true],
+    ]);
+    expect(await isRestIncomplete(900)).toEqual([
+      [false, false],
+      [true, false],
+    ]);
   });
 
   it('stay where they are while nothing is collected', async () => {

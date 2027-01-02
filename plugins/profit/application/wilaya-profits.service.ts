@@ -35,7 +35,9 @@ export class WilayaProfitsService {
       return {
         productName,
         rows: rankedBy(sort, inside).map(viewOf),
-        ...(seesBuyPrices && { withoutOrder: profitBeforeAdsOf(outside) }),
+        ...(seesBuyPrices && {
+          withoutOrder: { profit: profitBeforeAdsOf(outside), incomplete: outside.isIncomplete },
+        }),
       };
     });
   }

@@ -1,7 +1,13 @@
 import { PROFIT_SORTS, type ProductProfitView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { reportAccessOf } from '../../dashboard/model/access';
-import { isAnyProductIncomplete, knownProductOf, listedAdsOf, listedProductsOf } from '../../dashboard/model/view-rows';
+import {
+  isAnyPartIncomplete,
+  isAnyProductIncomplete,
+  knownProductOf,
+  listedAdsOf,
+  listedProductsOf,
+} from '../../dashboard/model/view-rows';
 import {
   linkTo,
   parseProductSearch,
@@ -86,5 +92,17 @@ describe('the rows of a view', () => {
       [page(false, false), page(true, false), page(false, true)].map((one) => isAnyProductIncomplete([one])),
     ).toEqual([false, true, true]);
     expect(isAnyProductIncomplete([])).toBe(false);
+  });
+
+  it('say so when any wilaya or ad of a product, or what no order of it cost, lacks one', () => {
+    const view = (incomplete: boolean, isRestIncomplete: boolean) => ({
+      rows: [{ incomplete }],
+      withoutOrder: { profit: 0, incomplete: isRestIncomplete },
+    });
+
+    expect([view(false, false), view(true, false), view(false, true)].map(isAnyPartIncomplete)).toEqual([
+      ...[false, true, true],
+    ]);
+    expect(isAnyPartIncomplete({ rows: [{}] })).toBe(false);
   });
 });

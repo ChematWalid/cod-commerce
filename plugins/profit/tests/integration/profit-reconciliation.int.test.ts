@@ -268,6 +268,6 @@ describe('the same profit by product, wilaya and ad', () => {
       { adId: 'ad-1', campaign: 'Winter', orders: 2, adCost: null, profitAfterAds: SHIRTS.first + SHIRTS.exchanged },
       { adId: null, campaign: null, orders: 2, adCost: null, profitAfterAds: SHIRTS.inPart },
     ]);
-    expect([breakEven, withoutOrder]).toEqual([Math.floor(1_950 / 4), 0]);
+    expect([breakEven, withoutOrder]).toEqual([Math.floor(1_950 / 4), { profit: 0, incomplete: false }]);
   });
 });

@@ -40,7 +40,15 @@ interface Marked {
   readonly incomplete?: boolean;
 }
 
-export const anyIncomplete = (rows: readonly Marked[]): boolean => rows.some(({ incomplete = false }) => incomplete);
+interface PartsOfProduct {
+  readonly rows: readonly Marked[];
+  readonly withoutOrder?: Marked;
+}
+
+const anyIncomplete = (rows: readonly Marked[]): boolean => rows.some(({ incomplete = false }) => incomplete);
+
+export const isAnyPartIncomplete = ({ rows, withoutOrder = {} }: PartsOfProduct): boolean =>
+  anyIncomplete([...rows, withoutOrder]);
 
 export const isAnyProductIncomplete = (pages: readonly ProductProfitsView[]): boolean =>
   pages.some(({ rows, tiedToNoProduct }) => anyIncomplete([...rows, tiedToNoProduct]));

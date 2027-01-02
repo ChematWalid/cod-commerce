@@ -86,7 +86,7 @@ describe('the wilayas and the ads of a product', () => {
 
     expect(await service.list(SCOPE, '3', { ...DECEMBER, sort: 'profit' }, SEES)).toMatchObject({
       rows: [{ wilayaCode: '16', profitBeforeAds: 800, perDelivered: { state: 'known', amount: 400 } }],
-      withoutOrder: -500,
+      withoutOrder: { profit: -500, incomplete: true },
     });
     expect(await service.list(SCOPE, '3', { ...DECEMBER, sort: 'collected' }, BLIND)).toEqual({
       productName: 'Shirt',
@@ -103,7 +103,7 @@ describe('the wilayas and the ads of a product', () => {
         { adId: 'ad-2', campaign: null, orders: 1, adCost: null, costPerOrder: null, profitAfterAds: 300 },
       ],
       breakEven: Math.floor((1_500 + 2_000 + 300 - 500) / 5),
-      withoutOrder: -700,
+      withoutOrder: { profit: -700, incomplete: true },
     });
     expect(Object.keys(await service.list(SCOPE, '3', DECEMBER, BLIND))).toEqual(['productName', 'rows']);
   });
