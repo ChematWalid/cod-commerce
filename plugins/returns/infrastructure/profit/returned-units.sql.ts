@@ -4,13 +4,15 @@ import type { ProfitParameters } from '@cod/shared';
 export interface ReturnedUnitsParameters extends Pick<ProfitParameters, 'business'> {
   /** A query of the missing units of each return and variant that never turned up: `storeId`, `returnId`, `variantId`, `units`. */
   readonly neverFound: string;
+  /** The SQL of the id of the one return to read; every return of the business without it. */
+  readonly onlyReturn?: string;
 }
 
 const PRICE_DIGITS = 1_000_000_000;
 const OF_VARIANT = 'PARTITION BY expected."returnId", expected."variantId"';
 const DEARER_FIRST = `${OF_VARIANT} ORDER BY expected."unitPrice" DESC, expected."unitId" ROWS UNBOUNDED PRECEDING`;
 
-const expectedSql = ({ business, neverFound }: ReturnedUnitsParameters): string => `
+const expectedSql = ({ business, neverFound, onlyReturn = 'returned.id' }: ReturnedUnitsParameters): string => `
     SELECT returned."storeId", returned."codOrderId", returned.id AS "returnId", returned."exchangeOrderId",
       returned.kind, item."itemId", item."componentId", item."variantId", item.quantity,
       item."refusedQuantity" AS refused, item.quantity - item."refusedQuantity" AS paid,
@@ -29,7 +31,7 @@ const expectedSql = ({ business, neverFound }: ReturnedUnitsParameters): string 
       AND line."storeId" = returned."storeId" AND line."returnId" = returned.id AND line."variantId" = item."variantId"
     LEFT JOIN (${neverFound}) gone ON gone."storeId" = returned."storeId" AND gone."returnId" = returned.id
       AND gone."variantId" = item."variantId"
-    WHERE returned."businessId" = ${business}`;
+    WHERE returned."businessId" = ${business} AND returned.id = ${onlyReturn}`;
 
 /** The units of every return of a business, whatever its state, and how many of each arrived: the dearer ones first, the refused ones before the paid ones unless staff said otherwise (D6323). */
 export const returnedUnitsSql = (parameters: ReturnedUnitsParameters): string => `
