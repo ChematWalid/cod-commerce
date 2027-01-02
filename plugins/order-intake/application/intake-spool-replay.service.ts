@@ -49,7 +49,6 @@ type Settled = 'replayed' | 'held' | 'refused';
 /** What one run did, per outcome; `stopped` is 1 when Postgres failed again and the run gave up. */
 export type SpoolReplayReport = Record<SpoolReplayOutcome, number>;
 
-/** The hold a refused replay writes (D3488): a 409 is a reprice mismatch, anything else a refusal. */
 const REVIEW_REASON = { mismatch: 'SPOOL_REPRICE_MISMATCH', refused: 'SPOOL_REFUSED' } as const satisfies Record<
   string,
   IntakeHoldReason
@@ -68,12 +67,12 @@ const isPostgresDown = (error: unknown): boolean => error instanceof IntakeDegra
  * The replay of the degraded-mode spool (D3424, D3488), oldest first, through the same intake as a live submit: each
  * token is verified at the instant it arrived, priced and checked against the buyer's history again, and held on the
  * screening it got at submit time. The quote-hash lock and claim re-check make a second run, or a run racing another,
- * place nothing twice. A 409 becomes an `intake_hold` with `SPOOL_REPRICE_MISMATCH`, a store that no longer takes
- * orders or a final failure one with `SPOOL_REFUSED`, both keeping the submit's own hold reasons: its buyer was told
- * it was received. Postgres down stops the run; Postgres busy (a lock or statement timeout, a deadlock, a serialization
- * failure) keeps the entry for the next run. A spam-gate refusal writes nothing (D3427). An entry is deleted only after
- * its order or hold committed; one that keeps failing, or cannot be read or held at all, moves to the dead-letter
- * stream.
+ * place nothing twice. A 409 becomes an `intake_hold` with `SPOOL_REPRICE_MISMATCH`, a cart or a store that can no
+ * longer be ordered from, or a final failure, one with `SPOOL_REFUSED`, both keeping the submit's own hold reasons: its
+ * buyer was told it was received. Postgres down stops the run; Postgres busy (a lock or statement timeout, a deadlock, a
+ * serialization failure) keeps the entry for the next run. A spam-gate refusal writes nothing (D3427). An entry is
+ * deleted only after its order or hold committed; one that keeps failing, or cannot be read or held at all, moves to
+ * the dead-letter stream.
  */
 export class IntakeSpoolReplayService {
   constructor(private readonly ports: IntakeSpoolReplayPorts) {}
@@ -162,7 +161,7 @@ export class IntakeSpoolReplayService {
         );
         return Promise.resolve('refused');
       case 'mismatch':
-        return this.holdForReview(ctx, entry, REVIEW_REASON.mismatch);
+        return this.holdForReview(ctx, entry, REVIEW_REASON[result.quote.available ? 'mismatch' : 'refused']);
       case 'spooled':
         return this.holdForReview(ctx, entry, REVIEW_REASON.refused);
     }

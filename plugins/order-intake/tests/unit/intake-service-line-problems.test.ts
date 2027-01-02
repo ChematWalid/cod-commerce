@@ -86,7 +86,7 @@ describe("a submit whose lines can't be ordered any more", () => {
       [1, 0, 0],
       [0, 0, 0],
     ]);
-    expect(world.steps).toContain('insertHold:SPOOL_REPRICE_MISMATCH');
+    expect(world.steps).toContain('insertHold:SPOOL_REFUSED');
     expect(await world.spool.length()).toBe(0);
   });
 });
