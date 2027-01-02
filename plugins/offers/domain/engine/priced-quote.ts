@@ -28,12 +28,10 @@ export interface TokenDiscount {
   readonly code?: string;
 }
 
-/**
- * One applied offer as the quote token signs it (ADR 0004 `o`, D2445): every offer the quote applied, whatever its
- * class, with the code that activated it. The order stores them so an edit gives back exactly the uses it holds.
- */
+/** An offer the quote applied, whatever its class, with what it took off in whole DZD and the code that activated it. */
 export interface TokenUse {
   readonly offerId: string;
+  readonly amount: number;
   readonly code?: string;
 }
 

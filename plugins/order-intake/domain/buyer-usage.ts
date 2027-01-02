@@ -5,7 +5,7 @@ import type { AppliedOfferRecord } from './rows';
  * An offer that was never used is left out, as the offers' per-buyer usage port expects.
  */
 export function perBuyerUsesOf(
-  orders: readonly (readonly AppliedOfferRecord[])[],
+  orders: readonly (readonly Pick<AppliedOfferRecord, 'offerId'>[])[],
   offerIds: readonly string[],
 ): ReadonlyMap<string, number> {
   const wanted = new Set(offerIds);

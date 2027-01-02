@@ -20,7 +20,10 @@ export interface OrderUsage {
  * The uses an order holds, from the applied offers it stores (`OrderFields.appliedOffers`, or the intake token's `o`,
  * D2445): every applied offer once, and the code of each one a code activated.
  */
-export function orderUsageOf(applied: readonly TokenUse[], buyerOrdersBefore?: number | null): OrderUsage {
+export function orderUsageOf(
+  applied: readonly Omit<TokenUse, 'amount'>[],
+  buyerOrdersBefore?: number | null,
+): OrderUsage {
   return {
     offerIds: [...new Set(applied.map((use) => use.offerId))],
     codes: applied.flatMap((use) => (use.code === undefined ? [] : [use.code])),

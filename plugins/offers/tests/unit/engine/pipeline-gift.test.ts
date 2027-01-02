@@ -83,7 +83,7 @@ describe('priceCart: gift lines', () => {
       { variantId: '11', qty: 2, unitPrice: 4_900, originalPrice: 4_900, offerIds: [] },
       { variantId: '11', qty: 1, unitPrice: 0, originalPrice: 4_900, offerIds: [BXGY_ID], g: BXGY_ID },
     ]);
-    expect(quote.tokenUses).toEqual([{ offerId: BXGY_ID }]);
+    expect(quote.tokenUses).toEqual([{ offerId: BXGY_ID, amount: 4_900 }]);
   });
 
   it('rejects a code of a gift offer that names no cart line as no_matching_items', () => {
