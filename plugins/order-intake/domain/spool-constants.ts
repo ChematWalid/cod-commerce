@@ -12,7 +12,7 @@ export const INTAKE_SPOOL_KEY_PART = 'intake:spool';
  * Entries the spool holds at most (D3417). A full spool refuses the next submit (503) instead of trimming its oldest
  * entry: every entry is an order a buyer was told was received.
  */
-export const INTAKE_SPOOL_MAX = 30_000;
+export const INTAKE_SPOOL_MAX = 24_000;
 
 export const INTAKE_SPOOL_BYTE_BUDGET = 1_835_008_000;
 

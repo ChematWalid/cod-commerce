@@ -24,9 +24,10 @@ export type CodOrderStatus = (typeof COD_ORDER_STATUSES)[number];
 /** One of the {@link COD_ORDER_ITEM_KINDS}. */
 export type CodOrderItemKind = (typeof COD_ORDER_ITEM_KINDS)[number];
 
-/** One offer an order applied, as the quote token signed it (ADR 0004 `o`, D2445): the per-buyer usage source. */
+/** One offer an order holds, with what it took off in whole DZD. */
 export interface AppliedOfferRecord {
   readonly offerId: string;
+  readonly amount: number;
   readonly code?: string;
 }
 

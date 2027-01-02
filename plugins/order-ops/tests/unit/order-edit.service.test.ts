@@ -61,8 +61,11 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
         expectedTotal: 5_100,
       },
     ]);
-    expect(ports.moved).toEqual([{ held: [], taken: [{ offerId: '501' }] }]);
-    expect(ports.saved[0]?.fields).toMatchObject({ total: 5_100, offerIds: ['501'], hasDiscount: true });
+    expect(ports.moved).toEqual([{ held: [], taken: [{ offerId: '501', amount: 200 }] }]);
+    expect(ports.saved[0]?.fields).toMatchObject({
+      ...{ total: 5_100, offerIds: ['501'], hasDiscount: true },
+      appliedOffers: [{ offerId: '501', amount: 200 }],
+    });
     expect(ports.entries[0]).toMatchObject({
       codOrderId: '1001',
       kind: 'edit',

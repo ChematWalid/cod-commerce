@@ -71,7 +71,12 @@ describe('decideIntakePricing (D3404, #322)', () => {
 
   it('refuses a history-priced token whose offer the buyer has used up since it was signed', () => {
     // Arrange
-    const token = { delivery: 'resolved' as const, historyPriced: true, total: 3_300, applied: [{ offerId: '9' }] };
+    const token = {
+      delivery: 'resolved' as const,
+      historyPriced: true,
+      total: 3_300,
+      applied: [{ offerId: '9', amount: 700 }],
+    };
     const history = aQuote({ total: 4_000, skipped: [{ offerId: '9', reason: 'per_buyer_limit' }] });
 
     // Act
@@ -83,7 +88,12 @@ describe('decideIntakePricing (D3404, #322)', () => {
 
   it('refuses a history-priced token whose offer the buyer is no longer in the audience of', () => {
     // Arrange
-    const token = { delivery: 'resolved' as const, historyPriced: true, total: 3_300, applied: [{ offerId: '9' }] };
+    const token = {
+      delivery: 'resolved' as const,
+      historyPriced: true,
+      total: 3_300,
+      applied: [{ offerId: '9', amount: 700 }],
+    };
     const history = aQuote({ total: 4_000, skipped: [{ offerId: '9', reason: 'audience' }] });
 
     // Act
@@ -99,7 +109,7 @@ describe('decideIntakePricing (D3404, #322)', () => {
       delivery: 'resolved' as const,
       historyPriced: true,
       total: 3_300,
-      applied: [{ offerId: '9', code: 'WELCOME' }],
+      applied: [{ offerId: '9', amount: 700, code: 'WELCOME' }],
     };
     const history = aQuote({ total: 4_000, rejectedCodes: [{ code: 'WELCOME', reason: 'per_buyer_limit' }] });
 
@@ -112,7 +122,12 @@ describe('decideIntakePricing (D3404, #322)', () => {
 
   it('honours a history-priced token whose offer the merchant ended: a price drift', () => {
     // Arrange
-    const token = { delivery: 'resolved' as const, historyPriced: true, total: 3_300, applied: [{ offerId: '9' }] };
+    const token = {
+      delivery: 'resolved' as const,
+      historyPriced: true,
+      total: 3_300,
+      applied: [{ offerId: '9', amount: 700 }],
+    };
     const history = aQuote({ total: 4_000, skipped: [{ offerId: '9', reason: 'ended' }] });
 
     // Act
@@ -124,7 +139,12 @@ describe('decideIntakePricing (D3404, #322)', () => {
 
   it('honours a history-priced token whose offers all still apply', () => {
     // Arrange
-    const token = { delivery: 'resolved' as const, historyPriced: true, total: 3_300, applied: [{ offerId: '9' }] };
+    const token = {
+      delivery: 'resolved' as const,
+      historyPriced: true,
+      total: 3_300,
+      applied: [{ offerId: '9', amount: 700 }],
+    };
     const applied = [{ offerId: '9', kind: 'product_discount', amount: 700 }];
     const history = aQuote({ total: 3_300, applied, skipped: [{ offerId: '4', reason: 'per_buyer_limit' }] });
 
@@ -137,7 +157,12 @@ describe('decideIntakePricing (D3404, #322)', () => {
 
   it('refuses a history-free token whose offer the buyer has used up, whatever the totals', () => {
     // Arrange
-    const token = { delivery: 'resolved' as const, historyPriced: false, total: 3_300, applied: [{ offerId: '9' }] };
+    const token = {
+      delivery: 'resolved' as const,
+      historyPriced: false,
+      total: 3_300,
+      applied: [{ offerId: '9', amount: 700 }],
+    };
     const history = aQuote({ total: 3_300, skipped: [{ offerId: '9', reason: 'per_buyer_limit' }] });
 
     // Act

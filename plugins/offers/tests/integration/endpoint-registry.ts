@@ -18,7 +18,7 @@ export {
   type TargetIds,
 } from './registry-calls';
 
-const { view, create, edit, delete: remove } = OFFER_PERMISSIONS;
+const { view, create, edit, delete: remove, viewFigures } = OFFER_PERMISSIONS;
 
 /** A lifecycle mutation of one offer id, answering its view. */
 const moveEntry = (operation: string, access: OperationEntry['access']): OperationEntry => ({
@@ -58,7 +58,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   },
   {
     operation: 'offerStats',
-    access: view,
+    access: viewFigures,
     foreign: 'not-found',
     byId: true,
     document: 'query ($id: String!) { offerStats(id: $id) { orders } }',

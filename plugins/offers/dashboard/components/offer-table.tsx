@@ -1,4 +1,4 @@
-import type { OfferStatus } from '@cod/shared';
+import type { OfferPerformance, OfferStatus } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import {
   Badge,
@@ -64,7 +64,7 @@ function DatesCell({ offer }: { readonly offer: OfferRowDto }): ReactNode {
   return <span className="whitespace-nowrap">{`${start} – ${end}`}</span>;
 }
 
-function HeaderRow(): ReactNode {
+function HeaderRow({ showsFigures }: { readonly showsFigures: boolean }): ReactNode {
   const { i18n } = useLingui();
   const head = (id: string, className: string): ReactNode => (
     <TableHead className={`${className} text-start`}>{i18n._(id)}</TableHead>
@@ -76,9 +76,13 @@ function HeaderRow(): ReactNode {
       {head('offers.column-method', WIDE_ONLY)}
       {head('offers.column-status', '')}
       {head('offers.column-dates', WIDE_ONLY)}
-      {head('offers.column-orders', LARGE_ONLY)}
-      {head('offers.column-delivered-revenue', LARGE_ONLY)}
-      {head('offers.column-discount-given', LARGE_ONLY)}
+      {showsFigures && (
+        <>
+          {head('offers.column-orders', LARGE_ONLY)}
+          {head('offers.column-delivered-revenue', LARGE_ONLY)}
+          {head('offers.column-discount-given', LARGE_ONLY)}
+        </>
+      )}
       <TableHead className="text-end">
         <span className="sr-only">{i18n._('offers.row-actions')}</span>
       </TableHead>
@@ -86,9 +90,25 @@ function HeaderRow(): ReactNode {
   );
 }
 
+function FigureCells({ performance }: { readonly performance: OfferPerformance }): ReactNode {
+  const cells = performanceCellsOf(performance, useLanguage());
+  return (
+    <>
+      <TableCell className={LARGE_ONLY}>
+        <span dir="ltr">{cells.orders}</span>
+      </TableCell>
+      <TableCell className={LARGE_ONLY}>
+        <bdi>{cells.deliveredRevenue}</bdi>
+      </TableCell>
+      <TableCell className={LARGE_ONLY}>
+        <bdi>{cells.discountGiven}</bdi>
+      </TableCell>
+    </>
+  );
+}
+
 function OfferRow({ offer, held, onAction }: Omit<OfferTableProps, 'offers'> & { readonly offer: OfferRowDto }) {
   const { i18n } = useLingui();
-  const cells = performanceCellsOf(offer.performance, useLanguage());
   return (
     <TableRow data-testid={OFFER_ROW_TEST_ID} data-offer-id={offer.id}>
       <TableCell className="font-medium whitespace-normal [overflow-wrap:anywhere]">{offer.title}</TableCell>
@@ -102,15 +122,7 @@ function OfferRow({ offer, held, onAction }: Omit<OfferTableProps, 'offers'> & {
       <TableCell className={WIDE_ONLY}>
         <DatesCell offer={offer} />
       </TableCell>
-      <TableCell className={LARGE_ONLY}>
-        <span dir="ltr">{cells.orders}</span>
-      </TableCell>
-      <TableCell className={LARGE_ONLY}>
-        <bdi>{cells.deliveredRevenue}</bdi>
-      </TableCell>
-      <TableCell className={LARGE_ONLY}>
-        <bdi>{cells.discountGiven}</bdi>
-      </TableCell>
+      {offer.performance !== null && <FigureCells performance={offer.performance} />}
       <TableCell className="text-end">
         <RowActions offer={offer} held={held} onAction={onAction} />
       </TableCell>
@@ -123,7 +135,7 @@ export function OfferTable({ offers, ...props }: OfferTableProps): ReactNode {
   return (
     <Table>
       <TableHeader>
-        <HeaderRow />
+        <HeaderRow showsFigures={offers.every(({ performance }) => performance !== null)} />
       </TableHeader>
       <TableBody>
         {offers.map((offer) => (

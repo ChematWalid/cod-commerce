@@ -14,7 +14,7 @@ const suite = offersApiSuite(SNOWFLAKE_WORKER_ID, { plugins: [RbacPlugin], parti
 const FORBIDDEN = 'FORBIDDEN';
 const FORBIDDEN_STATUS = 403;
 const OFFER_KEYS: readonly PermissionKey[] = Object.values(OFFER_PERMISSIONS);
-const { view, edit, delete: remove } = OFFER_PERMISSIONS;
+const { view, edit, delete: remove, viewFigures } = OFFER_PERMISSIONS;
 
 /** The offer keys of the built-in manager role: every one but delete (built-in-roles.ts). */
 const MANAGER_OFFER_KEYS = (BUILT_IN_ROLES.find((role) => role.key === 'manager')?.permissions ?? []).filter((key) =>
@@ -211,6 +211,28 @@ describe('offers handlers let a role holding exactly their key through (positive
 
     // Assert
     expect(offer).toEqual({ id: ids.offerId });
+  });
+
+  it.each([
+    ['without the figures to a member who only sees offers', [view], null],
+    [
+      'with the figures to a member who also sees sales figures',
+      [view, viewFigures],
+      { orders: 0, deliveredRevenue: 0, discountGiven: 0 },
+    ],
+  ])('serves the offers %s', async (_who, grants, performance) => {
+    // Arrange
+    await suite.kit.signInAsMember(suite.fixtures.a, grants);
+
+    // Act
+    const { offers } = await suite.kit.gql<{ offers: { items: { id: string; performance: unknown }[] } }>(
+      '{ offers { items { id performance { orders deliveredRevenue discountGiven } } } }',
+    );
+    const rest = await suite.kit.rest('GET', `/offers/${ids.offerId}`);
+
+    // Assert
+    expect(offers.items.find(({ id }) => id === ids.offerId)).toEqual({ id: ids.offerId, performance });
+    expect(rest.body).toMatchObject({ performance });
   });
 
   // A later cell may meet the draft published or deleted by an earlier one: any answer but FORBIDDEN passes the guard.

@@ -8,7 +8,7 @@ export const TURNSTILE_TOKEN_MAX = 2048;
 export const TURNSTILE_TOKEN_PATTERN = /^[A-Za-z0-9._-]*$/;
 
 /** Size of the widest order request whose cart gets a price: what the relay and the intake spool are sized for. */
-export const WIDEST_ORDER_BYTES = 53_588;
+export const WIDEST_ORDER_BYTES = 67_924;
 
 /** Longest storefront path a visitor event or a live beacon may report. */
 export const PATH_MAX = 512;

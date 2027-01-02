@@ -32,7 +32,7 @@ export interface OfferViewDto {
   readonly version: number;
   readonly targets: readonly OfferTarget[];
   readonly codeCount: number;
-  readonly performance: OfferPerformance;
+  readonly performance: OfferPerformance | null;
   /** The lifecycle moves the offer's status allows (D2543); the caller's permissions are checked apart. */
   readonly allowedMoves: readonly OfferMove[];
   /** Whether the offer may still be edited: not once archived. */
@@ -65,7 +65,7 @@ export interface SuccessDto {
 const isoOf = (instant: Date | null): string | null => (instant === null ? null : instant.toISOString());
 
 /** The DTO of an offer with its code count and its performance (D2513, D2514). */
-export function toOfferViewDto(offer: OfferSummaryRecord, performance: OfferPerformance): OfferViewDto {
+export function toOfferViewDto(offer: OfferSummaryRecord, performance: OfferPerformance | null): OfferViewDto {
   return {
     id: offer.id,
     kind: offer.kind,
@@ -87,7 +87,7 @@ export function toOfferViewDto(offer: OfferSummaryRecord, performance: OfferPerf
     version: offer.version,
     targets: offer.targets.map((target) => ({ ...target })),
     codeCount: offer.codeCount,
-    performance: { ...performance },
+    performance,
     allowedMoves: allowedMovesOf(offer.status),
     editable: isEditableStatus(offer.status),
     deletable: isDeletableStatus(offer.status),
