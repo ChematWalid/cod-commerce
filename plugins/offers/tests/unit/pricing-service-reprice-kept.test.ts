@@ -2,6 +2,7 @@ import type { AgreedLine, PackedUnits, QuoteRequestInput } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { NOTHING_HELD } from '../../domain/kept-lines';
 import type { PackPosition } from '../../domain/ports/pack-options.port';
+import { anAddonConfig } from '../support/addon';
 import { anActiveOffer, scopeA } from '../support/offer-records';
 import { aRequest, setUpPricing } from '../support/pricing-service';
 
@@ -163,5 +164,41 @@ describe('PricingService.repriceOrder: packs of products no longer sold', () => 
     ]);
 
     expect(result).toMatchObject({ available: false, lineProblems: [{ variantId: SHIRT, reason: 'too-many-units' }] });
+  });
+});
+
+describe('PricingService.repriceOrder: add-ons of products no longer sold', () => {
+  const setUpAddon = () => {
+    const kept = setUpKept();
+    const offer = anActiveOffer({
+      kind: 'addon',
+      config: anAddonConfig({ price: { mode: 'fixed', value: 1_200 } }),
+      targets: [{ role: 'addon', refType: 'variant', refId: SHIRT }],
+    });
+    kept.seed(scopeA, offer);
+    const cart = aRequest(1, { lines: [aCap], addons: [{ offerId: offer.id, variantId: SHIRT, quantity: 1 }] });
+    const repriceWith = (agreedPrice: number | null) =>
+      kept.service.repriceOrder(kept.stores.contextOf(scopeA), {
+        ...{ current: cart, next: cart, storedTotal: 3_000, orderUsage: { offerIds: [offer.id], codes: [] } },
+        held: {
+          ...NOTHING_HELD,
+          addons:
+            agreedPrice === null ? [] : [{ offerId: offer.id, variantId: SHIRT, productId: '5', agreedPrice }],
+        },
+      });
+    return { repriceWith };
+  };
+
+  it.each([0, 900])('keeps one at the %i it was agreed for, not at what the offer asks today', async (agreed) => {
+    const result = await setUpAddon().repriceWith(agreed);
+
+    expect(result).toMatchObject({ available: true, drift: null, delta: agreed, after: { rejectedAddons: [] } });
+    expect(result.after.lines[1]).toMatchObject({ variantId: SHIRT, productId: '5', unitPrice: agreed });
+  });
+
+  it('drops one the order does not hold', async () => {
+    const result = await setUpAddon().repriceWith(null);
+
+    expect(result.after.rejectedAddons).toMatchObject([{ variantId: SHIRT, reason: 'unavailable' }]);
   });
 });

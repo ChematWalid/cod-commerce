@@ -25,7 +25,7 @@ import {
   UNRESOLVED_SHIPPING,
 } from '../domain/snapshot';
 import type { StoreScope } from '../domain/store-scope';
-import { type UnitPrices, unsoldIdsOf, withAgreedPrices } from './agreed-prices';
+import { type AddonPrice, addonPriceOf, type UnitPrices, unsoldIdsOf, withAgreedPrices } from './agreed-prices';
 import type { SourceHolder } from './single-source.registry';
 
 /** Everything a quote's snapshot is read through (D2423, D2424). */
@@ -71,26 +71,22 @@ function pricedLinesOf(
   });
 }
 
-/** The add-ons in request order with the gate's price of their variant, or `priced: null` when it refused it. */
-function cartAddonsOf(
-  addons: readonly QuoteAddonInput[],
-  prices: UnitPrices,
-  { memberships, packs }: { readonly memberships: Memberships; readonly packs: PacksByVariant },
-): CartAddon[] {
-  return addons.map(({ offerId, variantId, quantity }) => {
-    const price = prices.get(variantId);
-    const isPack = packs.has(variantId);
-    if (price === undefined) return { offerId, variantId, quantity, priced: null, isPack };
-    const collectionIds = [...(memberships.get(price.productId) ?? [])];
-    return {
-      offerId,
-      variantId,
-      quantity,
-      priced: { productId: price.productId, originalPrice: price.unitPrice, collectionIds },
-      isPack,
-    };
-  });
+interface PricedAddon {
+  readonly addon: QuoteAddonInput;
+  readonly price: AddonPrice | null;
 }
+
+const cartAddonsOf = (
+  addons: readonly PricedAddon[],
+  { memberships, packs }: { readonly memberships: Memberships; readonly packs: PacksByVariant },
+): CartAddon[] =>
+  addons.map(({ addon: { offerId, variantId, quantity }, price }) => ({
+    offerId,
+    variantId,
+    quantity,
+    priced: price === null ? null : { ...price, collectionIds: [...(memberships.get(price.productId) ?? [])] },
+    isPack: packs.has(variantId),
+  }));
 
 /**
  * Loads what one quote reads before the pure engine runs (D2424): the gated unit prices of the lines and add-ons,
@@ -117,7 +113,11 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
     const liveAcceptedIds = await this.liveAcceptedIds(ctx, request.acceptedContents);
     const unsold = await this.unsoldStatesOf(ctx, unsoldIdsOf(today, liveAcceptedIds, request));
     const prices = withAgreedPrices(today, request);
-    const memberships = await this.membershipsOf(ctx, scope, prices);
+    const pricedAddons = request.addons.map((addon) => ({ addon, price: addonPriceOf(addon, today, request.held) }));
+    const memberships = await this.membershipsOf(ctx, scope, [
+      ...[...prices.values()].map(({ productId }) => productId),
+      ...pricedAddons.flatMap(({ price }) => (price === null ? [] : [price.productId])),
+    ]);
     const lines = pricedLinesOf(request.lines, prices, memberships);
     const offers = await this.knownOffers(ctx, scope);
     const snapshot: PricingSnapshot = {
@@ -128,7 +128,7 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
       now: this.ports.clock.now(),
     };
     const unavailableVariantIds = request.lines.filter((line) => !today.has(line.variantId)).map((l) => l.variantId);
-    const addons = cartAddonsOf(request.addons, today, { memberships, packs });
+    const addons = cartAddonsOf(pricedAddons, { memberships, packs });
     return { snapshot, lines, unavailableVariantIds, addons, packs, liveAcceptedIds, unsold };
   }
 
@@ -147,15 +147,14 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
     return this.ports.liveVariants.liveIdsAmong(ctx, [...new Set(variantIds)]);
   }
 
-  /** The collections of every product the gate priced, by product id; the source is not asked without one. */
+  /** The collections of every priced product, by product id; the source is not asked without one. */
   private async membershipsOf(
     ctx: OperationContext,
     scope: StoreScope,
-    prices: UnitPrices,
+    productIds: readonly CoreId[],
   ): Promise<Memberships> {
-    const productIds = [...new Set([...prices.values()].map((price) => price.productId))];
     if (productIds.length === 0) return new Map();
-    return this.ports.collections.current().collectionsOf(ctx, scope, productIds);
+    return this.ports.collections.current().collectionsOf(ctx, scope, [...new Set(productIds)]);
   }
 
   /**

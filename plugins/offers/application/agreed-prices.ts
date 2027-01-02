@@ -1,6 +1,7 @@
-import type { AgreedLine } from '@cod/shared';
+import type { AgreedLine, QuoteAddonInput } from '@cod/shared';
+import type { AddonPricing } from '../domain/cart';
 import { AGREED_PRICE_SOURCE } from '../domain/constants';
-import { toCoreId } from '../domain/core-id';
+import { type CoreId, toCoreId } from '../domain/core-id';
 import { lowestAgreedOf } from '../domain/kept-lines';
 import type { SnapshotRequest } from '../domain/ports/pricing-snapshot-source.port';
 import type { ResolvedUnitPrice } from '../domain/ports/unit-price-resolver.port';
@@ -36,4 +37,19 @@ export function unsoldIdsOf(today: UnitPrices, live: ReadonlySet<string>, { line
       ...packed.filter(({ variantId }) => !live.has(variantId)).map(({ variantId }) => variantId),
     ]),
   ];
+}
+
+export type AddonPrice = Omit<AddonPricing, 'collectionIds'> & { readonly productId: CoreId };
+
+export function addonPriceOf(
+  { offerId, variantId }: QuoteAddonInput,
+  today: UnitPrices,
+  { addons }: SnapshotRequest['held'],
+): AddonPrice | null {
+  const price = today.get(variantId);
+  if (price !== undefined) return { productId: price.productId, originalPrice: price.unitPrice };
+  const held = addons.find((addon) => addon.offerId === offerId && addon.variantId === variantId);
+  if (held === undefined) return null;
+  const { productId, agreedPrice } = held;
+  return { productId: toCoreId(productId), originalPrice: agreedPrice, agreedUnitPrice: agreedPrice };
 }
