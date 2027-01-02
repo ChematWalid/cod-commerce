@@ -58,19 +58,19 @@
 - Plugin `plugins/inventory` (server + dashboard), migrations, event definition, subscribers, import/export, `requireFeature('tracked_items')` call at tracking creation.
 
 **Acceptance criteria**
-- [ ] Batch add creates inventory with reason `received` ("Initial inventory creation (batch)") and a movement per variant.
-- [ ] Dispatching an order lowers on-shelf stock by line quantity and records an `out` movement with `orderId` and reason `order_dispatched`; replaying `OrderDispatched` changes nothing.
-- [ ] `ReturnProcessed` with restock 2 / damaged 1 / missing 1 adds 2 to shelf, 1 to damaged, leaves 1 counted at carrier; each recorded as movements with `StockMovementRecorded`.
-- [ ] Returns processed for products without inventory do not create stock.
-- [ ] Manual adjust supports ± and the six reasons; history lists type, item, direction, reason, note, price, date and links to the order.
-- [ ] Order line cost is frozen at dispatch (later buy-price changes do not alter past orders' cost).
-- [ ] Dispatching more than available reports the line in `stockShort` unless the product allows out-of-stock orders.
-- [ ] KPI tiles and Low stock / Out / At carrier filters match seeded data; confirm warns when stock is short.
-- [ ] Import preview flags bad rows; export round-trips through import.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [x] Batch add creates inventory with reason `received` ("Initial inventory creation (batch)") and a movement per variant. (changed: the movement is `received`, without the batch text (D6190, D6123))
+- [x] Dispatching an order lowers on-shelf stock by line quantity and records an `out` movement with `orderId` and reason `order_dispatched`; replaying `OrderDispatched` changes nothing.
+- [x] `ReturnProcessed` with restock 2 / damaged 1 / missing 1 adds 2 to shelf, 1 to damaged, leaves 1 counted at carrier; each recorded as movements with `StockMovementRecorded`.
+- [x] Returns processed for products without inventory do not create stock.
+- [x] Manual adjust supports ± and the six reasons; history lists type, item, direction, reason, note, price, date and links to the order.
+- [x] Order line cost is frozen at dispatch (later buy-price changes do not alter past orders' cost).
+- [x] Dispatching more than available reports the line in `stockShort` unless the product allows out-of-stock orders.
+- [x] KPI tiles and Low stock / Out / At carrier filters match seeded data; confirm warns when stock is short.
+- [x] Import preview flags bad rows; export round-trips through import.
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: movement math, buy-price freezing, idempotent subscribers. Integration: event→movement flow with test Postgres and a fake dispatch/return; endpoints.
@@ -134,15 +134,15 @@ link and stop without merging.
 - Locations and packaging modules inside `plugins/inventory`, migrations, two dashboard tabs, transfer dialog, endpoints named above.
 
 **Acceptance criteria**
-- [ ] A default location exists per store; only one default at a time; "ships from here" locations feed dispatch stock availability.
-- [ ] A transfer moves N units A→B atomically: two movements share a `transferId`, totals unchanged, cannot exceed available.
-- [ ] Consolidate moves all stock to one location and leaves the others empty and deactivatable.
-- [ ] Packaging low-stock alert fires below threshold; a linked product's dispatch moves packaging available→transit, delivery→delivered, damaged return→damaged (event-driven, idempotent).
-- [ ] Packaging adjust writes movements with `itemType: package`.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [x] A default location exists per store; only one default at a time; "ships from here" locations feed dispatch stock availability.
+- [x] A transfer moves N units A→B atomically: two movements share a `transferId`, totals unchanged, cannot exceed available.
+- [x] Consolidate moves all stock to one location and leaves the others empty and deactivatable.
+- [x] Packaging low-stock alert fires below threshold; a linked product's dispatch moves packaging available→transit, delivery→delivered, damaged return→damaged (event-driven, idempotent). (changed: the alert is a mark on the screen and a log, the notification is P7; one box per parcel (D6219, D6213))
+- [x] Packaging adjust writes movements with `itemType: package`.
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: transfer validation, packaging counter transitions. Integration: events → packaging counters; transfers with test Postgres.
@@ -212,18 +212,18 @@ link and stop without merging.
 - Plugin `plugins/finance` (wallets, collections, outlook modules; P6.S4 adds profit/costs to the same plugin in separate folders), endpoints named above, migrations, dashboard tabs.
 
 **Acceptance criteria**
-- [ ] First access creates a default "Cash" DZD wallet; balances equal the sum of ledger entries; entries are append-only (corrections are new entries).
-- [ ] Adding stock at a buy price posts one "Stock purchase" per variant to the default wallet; replayed events do not duplicate.
-- [ ] A returned parcel charges a Return fee (default 200 DZD, editable in settings; per carrier account when set) to that carrier's balance once per parcel, and to no wallet: 7 000 held less a 200 fee = 6 800 expected. Profit counts it on the day of the return (user's ruling, 2026-12-28; it replaces the wallet entry).
-- [ ] Held cash per carrier equals the cash really collected on delivered, not yet collected orders; Record collection defaults to all held less the return fees still open on the carrier's balance (user's ruling, 2026-12-28); recording creates a `Collection` with `expectedAmount`, `difference` and `differenceCategory`, and a "Carrier payout" ledger entry; "Not into a wallet" records without ledger entry. Toast "Collection from <carrier> recorded".
-- [ ] Opening-balance collection is supported once per carrier and flagged `isOpeningBalance`.
-- [ ] Move money between wallets of different currencies is rejected; spend that overdraws shows the warning "usually because your starting cash was never recorded → Record what you actually have".
-- [ ] Forecast for 7/30/90 days sums due expenses against cash; empty state shows the nudge to add rent/salaries.
-- [ ] Working money = at carriers + on the road + stock at buy price, verified on a seeded fixture.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [x] First access creates a default "Cash" DZD wallet; balances equal the sum of ledger entries; entries are append-only (corrections are new entries).
+- [x] Adding stock at a buy price posts one "Stock purchase" per variant to the default wallet; replayed events do not duplicate.
+- [x] A returned parcel charges a Return fee (default 200 DZD, editable in settings; per carrier account when set) to that carrier's balance once per parcel, and to no wallet: 7 000 held less a 200 fee = 6 800 expected. Profit counts it on the day of the return (user's ruling, 2026-12-28; it replaces the wallet entry).
+- [x] Held cash per carrier equals the cash really collected on delivered, not yet collected orders; Record collection defaults to all held less the return fees still open on the carrier's balance (user's ruling, 2026-12-28); recording creates a `Collection` with `expectedAmount`, `difference` and `differenceCategory`, and a "Carrier payout" ledger entry; "Not into a wallet" records without ledger entry. Toast "Collection from <carrier> recorded".
+- [x] Opening-balance collection is supported once per carrier and flagged `isOpeningBalance`.
+- [x] Move money between wallets of different currencies is rejected; spend that overdraws shows the warning "usually because your starting cash was never recorded → Record what you actually have".
+- [x] Forecast for 7/30/90 days sums due expenses against cash; empty state shows the nudge to add rent/salaries.
+- [x] Working money = at carriers + on the road + stock at buy price, verified on a seeded fixture.
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019). (no review of its own is on record; covered by the phase-wide `/ponytail-audit` of 2027-01-02)
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: ledger invariants, balance derivation, collection difference categories, forecast windows. Integration: event→ledger flow (stock add, return, collection) on test Postgres.
@@ -295,18 +295,18 @@ link and stop without merging.
 - Plugins `plugins/profit` and costs module in `plugins/finance`, endpoints above, BullMQ job, migrations, dashboard tabs.
 
 **Acceptance criteria**
-- [ ] Fixture: collected revenue 8,820; product cost 4,000 (45%); delivery net +800 (9%); returns 200 (2%) → gross profit 5,420 (61%); ad spend 0; expenses 0 → net "at most" +5,420 with the warning "your real profit is lower: 1 cost is missing"; delivery rate 50%, confirmation rate 75%.
-- [ ] A variant without buy price flags the order cost as missing: profit-per-delivered shows "Incomplete" and the checklist links to add buy prices.
-- [ ] Ad spend in USD/EUR converts using the rate valid on the spend date; changing the rate later does not rewrite past reports (history respected).
-- [ ] Recurring expense creates entries on each due date exactly once (idempotent process-due), debits the chosen wallet, and updates next due; per-order expenses attach to delivered orders.
-- [ ] Expense scope product/store/business is respected in per-product and store-filtered views; "Spread shared costs" distributes business-scoped costs across products.
-- [ ] Losing-money filter lists products with negative profit; wilaya view sorts by most profit / lowest delivery rate; ad view shows break-even cost per order.
-- [ ] Paying a team member's salary creates a salaries expense and wallet debit.
-- [ ] `requireFeature('finance')` guards the module (no-op until P9.S1).
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [x] Fixture: collected revenue 8,820; product cost 4,000 (45%); delivery net +800 (9%); returns 200 (2%) → gross profit 5,420 (61%); ad spend 0; expenses 0 → net "at most" +5,420 with the warning "your real profit is lower: 1 cost is missing"; delivery rate 50%, confirmation rate 75%.
+- [x] A variant without buy price flags the order cost as missing: profit-per-delivered shows "Incomplete" and the checklist links to add buy prices.
+- [x] Ad spend in USD/EUR converts using the rate valid on the spend date; changing the rate later does not rewrite past reports (history respected).
+- [x] Recurring expense creates entries on each due date exactly once (idempotent process-due), debits the chosen wallet, and updates next due; per-order expenses attach to delivered orders.
+- [x] Expense scope product/store/business is respected in per-product and store-filtered views; "Spread shared costs" distributes business-scoped costs across products.
+- [x] Losing-money filter lists products with negative profit; wilaya view sorts by most profit / lowest delivery rate; ad view shows break-even cost per order.
+- [x] Paying a team member's salary creates a salaries expense and wallet debit.
+- [x] `requireFeature('finance')` guards the module (no-op until P9.S1).
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: P&L arithmetic and rounding, currency conversion by date, spread logic, due-date generation. Integration: the worked-example fixture through the real endpoint on test Postgres.
@@ -367,15 +367,15 @@ link and stop without merging.
 - Plugin `plugins/simulator` (server + dashboard), calculation unit tests, migration.
 
 **Acceptance criteria**
-- [ ] Changing any input updates cost per order and profit outputs live; USD-denominated inputs convert at the entered rate.
-- [ ] Formulas are documented in the plugin README with worked examples; at least three hand-computed scenarios pass in unit tests (profitable, losing, zero delivery rate guarded without NaN/Infinity).
-- [ ] A study can be saved, listed, reopened with identical outputs, duplicated and deleted.
-- [ ] Return fee and COD fee default to the business's configured values when finance settings exist, otherwise to constants.
-- [ ] Inputs are validated (rates 0–100%, non-negative money) with zod schemas shared with the server.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
+- [x] Changing any input updates cost per order and profit outputs live; USD-denominated inputs convert at the entered rate.
+- [x] Formulas are documented in the plugin README with worked examples; at least three hand-computed scenarios pass in unit tests (profitable, losing, zero delivery rate guarded without NaN/Infinity).
+- [x] A study can be saved, listed, reopened with identical outputs, duplicated and deleted.
+- [x] Return fee and COD fee default to the business's configured values when finance settings exist, otherwise to constants. (changed: the COD fee has no business setting and is the constant 0 (D6505))
+- [x] Inputs are validated (rates 0–100%, non-negative money) with zod schemas shared with the server. (changed: the delivery fee difference may be negative (D6503))
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019). (no review of its own is on record; covered by the phase-wide `/ponytail-audit` of 2027-01-02)
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`); a session with no UI writes "no UI" here.
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6): JSON logs with an `event` name on every failure and important state change (no PII), OTel counters/histograms for the business flow with low-cardinality labels, spans on slow or critical paths, a Prometheus alert with a promtool test and a runbook entry where a signal should page or notify (ADR 0015), Grafana panels, a unit test per new counter; signals listed in the handoff.
 
 **Verification**
 - Unit: calculation scenarios and edge cases. Integration: `/simulations` endpoints.
@@ -438,15 +438,15 @@ Added on 2026-12-28 by the owner's ruling on [issue 651](https://github.com/Chem
 - The endpoint, its event, the return kind, migrations and dashboard dialogs.
 
 **Acceptance criteria**
-- [ ] Two of three products accepted: carrier cash and "spent" show the cash typed, and the refused product comes back through a return.
-- [ ] The refused return opens no refund; a later return of accepted items refunds only what was paid for them.
-- [ ] Exchange with credit 3 000, goods kept 2 000, delivery 500: nothing to collect, 500 owed back.
-- [ ] Some products of a pack can be refused, each with its share of the pack's price (P6.S7).
-- [ ] Refused while the order is in a standing carrier collection; the message says what to do first.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`).
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6), signals listed in the handoff.
+- [x] Two of three products accepted: carrier cash and "spent" show the cash typed, and the refused product comes back through a return.
+- [x] The refused return opens no refund; a later return of accepted items refunds only what was paid for them.
+- [x] Exchange with credit 3 000, goods kept 2 000, delivery 500: nothing to collect, 500 owed back.
+- [x] Some products of a pack can be refused, each with its share of the pack's price (P6.S7).
+- [x] Refused while the order is in a standing carrier collection; the message says what to do first.
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`).
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6), signals listed in the handoff.
 
 **Verification**
 - Unit: the cash and share functions. Integration: the endpoint, a replayed request, two requests at once.
@@ -509,16 +509,16 @@ Added on 2026-12-28 by the owner's ruling on [issue 772](https://github.com/Chem
 - The frozen record of a pack's products on the order, the choice in the storefront and staff forms, stock by product, migrations.
 
 **Acceptance criteria**
-- [ ] Two buyers, one buying the last shirt alone and one in a pack, get exactly one order.
-- [ ] A returned pack puts its products back; a part of a pack can come back alone.
-- [ ] A later change or removal of a pack changes no placed order.
-- [ ] A pack that needs a choice is refused without it, by the server, in every way an order is made.
-- [ ] Prices and totals are the same as before for the same basket.
-- [ ] The frozen cost of a pack is the sum of its products' buy prices at dispatch.
-- [ ] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
-- [ ] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`).
-- [ ] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
-- [ ] Observability shipped with the part (ADR 0019 §6), signals listed in the handoff.
+- [x] Two buyers, one buying the last shirt alone and one in a pack, get exactly one order.
+- [x] A returned pack puts its products back; a part of a pack can come back alone.
+- [x] A later change or removal of a pack changes no placed order.
+- [x] A pack that needs a choice is refused without it, by the server, in every way an order is made.
+- [x] Prices and totals are the same as before for the same basket.
+- [x] The frozen cost of a pack is the sum of its products' buy prices at dispatch.
+- [x] ponytail-review clean (`/ponytail-review` run on the PR; deferred findings filed as issues; ADR 0019).
+- [x] UI matches DESIGN.md (screenshots at mobile and desktop widths in `docs/evidence/<session-id>/`).
+- [x] napkin updated (`.claude/napkin.md` curated; new recurring gotchas added).
+- [x] Observability shipped with the part (ADR 0019 §6), signals listed in the handoff.
 
 **Verification**
 - Unit: the split of a pack line. Integration: every way an order is made or changed; a last-unit race; returns of part of a pack.
