@@ -13,7 +13,7 @@ const row = (line: ReportRow['line'], amount: number, more: Partial<ReportRow> =
 const report = (rows: readonly ReportRow[], more: Partial<PnlFacts> = {}): Pnl =>
   pnlOf({
     ...{ days: { from: DAY, to: DAY }, isOneStore: false, orders: NO_ORDERS, seesExpenses: true },
-    ...{ missingCount: 0, changedSince: null },
+    ...{ missing: [], changedSince: null },
     ...more,
     rows,
   });
@@ -31,7 +31,7 @@ describe('the worked example: one order delivered, one back, one on its way, one
     {
       days: { from: DAY, to: '2026-12-12' },
       orders: { delivered: 1, cameBack: 1, confirmed: 3, placed: 4 },
-      missingCount: 1,
+      missing: [{ key: 'buy-prices', count: 1 }],
     },
   );
 

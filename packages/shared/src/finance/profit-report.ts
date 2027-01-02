@@ -82,7 +82,7 @@ export interface PnlDay {
 export type PerDelivered =
   { readonly state: 'known'; readonly amount: number } | { readonly state: 'incomplete' } | { readonly state: 'none' };
 
-/** The profit report; while `missingCount` is above 0 the profit is at most what it says. */
+/** The profit report; while `missing` holds something the profit is at most what it says. */
 export interface Pnl {
   readonly days: ReportDays;
   readonly groups: readonly PnlGroup[];
@@ -90,6 +90,8 @@ export interface Pnl {
   readonly netProfit: Figure;
   /** What belongs to no single store and is not in the figures of the one asked for; null for the whole business. */
   readonly sharedElsewhere: number | null;
+  /** What {@link ProfitHealthView} holds of the same days, for the same reader. */
+  readonly missing: readonly ProfitHealthItem[];
   readonly missingCount: number;
   /** How many things changed these days after the last of them ended; null while they run. */
   readonly changedSince: number | null;
