@@ -1,21 +1,25 @@
-import { orderOriginsSql, productOrdersSql } from '@cod/plugin-order-intake';
+import { campaignOfAdSql, orderOriginsSql, productOrdersSql } from '@cod/plugin-order-intake';
 import { allottedAmountsSql } from './allotted-amounts.sql';
 import { PARAMETERS } from './report-parameters';
 import { amountOfSql, orderOfSql, VIEW_FIGURES, type ViewKey } from './view-figures.sql';
 
 const PRODUCT = '$5::bigint';
 
+const ORDERS = 'SELECT allotted."codOrderId" FROM allotted UNION SELECT sale."codOrderId" FROM sale';
+
 const figuresOfOneProductSql = (amounts: ViewKey, orders: string, figures = VIEW_FIGURES): string => `
-  WITH origin AS MATERIALIZED (${orderOriginsSql(PARAMETERS)}), counted AS (
+  WITH allotted AS MATERIALIZED (
+    SELECT * FROM (${allottedAmountsSql(PARAMETERS)}) listed WHERE listed."productId" = ${PRODUCT}
+  ), sale AS MATERIALIZED (
+    SELECT * FROM (${productOrdersSql(PARAMETERS)}) held WHERE held."productId" = ${PRODUCT}
+  ), origin AS MATERIALIZED (${orderOriginsSql({ ...PARAMETERS, orders: ORDERS })}), counted AS (
     ${amountOfSql(amounts)}
-    FROM (${allottedAmountsSql(PARAMETERS)}) allotted
+    FROM allotted
     LEFT JOIN origin ON origin."codOrderId" = allotted."codOrderId"
-    WHERE allotted."productId" = ${PRODUCT}
     UNION ALL
     ${orderOfSql(orders)}
-    FROM (${productOrdersSql(PARAMETERS)}) sale
+    FROM sale
     JOIN origin ON origin."codOrderId" = sale."codOrderId"
-    WHERE sale."productId" = ${PRODUCT}
   )
   ${figures}`;
 
@@ -24,15 +28,12 @@ export const WILAYA_FIGURES_SQL = figuresOfOneProductSql(
   'origin."wilayaCode"',
 );
 
-const LATEST_CAMPAIGNS = `SELECT DISTINCT ON (origin."adId") origin."adId", origin.campaign FROM origin
-    WHERE origin."adId" IS NOT NULL ORDER BY origin."adId", origin."firstOrderId" DESC`;
-
 export const AD_FIGURES_SQL = figuresOfOneProductSql(
   {
     key: 'COALESCE(allotted."adId", origin."adId")',
     isOutside: 'allotted."adId" IS NULL AND origin."codOrderId" IS NULL',
   },
   'origin."adId"',
-  `SELECT figures.*, named.campaign FROM (${VIEW_FIGURES}) figures
-  LEFT JOIN (${LATEST_CAMPAIGNS}) named ON named."adId" = figures.key`,
+  `SELECT figures.*, (${campaignOfAdSql({ ...PARAMETERS, ad: 'figures.key' })}) AS campaign
+  FROM (${VIEW_FIGURES}) figures`,
 );

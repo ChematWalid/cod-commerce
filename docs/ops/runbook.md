@@ -593,10 +593,13 @@ many of them also raise `ApiServerErrorRate`.
 
 | Alert | What it means | Do |
 |---|---|---|
-| `ProfitReportSlow` (notify) | Over the last 6 hours more than one answer in twenty of `view` took over 3 s, among at least 20. The figures are right, only late. | 1. `profit.report.slow` in the api logs names `businessId`, `view` and `seconds`. 2. Many businesses at once: the database is busy, so look at the Postgres panels of the dashboard "Data tier" and its alerts first. 3. One business: count its orders (below). Far over 30 000 in a year is more than the target was set for: note the count and the seconds in an issue, since a faster report then needs stored daily totals (D6403), which is a decision, not a repair. 4. Fewer orders than that: a statement lost its plan. Run `ANALYZE` on `cod_order`, `parcel_end` and `goods_move`, and compare with the alert's start whether a deploy or a migration came just before. |
+| `ProfitReportSlow` (notify) | Over the last 6 hours more than one answer in twenty of `view` took over 3 s, among at least 20. The figures are right, only late. | 1. `profit.report.slow` in the api logs names `businessId`, `view` and `seconds`. 2. Many businesses at once: the database is busy, so look at the Postgres panels of the dashboard "Data tier" and its alerts first. 3. One business: count the orders of the range it asks for, a year at most (below). Only these make a report slow; older orders do not (300 000 of them changed no time, D6447). Far over 30 000 is more than the target was set for: note the count and the seconds in an issue, since a faster report then needs stored daily totals (D6403), which is a decision, not a repair. 4. Fewer orders than that: a statement lost its plan and reads the whole history. Check that the indexes `cod_order_collected_day`, `cod_order_lost_day`, `cod_order_ad` and `return_record_processed_day` are there and valid (below), run `ANALYZE` on `cod_order`, `cod_order_item`, `parcel_end`, `return_record` and `goods_move`, and compare with the alert's start whether a deploy or a migration came just before. |
 
 ```sql
-SELECT count(*) FROM cod_order WHERE "businessId" = <businessId> AND "createdAt" > now() - interval '1 year';
+SELECT count(*) FROM cod_order WHERE "businessId" = <businessId> AND "createdAt" >= '<from>' AND "createdAt" < '<to>';
+SELECT indexrelid::regclass AS index, indisvalid FROM pg_index
+WHERE indexrelid::regclass::text IN
+  ('cod_order_collected_day', 'cod_order_lost_day', 'cod_order_ad', 'return_record_processed_day');
 ```
 
 ## Vendure's own order and stock operations

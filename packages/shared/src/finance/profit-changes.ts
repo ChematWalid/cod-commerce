@@ -81,16 +81,21 @@ export const orderChangesSql = (
   range: Pick<ProfitParameters, 'from' | 'before'>,
   { kind, causes, processedReturns }: OrderChanges,
 ): string => {
-  const [at, recordedAt] = ['moved.at', 'cause."recordedAt"'];
-  return `
-  ${profitChangeSql({ kind, storeId: 'cause."storeId"', codOrderId: 'cause."codOrderId"', at, recordedAt })}
+  const movedAt = (at: string, moves: string): string => {
+    const changed = { at, recordedAt: 'cause."recordedAt"' };
+    return `
+  ${profitChangeSql({ kind, storeId: 'cause."storeId"', codOrderId: 'cause."codOrderId"', ...changed })}
   FROM (${causes}) cause
-  CROSS JOIN LATERAL (
-    SELECT unnest(cause.days) AS at
-    UNION
-    SELECT processed."processedAt" FROM (${processedReturns}) processed
-    WHERE cause."movesReturns" AND processed."storeId" = cause."storeId"
-      AND processed."codOrderId" = cause."codOrderId"
-  ) moved
-  WHERE ${changedSinceSql(range, { at, recordedAt })}`;
+  ${moves} AND ${changedSinceSql(range, changed)}`;
+  };
+  const moved = [
+    movedAt('moved.at', 'CROSS JOIN LATERAL unnest(cause.days) AS moved (at) WHERE TRUE'),
+    movedAt(
+      'processed."processedAt"',
+      `JOIN (${processedReturns}) processed ON processed."storeId" = cause."storeId"
+    AND processed."codOrderId" = cause."codOrderId"
+  WHERE cause."movesReturns"`,
+    ),
+  ].join('\n  UNION');
+  return `(${moved})`;
 };

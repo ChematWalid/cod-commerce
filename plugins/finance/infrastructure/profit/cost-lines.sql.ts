@@ -50,7 +50,8 @@ const pricedDaysSql = (parameters: ProfitParameters): string => `
         LEAST(expense."endsOn", ${businessDateSql(parameters.before)})::timestamp, interval '1 day') calendar (day)
       WHERE expense."businessId" = ${parameters.business} AND expense.schedule = 'per-order'
     )
-    SELECT * FROM priced`;
+    SELECT priced."storeId", priced."productId", priced.category, priced.day, SUM(priced.amount) AS amount
+    FROM priced GROUP BY 1, 2, 3, 4`;
 
 const perOrderSql = (parameters: ProfitParameters): string => `
   ${profitRowSql({
