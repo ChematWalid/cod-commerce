@@ -1,6 +1,6 @@
 import { orderUnitsWorthSql } from '@cod/plugin-order-intake';
 import {
-  businessDaySql,
+  businessDateSql,
   collectedAtSql,
   dayStartSql,
   dzdSql,
@@ -38,29 +38,37 @@ const salariesSql = (parameters: ProfitParameters): string => `
 
 const COLLECTED_AT = collectedAtSql('o');
 
+const pricedDaysSql = (parameters: ProfitParameters): string => `
+    WITH priced AS MATERIALIZED (
+      SELECT expense."storeId", expense."productId", expense.category, calendar.day::date AS day, ${valueOnDaySql({
+        table: 'expense_amount',
+        ...{ businessIdSql: 'expense."businessId"', ownerSql: 'expense.id', daySql: 'calendar.day::date' },
+      })} AS amount
+      FROM expense
+      CROSS JOIN LATERAL generate_series(
+        GREATEST(expense."startsOn", ${businessDateSql(parameters.from)})::timestamp,
+        LEAST(expense."endsOn", ${businessDateSql(parameters.before)})::timestamp, interval '1 day') calendar (day)
+      WHERE expense."businessId" = ${parameters.business} AND expense.schedule = 'per-order'
+    )
+    SELECT * FROM priced`;
+
 const perOrderSql = (parameters: ProfitParameters): string => `
   ${profitRowSql({
     line: 'expenses',
-    ...{ storeId: 'reached."storeId"', codOrderId: 'reached.id', productId: 'expense."productId"', day: 'reached.day' },
-    amount: `-${valueOnDaySql({
-      table: 'expense_amount',
-      ...{ businessIdSql: 'expense."businessId"', ownerSql: 'expense.id', daySql: 'reached.day::date' },
-    })}`,
-    splitBy: 'ordered',
-    detail: 'expense.category',
+    ...{ storeId: 'reached."storeId"', codOrderId: 'reached.id', productId: 'priced."productId"' },
+    ...{ day: dayTextSql('priced.day'), amount: '-priced.amount', splitBy: 'ordered', detail: 'priced.category' },
   })}
   FROM (
-    SELECT o."storeId", o.id, ${businessDaySql(COLLECTED_AT)} AS day
+    SELECT o."storeId", o.id, ${businessDateSql(COLLECTED_AT)} AS day
     FROM cod_order o
     WHERE o."businessId" = ${parameters.business} AND ${reachedBuyerSql('o')} AND ${inRangeSql(parameters, COLLECTED_AT)}
   ) reached
-  JOIN expense ON expense."businessId" = ${parameters.business} AND expense.schedule = 'per-order'
-    AND expense."startsOn" <= reached.day::date AND COALESCE(expense."endsOn", reached.day::date) >= reached.day::date
-    AND COALESCE(expense."storeId", reached."storeId") = reached."storeId"
-  WHERE expense."productId" IS NULL OR EXISTS (
+  JOIN (${pricedDaysSql(parameters)}) priced ON priced.day = reached.day
+    AND COALESCE(priced."storeId", reached."storeId") = reached."storeId"
+  WHERE priced."productId" IS NULL OR EXISTS (
     SELECT FROM (${orderUnitsWorthSql(parameters)}) unit
     WHERE unit."storeId" = reached."storeId" AND unit."codOrderId" = reached.id
-      AND unit."productId" = expense."productId")`;
+      AND unit."productId" = priced."productId")`;
 
 const RATE = valueOnDaySql({
   table: 'exchange_rate',

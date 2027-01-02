@@ -2,7 +2,7 @@ import type { ProfitLineKey } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { type GivenRows, overRows } from '../../../order-intake/tests/integration/given-rows-kit';
 import { costLinesSql } from '../../index';
-import { costRows, type GivenCosts, type GivenReached, reachedRows } from '../fakes/cost-rows';
+import { costRows, type GivenCosts, type GivenExpense, type GivenReached, reachedRows } from '../fakes/cost-rows';
 import { BEFORE, BUSINESS, FROM, OTHER_BUSINESS, OTHER_STORE, STORE, together } from '../fakes/money-rows';
 import { financeKit } from './finance-kit';
 
@@ -65,14 +65,14 @@ describe('what a business spent', () => {
     ]);
   });
 
-  const PER_ORDER = {
+  const PER_ORDER: GivenExpense = {
     ...{ schedule: 'per-order', category: 'packaging', startsOn: '2026-12-10' },
     amounts: [
       { validFrom: '2026-12-10', amount: 50 },
       { validFrom: '2026-12-20', amount: 70 },
       { validFrom: '2026-12-20', amount: 60 },
     ],
-  } as const;
+  };
   const on = (day: string, more: GivenReached = {}): GivenReached => ({ at: `${day}T10:00:00.000Z`, ...more });
   const MARKED = { deliveredAt: null, statusSince: '2026-12-11T10:00:00.000Z' };
 
