@@ -9,6 +9,8 @@ export interface SalaryPayment {
   readonly memberId: Snowflake;
   /** Whole DZD (ADR 0004), read from the member's base salary when paid. */
   readonly amount: number;
+  readonly month: string;
+  readonly afterPaymentId: Snowflake | null;
   readonly idempotencyKey: string;
   readonly paidByAdministratorId: number;
   readonly paidAt: Date;
@@ -19,6 +21,8 @@ export interface NewSalaryPaymentInput {
   readonly id: Snowflake;
   readonly scope: TenantScope;
   readonly member: Pick<TeamMember, 'id' | 'baseSalary'>;
+  readonly month: string;
+  readonly afterPaymentId: Snowflake | null;
   readonly idempotencyKey: string;
   readonly paidByAdministratorId: number;
   readonly now: Date;
@@ -39,6 +43,8 @@ export function createSalaryPayment(input: NewSalaryPaymentInput): SalaryPayment
     businessId: input.scope.businessId,
     memberId: input.member.id,
     amount: input.member.baseSalary,
+    month: input.month,
+    afterPaymentId: input.afterPaymentId,
     idempotencyKey,
     paidByAdministratorId: input.paidByAdministratorId,
     paidAt: input.now,
@@ -51,6 +57,7 @@ export interface SalaryPaymentView {
   readonly memberId: Snowflake;
   /** Whole DZD (ADR 0004). */
   readonly amount?: number;
+  readonly month: string;
   readonly idempotencyKey: string;
   readonly paidByAdministratorId: number;
   readonly paidAt: Date;
@@ -62,8 +69,14 @@ export function toSalaryPaymentView(payment: SalaryPayment, options: TeamMemberV
     id: payment.id,
     memberId: payment.memberId,
     ...(options.canSeeSalary === true ? { amount: payment.amount } : {}),
+    month: payment.month,
     idempotencyKey: payment.idempotencyKey,
     paidByAdministratorId: payment.paidByAdministratorId,
     paidAt: payment.paidAt,
   };
+}
+
+export function lastPaymentOf(payments: readonly SalaryPayment[]): SalaryPayment | undefined {
+  const followed = new Set(payments.map((payment) => payment.afterPaymentId));
+  return payments.find((payment) => !followed.has(payment.id));
 }

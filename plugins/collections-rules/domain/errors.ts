@@ -62,6 +62,13 @@ export class TooManyManualProductsError extends DomainError {
   }
 }
 
+export class CollectionProductsChangedError extends DomainError {
+  readonly code = COLLECTIONS_ERROR_CODES.PRODUCTS_CHANGED;
+  constructor() {
+    super('The products of the collection changed since they were read');
+  }
+}
+
 /** The store would hold more than {@link COLLECTIONS_PER_STORE_MAX} collections (D2322). */
 export class TooManyCollectionsError extends DomainError {
   readonly code = COLLECTIONS_ERROR_CODES.TOO_MANY_COLLECTIONS;

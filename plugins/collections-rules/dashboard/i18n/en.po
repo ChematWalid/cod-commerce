@@ -324,6 +324,10 @@ msgid "collections.too-many-collections"
 msgstr "A store holds at most 500 collections."
 
 #. js-lingui-explicit-id
+msgid "collections.products-changed"
+msgstr "Someone else changed the products of this collection meanwhile, so your list was not saved. Reload the page, then make your change again."
+
+#. js-lingui-explicit-id
 msgid "collections.not-manual"
 msgstr "Products can only be picked by hand in a manual collection."
 

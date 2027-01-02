@@ -4,7 +4,6 @@ import type {
   SpamRuleField,
   SpamRuleSchemaView,
   SpamRuleValueDescriptor,
-  SpamRuleView,
 } from '@cod/shared';
 
 export type RuleSchema = SpamRuleSchemaView['schema'];
@@ -85,14 +84,6 @@ export function formOf(draft: SpamRuleDraft, mint: MintKey): RuleForm {
     conditions: draft.conditions.map((condition) => ({ ...condition, key: mint() })),
   };
 }
-
-/** A saved rule as the body `PUT /spam/rules/<id>` takes it, with `enabled` set (the switch of the list). */
-export const draftOfView = (rule: SpamRuleView, enabled: boolean): SpamRuleDraft => ({
-  name: rule.name,
-  enabled,
-  action: rule.action,
-  conditions: rule.conditions,
-});
 
 /** The body `POST`/`PUT /spam/rules` takes: the form without its row keys. */
 export function draftOf(form: RuleForm): SpamRuleDraft {

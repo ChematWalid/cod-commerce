@@ -5,7 +5,13 @@ import { type ReactNode, useId, useState } from 'react';
 import { ORDER_MISSING_FIELDS_TEST_ID } from '../constants';
 import type { CustomFieldDefinitionDto, OrderDetailDto } from '../dto';
 import { useOrderWrite } from '../hooks/use-order-write';
-import { activeFieldsOf, fieldLabelOf, missingLabelsOf, numberFieldsValid, valuesToSave } from '../model/custom-fields';
+import {
+  activeFieldsOf,
+  fieldLabelOf,
+  changedValuesOf,
+  missingLabelsOf,
+  numberFieldsValid,
+} from '../model/custom-fields';
 import { useCustomFieldDefinitions } from '../queries';
 import { setOrderCustomFields } from '../writes';
 import { CardError, CardSkeleton, SwitchingNotice } from './states';
@@ -78,30 +84,45 @@ interface FieldsFormProps {
   readonly fields: readonly CustomFieldDefinitionDto[];
 }
 
-/** The typed values (as text), starting from the order's, and the save that sends them. */
 function useFieldsForm({ order, scope, fields }: FieldsFormProps) {
-  const [typed, setTyped] = useState<Readonly<Record<string, string>>>(() =>
-    Object.fromEntries(Object.entries(order.customFields.values).map(([key, value]) => [key, String(value)])),
-  );
+  const [typed, setTyped] = useState<Readonly<Record<string, string>>>({});
+  const stored = order.customFields.values;
   const [invalid, setInvalid] = useState(false);
   const save = useOrderWrite({
     write: (values: Readonly<Record<string, string | number>>) => setOrderCustomFields(scope, order.id, values),
     doneId: 'order-ops.detail-fields-saved',
+    onDone: () => {
+      setTyped({});
+    },
   });
+  const changes = changedValuesOf(fields, stored, typed);
   const submit = (): void => {
     const valid = numberFieldsValid(fields, typed);
     setInvalid(!valid);
-    if (valid) save.mutate(valuesToSave(fields, typed));
+    if (!valid) return;
+    save.mutate(changes);
   };
   return {
-    typed,
+    textOf: (key: string): string => typed[key] ?? String(stored[key] ?? ''),
     invalid,
+    hasChanges: Object.keys(changes).length > 0,
     pending: save.isPending,
     submit,
     set: (key: string, value: string): void => {
       setTyped({ ...typed, [key]: value });
     },
   };
+}
+
+function SaveFields({ pending, disabled }: { readonly pending: boolean; readonly disabled: boolean }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <div>
+      <Button type="submit" className="min-h-11" disabled={disabled} aria-busy={pending}>
+        {i18n._('order-ops.save')}
+      </Button>
+    </div>
+  );
 }
 
 function FieldsForm(props: FieldsFormProps): ReactNode {
@@ -121,7 +142,7 @@ function FieldsForm(props: FieldsFormProps): ReactNode {
         <FieldInput
           key={field.key}
           field={field}
-          value={form.typed[field.key] ?? ''}
+          value={form.textOf(field.key)}
           disabled={!canEdit || form.pending}
           onChange={(value) => {
             form.set(field.key, value);
@@ -133,13 +154,7 @@ function FieldsForm(props: FieldsFormProps): ReactNode {
           {i18n._('order-ops.detail-error-number')}
         </p>
       )}
-      {canEdit && (
-        <div>
-          <Button type="submit" className="min-h-11" disabled={form.pending} aria-busy={form.pending}>
-            {i18n._('order-ops.save')}
-          </Button>
-        </div>
-      )}
+      {canEdit && <SaveFields pending={form.pending} disabled={form.pending || !form.hasChanges} />}
     </form>
   );
 }
@@ -184,12 +199,7 @@ export function CustomFieldsCard({
   return (
     <div className="grid gap-4">
       <MissingNotice labels={missing} />
-      <FieldsForm
-        key={JSON.stringify(order.customFields.values)}
-        order={order}
-        scope={scope}
-        fields={activeFieldsOf(definitions.data)}
-      />
+      <FieldsForm order={order} scope={scope} fields={activeFieldsOf(definitions.data)} />
     </div>
   );
 }

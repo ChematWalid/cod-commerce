@@ -1,5 +1,5 @@
 import type { SetStoreProductCollectionsCommand } from '@cod/shared';
-import { writableCollectionId } from '../domain/core-id';
+import { canonicalCoreIds, writableCollectionId } from '../domain/core-id';
 import { CollectionNotFoundError, CollectionNotManualError, CollectionProductNotFoundError } from '../domain/errors';
 import { canonicalProductId } from '../domain/membership';
 import type { OperationContext } from '../domain/ports/operation-context';
@@ -54,10 +54,24 @@ export class ProductCollectionsService {
     return this.ports.transaction.run(ctx, scope, async (tx) => {
       await this.ports.lock.lockStore(tx, scope.storeId);
       await this.requireProduct(tx, scope, productId);
-      await this.requireManual(tx, scope, collectionIds);
-      await this.links.writeManual(tx, scope, productId, collectionIds);
+      const seen = command.seenCollectionIds && new Set(canonicalCoreIds(command.seenCollectionIds));
+      const joined = collectionIds.filter((id) => seen?.has(id) !== true);
+      await this.requireManual(tx, scope, joined);
+      const kept = seen === undefined ? [] : await this.keptOf(tx, scope, productId, { collectionIds, seen });
+      await this.links.writeManual(tx, scope, productId, [...kept, ...joined]);
       return this.viewOf(tx, scope, productId);
     });
+  }
+
+  /** The product's manual collections of now, without those the caller saw and took off. */
+  private async keptOf(
+    tx: OperationContext,
+    scope: StoreScope,
+    productId: string,
+    { collectionIds, seen }: { readonly collectionIds: readonly string[]; readonly seen: ReadonlySet<string> },
+  ): Promise<readonly string[]> {
+    const { manual } = await this.viewOf(tx, scope, productId);
+    return manual.map(({ id }) => id).filter((id) => collectionIds.includes(id) || !seen.has(id));
   }
 
   private async requireProduct(ctx: OperationContext, scope: StoreScope, productId: string): Promise<void> {

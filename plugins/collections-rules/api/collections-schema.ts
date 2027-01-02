@@ -135,7 +135,11 @@ export const collectionsAdminApiSchema = gql`
     createStoreCollection(input: CreateStoreCollectionInput!): StoreCollection!
     updateStoreCollection(id: ID!, input: UpdateStoreCollectionInput!): StoreCollection!
     deleteStoreCollection(id: ID!): Boolean!
-    setStoreCollectionProducts(id: ID!, productIds: [ID!]!): StoreCollection!
-    setStoreProductCollections(productId: ID!, collectionIds: [ID!]!): StoreProductCollections!
+    setStoreCollectionProducts(id: ID!, productIds: [ID!]!, expectedProductIds: [ID!]): StoreCollection!
+    setStoreProductCollections(
+      productId: ID!
+      collectionIds: [ID!]!
+      seenCollectionIds: [ID!]
+    ): StoreProductCollections!
   }
 `;

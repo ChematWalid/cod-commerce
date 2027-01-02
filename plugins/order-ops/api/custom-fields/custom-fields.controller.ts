@@ -1,5 +1,5 @@
 import { requirePermission } from '@cod/plugin-rbac/guard';
-import { Body, Controller, Get, Param, Put, UseFilters } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Put, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import type { OrderCustomFields } from '../../application/custom-fields/custom-fields.service';
 import type { CustomFieldRow } from '../../domain/ports/custom-field-store.port';
@@ -38,8 +38,7 @@ export class CustomFieldsController {
     return this.actions.valuesOf(ctx, id);
   }
 
-  /** Replaces the order's values with `{values: {key: value}}`; a key left out is cleared. */
-  @Put(':id/custom-fields')
+  @Patch(':id/custom-fields')
   @requirePermission(P.edit)
   setValues(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<OrderCustomFields> {
     return this.actions.setValues(ctx, id, body);

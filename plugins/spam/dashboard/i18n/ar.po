@@ -460,6 +460,10 @@ msgid "spam.error-rules-full"
 msgstr "بلغت الحد الأقصى للقواعد في هذا المتجر. احذف قاعدة لإضافة أخرى."
 
 #. js-lingui-explicit-id
+msgid "spam.error-rule-outdated"
+msgstr "غيّر شخص آخر هذا في هذه الأثناء، فلم يُحفظ شيء. اطّلع على النسخة الجديدة ثم أعد تعديلك."
+
+#. js-lingui-explicit-id
 msgid "spam.rule.new"
 msgstr "قاعدة جديدة"
 

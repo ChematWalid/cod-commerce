@@ -96,8 +96,11 @@ export const assignmentSettingsSchema = z
 /** The settings a business has, or the defaults when it saved none. */
 export type AssignmentSettings = z.output<typeof assignmentSettingsSchema>;
 
-/** `PUT /orders/assignment-settings`: the same shape as the stored settings. */
-export const assignmentSettingsUpdateSchema = assignmentSettingsSchema;
+/** The settings with when they were last saved, null before the first save. */
+export type SavedAssignmentSettings = AssignmentSettings & { readonly updatedAt: string | null };
+
+/** The `updatedAt` the settings of a `PUT /orders/assignment-settings` were read at, next to the settings. */
+export const expectedSettingsVersionSchema = z.object({ expectedUpdatedAt: z.iso.datetime().nullable() });
 
 /** The settings of a business that saved none (D4405), read from `defaults.json`; `nobody` changes nothing. */
 export const DISTRIBUTION_DEFAULTS: AssignmentSettings = assignmentSettingsSchema.parse(defaultsData);

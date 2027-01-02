@@ -97,6 +97,8 @@ export function salaryPayment(
     businessId: scope.businessId,
     memberId,
     amount: 30_000,
+    month: '2026-11',
+    afterPaymentId: null,
     idempotencyKey: `key-${newId()}`,
     paidByAdministratorId: 1,
     paidAt: T0,

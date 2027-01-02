@@ -8,6 +8,7 @@
     "collections-product-not-found": "A product was not found in this store.",
     "collections-too-many-products": "A collection can hold at most 500 hand-picked products.",
     "collections-too-many-collections": "This store has reached the most collections it can keep (500).",
+    "collections-products-changed": "Someone else changed the products of this collection meanwhile, so your list was not saved. Reload the page, then make your change again.",
     "collections-not-manual": "This collection gets its products from its conditions.",
     "collections-channel-not-found": "Store not found.",
     "collections-rate-limited": "Too many requests. Try again shortly.",

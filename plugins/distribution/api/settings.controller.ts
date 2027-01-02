@@ -1,9 +1,10 @@
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
-  type AssignmentSettings,
+  assignmentSettingsSchema,
   type AssignmentSummary,
-  assignmentSettingsUpdateSchema,
   DISTRIBUTION_ROUTES as R,
+  expectedSettingsVersionSchema,
+  type SavedAssignmentSettings,
 } from '@cod/shared';
 import { Body, Controller, Get, Inject, Put, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -29,16 +30,20 @@ export class AssignmentSettingsController {
   /** The settings, the defaults before the first save. */
   @Get(R.settings)
   @requirePermission(P.view)
-  get(@Ctx() ctx: RequestContext): Promise<AssignmentSettings> {
+  get(@Ctx() ctx: RequestContext): Promise<SavedAssignmentSettings> {
     return this.settings.get(scopeOf(ctx));
   }
 
-  /** Replaces the settings; 422 for a body the schema refuses or a reclaim time beyond a week's working minutes. */
+  /** Replaces the settings; 409 when they were saved since they were read, 422 for a body the schema refuses or a reclaim time beyond a week's working minutes. */
   @Put(R.settings)
   @requirePermission(P.settingsEdit)
-  put(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<AssignmentSettings> {
-    const input = parseBody(assignmentSettingsUpdateSchema, body);
-    return this.gate.write(ctx, (scope) => this.settings.put(scope, input));
+  put(
+    @Ctx() ctx: RequestContext,
+    @Body() { expectedUpdatedAt: version, ...body }: Readonly<Record<string, unknown>>,
+  ): Promise<SavedAssignmentSettings> {
+    const input = parseBody(assignmentSettingsSchema, body);
+    const { expectedUpdatedAt } = parseBody(expectedSettingsVersionSchema, { expectedUpdatedAt: version });
+    return this.gate.write(ctx, (scope) => this.settings.put(scope, input, expectedUpdatedAt));
   }
 
   /**

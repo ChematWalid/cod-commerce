@@ -90,10 +90,9 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   {
     provide: OrderActionsService,
     useFactory: (...deps: ActionDeps) => {
-      const [rows, moves, preConfirm, devices, reasons, statuses, settings, activity, timeline, administrator, merges] =
-        deps;
+      const [rows, moves, preConfirm, devices, reasons, statuses, settings, activity, timeline, administrator] = deps;
       const ports = { orders: rows, flags: rows, moves, preConfirm, devices, reasons, statuses, settings, activity };
-      return new OrderActionsService({ ...ports, timeline, administrator, merges });
+      return new OrderActionsService({ ...ports, timeline, administrator });
     },
     inject: [
       CodOrderRows,
@@ -106,7 +105,6 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
       SettingsActivityAdapter,
       ORDER_TIMELINE_WRITER,
       ActingAdministrator,
-      TypeOrmOrderEventStore,
     ],
   },
   OrderCancelLocks,

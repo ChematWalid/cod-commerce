@@ -19,6 +19,7 @@ export const DISTRIBUTION_ERROR_CODES = {
   RECLAIM_EXCEEDS_WEEK: 'distribution.reclaim-exceeds-week',
   /** No rule of the business has this id: another business's and unknown alike (404). */
   RULE_NOT_FOUND: 'distribution.assignment-rule-not-found',
+  OUTDATED: 'distribution.outdated',
   /** The business already has the most rules `limits.json` allows (409). */
   RULE_LIMIT: 'distribution.assignment-rule-limit',
   /** A reorder whose ids are not exactly the business's rule ids (422). */

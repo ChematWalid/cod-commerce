@@ -14,6 +14,13 @@ export interface SpamRuleView extends SpamRuleDraft {
   readonly invalid?: true;
 }
 
+export interface SavedSpamRule extends SpamRuleView {
+  readonly updatedAt: string;
+}
+
+/** The `updatedAt` the rule of a `PUT /spam/rules/:id` was read at, next to its draft. */
+export const expectedRuleVersionSchema = z.object({ expectedUpdatedAt: z.iso.datetime() });
+
 /** `PUT /spam/rules/order`: every rule id of the store, once each, in the new evaluation order. */
 export const spamRuleOrderSchema = z.strictObject({ ids: z.array(z.string()).max(SPAM_RULE_LIMITS.maxRules) });
 

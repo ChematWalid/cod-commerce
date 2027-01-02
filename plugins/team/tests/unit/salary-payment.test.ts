@@ -9,6 +9,8 @@ const pay = (idempotencyKey: string, amount = 30_000) =>
     id: newId(),
     scope: scopeA,
     member: invitedMember(scopeA, { status: 'active', baseSalary: amount }),
+    month: '2026-11',
+    afterPaymentId: null,
     idempotencyKey,
     paidByAdministratorId: 1,
     now: T0,
@@ -20,7 +22,7 @@ describe('createSalaryPayment', () => {
     const payment = pay('click-1', 45_000);
 
     // Assert
-    expect(payment).toMatchObject({ amount: 45_000, idempotencyKey: 'click-1', paidAt: T0 });
+    expect(payment).toMatchObject({ amount: 45_000, month: '2026-11', idempotencyKey: 'click-1', paidAt: T0 });
   });
 
   it.each(['', 'k'.repeat(IDEMPOTENCY_KEY_MAX_LENGTH + 1)])('refuses the idempotency key %j', (key) => {

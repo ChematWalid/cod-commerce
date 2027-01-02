@@ -64,4 +64,10 @@ export class OrderActionsResolver {
   markCodOrderSpam(@Ctx() ctx: RequestContext, @Args('id') id: unknown): Promise<OrderActionResult> {
     return withOrderOpsErrors(() => this.actions.markSpam(ctx, id));
   }
+
+  @Mutation()
+  @requirePermission(P.unmarkSpam)
+  unmarkCodOrderSpam(@Ctx() ctx: RequestContext, @Args('id') id: unknown): Promise<OrderActionResult> {
+    return withOrderOpsErrors(() => this.actions.unmarkSpam(ctx, id));
+  }
 }

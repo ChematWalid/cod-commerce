@@ -3,7 +3,7 @@ import type { OperationContext } from '../../domain/ports/operation-context';
 import type { SalaryPaymentRepositoryPort } from '../../domain/ports/salary-payment-repository.port';
 import type { SalaryPayment } from '../../domain/salary-payment';
 
-/** Salary payments in memory, unique per member and idempotency key as the table is; it passes the contract. */
+/** Salary payments in memory, unique as the table is; it passes the contract. */
 export class InMemorySalaryPaymentRepository implements SalaryPaymentRepositoryPort {
   readonly rows: SalaryPayment[] = [];
 
@@ -12,7 +12,8 @@ export class InMemorySalaryPaymentRepository implements SalaryPaymentRepositoryP
       (row) =>
         row.businessId === scope.businessId &&
         row.memberId === payment.memberId &&
-        row.idempotencyKey === payment.idempotencyKey,
+        (row.idempotencyKey === payment.idempotencyKey ||
+          (row.month === payment.month && row.afterPaymentId === payment.afterPaymentId)),
     );
     if (taken) return Promise.reject(new Error('duplicate key value violates unique constraint "salary_payment_key"'));
     this.rows.push({ ...payment, businessId: scope.businessId });
@@ -33,10 +34,16 @@ export class InMemorySalaryPaymentRepository implements SalaryPaymentRepositoryP
     );
   }
 
-  ofMember(_ctx: OperationContext, scope: TenantScope, memberId: Snowflake): Promise<readonly SalaryPayment[]> {
-    const rows = this.rows.filter((row) => row.businessId === scope.businessId && row.memberId === memberId);
+  ofMonth(
+    _ctx: OperationContext,
+    scope: TenantScope,
+    memberId: Snowflake,
+    month: string,
+  ): Promise<readonly SalaryPayment[]> {
     return Promise.resolve(
-      [...rows].sort((left, right) => right.paidAt.getTime() - left.paidAt.getTime() || (left.id < right.id ? 1 : -1)),
+      this.rows.filter(
+        (row) => row.businessId === scope.businessId && row.memberId === memberId && row.month === month,
+      ),
     );
   }
 }

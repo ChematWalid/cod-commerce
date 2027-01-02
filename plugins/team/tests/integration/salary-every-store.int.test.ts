@@ -10,7 +10,7 @@ import {
 } from '@cod/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { authTestOptions, createTeamTestEnvironment, TeamKit } from './team-kit';
-import { type MemberPageAnswer, PAY_TEAM_MEMBER, TEAM_MEMBERS } from './team-operations';
+import { type MemberPageAnswer, type PaymentAnswer, PAY_TEAM_MEMBER, TEAM_MEMBERS } from './team-operations';
 
 const SNOWFLAKE_WORKER_ID = 945;
 const { server, adminClient } = createTeamTestEnvironment(SNOWFLAKE_WORKER_ID, {
@@ -82,7 +82,8 @@ describe('team.salaries.pay on some stores only (D6365)', () => {
 
     // Act
     const rest = await kit.rest('POST', `/employees/${id}/pay`, { idempotencyKey: 'both-stores-1' });
-    await adminClient.query(PAY_TEAM_MEMBER, { id, idempotencyKey: 'both-stores-2' });
+    const afterPaymentId = (rest.body as PaymentAnswer).id;
+    await adminClient.query(PAY_TEAM_MEMBER, { id, idempotencyKey: 'both-stores-2', afterPaymentId });
     const offered = await offersToPay();
 
     // Assert

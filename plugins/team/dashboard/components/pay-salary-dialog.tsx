@@ -1,13 +1,24 @@
-import { formatAmount, isolateLtr } from '@cod/shared';
+import { SelectField, useFormats, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
+import { BUSINESS_TIME_ZONE, dayOf, formatAmount, isolateLtr, payableMonths } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, toast } from '@vendure/dashboard';
-import { type ReactNode, useState } from 'react';
+import {
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Label,
+  toast,
+  useLocalFormat,
+} from '@vendure/dashboard';
+import { type ReactNode, useId, useState } from 'react';
 import { MEMBERS_QUERY_KEY } from '../constants';
-import type { TeamMemberDto } from '../dto';
+import type { SalaryPaymentDto, TeamMemberDto } from '../dto';
 import { useUiLanguage } from '../labels';
 import { displayNameOf } from '../member-view-model';
-import { payMember } from '../queries';
+import { payMember, type PayMemberRequest, useLastSalaryPayment } from '../queries';
 import { ErrorAlert, FormFooter } from './form-footer';
 
 interface PaySalaryDialogProps {
@@ -18,25 +29,117 @@ interface PaySalaryDialogProps {
 function usePay(memberId: string, onClose: () => void) {
   const { i18n } = useLingui();
   const queryClient = useQueryClient();
+  const keyOf = useRequestKey();
+  const readAgain = () => queryClient.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY });
   return useMutation({
-    mutationFn: (key: string) => payMember(memberId, key),
+    mutationFn: (request: PayMemberRequest) => payMember(memberId, keyOf(request), request),
     onSuccess: async () => {
       toast.success(i18n._('team.paid'));
-      await queryClient.invalidateQueries({ queryKey: MEMBERS_QUERY_KEY });
+      await readAgain();
       onClose();
     },
+    onError: readAgain,
   });
 }
 
-/**
- * One key per opening of the dialog: a double click, or a retry after a lost answer, books one payment (D212). The
- * server pays the base salary it reads under a lock, so the amount shown is a preview.
- */
+interface EarlierPaymentProps {
+  readonly payment: SalaryPaymentDto;
+  readonly monthName: string;
+  readonly isPayingAgain: boolean;
+  readonly onPayAgain: (isPayingAgain: boolean) => void;
+}
+
+function EarlierPayment({ payment, monthName, isPayingAgain, onPayAgain }: EarlierPaymentProps): ReactNode {
+  const { i18n } = useLingui();
+  const { day, money } = useFormats();
+  const id = useId();
+  const paid = { month: monthName, day: day(payment.paidAt) };
+  return (
+    <div className="grid gap-2 rounded-md border p-3 text-sm">
+      <p role="status">
+        {payment.amount === null
+          ? i18n._('team.already-paid-hidden', paid)
+          : i18n._('team.already-paid', { ...paid, amount: money(payment.amount) })}
+      </p>
+      <Label htmlFor={id} className="flex min-h-11 items-center gap-3">
+        <Checkbox
+          id={id}
+          checked={isPayingAgain}
+          onCheckedChange={(checked) => {
+            onPayAgain(checked);
+          }}
+        />
+        {i18n._('team.pay-again')}
+      </Label>
+    </div>
+  );
+}
+
+function useSalaryMonths() {
+  const { formatDate } = useLocalFormat();
+  const [months] = useState(() => payableMonths(dayOf(new Date(), BUSINESS_TIME_ZONE)));
+  const nameOf = (month: string): string => formatDate(`${month}-15`, { month: 'long', year: 'numeric' });
+  return { months, nameOf };
+}
+
+function usePayForm(memberId: string, onClose: () => void) {
+  const { months, nameOf } = useSalaryMonths();
+  const [month, setMonth] = useState(months[0] ?? '');
+  const [repeatedPaymentId, setRepeatedPaymentId] = useState<string | null>(null);
+  const last = useLastSalaryPayment(memberId, month);
+  const pay = usePay(memberId, onClose);
+  const lastId = last.data?.id ?? null;
+  return {
+    month,
+    monthName: nameOf(month),
+    monthChoices: months.map((value) => ({ value, label: nameOf(value) })),
+    earlierPayment: last.data ?? null,
+    isConfirmed: last.data !== undefined && repeatedPaymentId === lastId,
+    isPending: pay.isPending,
+    error: pay.error ?? last.error,
+    chooseMonth: (next: string) => {
+      setMonth(next);
+      setRepeatedPaymentId(null);
+      pay.reset();
+    },
+    payAgain: (isPayingAgain: boolean) => {
+      setRepeatedPaymentId(isPayingAgain ? lastId : null);
+    },
+    submit: () => {
+      pay.mutate({ month, afterPaymentId: lastId });
+    },
+  };
+}
+
+function PayFields({ form }: { readonly form: ReturnType<typeof usePayForm> }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <>
+      <SelectField
+        label={i18n._('team.salary-month')}
+        value={form.month}
+        disabled={form.isPending}
+        choices={form.monthChoices}
+        onChange={form.chooseMonth}
+      />
+      {form.earlierPayment !== null && (
+        <EarlierPayment
+          payment={form.earlierPayment}
+          monthName={form.monthName}
+          isPayingAgain={form.isConfirmed}
+          onPayAgain={form.payAgain}
+        />
+      )}
+      <p className="text-muted-foreground text-xs">{i18n._('team.pay-placeholder-note')}</p>
+      <ErrorAlert error={form.error} />
+    </>
+  );
+}
+
 function PayForm({ member, onClose }: { readonly member: TeamMemberDto; readonly onClose: () => void }): ReactNode {
   const { i18n } = useLingui();
   const language = useUiLanguage();
-  const [key] = useState(() => crypto.randomUUID());
-  const pay = usePay(member.id, onClose);
+  const form = usePayForm(member.id, onClose);
   const body =
     member.baseSalary === null
       ? i18n._('team.pay-body-hidden')
@@ -47,21 +150,18 @@ function PayForm({ member, onClose }: { readonly member: TeamMemberDto; readonly
         <DialogTitle>{i18n._('team.pay-title', { name: displayNameOf(member) })}</DialogTitle>
         <DialogDescription>{body}</DialogDescription>
       </DialogHeader>
-      <p className="text-muted-foreground text-xs">{i18n._('team.pay-placeholder-note')}</p>
-      <ErrorAlert error={pay.error} />
+      <PayFields form={form} />
       <FormFooter
         submitId="team.pay-confirm"
-        disabled={pay.isPending}
+        disabled={form.isPending || !form.isConfirmed}
         onCancel={onClose}
-        onSubmit={() => {
-          pay.mutate(key);
-        }}
+        onSubmit={form.submit}
       />
     </>
   );
 }
 
-/** "Pay salary": records one payment of the member's base salary; the ledger books it later (P6.S4). */
+/** "Pay salary": records one payment of the member's base salary for a month. */
 export function PaySalaryDialog({ member, onClose }: PaySalaryDialogProps): ReactNode {
   return (
     <Dialog

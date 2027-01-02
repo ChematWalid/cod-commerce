@@ -2,7 +2,7 @@ import { getApiBaseUrl } from '@/vdb/utils/config-utils.js';
 import { readRequestToken } from '@cod/plugin-merchant-shell/shell-api';
 import { SpamApiError } from './model/errors';
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 const textOf = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 

@@ -72,14 +72,6 @@ export function draftOfRuleForm(form: RuleForm): AssignmentRuleDraft | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** The draft of a stored rule with `enabled` flipped: the switch's write. */
-export const draftWithEnabled = ({ name, conditions, targetIds }: AssignmentRuleView, enabled: boolean) => ({
-  name,
-  enabled,
-  conditions,
-  targetIds,
-});
-
 /** One part of the plain sentence about a rule: what it checks and the values, for the page to word. */
 export interface Clause {
   readonly kind: 'stores' | 'wilayas' | 'sources' | 'total';

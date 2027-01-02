@@ -1,5 +1,5 @@
 import { readRequestToken, sendForStore, type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
-import type { AssignmentSettings } from '@cod/shared';
+import type { AssignmentSettings, SavedAssignmentSettings } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
@@ -11,19 +11,22 @@ import { errorMessageIdOf } from '../model/errors';
 export function useSettings(scope: StoreScope | null) {
   return useQuery(
     storeQuery([...DISTRIBUTION_QUERY_KEY, 'settings'], scope, () =>
-      distributionRequest<AssignmentSettings>(SETTINGS_PATH),
+      distributionRequest<SavedAssignmentSettings>(SETTINGS_PATH),
     ),
   );
 }
 
-/** Saves the settings, only while the page's store is still the active one (a switch in another tab). */
-export function useSaveSettings(scope: StoreScope | null) {
+/**
+ * Saves the settings read at `expectedUpdatedAt`, only while the page's store is still the active one (a switch in
+ * another tab).
+ */
+export function useSaveSettings(scope: StoreScope | null, expectedUpdatedAt: string | null) {
   const { i18n } = useLingui();
   const client = useQueryClient();
   return useMutation({
     mutationFn: (input: AssignmentSettings) =>
       sendForStore(scope?.channelToken ?? null, readRequestToken, () =>
-        distributionRequest<AssignmentSettings>(SETTINGS_PATH, 'PUT', input),
+        distributionRequest<SavedAssignmentSettings>(SETTINGS_PATH, 'PUT', { ...input, expectedUpdatedAt }),
       ),
     onSuccess: () => {
       toast.success(i18n._('distribution.saved'));

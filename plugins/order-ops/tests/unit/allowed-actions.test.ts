@@ -15,6 +15,7 @@ const ALL_PERMISSIONS: readonly PermissionKey[] = [
   'orders.schedule',
   'orders.edit',
   'orders.items.edit',
+  'orders.spam.unmark',
   'orders.create',
   'orders.discount',
   'orders.dispatch',
@@ -190,6 +191,15 @@ describe('allowedActionsOf, per fact', () => {
     expect(allowed('Pending', ALL_PERMISSIONS, { ...FLAGS, isSpam: true })).not.toContain('mark_spam');
     expect(allowed('Scheduled')).not.toContain('mark_spam');
   });
+
+  it.each<CodOrderState>(['Pending', 'Scheduled', 'Cancelled'])(
+    'lists not-spam for a flagged %s order only',
+    (status) => {
+      expect(allowed(status, ALL_PERMISSIONS, { ...FLAGS, isSpam: true })).toContain('unmark_spam');
+      expect(allowed(status, ['orders.edit'], { ...FLAGS, isSpam: true })).not.toContain('unmark_spam');
+      expect(allowed(status)).not.toContain('unmark_spam');
+    },
+  );
 
   it('leaves restore out for an order merged into another, which the server never restores (#580)', () => {
     // Act

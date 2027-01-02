@@ -54,8 +54,9 @@ export class MembershipResolver {
     @Ctx() ctx: RequestContext,
     @Args('id') id: unknown,
     @Args('productIds') productIds: unknown,
+    @Args('expectedProductIds', { nullable: true }) expectedProductIds: unknown,
   ): Promise<StoreCollectionDto> {
-    return withCollectionsErrors(() => this.actions.setProducts(ctx, id, { productIds }));
+    return withCollectionsErrors(() => this.actions.setProducts(ctx, id, { productIds, expectedProductIds }));
   }
 
   /** Replaces the manual collections of a product; its automatic ones stay (D2324). */
@@ -65,7 +66,10 @@ export class MembershipResolver {
     @Ctx() ctx: RequestContext,
     @Args('productId') productId: unknown,
     @Args('collectionIds') collectionIds: unknown,
+    @Args('seenCollectionIds', { nullable: true }) seenCollectionIds: unknown,
   ): Promise<StoreProductCollectionsView> {
-    return withCollectionsErrors(() => this.actions.setProductCollections(ctx, productId, { collectionIds }));
+    return withCollectionsErrors(() =>
+      this.actions.setProductCollections(ctx, productId, { collectionIds, seenCollectionIds }),
+    );
   }
 }

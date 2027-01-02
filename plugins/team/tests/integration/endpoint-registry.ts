@@ -11,6 +11,7 @@ import {
   inviteInput,
   member,
   NO_IDS,
+  SALARY_MONTH,
   type OperationEntry,
 } from './registry-calls';
 
@@ -118,6 +119,13 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
     access: 'team.salaries.pay',
     foreign: 'not-found',
     document: `mutation ($id: String!) { payTeamMember(id: $id, idempotencyKey: "${IDEMPOTENCY_KEY}") { id } }`,
+    variables: member,
+  },
+  {
+    operation: 'teamMemberLastSalaryPayment',
+    access: 'team.salaries.pay',
+    foreign: 'not-found',
+    document: `query ($id: String!) { teamMemberLastSalaryPayment(id: $id, month: "${SALARY_MONTH}") { id } }`,
     variables: member,
   },
   {

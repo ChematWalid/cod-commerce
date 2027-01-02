@@ -48,5 +48,17 @@ export interface AssignmentRuleView extends AssignmentRuleDraft {
   readonly position: number;
 }
 
+export interface SavedAssignmentRule extends AssignmentRuleView {
+  readonly updatedAt: string;
+}
+
+/** `PUT /orders/assignment-rules/:id`: the whole rule, with the `updatedAt` it was read at. */
+export const assignmentRuleUpdateSchema = assignmentRuleDraftSchema.extend({ expectedUpdatedAt: z.iso.datetime() });
+
+export type AssignmentRuleUpdate = z.output<typeof assignmentRuleUpdateSchema>;
+
+/** `PATCH /orders/assignment-rules/:id` and `PATCH /spam/rules/:id`: only whether the rule is on. */
+export const ruleSwitchSchema = z.strictObject({ enabled: z.boolean() });
+
 /** `PUT /orders/assignment-rules/reorder`: every rule id, in the new order. */
 export const ruleReorderSchema = z.strictObject({ ids: uniqueList(idSchema, 0, LIMITS.rules) });

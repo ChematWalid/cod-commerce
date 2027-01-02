@@ -41,6 +41,7 @@ const RULES: Readonly<Record<OrderDetailAction, ActionRule>> = {
   unschedule: { permission: 'orders.schedule', when: (status) => status === 'Scheduled' },
   set_custom_status: { permission: 'orders.edit', when: () => true },
   mark_spam: { permission: 'orders.edit', when: (status, { isSpam }) => status === 'Pending' && !isSpam },
+  unmark_spam: { permission: 'orders.spam.unmark', when: (_status, { isSpam }) => isSpam },
   trust_device: { permission: 'orders.edit', when: (_status, { hasDevice }) => hasDevice },
   duplicate: { permission: 'orders.create', when: () => true },
   // The parcel and the carrier decide the rest when the form opens (D5308, D5309).

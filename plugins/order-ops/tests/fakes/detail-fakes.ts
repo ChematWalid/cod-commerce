@@ -15,7 +15,7 @@ export const plainDetailPorts = (orders: InMemoryOrders, edit: InMemoryEditPorts
   manual: { listOf: () => Promise.resolve([]) },
   statuses: { find: () => Promise.resolve(null) },
   fields: { list: () => Promise.resolve([]) },
-  values: { read: () => Promise.resolve({}), write: () => Promise.resolve() },
+  values: { lock: () => Promise.resolve(), read: () => Promise.resolve({}), write: () => Promise.resolve() },
   comments: { list: () => Promise.resolve([]) },
   administrators: { namesOf: () => Promise.resolve(new Map()) },
   ban: { standingsOf: () => Promise.resolve(new Map()) },

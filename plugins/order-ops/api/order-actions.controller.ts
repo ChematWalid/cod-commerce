@@ -67,4 +67,11 @@ export class OrderActionsController {
   markSpam(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<OrderActionResult> {
     return this.actions.markSpam(ctx, id);
   }
+
+  @Post(':id/unmark-spam')
+  @HttpCode(HttpStatus.OK)
+  @requirePermission(P.unmarkSpam)
+  unmarkSpam(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<OrderActionResult> {
+    return this.actions.unmarkSpam(ctx, id);
+  }
 }

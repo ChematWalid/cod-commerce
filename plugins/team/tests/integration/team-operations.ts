@@ -193,8 +193,8 @@ export const REMOVE_TEAM_MEMBER = gql`
 `;
 
 export const PAY_TEAM_MEMBER = gql`
-  mutation ($id: String!, $idempotencyKey: String!) {
-    payTeamMember(id: $id, idempotencyKey: $idempotencyKey) {
+  mutation ($id: String!, $idempotencyKey: String!, $afterPaymentId: String) {
+    payTeamMember(id: $id, idempotencyKey: $idempotencyKey, afterPaymentId: $afterPaymentId) {
       id
       memberId
       amount

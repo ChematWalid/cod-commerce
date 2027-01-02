@@ -1,7 +1,7 @@
 import {
   type HeldOrderListQuery,
   type HeldOrderRecord,
-  type SpamRuleView,
+  type SavedSpamRule,
   type StoreId,
   type TenantScope,
   toBusinessId,
@@ -53,7 +53,7 @@ function rulesOf(namesByStore: Readonly<Record<string, string>>, asked: string[]
     list: (_scope, storeId) => {
       asked.push(storeId);
       const name = namesByStore[storeId];
-      return Promise.resolve(name === undefined ? [] : [{ id: RULE_ID, name } as SpamRuleView]);
+      return Promise.resolve(name === undefined ? [] : [{ id: RULE_ID, name } as SavedSpamRule]);
     },
   };
 }

@@ -23,9 +23,12 @@ export const DISTRIBUTION_API_PROVIDERS: Provider[] = [
   { provide: SUMMARY_REACH, useClass: OrderOpsSummaryReach },
   {
     provide: SettingsService,
-    useFactory: (settings: AssignmentSettingsRepository, activity: DistributionActivityAdapter) =>
-      new SettingsService({ settings, activity }),
-    inject: [AssignmentSettingsRepository, DistributionActivityAdapter],
+    useFactory: (
+      settings: AssignmentSettingsRepository,
+      lock: PgDistributionLock,
+      activity: DistributionActivityAdapter,
+    ) => new SettingsService({ settings, lock, activity }),
+    inject: [AssignmentSettingsRepository, PgDistributionLock, DistributionActivityAdapter],
   },
   {
     provide: RulesService,

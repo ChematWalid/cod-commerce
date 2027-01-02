@@ -32,6 +32,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [SPAM_ERROR_CODES.HOLD_NOT_FOUND]: 'spam.error-not-found',
   [SPAM_ERROR_CODES.NOT_FOUND]: 'spam.error-not-found',
   [SPAM_ERROR_CODES.RULE_NOT_FOUND]: 'spam.error-rule-not-found',
+  [SPAM_ERROR_CODES.RULE_OUTDATED]: 'spam.error-rule-outdated',
   [SPAM_ERROR_CODES.RULES_FULL]: 'spam.error-rules-full',
   [SPAM_ERROR_CODES.TRUSTED_DEVICES_FULL]: 'spam.error-trusted-full',
   [SPAM_ERROR_CODES.STORE_FORBIDDEN]: 'spam.error-forbidden',

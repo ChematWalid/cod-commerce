@@ -30,7 +30,6 @@ async function requiringWorld() {
     settings,
     timeline: timelineWriterOf(notes),
     administrator: notes,
-    merges: notes,
   });
   orders.add(A, aPendingOrder('1001'));
   await settings.save(A, { requireCancelReason: true });

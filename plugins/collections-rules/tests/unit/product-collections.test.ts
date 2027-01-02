@@ -46,6 +46,25 @@ describe('ProductCollectionsService.of', () => {
 });
 
 describe('ProductCollectionsService.set', () => {
+  it('writes only what the caller changed, so a collection somebody else picked meanwhile stays', async () => {
+    const [gifts, sale, summer, dropped] = [
+      await manualCollection(world, scopeA),
+      await manualCollection(world, scopeA),
+      await manualCollection(world, scopeA),
+      await manualCollection(world, scopeA),
+    ];
+    await service.set(ctx, scopeA, { productId: '1', collectionIds: [gifts, summer] });
+    const seenCollectionIds = [gifts, dropped];
+
+    const view = await service.set(ctx, scopeA, {
+      productId: '1',
+      collectionIds: [sale, dropped],
+      seenCollectionIds,
+    });
+
+    expect(idsOf(view.manual).toSorted()).toEqual([sale, summer].toSorted());
+  });
+
   it('appends the product last to each new manual collection and leaves the ones not named', async () => {
     // Arrange
     const [first, second] = [await manualCollection(world, scopeA), await manualCollection(world, scopeA)];

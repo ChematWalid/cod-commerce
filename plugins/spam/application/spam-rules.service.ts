@@ -1,15 +1,17 @@
 import {
   listCharsOf,
+  type SavedSpamRule,
   SPAM_RULE_LIMITS,
   type SpamRuleDraft,
-  type SpamRuleView,
   type StoreId,
+  type TenantScope,
   touchesBuyerData,
 } from '@cod/shared';
 import {
   SpamRuleListsTooLargeError,
   SpamRuleNotFoundError,
   SpamRuleOrderError,
+  SpamRuleOutdatedError,
   SpamRulesFullError,
 } from '../domain/errors';
 import { maskedRuleOf } from '../domain/rules/masked-rule';
@@ -25,8 +27,17 @@ export interface SpamRulesPorts {
   readonly transactions: SpamTransactionPort;
 }
 
+export interface SpamRuleRef {
+  readonly storeId: string | undefined;
+  readonly id: string;
+}
+
+export interface SpamRuleVersion extends SpamRuleRef {
+  readonly expectedUpdatedAt: string;
+}
+
 /** The rules as `caller` may read them: buyer-data values masked without `orders.spam.view-phone` on the store. */
-function readableBy(caller: SpamCaller, store: StoreId, rules: SpamRuleView[]): SpamRuleView[] {
+function readableBy(caller: SpamCaller, store: StoreId, rules: SavedSpamRule[]): SavedSpamRule[] {
   return caller.reach.viewPhone.includes(store) ? rules : rules.map(maskedRuleOf);
 }
 
@@ -44,7 +55,7 @@ function writableStore(caller: SpamCaller, storeId: string | undefined, draft: S
  * Refuses `draft` when it and the store's `others` would hold more list characters than `maxListCharsBusiness`.
  * @throws SpamRuleListsTooLargeError
  */
-function requireListRoom(others: readonly SpamRuleView[], draft: SpamRuleDraft): void {
+function requireListRoom(others: readonly SavedSpamRule[], draft: SpamRuleDraft): void {
   const chars = others.reduce((sum, rule) => sum + listCharsOf(rule), listCharsOf(draft));
   if (chars > SPAM_RULE_LIMITS.maxListCharsBusiness) throw new SpamRuleListsTooLargeError();
 }
@@ -59,7 +70,7 @@ export class SpamRulesService {
   constructor(private readonly ports: SpamRulesPorts) {}
 
   /** The store's rules in evaluation order. @throws SpamStoreRefusedError */
-  async list(caller: SpamCaller, storeId: string | undefined): Promise<SpamRuleView[]> {
+  async list(caller: SpamCaller, storeId: string | undefined): Promise<SavedSpamRule[]> {
     const store = requireStore(caller.reach.view, storeId ?? caller.activeStoreId);
     return readableBy(caller, store, await this.ports.rules.list(caller.scope, store));
   }
@@ -68,7 +79,7 @@ export class SpamRulesService {
    * Adds a rule after the store's last one.
    * @throws SpamStoreRefusedError, SpamRulesFullError, SpamRuleListsTooLargeError
    */
-  async create(caller: SpamCaller, storeId: string | undefined, draft: SpamRuleDraft): Promise<SpamRuleView> {
+  async create(caller: SpamCaller, storeId: string | undefined, draft: SpamRuleDraft): Promise<SavedSpamRule> {
     const store = writableStore(caller, storeId, draft);
     return this.ports.transactions.run(caller.scope, async (tx) => {
       await this.ports.lock.lockStore(tx, store);
@@ -80,24 +91,55 @@ export class SpamRulesService {
     });
   }
 
-  /** Replaces rule `id`'s draft. @throws SpamStoreRefusedError, SpamRuleNotFoundError, SpamRuleListsTooLargeError */
+  /**
+   * Replaces rule `id`'s draft, read at `expectedUpdatedAt`.
+   * @throws SpamStoreRefusedError, SpamRuleNotFoundError, SpamRuleOutdatedError, SpamRuleListsTooLargeError
+   */
   async update(
     caller: SpamCaller,
-    storeId: string | undefined,
-    id: string,
+    { storeId, id, expectedUpdatedAt }: SpamRuleVersion,
     draft: SpamRuleDraft,
-  ): Promise<SpamRuleView> {
+  ): Promise<SavedSpamRule> {
     const store = writableStore(caller, storeId, draft);
     return this.ports.transactions.run(caller.scope, async (tx) => {
-      await this.ports.lock.lockStore(tx, store);
-      const rules = await this.ports.rules.list(tx, store);
-      if (!rules.some((rule) => rule.id === id)) throw new SpamRuleNotFoundError();
-      const others = rules.filter((rule) => rule.id !== id);
+      const { rule, others } = await this.lockedRule(tx, store, id);
+      if (rule.updatedAt !== expectedUpdatedAt) throw new SpamRuleOutdatedError();
       requireListRoom(others, draft);
-      const updated = await this.ports.rules.update(tx, store, id, draft);
-      if (updated === null) throw new SpamRuleNotFoundError();
-      return updated;
+      return this.change(tx, store, id, draft);
     });
+  }
+
+  /**
+   * Turns rule `id` on or off and leaves the rest of it as it is now. @throws SpamStoreRefusedError,
+   * SpamRuleNotFoundError, also for a rule that no longer reads
+   */
+  async setEnabled(caller: SpamCaller, { storeId, id }: SpamRuleRef, enabled: boolean): Promise<SavedSpamRule> {
+    const store = requireStore(caller.reach.manage, storeId ?? caller.activeStoreId);
+    return this.ports.transactions.run(caller.scope, async (tx) => {
+      const { rule } = await this.lockedRule(tx, store, id);
+      if (rule.invalid === true) throw new SpamRuleNotFoundError();
+      writableStore(caller, storeId, rule);
+      return this.change(tx, store, id, { enabled });
+    });
+  }
+
+  private async lockedRule(tx: TenantScope, store: StoreId, id: string) {
+    await this.ports.lock.lockStore(tx, store);
+    const rules = await this.ports.rules.list(tx, store);
+    const rule = rules.find((candidate) => candidate.id === id);
+    if (rule === undefined) throw new SpamRuleNotFoundError();
+    return { rule, others: rules.filter((candidate) => candidate.id !== id) };
+  }
+
+  private async change(
+    tx: TenantScope,
+    store: StoreId,
+    id: string,
+    change: Partial<SpamRuleDraft>,
+  ): Promise<SavedSpamRule> {
+    const changed = await this.ports.rules.update(tx, store, id, change);
+    if (changed === null) throw new SpamRuleNotFoundError();
+    return changed;
   }
 
   /** Deletes rule `id`; the others keep their order. @throws SpamStoreRefusedError, SpamRuleNotFoundError */
@@ -110,7 +152,7 @@ export class SpamRulesService {
    * Gives the store's rules the order of `ids`, which must name each of them once.
    * @throws SpamStoreRefusedError, SpamRuleNotFoundError for an id the store does not hold, SpamRuleOrderError
    */
-  async reorder(caller: SpamCaller, storeId: string | undefined, ids: readonly string[]): Promise<SpamRuleView[]> {
+  async reorder(caller: SpamCaller, storeId: string | undefined, ids: readonly string[]): Promise<SavedSpamRule[]> {
     const store = requireStore(caller.reach.manage, storeId ?? caller.activeStoreId);
     return this.ports.transactions.run(caller.scope, async (tx) => {
       await this.ports.lock.lockStore(tx, store);

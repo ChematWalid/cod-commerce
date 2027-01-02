@@ -45,5 +45,6 @@ export const actionsAdminApiSchema = gql`
     scheduleCodOrder(id: String!, scheduleDate: String!): CodOrderActionResult!
     trustCodOrderDevice(id: String!): CodOrderActionResult!
     markCodOrderSpam(id: String!): CodOrderActionResult!
+    unmarkCodOrderSpam(id: String!): CodOrderActionResult!
   }
 `;

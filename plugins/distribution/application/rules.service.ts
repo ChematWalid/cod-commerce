@@ -2,8 +2,9 @@ import {
   ACTIVITY_ACTIONS,
   ACTIVITY_ENTITY_TYPES,
   type AssignmentRuleDraft,
-  type AssignmentRuleView,
+  type AssignmentRuleUpdate,
   DISTRIBUTION_LIMITS,
+  type SavedAssignmentRule,
   type TenantScope,
 } from '@cod/shared';
 import { DISTRIBUTION_ERROR_CODES as C } from '../domain/constants';
@@ -32,14 +33,14 @@ const SUMMARIES: Readonly<Record<RuleAction, string>> = {
 };
 
 /**
- * The business's ordered exception rules (D4406). Create, delete and reorder take the business lock (D4410), so the
- * cap and the positions 0..n-1 hold against concurrent writes and picks.
+ * The business's ordered exception rules (D4406). Every write takes the business lock (D4410), so the cap and the
+ * positions 0..n-1 hold against concurrent writes and picks, and no save replaces a version nobody saw.
  */
 export class RulesService {
   constructor(private readonly ports: RulesPorts) {}
 
   /** The rules, first tried first. */
-  list(scope: TenantScope): Promise<readonly AssignmentRuleView[]> {
+  list(scope: TenantScope): Promise<readonly SavedAssignmentRule[]> {
     return this.ports.rules.list(scope);
   }
 
@@ -52,7 +53,7 @@ export class RulesService {
     scope: TenantScope,
     draft: AssignmentRuleDraft,
     storeIds: readonly string[],
-  ): Promise<AssignmentRuleView> {
+  ): Promise<SavedAssignmentRule> {
     await this.checkReferences(scope, draft, storeIds);
     await this.ports.lock.lockBusiness(scope);
     const existing = await this.ports.rules.list(scope);
@@ -65,18 +66,43 @@ export class RulesService {
   /**
    * Replaces a rule's draft, keeping its place.
    *
-   * @throws {DistributionRefusalError} for a rule the business does not have (checked first), an unknown store or
-   * target.
+   * @throws {DistributionRefusalError} for a rule the business does not have (checked first), one changed since it was
+   * read, an unknown store or target.
    */
   async update(
     scope: TenantScope,
     id: string,
-    draft: AssignmentRuleDraft,
+    { expectedUpdatedAt, ...draft }: AssignmentRuleUpdate,
     storeIds: readonly string[],
-  ): Promise<AssignmentRuleView> {
-    await this.existing(scope, id);
+  ): Promise<SavedAssignmentRule> {
+    await this.ports.lock.lockBusiness(scope);
+    const [rule] = await this.existing(scope, id);
+    if (rule.updatedAt !== expectedUpdatedAt) throw new DistributionRefusalError(C.OUTDATED);
     await this.checkReferences(scope, draft, storeIds);
-    const view = await this.ports.rules.update(scope, id, draft);
+    return this.change(scope, id, draft);
+  }
+
+  /** Turns a rule on or off and leaves the rest of it as it is now; one that no longer reads cannot be turned on. */
+  async setEnabled(
+    scope: TenantScope,
+    id: string,
+    enabled: boolean,
+    storeIds: readonly string[],
+  ): Promise<SavedAssignmentRule> {
+    await this.ports.lock.lockBusiness(scope);
+    const [rule] = await this.existing(scope, id);
+    if (enabled) await this.checkReferences(scope, rule, storeIds);
+    const view = await this.change(scope, id, { enabled });
+    if (view.enabled !== enabled) throw new DistributionRefusalError(C.INVALID_INPUT);
+    return view;
+  }
+
+  private async change(
+    scope: TenantScope,
+    id: string,
+    change: Partial<AssignmentRuleDraft>,
+  ): Promise<SavedAssignmentRule> {
+    const view = await this.ports.rules.update(scope, id, change);
     if (view === null) throw new DistributionRefusalError(C.RULE_NOT_FOUND);
     await this.record(scope, ACTIVITY_ACTIONS.ASSIGNMENT_RULE_UPDATED, view);
     return view;
@@ -103,7 +129,7 @@ export class RulesService {
    *
    * @throws {DistributionRefusalError} when `ids` miss a rule or name one the business does not have.
    */
-  async reorder(scope: TenantScope, ids: readonly string[]): Promise<readonly AssignmentRuleView[]> {
+  async reorder(scope: TenantScope, ids: readonly string[]): Promise<readonly SavedAssignmentRule[]> {
     await this.ports.lock.lockBusiness(scope);
     const known = new Set((await this.ports.rules.list(scope)).map((rule) => rule.id));
     if (ids.length !== known.size || !ids.every((id) => known.has(id))) {
@@ -121,7 +147,10 @@ export class RulesService {
   }
 
   /** The rule `id` and every rule of the business; another business's id is not found (ADR 0002). */
-  private async existing(scope: TenantScope, id: string): Promise<[AssignmentRuleView, readonly AssignmentRuleView[]]> {
+  private async existing(
+    scope: TenantScope,
+    id: string,
+  ): Promise<[SavedAssignmentRule, readonly SavedAssignmentRule[]]> {
     const rules = await this.ports.rules.list(scope);
     const rule = rules.find((candidate) => candidate.id === id);
     if (rule === undefined) throw new DistributionRefusalError(C.RULE_NOT_FOUND);
@@ -142,7 +171,7 @@ export class RulesService {
     if (targetIds.some((id) => !active.has(id))) throw new DistributionRefusalError(C.TARGET_UNKNOWN);
   }
 
-  private record(scope: TenantScope, action: RuleAction, { id, name }: AssignmentRuleView): Promise<void> {
+  private record(scope: TenantScope, action: RuleAction, { id, name }: SavedAssignmentRule): Promise<void> {
     return this.ports.activity.record(scope, {
       action,
       entityType: ACTIVITY_ENTITY_TYPES.ASSIGNMENT_RULE,

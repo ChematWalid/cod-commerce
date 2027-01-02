@@ -15,6 +15,7 @@ export const ORDER_OPS_PERMISSIONS = {
   settleDoubt: 'orders.parcels.settle-doubt',
   schedule: 'orders.schedule',
   edit: 'orders.edit',
+  unmarkSpam: 'orders.spam.unmark',
   itemsEdit: 'orders.items.edit',
   comment: 'orders.comment',
   commentsDelete: 'orders.comments.delete',

@@ -12,7 +12,6 @@ import {
   toSnowflake,
 } from '@cod/shared';
 import { BLOCK_CANCEL, type CancelMode, STAFF_CANCEL } from '../domain/cancel-policy';
-import { OrderMergeRestoreRefusedError } from '../domain/merge/errors';
 import { editEntryOf } from '../domain/changed-fields';
 import {
   IllegalTransitionError,
@@ -25,7 +24,7 @@ import {
 import type { CancelReasonStore } from '../domain/ports/cancel-reason-store.port';
 import type { CustomStatusStore } from '../domain/ports/custom-status-store.port';
 import type { ActingAdministratorPort } from '../domain/ports/order-comment-store.port';
-import type { MergedOrderLookup, OrderTimelineWriter } from '../domain/ports/order-event-store.port';
+import type { OrderTimelineWriter } from '../domain/ports/order-event-store.port';
 import {
   type ActionOrder,
   type ActionOrderReader,
@@ -39,7 +38,6 @@ import {
 } from '../domain/ports/order-actions.port';
 import type { OrderSettingsStore } from '../domain/ports/order-settings-store.port';
 import type { PreConfirmWarning } from '../domain/pre-confirm';
-import { assertMayBeRestored } from '../domain/restore-bar';
 import { transitionStep } from '../domain/transitions';
 import { type ActionCaller, callerOrderOf } from './action-caller';
 import { blockCancelPolicyOf, cancelDetailsOf } from './cancel-details';
@@ -80,7 +78,6 @@ export interface OrderActionsPorts {
   readonly timeline: OrderTimelineWriter;
   /** The administrator behind the request, named on an edit's timeline row. */
   readonly administrator: ActingAdministratorPort;
-  readonly merges: MergedOrderLookup;
 }
 
 /** An order after an action, as the lists show it (ADR 0003: the public id, never Vendure's). */
@@ -122,7 +119,8 @@ export class OrderActionsService {
     if (transitionStep(order.status, 'Confirmed') === 'already-there') return this.resultOf(caller, id);
     const { warnings, blocked } = await this.ports.preConfirm.run(caller.scope, order);
     if (blocked !== undefined) throw new OrderConfirmBlockedError(blocked.reason);
-    await this.move(caller.scope, order, 'Confirmed', { details: {}, changed: ['status'] });
+    const changed: ChangedField[] = order.isSpam ? ['status', 'isSpam'] : ['status'];
+    await this.move(caller.scope, order, 'Confirmed', { details: {}, changed });
     return this.resultOf(caller, id, warnings);
   }
 
@@ -206,6 +204,14 @@ export class OrderActionsService {
     return this.resultOf(caller, id);
   }
 
+  async unmarkSpam(caller: ActionCaller, id: string): Promise<OrderActionResult> {
+    const order = await this.orderOf(caller, id);
+    if (order.isSpam) {
+      await this.flag(caller.scope, order, { isSpam: false }, { field: 'isSpam', summary: 'Spam mark taken off' });
+    }
+    return this.resultOf(caller, id);
+  }
+
   /** Announces the order's device as trusted. @throws {OrderDeviceMissingError} for an order without one. */
   async trustDevice(caller: ActionCaller, id: string): Promise<OrderActionResult> {
     const order = await this.orderOf(caller, id);
@@ -224,10 +230,6 @@ export class OrderActionsService {
     const order = await this.orderOf(caller, id);
     if (order.status === 'Pending') return this.resultOf(caller, id);
     if (order.status !== from) throw new IllegalTransitionError(order.status, 'Pending');
-    if (from === 'Cancelled' && (await this.ports.merges.isMergedAway(caller.scope, order.id))) {
-      throw new OrderMergeRestoreRefusedError();
-    }
-    if (from === 'Cancelled') assertMayBeRestored(order);
     await this.move(caller.scope, order, 'Pending', { details: {}, changed: ['status'] });
     return this.resultOf(caller, id);
   }

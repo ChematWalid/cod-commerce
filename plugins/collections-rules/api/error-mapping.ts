@@ -39,6 +39,7 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.TOO_MANY_PRODUCTS, HttpStatus.BAD_REQUEST],
   [C.SLUG_TAKEN, HttpStatus.CONFLICT],
   [C.TOO_MANY_COLLECTIONS, HttpStatus.CONFLICT],
+  [C.PRODUCTS_CHANGED, HttpStatus.CONFLICT],
   [C.NOT_MANUAL, HttpStatus.CONFLICT],
   [C.RATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS],
 ]);

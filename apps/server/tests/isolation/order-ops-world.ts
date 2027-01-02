@@ -94,7 +94,7 @@ export async function seedOrderOps(
     },
   });
   await ownerRest(http, business, {
-    method: 'PUT',
+    method: 'PATCH',
     path: `/orders/${accepted.id}/custom-fields`,
     body: { values: { [fieldKey]: fieldValue } },
   });

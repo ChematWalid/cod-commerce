@@ -29,6 +29,18 @@ const productsOf = async (collectionId: string): Promise<string[]> => {
 };
 
 describe('SetCollectionProductsService.set', () => {
+  it('refuses a list changed from one somebody else replaced meanwhile, and writes nothing', async () => {
+    const collectionId = await manualCollection(world, scopeA);
+    const service = new SetCollectionProductsService(world.ports);
+    await setProducts(collectionId, ['1', '2']);
+    await service.set(ctx, scopeA, collectionId, { productIds: ['1', '2', '3'], expectedProductIds: ['1', '2'] });
+
+    const late = service.set(ctx, scopeA, collectionId, { productIds: ['2', '1'], expectedProductIds: ['1', '2'] });
+
+    await expect(late).rejects.toMatchObject({ code: C.PRODUCTS_CHANGED });
+    expect(await productsOf(collectionId)).toEqual(['1', '2', '3']);
+  });
+
   it('keeps the hand-given order and a later reorder replaces it', async () => {
     // Arrange
     const collectionId = await manualCollection(world, scopeA);

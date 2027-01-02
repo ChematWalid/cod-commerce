@@ -57,7 +57,22 @@ describe('collection save writes', () => {
     expect(retry).toEqual({ kind: 'saved', collection: { ...CREATED, productCount: 2 } });
     expect(writes.create).toHaveBeenCalledTimes(1);
     expect(writes.update).not.toHaveBeenCalled();
-    expect(writes.setProducts).toHaveBeenNthCalledWith(2, CREATED.id, ['1', '2']);
+    expect(writes.setProducts).toHaveBeenNthCalledWith(2, CREATED.id, ['1', '2'], []);
+  });
+
+  it('names the products the change started from, but not those a rule had matched', async () => {
+    const writes = stubWrites(() => Promise.resolve(CREATED));
+    const picked = collectionFormOf(CREATED, [product('1'), product('2')]);
+    const matched: CollectionForm = { ...picked, mode: 'automatic' };
+    const form: CollectionForm = { ...picked, products: [product('2')] };
+
+    await saveCollection(writes, { collectionId: CREATED.id, saved: picked, canSetProducts: true }, form);
+    await saveCollection(writes, { collectionId: CREATED.id, saved: matched, canSetProducts: true }, form);
+
+    expect(writes.setProducts.mock.calls).toEqual([
+      [CREATED.id, ['2'], ['1', '2']],
+      [CREATED.id, ['2'], undefined],
+    ]);
   });
 
   it('a failed create is rethrown and sends nothing else', async () => {

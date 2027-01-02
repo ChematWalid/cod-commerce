@@ -44,7 +44,8 @@ export interface CollectionSaveTarget {
 const writesOf = (scope: StoreScope | null): CollectionWrites => ({
   create: (input) => createStoreCollection(scope, input),
   update: (collectionId, input) => updateStoreCollection(scope, collectionId, input),
-  setProducts: (collectionId, productIds) => setStoreCollectionProducts(scope, collectionId, productIds),
+  setProducts: (collectionId, productIds, expected) =>
+    setStoreCollectionProducts(scope, collectionId, productIds, expected),
 });
 
 const REFRESHED_QUERY_KEYS = [COLLECTIONS_QUERY_KEY, COLLECTION_QUERY_KEY, COLLECTION_PRODUCTS_QUERY_KEY] as const;

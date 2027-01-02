@@ -27,14 +27,21 @@ describe('order move projection', () => {
     });
   });
 
-  it('clears the cancel on the restore and keeps the confirm time only on a confirm', () => {
+  it('clears the cancel on the restore and keeps the confirm time and ends the spam mark only on a confirm', () => {
     // Act
     const restore = projectionOf(moveOf({ from: 'Cancelled', to: 'Pending' }));
     const confirm = projectionOf(moveOf({}));
 
     // Assert
     expect(restore).toEqual({ orderId: '17', to: 'Pending', at: AT, customStatusId: null, cancel: null });
-    expect(confirm).toEqual({ orderId: '17', to: 'Confirmed', at: AT, customStatusId: null, confirmedAt: AT });
+    expect(confirm).toEqual({
+      orderId: '17',
+      to: 'Confirmed',
+      at: AT,
+      customStatusId: null,
+      confirmedAt: AT,
+      isSpam: false,
+    });
   });
 
   it('clears the custom status on every move, and the callback time on leaving Scheduled (D4126)', () => {

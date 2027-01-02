@@ -68,14 +68,16 @@ describe('assignment settings repository (D4405)', () => {
 
     // Act
     const before = await settings().find(scope);
-    await settings().save(scope, inTurn);
+    const savedAt = await settings().save(scope, inTurn);
     await settings().savePointer(scope, '12');
+    const handedOut = await settings().find(scope);
     await settings().save(scope, { ...inTurn, maxHops: 5 });
     const after = await settings().find(scope);
 
     // Assert
     expect(before).toBeNull();
-    expect(after).toEqual({ settings: { ...inTurn, maxHops: 5 }, turnPointer: '12' });
+    expect(handedOut).toEqual({ settings: inTurn, turnPointer: '12', updatedAt: savedAt });
+    expect(after).toMatchObject({ settings: { ...inTurn, maxHops: 5 }, turnPointer: '12' });
     const rows = await server.app
       .get(TransactionalConnection)
       .rawConnection.query<{ storeId: string | null }[]>(
@@ -96,7 +98,7 @@ describe('assignment settings repository (D4405)', () => {
     // Assert
     expect(seen).toBeNull();
     expect((await settings().find(await scopeOf(BUSINESS_A)))?.turnPointer).toBe('12');
-    expect(await settings().find(scopeB)).toEqual({ settings: DISTRIBUTION_DEFAULTS, turnPointer: '99' });
+    expect(await settings().find(scopeB)).toMatchObject({ settings: DISTRIBUTION_DEFAULTS, turnPointer: '99' });
   });
 
   it('waits for a concurrent first save of the business, then updates that row inside its own transaction', async () => {
@@ -104,7 +106,7 @@ describe('assignment settings repository (D4405)', () => {
     const scope = await scopeOf(BUSINESS_C);
     const inTurn = { ...DISTRIBUTION_DEFAULTS, mode: 'in-turn' as const };
     const connection = server.app.get(TransactionalConnection);
-    const inTx = (work: (txScope: RequestTenantScope) => Promise<void>): Promise<void> =>
+    const inTx = (work: (txScope: RequestTenantScope) => Promise<unknown>): Promise<unknown> =>
       connection.withTransaction(scope.ctx, (ctx) => work(new RequestTenantScope(ctx, scope.businessId)));
     let release = (): void => undefined;
     const held = new Promise<void>((resolve) => (release = resolve));
@@ -124,7 +126,7 @@ describe('assignment settings repository (D4405)', () => {
     await Promise.all([first, second]);
 
     // Assert
-    expect(await settings().find(scope)).toEqual({ settings: inTurn, turnPointer: '21' });
+    expect(await settings().find(scope)).toMatchObject({ settings: inTurn, turnPointer: '21' });
   });
 });
 

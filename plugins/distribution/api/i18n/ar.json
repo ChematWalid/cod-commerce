@@ -3,6 +3,7 @@
     "distribution-invalid-input": "بعض البيانات غير صالحة.",
     "distribution-reclaim-exceeds-week": "مدة الاسترجاع أطول من ساعات العمل في أسبوع كامل.",
     "distribution-assignment-rule-not-found": "القاعدة غير موجودة.",
+    "distribution-outdated": "غيّر شخص آخر هذا في هذه الأثناء، فلم يُحفظ شيء. اطّلع على النسخة الجديدة ثم أعد تعديلك.",
     "distribution-assignment-rule-limit": "بلغت الحد الأقصى لعدد القواعد.",
     "distribution-assignment-rule-order-mismatch": "تغيّرت القواعد في الأثناء. أعد التحميل وحاول مجددًا.",
     "distribution-assignment-target-unknown": "اختر أعضاء نشطين من فريقك.",

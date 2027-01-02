@@ -44,7 +44,12 @@ function useSaveProductCollections(props: EditorProps) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (picked: readonly string[]) =>
-      setStoreProductCollections(props.scope, props.productId, collectionIdsToSend(picked, props.answer)),
+      setStoreProductCollections(
+        props.scope,
+        props.productId,
+        collectionIdsToSend(picked, props.answer),
+        productCollectionsViewOf(props.answer).manualIds,
+      ),
     onSuccess: async () => {
       for (const queryKey of [PRODUCT_COLLECTIONS_QUERY_KEY, COLLECTIONS_QUERY_KEY])
         await queryClient.invalidateQueries({ queryKey });

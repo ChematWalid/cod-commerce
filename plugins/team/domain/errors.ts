@@ -158,6 +158,13 @@ export class SalaryNotSetError extends DomainError {
   }
 }
 
+export class SalaryAlreadyPaidError extends DomainError {
+  readonly code = TEAM_ERROR_CODES.SALARY_ALREADY_PAID;
+  constructor() {
+    super('This member was already paid for this month');
+  }
+}
+
 /** Every team error, one per code of `TEAM_ERROR_CODES`; the API's error mapping covers each. */
 export const TEAM_ERROR_CLASSES = [
   MemberNotFoundError,
@@ -180,4 +187,5 @@ export const TEAM_ERROR_CLASSES = [
   TooManyPendingError,
   TeamForbiddenError,
   SalaryNotSetError,
+  SalaryAlreadyPaidError,
 ] as const;

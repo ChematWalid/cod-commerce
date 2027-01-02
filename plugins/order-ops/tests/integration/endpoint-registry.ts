@@ -82,6 +82,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   ),
   onOrder('/orders/:id/trust-device', 'orders.edit', (id) => `/orders/${id}/trust-device`),
   onOrder('/orders/:id/mark-spam', 'orders.edit', (id) => `/orders/${id}/mark-spam`),
+  onOrder('/orders/:id/unmark-spam', 'orders.spam.unmark', (id) => `/orders/${id}/unmark-spam`),
   onOrder('GET /orders/:id/timeline', VIEW, (id) => `/orders/${id}/timeline`),
   onOrder('GET /orders/:id/comments', VIEW, (id) => `/orders/${id}/comments`),
   onOrder(
@@ -109,7 +110,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   own('PUT', '/orders/custom-field-definitions', SETTINGS, () => ({ fields: [SWEEP_FIELD] })),
   onOrder('GET /orders/:id/custom-fields', VIEW, (id) => `/orders/${id}/custom-fields`),
   onOrder(
-    'PUT /orders/:id/custom-fields',
+    'PATCH /orders/:id/custom-fields',
     'orders.edit',
     (id) => `/orders/${id}/custom-fields`,
     () => ({ values: {} }),

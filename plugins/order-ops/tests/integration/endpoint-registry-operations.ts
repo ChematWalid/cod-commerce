@@ -118,6 +118,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   orderOperation('scheduleCodOrder', 'orders.schedule', { name: 'scheduleDate', value: tomorrow }),
   orderOperation('trustCodOrderDevice', 'orders.edit'),
   orderOperation('markCodOrderSpam', 'orders.edit'),
+  orderOperation('unmarkCodOrderSpam', 'orders.spam.unmark'),
   orderOperation('codOrderTimeline', VIEW, undefined, { type: 'query', selection: ` { ${TIMELINE_FIELDS} }` }),
   orderOperation('codOrderComments', VIEW, undefined, { type: 'query', selection: ` { ${COMMENT_FIELDS} }` }),
   orderOperation(

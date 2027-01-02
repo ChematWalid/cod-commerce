@@ -22,7 +22,7 @@ const cancelOf = ({ action }: OrderMove): NonNullable<CodOrderProjection['cancel
 /**
  * What `move` writes on `cod_order`: the status; the cancel on entering `Cancelled`, cleared on the restore; the
  * callback time on entering `Scheduled`, cleared on leaving it; the confirm time on entering `Confirmed` (kept on the
- * first one only); the custom status always cleared, since a label set in one state is stale in the next (D4126).
+ * first one only) and the spam mark off, since a confirmed order is a real one; the custom status always cleared, since a label set in one state is stale in the next (D4126).
  */
 export function projectionOf(move: OrderMove): CodOrderProjection {
   const { orderId, from, to, at, action } = move;
@@ -35,7 +35,7 @@ export function projectionOf(move: OrderMove): CodOrderProjection {
     ...(from === 'Cancelled' ? { cancel: null } : {}),
     ...(to === 'Scheduled' ? { scheduledAt: action.scheduledAt ?? null } : {}),
     ...(from === 'Scheduled' ? { scheduledAt: null } : {}),
-    ...(to === 'Confirmed' ? { confirmedAt: at } : {}),
+    ...(to === 'Confirmed' ? { confirmedAt: at, isSpam: false } : {}),
   };
 }
 

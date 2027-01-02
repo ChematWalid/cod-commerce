@@ -1,4 +1,4 @@
-import { assignmentSettingsUpdateSchema, DISTRIBUTION_DEFAULTS } from '@cod/shared';
+import { assignmentSettingsSchema, DISTRIBUTION_DEFAULTS } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { parseBody } from '../../api/request-body';
 import { DISTRIBUTION_ERROR_CODES as C } from '../../domain/constants';
@@ -17,17 +17,17 @@ describe('parseBody', () => {
     const body = { ...DISTRIBUTION_DEFAULTS, reclaimMinutes: 61, workingHours: ONE_HOUR_WEEK };
 
     // Act and assert
-    expect(() => parseBody(assignmentSettingsUpdateSchema, body)).toThrow(
+    expect(() => parseBody(assignmentSettingsSchema, body)).toThrow(
       expect.objectContaining({ code: C.RECLAIM_EXCEEDS_WEEK }),
     );
   });
 
   it('answers invalid-input for any other refusal, and the parsed body otherwise', () => {
     // Act and assert
-    expect(() => parseBody(assignmentSettingsUpdateSchema, { mode: 'everyone' })).toThrow(
+    expect(() => parseBody(assignmentSettingsSchema, { mode: 'everyone' })).toThrow(
       expect.objectContaining({ code: C.INVALID_INPUT }),
     );
-    expect(parseBody(assignmentSettingsUpdateSchema, { ...DISTRIBUTION_DEFAULTS, reclaimMinutes: 60 })).toMatchObject({
+    expect(parseBody(assignmentSettingsSchema, { ...DISTRIBUTION_DEFAULTS, reclaimMinutes: 60 })).toMatchObject({
       reclaimMinutes: 60,
     });
   });

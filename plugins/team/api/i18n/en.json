@@ -19,7 +19,8 @@
     "team-resend-limit": "This invitation cannot be sent again. Revoke it and invite again.",
     "team-too-many-pending": "Too many invitations are waiting. Revoke some before inviting more.",
     "team-forbidden": "You are not allowed to change this. Ask the owner for the permission.",
-    "team-salary-not-set": "This member has no salary yet. Set one before paying it."
+    "team-salary-not-set": "This member has no salary yet. Set one before paying it.",
+    "team-salary-already-paid": "This member was already paid for this month. Look at that payment before paying again."
   },
   "commission-basis": {
     "per-confirmed-order": "Per confirmed order",

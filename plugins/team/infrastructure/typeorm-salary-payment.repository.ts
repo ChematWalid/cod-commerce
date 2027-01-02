@@ -13,6 +13,8 @@ function toPayment(row: SalaryPaymentEntity): SalaryPayment {
     businessId: toBusinessId(row.businessId),
     memberId: toSnowflake(row.memberId),
     amount: row.amount,
+    month: row.month,
+    afterPaymentId: row.afterPaymentId === null ? null : toSnowflake(row.afterPaymentId),
     idempotencyKey: row.idempotencyKey,
     paidByAdministratorId: row.paidByAdministratorId,
     paidAt: row.paidAt,
@@ -42,11 +44,13 @@ export class TypeOrmSalaryPaymentRepository implements SalaryPaymentRepositoryPo
     return row === null ? undefined : toPayment(row);
   }
 
-  async ofMember(ctx: OperationContext, scope: TenantScope, memberId: Snowflake): Promise<readonly SalaryPayment[]> {
-    const rows = await this.rows.find(requestScope(ctx, scope), {
-      where: { memberId },
-      order: { paidAt: 'DESC', id: 'DESC' },
-    });
+  async ofMonth(
+    ctx: OperationContext,
+    scope: TenantScope,
+    memberId: Snowflake,
+    month: string,
+  ): Promise<readonly SalaryPayment[]> {
+    const rows = await this.rows.find(requestScope(ctx, scope), { where: { memberId, month } });
     return rows.map(toPayment);
   }
 }

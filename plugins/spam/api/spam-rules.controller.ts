@@ -1,13 +1,15 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
+  expectedRuleVersionSchema,
+  ruleSwitchSchema,
+  type SavedSpamRule,
   SPAM_RULE_LIMITS,
   SPAM_RULE_SCHEMA,
   SPAM_RULE_TEMPLATES,
   spamRuleOrderSchema,
   type SpamRuleBacktestView,
   type SpamRuleSchemaView,
-  type SpamRuleView,
   spamSettingsQuerySchema,
 } from '@cod/shared';
 import {
@@ -19,6 +21,7 @@ import {
   HttpStatus,
   Inject,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -54,7 +57,7 @@ export class SpamRulesController {
   /** The store's rules in evaluation order. */
   @Get()
   @requirePermission(SPAM_PERMISSIONS.view)
-  list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<SpamRuleView[]> {
+  list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<SavedSpamRule[]> {
     return spamCall(async () => {
       const { storeId } = parsed(spamSettingsQuerySchema, query);
       return this.rules.list(await this.callers.of(ctx), storeId);
@@ -86,7 +89,7 @@ export class SpamRulesController {
   /** Adds a rule after the store's last one; 409 at the store's cap. */
   @Post()
   @requirePermission(SPAM_PERMISSIONS.manage)
-  create(@Ctx() ctx: RequestContext, @Query() query: unknown, @Body() body: unknown): Promise<SpamRuleView> {
+  create(@Ctx() ctx: RequestContext, @Query() query: unknown, @Body() body: unknown): Promise<SavedSpamRule> {
     return spamCall(async () => {
       const { storeId } = parsed(spamSettingsQuerySchema, query);
       return this.rules.create(await this.callers.of(ctx), storeId, parsedDraft(body));
@@ -96,7 +99,7 @@ export class SpamRulesController {
   /** Reorders the store's rules; `ids` names each of them once. Declared before `:id`, which would match `order`. */
   @Put('order')
   @requirePermission(SPAM_PERMISSIONS.manage)
-  reorder(@Ctx() ctx: RequestContext, @Query() query: unknown, @Body() body: unknown): Promise<SpamRuleView[]> {
+  reorder(@Ctx() ctx: RequestContext, @Query() query: unknown, @Body() body: unknown): Promise<SavedSpamRule[]> {
     return spamCall(async () => {
       const { storeId } = parsed(spamSettingsQuerySchema, query);
       const { ids } = parsed(spamRuleOrderSchema, body);
@@ -104,18 +107,35 @@ export class SpamRulesController {
     });
   }
 
-  /** Replaces a rule's draft; it keeps its place. */
+  /** Replaces a rule's draft; it keeps its place. 409 for one changed since it was read. */
   @Put(':id')
   @requirePermission(SPAM_PERMISSIONS.manage)
   update(
     @Ctx() ctx: RequestContext,
     @Param('id') id: string,
     @Query() query: unknown,
-    @Body() body: unknown,
-  ): Promise<SpamRuleView> {
+    @Body() { expectedUpdatedAt: version, ...draft }: Readonly<Record<string, unknown>>,
+  ): Promise<SavedSpamRule> {
     return spamCall(async () => {
       const { storeId } = parsed(spamSettingsQuerySchema, query);
-      return this.rules.update(await this.callers.of(ctx), storeId, id, parsedDraft(body));
+      const { expectedUpdatedAt } = parsed(expectedRuleVersionSchema, { expectedUpdatedAt: version });
+      const rule = { storeId, id, expectedUpdatedAt };
+      return this.rules.update(await this.callers.of(ctx), rule, parsedDraft(draft));
+    });
+  }
+
+  @Patch(':id')
+  @requirePermission(SPAM_PERMISSIONS.manage)
+  setEnabled(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Query() query: unknown,
+    @Body() body: unknown,
+  ): Promise<SavedSpamRule> {
+    return spamCall(async () => {
+      const { storeId } = parsed(spamSettingsQuerySchema, query);
+      const { enabled } = parsed(ruleSwitchSchema, body);
+      return this.rules.setEnabled(await this.callers.of(ctx), { storeId, id }, enabled);
     });
   }
 

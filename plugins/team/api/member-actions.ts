@@ -1,4 +1,10 @@
-import { payMemberSchema, setLimitSchema, setReceivingSchema, updateMemberSchema } from '@cod/shared';
+import {
+  lastSalaryPaymentSchema,
+  payMemberSchema,
+  setLimitSchema,
+  setReceivingSchema,
+  updateMemberSchema,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { ListOrderManagersService } from '../application/list-order-managers.service';
@@ -85,11 +91,21 @@ export class MemberActions {
   async pay(ctx: RequestContext, memberId: unknown, input: unknown): Promise<SalaryPaymentDto> {
     await this.payers.requirePayer(ctx);
     const id = memberIdOf(memberId);
-    const { idempotencyKey } = parseInput(payMemberSchema, input);
+    const payment = parseInput(payMemberSchema, input);
     const actor = await this.actors.actorOf(ctx);
     const view = this.actors.viewOptionsOf(ctx);
-    const request = { id, idempotencyKey };
+    const request = { id, ...payment };
     return toSalaryPaymentDto(await this.useCases.payer.pay(asOperationContext(ctx), actor, request, view));
+  }
+
+  async lastSalaryPayment(ctx: RequestContext, memberId: unknown, input: unknown): Promise<SalaryPaymentDto | null> {
+    await this.payers.requirePayer(ctx);
+    const id = memberIdOf(memberId);
+    const { month } = parseInput(lastSalaryPaymentSchema, input);
+    const actor = await this.actors.actorOf(ctx);
+    const view = this.actors.viewOptionsOf(ctx);
+    const last = await this.useCases.payer.lastOfMonth(asOperationContext(ctx), actor, { id, month }, view);
+    return last === null ? null : toSalaryPaymentDto(last);
   }
 
   async listOrderManagers(ctx: RequestContext): Promise<OrderManagerView[]> {

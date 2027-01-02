@@ -34,6 +34,6 @@ function maskedCondition(condition: SpamRuleCondition): SpamRuleCondition {
  * condition on a field `schema.json` marks `pii` are masked, phones through `maskPhone`, names and addresses whole.
  * A masked value fails the draft checks, so saving the rule back is refused, never stored.
  */
-export function maskedRuleOf(rule: SpamRuleView): SpamRuleView {
+export function maskedRuleOf<Rule extends SpamRuleView>(rule: Rule): Rule {
   return { ...rule, conditions: rule.conditions.map(maskedCondition) };
 }

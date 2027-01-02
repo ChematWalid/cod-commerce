@@ -89,15 +89,28 @@ export const updateStoreCollectionInputSchema = z
   .partial()
   .superRefine(refuseRuleMismatch);
 
-/** The hand-ordered products of a manual collection; the list replaces the stored one (D2318). */
+/**
+ * The hand-ordered products of a manual collection; the list replaces the stored one (D2318), which must still be
+ * `expectedProductIds` when the caller names the list it changed.
+ */
 export const setStoreCollectionProductsInputSchema = z.object(
-  { productIds: collectionRefIdListSchema(COLLECTION_MAX_MANUAL_PRODUCTS, tooManyProducts) },
+  {
+    productIds: collectionRefIdListSchema(COLLECTION_MAX_MANUAL_PRODUCTS, tooManyProducts),
+    expectedProductIds: collectionRefIdListSchema(COLLECTION_MAX_MANUAL_PRODUCTS).optional(),
+  },
   issue,
 );
 
-/** The manual collections one product belongs to, from the product editor (D2324). */
+/**
+ * The manual collections one product belongs to, from the product editor (D2324). With `seenCollectionIds`, the ones
+ * the caller was shown, only what differs from them is written.
+ */
 export const setStoreProductCollectionsInputSchema = z.object(
-  { productId: collectionRefIdSchema, collectionIds: collectionRefIdListSchema(COLLECTIONS_PER_STORE_MAX) },
+  {
+    productId: collectionRefIdSchema,
+    collectionIds: collectionRefIdListSchema(COLLECTIONS_PER_STORE_MAX),
+    seenCollectionIds: collectionRefIdListSchema(COLLECTIONS_PER_STORE_MAX).optional(),
+  },
   issue,
 );
 

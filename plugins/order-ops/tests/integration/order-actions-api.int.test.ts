@@ -209,6 +209,25 @@ describe('the order actions over REST and GraphQL (P4.S1 Task 9)', () => {
     expect(await kit.topicsOf(pending.codOrderId)).toEqual(['order.placed']);
   });
 
+  it('ends the spam mark of an order that is confirmed, and of one a member says is not spam', async () => {
+    // Arrange
+    const [confirmed, cleared] = [await kit.place(store()), await kit.place(store())];
+    await kit.http().asOwner(a());
+    for (const order of [confirmed, cleared]) await kit.rest('POST', `/orders/${order.codOrderId}/mark-spam`);
+
+    // Act
+    await kit.rest('POST', `/orders/confirm/${confirmed.codOrderId}`);
+    await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.edit']);
+    const refused = await kit.rest('POST', `/orders/${cleared.codOrderId}/unmark-spam`);
+    await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.spam.unmark']);
+    const answer = await kit.rest('POST', `/orders/${cleared.codOrderId}/unmark-spam`);
+
+    // Assert
+    expect([refused.status, answer.status, fieldsOf(answer)['isSpam']]).toEqual([403, 200, false]);
+    expect(await kit.rowOf(confirmed.codOrderId)).toMatchObject({ status: 'Confirmed', isSpam: false });
+    expect(await kit.rowOf(cleared.codOrderId)).toMatchObject({ status: 'Pending', isSpam: false });
+  });
+
   it('runs the same actions as GraphQL mutations', async () => {
     // Arrange
     const order = await kit.place(store());

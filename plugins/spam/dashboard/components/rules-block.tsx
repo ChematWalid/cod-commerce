@@ -4,7 +4,7 @@ import {
   storePathFor,
   useHeldPermissions,
 } from '@cod/plugin-merchant-shell/shell-api';
-import type { SpamRuleSchemaView, SpamRuleView } from '@cod/shared';
+import type { SpamRuleSchemaView, SavedSpamRule } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import { Button } from '@vendure/dashboard';
@@ -84,7 +84,7 @@ function NewRuleButton({ full, max, storeAlias }: NewRuleButtonProps): ReactNode
 
 interface LoadedProps {
   readonly view: SpamRuleSchemaView;
-  readonly rules: readonly SpamRuleView[];
+  readonly rules: readonly SavedSpamRule[];
   readonly scope: StoreScope;
   readonly storeAlias: string;
 }
@@ -92,7 +92,7 @@ interface LoadedProps {
 interface RuleListProps extends LoadedProps {
   readonly actions: ReturnType<typeof useRuleActions>;
   readonly canManage: boolean;
-  readonly onDelete: (rule: SpamRuleView) => void;
+  readonly onDelete: (rule: SavedSpamRule) => void;
 }
 
 /** The rules in order, or the sentence that there are none. */
@@ -126,7 +126,7 @@ function RuleList(props: RuleListProps): ReactNode {
 
 /** Asks before a rule is deleted. */
 function RemoveDialog(props: {
-  readonly rule: SpamRuleView | null;
+  readonly rule: SavedSpamRule | null;
   readonly actions: ReturnType<typeof useRuleActions>;
   readonly onClose: () => void;
 }): ReactNode {
@@ -152,7 +152,7 @@ function RemoveDialog(props: {
 function LoadedRules(props: LoadedProps): ReactNode {
   const canManage = useHeldPermissions(props.scope).has(MANAGE_SPAM_KEY);
   const actions = useRuleActions(props.scope, props.rules);
-  const [removing, setRemoving] = useState<SpamRuleView | null>(null);
+  const [removing, setRemoving] = useState<SavedSpamRule | null>(null);
   const { maxRules } = props.view.limits;
   const full = props.rules.length >= maxRules;
   return (

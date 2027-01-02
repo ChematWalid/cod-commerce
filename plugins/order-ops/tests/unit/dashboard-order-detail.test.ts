@@ -13,7 +13,7 @@ import {
   showsHistory,
   wilayaNameOf,
 } from '../../dashboard/order-detail/model/buyer';
-import { missingLabelsOf, numberFieldsValid, valuesToSave } from '../../dashboard/order-detail/model/custom-fields';
+import { changedValuesOf, missingLabelsOf, numberFieldsValid } from '../../dashboard/order-detail/model/custom-fields';
 import { durationPartsOf } from '../../dashboard/order-detail/model/duration';
 import { cancelFormErrors, contactFormErrors, discountFormErrors } from '../../dashboard/order-detail/model/forms';
 import { MENU_ITEMS, menuItemsOf } from '../../dashboard/order-detail/model/menu';
@@ -172,10 +172,21 @@ describe('order page custom fields', () => {
     expect(missingLabelsOf(fields, ['color'], 'en')).toEqual(['color-en']);
   });
 
-  it('saves typed values with numbers as numbers and clears empty ones', () => {
-    const fields = [FIELD('note', 'text'), FIELD('weight', 'number'), FIELD('empty', 'text')];
+  it('sends only what the member changed, numbers as numbers and an emptied field as empty', () => {
+    const fields = [
+      FIELD('note', 'text'),
+      FIELD('weight', 'number'),
+      FIELD('size', 'text'),
+      FIELD('untouched', 'text'),
+    ];
+    const stored = { note: 'before', weight: 1, size: 'M', untouched: 'as read' };
 
-    expect(valuesToSave(fields, { note: ' hi ', weight: '2.5', empty: '  ' })).toEqual({ note: 'hi', weight: 2.5 });
+    expect(changedValuesOf(fields, stored, { note: ' hi ', weight: '2.5', size: '  ' })).toEqual({
+      note: 'hi',
+      weight: 2.5,
+      size: '',
+    });
+    expect(changedValuesOf(fields, stored, { note: 'before', weight: '1' })).toEqual({});
   });
 
   it('refuses a number field that holds text', () => {

@@ -1,16 +1,5 @@
-import {
-  SPAM_RULE_LIMITS,
-  type SpamRuleDraft,
-  type SpamRuleView,
-  type StoreId,
-  type TenantScope,
-  toBusinessId,
-  toStoreId,
-} from '@cod/shared';
+import { SPAM_RULE_LIMITS, type SavedSpamRule, type SpamRuleDraft } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import type { SpamCaller } from '../../application/held-orders.service';
-import type { SpamRuleStore } from '../../application/ports/spam-rules.port';
-import { SpamRulesService } from '../../application/spam-rules.service';
 import {
   SpamRuleListsTooLargeError,
   SpamRuleNotFoundError,
@@ -18,94 +7,9 @@ import {
   SpamRulesFullError,
   SpamStoreRefusedError,
 } from '../../domain/errors';
+import { callerOf, DRAFT, refOf, S1, S2, serviceOf } from '../fakes/spam-rules-world';
 
-const SCOPE: TenantScope = { businessId: toBusinessId('9101') };
-const S1 = toStoreId('9201');
-const S2 = toStoreId('9202');
-const DRAFT: SpamRuleDraft = {
-  name: 'Big orders in Algiers',
-  enabled: true,
-  action: 'spam',
-  conditions: [{ field: 'quantity', op: 'gte', value: 5 }],
-};
-
-/** In-memory rules of two stores; `locks` records every store lock taken, `inTx` whether a transaction was open. */
-function memoryRules() {
-  type Row = SpamRuleDraft & { id: string; position: number; storeId: StoreId };
-  const rows: Row[] = [];
-  const state = { locks: [] as StoreId[], inTx: false, next: 1 };
-  const ofStore = (storeId: StoreId) =>
-    rows.filter((row) => row.storeId === storeId).sort((left, right) => left.position - right.position);
-  const viewOf = ({ id, name, enabled, action, conditions, position }: Row): SpamRuleView => ({
-    id,
-    name,
-    enabled,
-    action,
-    conditions,
-    position,
-  });
-  const store: SpamRuleStore = {
-    list: (_scope, storeId) => Promise.resolve(ofStore(storeId).map(viewOf)),
-    stamp: (_scope, storeId) => Promise.resolve(JSON.stringify(ofStore(storeId))),
-    insert: (_scope, storeId, draft, position) => {
-      const row = { ...draft, id: String(state.next++), position, storeId };
-      rows.push(row);
-      return Promise.resolve(viewOf(row));
-    },
-    update: (_scope, storeId, id, draft) => {
-      const row = rows.find((candidate) => candidate.id === id && candidate.storeId === storeId);
-      if (row === undefined) return Promise.resolve(null);
-      Object.assign(row, draft);
-      return Promise.resolve(viewOf(row));
-    },
-    delete: (_scope, storeId, id) => {
-      const index = rows.findIndex((candidate) => candidate.id === id && candidate.storeId === storeId);
-      if (index >= 0) rows.splice(index, 1);
-      return Promise.resolve(index >= 0);
-    },
-    setPositions: (_scope, storeId, ids) => {
-      ids.forEach((id, position) => {
-        const row = rows.find((candidate) => candidate.id === id && candidate.storeId === storeId);
-        if (row !== undefined) row.position = position;
-      });
-      return Promise.resolve();
-    },
-  };
-  return { store, state };
-}
-
-const callerOf = (reach: Partial<SpamCaller['reach']> = {}): SpamCaller => ({
-  scope: SCOPE,
-  activeStoreId: S1,
-  reach: { businessStores: [S1, S2], view: [S1, S2], manage: [S1, S2], viewPhone: [S1, S2], ...reach },
-});
-
-function serviceOf() {
-  const { store, state } = memoryRules();
-  const service = new SpamRulesService({
-    rules: store,
-    lock: {
-      lockStore: (_tx, storeId) => {
-        if (!state.inTx) return Promise.reject(new Error('lock outside a transaction'));
-        state.locks.push(storeId);
-        return Promise.resolve();
-      },
-    },
-    transactions: {
-      run: async (scope, work) => {
-        state.inTx = true;
-        try {
-          return await work(scope);
-        } finally {
-          state.inTx = false;
-        }
-      },
-    },
-  });
-  return { service, state };
-}
-
-const namesOf = (views: readonly SpamRuleView[]) => views.map((view) => view.name);
+const namesOf = (views: readonly SavedSpamRule[]) => views.map((view) => view.name);
 
 describe('spam rules service (D4600)', () => {
   it('adds a rule at the end of the active store, under the store lock, and lists it there only', async () => {
@@ -160,7 +64,7 @@ describe('spam rules service (D4600)', () => {
     const inS2 = await service.create(callerOf(), S2, DRAFT);
 
     // Act
-    const updated = service.update(callerOf(), S1, inS2.id, { ...DRAFT, name: 'Taken' });
+    const updated = service.update(callerOf(), refOf(S1, inS2), { ...DRAFT, name: 'Taken' });
     const removed = service.remove(callerOf(), S1, inS2.id);
 
     // Assert
@@ -176,7 +80,7 @@ describe('spam rules service (D4600)', () => {
     const second = await service.create(callerOf(), S1, DRAFT);
 
     // Act
-    const updated = await service.update(callerOf(), S1, second.id, { ...DRAFT, enabled: false, action: 'flag' });
+    const updated = await service.update(callerOf(), refOf(S1, second), { ...DRAFT, enabled: false, action: 'flag' });
 
     // Assert
     expect(updated).toMatchObject({ id: second.id, position: 1, enabled: false, action: 'flag' });
@@ -225,7 +129,8 @@ describe('spam rules service (D4600)', () => {
     const writes = [
       service.list(viewer, S2),
       service.create(viewer, S1, DRAFT),
-      service.update(viewer, S1, '1', DRAFT),
+      service.update(viewer, { storeId: S1, id: '1', expectedUpdatedAt: '' }, DRAFT),
+      service.setEnabled(viewer, { storeId: S1, id: '1' }, false),
       service.remove(viewer, S1, '1'),
       service.reorder(viewer, S1, []),
     ];
@@ -239,7 +144,8 @@ describe('spam rules service (D4600)', () => {
     // Arrange
     const { service } = serviceOf();
     const phoneRule = { ...DRAFT, conditions: [{ field: 'phone', op: 'in_list', value: ['+213555123411'] }] };
-    const { id } = await service.create(callerOf(), S1, phoneRule);
+    const created = await service.create(callerOf(), S1, phoneRule);
+    const { id } = created;
     const masked = callerOf({ viewPhone: [S2] });
 
     // Act
@@ -247,12 +153,14 @@ describe('spam rules service (D4600)', () => {
     const reordered = await service.reorder(masked, S1, [id]);
     const full = await service.list(callerOf(), S1);
     const added = service.create(masked, S1, phoneRule);
-    const replaced = service.update(masked, S1, id, phoneRule);
-    const plain = await service.update(masked, S1, id, DRAFT);
+    const replaced = service.update(masked, refOf(S1, created), phoneRule);
+    const switched = service.setEnabled(masked, { storeId: S1, id }, false);
+    const plain = await service.update(masked, refOf(S1, created), DRAFT);
 
     // Assert
     await expect(added).rejects.toBeInstanceOf(SpamStoreRefusedError);
     await expect(replaced).rejects.toBeInstanceOf(SpamStoreRefusedError);
+    await expect(switched).rejects.toBeInstanceOf(SpamStoreRefusedError);
     expect(plain.conditions).toEqual(DRAFT.conditions);
     expect(listed[0]?.conditions).toEqual([{ field: 'phone', op: 'in_list', value: ['0555 •• •• 11'] }]);
     expect(reordered[0]?.conditions).toEqual(listed[0]?.conditions);
@@ -275,8 +183,8 @@ describe('spam rules service (D4600)', () => {
 
     // Act
     const added = service.create(callerOf(), S1, listed(1));
-    const kept = await service.update(callerOf(), S1, first.id, { ...listed(third), name: 'Same size' });
-    const grown = service.update(callerOf(), S1, first.id, listed(third + 1));
+    const kept = await service.update(callerOf(), refOf(S1, first), { ...listed(third), name: 'Same size' });
+    const grown = service.update(callerOf(), refOf(S1, kept), listed(third + 1));
 
     // Assert
     await expect(added).rejects.toBeInstanceOf(SpamRuleListsTooLargeError);

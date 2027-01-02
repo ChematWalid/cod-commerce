@@ -63,16 +63,70 @@ describe('PaySalaryService.pay', () => {
     expect(world.activity.rows).toHaveLength(1);
   });
 
-  it('books two payments under two keys', async () => {
+  it('books a second payment of a month made after the first one on purpose', async () => {
+    // Arrange
+    const member = await activeMember(world, MEMBER);
+
+    const first = await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+
+    // Act
+    const again = { id: member.id, idempotencyKey: 'click-2', afterPaymentId: first.id };
+    await service.pay(world.ctx, managerOfA, again);
+
+    // Assert
+    expect(world.salaryPaid.published).toHaveLength(2);
+  });
+
+  it('refuses a second payment of a month that does not name the first', async () => {
+    // Arrange
+    const member = await activeMember(world, MEMBER);
+    await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+
+    // Act
+    const again = service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-2' });
+
+    // Assert
+    await expect(again).rejects.toMatchObject({ code: TEAM_ERROR_CODES.SALARY_ALREADY_PAID });
+    expect(world.salaries.rows).toHaveLength(1);
+    expect(world.salaryPaid.published).toHaveLength(1);
+  });
+
+  it('books one of two deliberate payments made after the same one', async () => {
+    // Arrange
+    const member = await activeMember(world, MEMBER);
+    const first = await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+    const payAgain = (idempotencyKey: string) =>
+      service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey, afterPaymentId: first.id });
+
+    // Act
+    const second = await payAgain('click-2');
+    const third = payAgain('click-3');
+
+    // Assert
+    await expect(third).rejects.toMatchObject({ code: TEAM_ERROR_CODES.SALARY_ALREADY_PAID });
+    const last = await service.lastOfMonth(world.ctx, managerOfA, { id: member.id, month: '2026-11' });
+    expect(last?.id).toBe(second.id);
+  });
+
+  it('pays another month freely, and the current one when none is named', async () => {
     // Arrange
     const member = await activeMember(world, MEMBER);
 
     // Act
-    await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1' });
+    const october = { id: member.id, idempotencyKey: 'click-1', month: '2026-10' };
+    await service.pay(world.ctx, managerOfA, october);
     await service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-2' });
 
     // Assert
-    expect(world.salaryPaid.published).toHaveLength(2);
+    expect(world.salaries.rows.map((row) => row.month)).toEqual(['2026-10', '2026-11']);
+  });
+
+  it.each(['2026-12', '2025-11'])('refuses the month %s, later than now or a year ago', async (month) => {
+    const member = await activeMember(world, MEMBER);
+
+    const pay = service.pay(world.ctx, managerOfA, { id: member.id, idempotencyKey: 'click-1', month });
+
+    await expect(pay).rejects.toMatchObject({ code: TEAM_ERROR_CODES.INVALID_INPUT });
   });
 
   it('refuses to pay an invited or a deactivated member', async () => {

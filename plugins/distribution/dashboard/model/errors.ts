@@ -14,6 +14,7 @@ export class DistributionApiError extends Error {
 const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [ERROR_CODES.SETTINGS_INVALID]: 'distribution.error-settings-invalid',
   [ERROR_CODES.RECLAIM_EXCEEDS_WEEK]: 'distribution.error-reclaim-exceeds-week',
+  [ERROR_CODES.OUTDATED]: 'distribution.error-outdated',
   [ERROR_CODES.RULE_LIMIT]: 'distribution.error-rule-limit',
   [ERROR_CODES.RULE_NOT_FOUND]: 'distribution.error-rule-not-found',
   [ERROR_CODES.RULE_ORDER_MISMATCH]: 'distribution.error-rule-order',
