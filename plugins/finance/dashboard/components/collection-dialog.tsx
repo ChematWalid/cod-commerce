@@ -21,6 +21,21 @@ export interface CarrierDialogProps {
   readonly onClose: () => void;
 }
 
+interface ReceivedEarlierProps {
+  readonly day: string;
+  readonly openedOn: string;
+}
+
+function ReceivedEarlier({ day, openedOn }: ReceivedEarlierProps): ReactNode {
+  const { i18n } = useLingui();
+  if (day === openedOn) return null;
+  return (
+    <p role="status" className="text-sm">
+      {i18n._('finance.received-on')} <Day at={receivedAtOf(day)} />
+    </p>
+  );
+}
+
 function CollectionFields({ collection }: { readonly collection: CollectionState }): ReactNode {
   const { i18n } = useLingui();
   const { form, change, problems, held, wallet, figures, preview } = collection;
@@ -31,11 +46,7 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
       <HeldChanged held={figures.changed} />
       <WorkingOut isShown={collection.isWorkingOut} />
       <CollectionSummary preview={preview} />
-      {form.receivedOn !== collection.openedOn && (
-        <p role="status" className="text-sm">
-          {i18n._('finance.received-on')} <Day at={receivedAtOf(form.receivedOn)} />
-        </p>
-      )}
+      <ReceivedEarlier day={form.receivedOn} openedOn={collection.openedOn} />
       <AmountField
         labelId="finance.amount-received"
         hint={i18n._('finance.amount-received-hint')}
