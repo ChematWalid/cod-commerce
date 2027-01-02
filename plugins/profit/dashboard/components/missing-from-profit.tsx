@@ -38,7 +38,12 @@ function FixedCostsAnswers({ scope }: Pick<MissingProps, 'scope'>): ReactNode {
   );
 }
 
-function Answers({ itemKey, scope, access, params }: Omit<MissingProps, 'items'> & { readonly itemKey: ProfitHealthKey }): ReactNode {
+function Answers({
+  itemKey,
+  scope,
+  access,
+  params,
+}: Omit<MissingProps, 'items'> & { readonly itemKey: ProfitHealthKey }): ReactNode {
   const answers: Readonly<Record<ProfitHealthKey, ReactNode>> = {
     'buy-prices': access.addsBuyPrices && <AddBuyPrices params={params} />,
     'fixed-costs': access.addsCosts && <FixedCostsAnswers scope={scope} />,
