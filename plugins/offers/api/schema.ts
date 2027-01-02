@@ -60,7 +60,7 @@ export const offersAdminApiSchema = gql`
     version: Int!
     targets: [OfferTarget!]!
     codeCount: Int!
-    performance: OfferPerformance!
+    performance: OfferPerformance
     allowedMoves: [OfferMove!]!
     editable: Boolean!
     deletable: Boolean!

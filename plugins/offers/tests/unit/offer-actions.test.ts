@@ -1,6 +1,6 @@
 import { tenantOf } from '@cod/plugin-tenancy';
-import { OFFER_PAGE_MAX } from '@cod/shared';
-import { RequestContext } from '@vendure/core';
+import { OFFER_PAGE_MAX, vendurePermissionName } from '@cod/shared';
+import { type Permission, RequestContext } from '@vendure/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OfferActions } from '../../api/offer-actions';
 import { OfferReadUseCases, OfferWriteUseCases } from '../../api/offer-use-cases';
@@ -35,9 +35,12 @@ function setUpActions() {
   return { actions: new OfferActions(writes, reads), ...admin };
 }
 
+const SALES_FIGURES = vendurePermissionName('analytics.view') as unknown as Permission;
 const ctx = RequestContext.empty();
+const seesFigures = vi.spyOn(ctx, 'userHasPermissions');
 
 beforeEach(() => {
+  seesFigures.mockReturnValue(true);
   vi.mocked(tenantOf).mockReturnValue({
     businessId: scopeA.businessId,
     storeIds: [scopeA.storeId],
@@ -64,6 +67,20 @@ describe('OfferActions (D2517-D2519)', () => {
       codeCount: 0,
       performance: { orders: 0, deliveredRevenue: 0, discountGiven: 0 },
     });
+  });
+
+  it('leaves the performance out for a caller who may not see sales figures', async () => {
+    // Arrange
+    const { actions } = setUpActions();
+    seesFigures.mockImplementation((permissions) => !permissions.includes(SALES_FIGURES));
+
+    // Act
+    const created = await actions.create(ctx, QUANTITY_INPUT);
+    const listed = await actions.list(ctx, {});
+
+    // Assert
+    expect(created.performance).toBeNull();
+    expect(listed.items.map(({ performance }) => performance)).toEqual([null]);
   });
 
   it('creates a draft in the active store and reads it back with its counts', async () => {

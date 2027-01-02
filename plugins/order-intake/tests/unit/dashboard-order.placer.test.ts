@@ -23,7 +23,7 @@ const ORDER: DashboardOrder = {
   },
   lines: [{ variantId: '7', quantity: 1, contents: null }],
 };
-const OFFER_TOKEN = aVerifiedToken({ applied: [{ offerId: '401' }] });
+const OFFER_TOKEN = aVerifiedToken({ applied: [{ offerId: '401', amount: 300 }] });
 const PLACED: PlacementOutcome = { kind: 'placed', codOrderId: '9001', orderNumber: '1001' };
 
 interface World {
@@ -78,7 +78,7 @@ describe('DashboardOrderPlacer', () => {
     expect(placed).toEqual({ id: '9001', orderNumber: '1001', total: aQuote().total });
     expect(world.calls).toEqual(['quote', 'snapshot 401', 'quote', 'place']);
     expect(world.modes).toEqual(['staff_order', 'staff_order']);
-    expect(world.placements[0]?.token.applied).toEqual([{ offerId: '401' }]);
+    expect(world.placements[0]?.token.applied).toEqual([{ offerId: '401', amount: 300 }]);
     expect(world.placements[0]?.pricedWith).toEqual({ orderCount: 2, uses: new Map([['401', 1]]) });
   });
 

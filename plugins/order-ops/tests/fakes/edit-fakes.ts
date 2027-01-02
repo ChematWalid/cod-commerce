@@ -214,7 +214,7 @@ export class InMemoryEditPorts
       after: this.priced(request.next),
       hasDeliveryPrice: this.hasDeliveryPrice,
       quoteDiscounts: '[]',
-      appliedOffers: [{ offerId: '501' }],
+      appliedOffers: [{ offerId: '501', amount: 200 }],
       buyerOrdersBefore: request.buyerOrdersBefore,
     });
   }

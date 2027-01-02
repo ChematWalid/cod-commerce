@@ -19,7 +19,7 @@ describe('OrderMergeService (D4801–D4810)', () => {
     world = new MergeWorld();
     world.plant(aPendingOrder('10', { orderId: '910', createdAt: NEW, orderNumber: '#10' }), {
       items: [anItem('7', 1, 2_500)],
-      appliedOffers: [{ offerId: '601', code: 'EID' }],
+      appliedOffers: [{ offerId: '601', amount: 300, code: 'EID' }],
     });
     world.plant(aPendingOrder('9', { orderId: '99', createdAt: OLD, orderNumber: '#9' }), {
       items: [anItem('7', 1, 2_500), anItem('8', 1, 1_000)],

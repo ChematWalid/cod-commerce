@@ -79,7 +79,6 @@ export type {
   PricedAddonLine,
 } from './domain/ports/order-addon-target.port';
 export type { OfferPerformanceRegistrar, OfferPerformanceSource } from './domain/ports/offer-performance.port';
-export type { OfferOrderFact, OfferOrderState, OfferOrderUse } from './domain/performance';
 
 // The dashboard's route paths and test ids, for the browser spec and the evidence script (framework-free).
 export {

@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { mergeLines } from '../../../domain/engine/merge-lines';
 import { A_BUYER, aLine, at } from '../../support/builders';
-import { aFreeDelivery, anOrderDiscount, aQuantityOffer, HOME_800, quoteOf } from '../../support/pipeline';
+import {
+  aFreeDelivery,
+  anOrderDiscount,
+  aProductDiscount,
+  aQuantityOffer,
+  HOME_800,
+  quoteOf,
+} from '../../support/pipeline';
 
 describe('priceCart', () => {
   it('merges two lines of one variant before tier counting', () => {
@@ -43,6 +50,26 @@ describe('priceCart', () => {
     expect(quote.delivery).toMatchObject({ waived: true, price: 0, freeShipping: true, fee: 800 });
     expect(quote.total).toBe(12_495);
     expect(quote.savings).toBe(3 * 735 + 800);
+    expect(quote.tokenUses).toEqual([{ offerId: '7001', amount: 3 * 735 + 800 }]);
+  });
+
+  it('signs what each offer took off: its lines, the order and the delivery fee', () => {
+    const combinesWith = { product: true, order: true, delivery: true };
+    const offers = [
+      aProductDiscount({ combinesWith }),
+      anOrderDiscount({ combinesWith, method: 'codes' }),
+      aFreeDelivery({ combinesWith }),
+    ];
+    const codes = new Map([['TEN', { offerId: '7003', usageLimit: null, usageCount: 0 }]]);
+
+    const quote = quoteOf({ offers, codes, shipping: HOME_800 }, { lines: [aLine({ quantity: 2 })], codes: ['TEN'] });
+
+    expect(quote.tokenUses).toEqual([
+      { offerId: '7002', amount: 980 },
+      { offerId: '7003', amount: 882, code: 'TEN' },
+      { offerId: '7004', amount: 800 },
+    ]);
+    expect(quote.tokenUses.reduce((sum, { amount }) => sum + amount, 0)).toBe(quote.savings);
   });
 
   it('nudges one piece toward the 2-piece tier', () => {

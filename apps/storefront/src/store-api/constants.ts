@@ -2,7 +2,7 @@
  * Largest body the same-origin relay reads from a browser, room for the widest order that gets a price; past it the read
  * stops and the call is refused (413).
  */
-export const RELAY_BODY_LIMIT_BYTES = 54_272;
+export const RELAY_BODY_LIMIT_BYTES = 68_608;
 
 /** How long each store's province list and wilaya detail stay in the shared cache (D3314). */
 export const PROVINCES_CACHE_SECONDS = 60;
