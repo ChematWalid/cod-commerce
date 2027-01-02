@@ -5,6 +5,7 @@ import platforms from './ad-platforms.json';
 import type { CorrectionView } from './costs';
 import { type WalletCurrency, walletCurrencySchema } from './currencies';
 import { amountSchema, noteSchema, once } from './fields';
+import type { MemberNamesView } from './members';
 
 export type AdPlatform = keyof typeof platforms;
 
@@ -61,4 +62,5 @@ export interface AdSpendView {
 export interface AdSpendsView {
   readonly rows: readonly AdSpendView[];
   readonly nextCursor: string | null;
+  readonly members: MemberNamesView;
 }

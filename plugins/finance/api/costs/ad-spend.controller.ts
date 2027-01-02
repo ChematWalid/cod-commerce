@@ -17,6 +17,7 @@ import {
 } from '../../application/costs/correct-booked-amount.service';
 import { CostListsService } from '../../application/costs/cost-lists.service';
 import { RecordAdSpendService } from '../../application/costs/record-ad-spend.service';
+import { NamedMembers } from '../../application/named-members.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
@@ -25,6 +26,7 @@ import { adSpendIdOf, keyedRequestOf, parsed } from '../finance-request';
 import { nextCursorOf, windowOf } from '../page-cursor';
 import { FINANCE_KEYS_OF as K } from '../permissions';
 import { postedView } from '../posted-view';
+import { recordersOf } from './recorders';
 
 @Controller()
 @RequireJson()
@@ -35,6 +37,7 @@ export class AdSpendController {
     private readonly gate: FinanceGate,
     private readonly desk: FinanceDesk,
     private readonly lists: CostListsService,
+    private readonly members: NamedMembers,
     private readonly recording: RecordAdSpendService,
     @Inject(AD_SPEND_CORRECTIONS) private readonly corrections: CorrectBookedAmountService,
     private readonly overdrafts: OverdraftCheck,
@@ -45,8 +48,10 @@ export class AdSpendController {
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<AdSpendsView> {
     await this.gate.require(ctx, K.viewAdSpend);
     const { from, to, ...page } = parsed(bookedDaysQuerySchema, query);
-    const { rows, next } = await this.lists.adSpends(scopeOf(ctx), { from, to }, windowOf(page));
-    return { rows, nextCursor: nextCursorOf(next) };
+    const scope = scopeOf(ctx);
+    const { rows, next } = await this.lists.adSpends(scope, { from, to }, windowOf(page));
+    const members = await this.members.of(scope, recordersOf(rows));
+    return { rows, nextCursor: nextCursorOf(next), members };
   }
 
   @Get(R.adsOfProduct)

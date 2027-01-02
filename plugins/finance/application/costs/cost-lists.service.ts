@@ -48,9 +48,9 @@ const withCorrections = (bookedAmount: number, corrections: readonly Correction[
 });
 
 const costView = (entry: ListedExpenseEntry, productNamed: ProductNamed): ExpenseEntryView => {
-  const { id, expenseId, name, category, storeId, productId, walletId, dueOn, corrections } = entry;
+  const { id, expenseId, name, category, storeId, productId, walletId, dueOn, actorId, corrections } = entry;
   return {
-    ...{ kind: 'cost', id, expenseId, name, category, walletId, dueOn },
+    ...{ kind: 'cost', id, expenseId, name, category, walletId, dueOn, actorId },
     ...{ storeId, productId, productName: productNamed(productId) },
     ...withCorrections(entry.amount, corrections),
   };

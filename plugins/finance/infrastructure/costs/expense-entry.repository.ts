@@ -97,10 +97,11 @@ export class ExpenseEntryRepository implements ExpenseEntries, BookedAmounts {
     return charges.map(({ id, expenseId, dueOn, amount, walletId }) => {
       const expense = expenses.find((one) => one.id === expenseId);
       if (expense === undefined) throw new ExpenseNotFoundError();
-      const { name, category, storeId, productId } = expense;
+      const { name, category, storeId, productId, createdById } = expense;
       return {
         ...{ id, expenseId, dueOn, amount: Number(amount), walletId, ...dayPositionOf(dueOn) },
         ...{ name, category, storeId, productId, corrections: correctionsOf(id) },
+        actorId: createdById === null ? null : String(createdById),
       };
     });
   }

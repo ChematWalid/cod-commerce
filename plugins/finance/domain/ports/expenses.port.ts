@@ -51,6 +51,7 @@ export interface BookedDays {
 
 export interface ListedExpenseEntry
   extends ExpenseCharge, PagePosition, Pick<Expense, 'name' | 'category' | 'storeId' | 'productId'> {
+  readonly actorId: string | null;
   readonly corrections: readonly Correction[];
 }
 

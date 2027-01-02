@@ -10,6 +10,7 @@ import { Body, Controller, Get, Inject, Param, Post, Query, UseFilters } from '@
 import { Ctx, type RequestContext } from '@vendure/core';
 import { CorrectBookedAmountService, EXPENSE_CORRECTIONS } from '../../application/costs/correct-booked-amount.service';
 import { CostListsService } from '../../application/costs/cost-lists.service';
+import { NamedMembers } from '../../application/named-members.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
@@ -18,6 +19,7 @@ import { expenseEntryIdOf, keyedRequestOf, parsed } from '../finance-request';
 import { nextCursorOf, windowOf } from '../page-cursor';
 import { FINANCE_KEYS_OF as K } from '../permissions';
 import { postedView } from '../posted-view';
+import { recordersOf } from './recorders';
 
 @Controller()
 @RequireJson()
@@ -28,6 +30,7 @@ export class ExpenseEntriesController {
     private readonly gate: FinanceGate,
     private readonly desk: FinanceDesk,
     private readonly lists: CostListsService,
+    private readonly members: NamedMembers,
     @Inject(EXPENSE_CORRECTIONS) private readonly corrections: CorrectBookedAmountService,
     private readonly overdrafts: OverdraftCheck,
   ) {}
@@ -37,8 +40,10 @@ export class ExpenseEntriesController {
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<ExpenseEntriesView> {
     await this.gate.require(ctx, K.viewExpenses);
     const { from, to, ...page } = parsed(bookedDaysQuerySchema, query);
-    const { rows, next } = await this.lists.entries(scopeOf(ctx), { from, to }, windowOf(page));
-    return { rows, nextCursor: nextCursorOf(next) };
+    const scope = scopeOf(ctx);
+    const { rows, next } = await this.lists.entries(scope, { from, to }, windowOf(page));
+    const members = await this.members.of(scope, recordersOf(rows.filter((row) => row.kind === 'cost')));
+    return { rows, nextCursor: nextCursorOf(next), members };
   }
 
   @Post(R.expenseCorrection)

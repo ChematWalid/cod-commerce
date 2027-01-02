@@ -5,6 +5,7 @@ import { isPerOrder, type Schedule, SCHEDULES } from './due-days';
 import categories from './expense-categories.json';
 import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
 import { EXPENSE_NAME_MAX } from './limits';
+import type { MemberNamesView } from './members';
 
 export type ExpenseCategory = keyof typeof categories;
 
@@ -126,6 +127,8 @@ export interface ExpenseEntryView {
   readonly productName: string | null;
   readonly walletId: string | null;
   readonly dueOn: string;
+  /** Who added the cost; it books its payments by itself. */
+  readonly actorId: string | null;
   readonly bookedAmount: number;
   /** `bookedAmount` with its corrections, whole DZD. */
   readonly amount: number;
@@ -143,6 +146,7 @@ export interface SalariesOfMonthView {
 export interface ExpenseEntriesView {
   readonly rows: readonly (ExpenseEntryView | SalariesOfMonthView)[];
   readonly nextCursor: string | null;
+  readonly members: MemberNamesView;
 }
 
 export interface SalaryPaymentRowView {
@@ -160,4 +164,6 @@ export interface SalaryPaymentRowView {
 export interface SalariesView {
   readonly rows: readonly SalaryPaymentRowView[];
   readonly nextCursor: string | null;
+  /** Who corrected them. */
+  readonly members: MemberNamesView;
 }

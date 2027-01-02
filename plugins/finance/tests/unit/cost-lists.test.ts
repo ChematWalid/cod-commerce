@@ -18,7 +18,7 @@ const COSTS = PRODUCTS.map((productId, at): ListedExpense => ({
   ...{ startsOn: '2027-01-10', nextDueOn: '2027-02-10', endsOn: null, amount: 900, amounts: [] },
 }));
 const ENTRIES = PRODUCTS.map((productId, at): ListedExpenseEntry => ({
-  ...{ ...rent, ...scopedTo(productId), id: String(at + 1), occurredAt, expenseId: '9' },
+  ...{ ...rent, ...scopedTo(productId), id: String(at + 1), occurredAt, expenseId: '9', actorId: '3' },
   ...{ dueOn: '2027-01-10', amount: 900, corrections: [] },
 }));
 const SPENDS = PRODUCTS.map((productId, at): ListedAdSpend => ({
