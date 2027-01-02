@@ -62,6 +62,8 @@
 ## CI
 GitHub Actions on every PR (into `main` or a phase branch) and on every push to `main` and `phase/**`: install → lint → typecheck → unit/integration tests (Postgres service container) → build, plus the `attribution-check` job. The browser tests run on pushes to `main` and `phase/**`, nightly and on demand. Runs on a phase branch are background feedback; only the phase-end PR into `main` waits for them (ADR 0018). Locally, sessions run only lint, typecheck and unit tests of what they changed. From P3.S5b, a merge to `main` also builds the image and deploys staging. E2E (Playwright) is added in P10.S1.
 
+**Browser tests before a merge into `main` (#471).** Nothing on GitHub enforces this, so the one who merges checks it. A phase PR: its last commit has a green `browser` run. Any other PR into `main` that changes a screen, an API a screen calls, or a browser test: run `gh workflow run browser --ref <branch>` and merge only when it is green. A red run on `main` opens an issue with the label `browser-red`; fix it before the next merge, and close the issue once `main` is green. To re-run a red CI run, use "Re-run failed jobs": re-running only the `build-test` gate reads the old results.
+
 ## Issues, milestones, releases
 - One issue per session: title `P{n}.S{m} <Title>`, label `phase-{n}`, milestone `P{n} <phase name>`, body = the session brief link.
 - Each PR closes its issue with `Closes #N`.

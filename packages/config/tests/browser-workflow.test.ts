@@ -26,6 +26,7 @@ interface Job {
   env?: Record<string, string>;
   strategy?: { 'fail-fast'?: boolean; matrix?: { include?: MatrixPart[] } };
   needs?: string[];
+  permissions?: Record<string, string>;
   if?: string;
   services?: Record<string, { image?: string }>;
   'timeout-minutes'?: number;
@@ -101,6 +102,36 @@ function playwrightSteps(job: Job): { version: Step; cache: Step; install: Step;
 const stepsRun = (job: Job): string[] =>
   (job.steps ?? []).map((step) => step.run).filter((run): run is string => run !== undefined);
 
+describe('a red browser run on main', () => {
+  const report = jobOf(browser, 'report-red-run');
+  const [step] = report.steps ?? [];
+
+  it('is reported when the build or a browser part did not succeed, a part cut at its time limit included', () => {
+    expect(report.needs).toEqual(['build', 'browser']);
+    expect(report.if).toContain("needs.build.result != 'success' || needs.browser.result != 'success'");
+    expect(report.if).not.toContain('failure()');
+  });
+
+  it('is reported for main only, and not for a run a person cancelled or an evidence run', () => {
+    expect(report.if).toContain("github.ref == 'refs/heads/main'");
+    expect(report.if).toContain('!cancelled()');
+    expect(report.if).toContain("needs.build.result != 'skipped'");
+  });
+
+  it('comments on the open issue with its label, or opens one, and may write nothing else', () => {
+    expect(report.permissions).toEqual({ issues: 'write' });
+    expect(step?.run).toContain('gh issue list --label "$LABEL" --state open');
+    expect(step?.run).toContain('gh issue comment "$open"');
+    expect(step?.run).toContain('gh issue create --label "$LABEL"');
+  });
+
+  it('gives no other job the right to write issues', () => {
+    const others = Object.entries(browser.jobs).filter(([name]) => name !== 'report-red-run');
+
+    expect(others.filter(([, job]) => job.permissions?.['issues'] !== undefined)).toEqual([]);
+  });
+});
+
 describe('browser.yml', () => {
   const job = jobOf(browser, 'browser');
   const build = jobOf(browser, 'build');
@@ -117,7 +148,7 @@ describe('browser.yml', () => {
   it('has the build job, the browser job and the on-demand evidence job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
     const integration = jobOf(ci, 'integration');
 
-    expect(Object.keys(browser.jobs)).toEqual(['build', 'browser', 'evidence']);
+    expect(Object.keys(browser.jobs)).toEqual(['build', 'browser', 'report-red-run', 'evidence']);
     expect(Object.keys(job.services ?? {}).sort()).toEqual(['mailpit', 'postgres', 'valkey']);
     expect(job.services?.['postgres']?.image).toBe(integration.services?.['postgres']?.image);
     expect(job.services?.['valkey']?.image).toBe(integration.services?.['valkey']?.image);
