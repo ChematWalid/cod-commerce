@@ -1,5 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { refuseToLose } from './shared/refuse-to-lose';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 export class AcceptanceColumns1799700000002 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {

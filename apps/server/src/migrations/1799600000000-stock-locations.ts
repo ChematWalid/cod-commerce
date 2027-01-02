@@ -1,5 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { refuseToLose } from './shared/refuse-to-lose';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const LOCATIONS_SOMEBODY_ADDED_OR_CHANGED = `"inventory_location" location WHERE NOT EXISTS (
         SELECT 1 FROM "store" WHERE "store"."businessId" = location."businessId" AND "store"."id" = location."storeId"

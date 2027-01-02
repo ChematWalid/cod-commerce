@@ -42,6 +42,7 @@ import { OrderCostsFilled1800300000001 } from '../../src/migrations/180030000000
 import { ParcelEndRecorded1800300000002 } from '../../src/migrations/1800300000002-parcel-end-recorded';
 import { CountedShipments1800400000000 } from '../../src/migrations/1800400000000-counted-shipments';
 import { StockEntryCorrections1800500000000 } from '../../src/migrations/1800500000000-stock-entry-corrections';
+import { MissingPricesFilled1800800000000 } from '../../src/migrations/1800800000000-missing-prices-filled';
 import { statementsOf } from './finance-migration-parity';
 
 const MIGRATIONS = join(__dirname, '../../src/migrations');
@@ -134,6 +135,10 @@ const REFUSING: readonly (readonly [MigrationInterface, readonly string[]])[] = 
   [
     new StockEntryCorrections1800500000000(),
     [`"inventory_movement" WHERE "reason" = 'entry_corrected' OR "shelfCounts" IS NOT NULL`],
+  ],
+  [
+    new MissingPricesFilled1800800000000(),
+    ['inventory_movement', 'packaging_use', 'goods_out'].map((table) => `"${table}" WHERE "costFilledAt" IS NOT NULL`),
   ],
   [new ReturnItemComponent1799500000004(), ['"return_record_item" WHERE "componentId" IS NOT NULL']],
   [

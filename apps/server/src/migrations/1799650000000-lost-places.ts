@@ -1,5 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { refuseToLose } from './shared/refuse-to-lose';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const LOSSES_NOT_WHOLLY_AT_THE_REST = `"goods_lost_place" place WHERE NOT EXISTS (
         SELECT 1 FROM "goods_out" goods

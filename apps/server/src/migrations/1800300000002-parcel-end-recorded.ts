@@ -1,5 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { refuseToLose } from './shared/refuse-to-lose';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const TIME_OF_THE_EVENT_THAT_TOLD_IT = `SELECT MIN(event."recordedAt") FROM "parcel_event" event
       WHERE event."businessId" = ended."businessId" AND event."parcelId" = ended."parcelId"

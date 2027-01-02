@@ -1,5 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { refuseToLose } from './shared/refuse-to-lose';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const ONLY_ONE_OF_THE_TWO_KEYS = `"business_role" WHERE "builtInKey" IS NULL
         AND ('orders.edit' = ANY("permissions")) <> ('orders.items.edit' = ANY("permissions"))`;

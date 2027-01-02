@@ -1,5 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { refuseToLose } from './shared/refuse-to-lose';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const MOVED = 'CHK_goods_back_moved';
 const MISSING_SINCE = 'CHK_goods_back_missing_since';

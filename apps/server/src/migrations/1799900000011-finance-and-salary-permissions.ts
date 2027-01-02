@@ -1,5 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { refuseToLose } from './shared/refuse-to-lose';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const SALARY_KEYS = `ARRAY['team.salaries.view', 'team.salaries.edit', 'team.salaries.pay']`;
 const REMOVED_KEYS = `ARRAY['finance.records.add', 'finance.records.view', 'finance.records.delete', 'finance.expenses.delete']`;
