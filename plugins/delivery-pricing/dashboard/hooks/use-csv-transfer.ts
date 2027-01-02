@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
 import { CSV_DOWNLOAD_TYPE } from '../constants';
 import type { CsvFileDto, FeeGroupDto } from '../dto';
+import { isStaleSave } from '../model/list-view';
 import { exportFeeGroupCsv, importFeeGroupCsv } from '../queries';
 import { failureMessageIdOf, useRefreshAll } from './use-pricing-writes';
 
@@ -53,19 +54,29 @@ export function useCsvPreview({ scope, groupId }: CsvOptions) {
   });
 }
 
-/** The import's apply (D3142); `onApplied` receives the option as the server wrote it. */
-export function useCsvApply({ scope, groupId, onApplied }: CsvOptions & { onApplied: (group: FeeGroupDto) => void }) {
+interface CsvApplyOptions extends CsvOptions {
+  readonly onApplied: (group: FeeGroupDto) => void;
+  readonly onStale: (file: File) => void;
+}
+
+interface PreviewedFile {
+  readonly file: File;
+  readonly expectedUpdatedAt: string;
+}
+
+export function useCsvApply({ scope, groupId, onApplied, onStale }: CsvApplyOptions) {
   const { i18n } = useLingui();
   const refresh = useRefreshAll();
   return useMutation({
-    mutationFn: (file: File) => importFeeGroupCsv(scope, groupId, { file, dryRun: false }),
+    mutationFn: (previewed: PreviewedFile) => importFeeGroupCsv(scope, groupId, { ...previewed, dryRun: false }),
     onSuccess: async (result) => {
       toast.success(i18n._('delivery-pricing.csv-applied'));
       await refresh();
       if (result.group !== null) onApplied(result.group);
     },
-    onError: (error: unknown) => {
-      toast.error(i18n._(failureMessageIdOf(error)));
+    onError: (error: unknown, { file }) => {
+      if (isStaleSave(error)) onStale(file);
+      else toast.error(i18n._(failureMessageIdOf(error)));
     },
   });
 }

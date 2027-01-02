@@ -66,12 +66,13 @@ export class FeeGroupCsvController {
     @Ctx() ctx: RequestContext,
     @Param('id') id: string,
     @Query('dryRun') dryRun: unknown,
+    @Query('expectedUpdatedAt') expectedUpdatedAt: unknown,
     @Req() request: BodyRequest,
   ): Promise<DeliveryFeeCsvImportDto> {
     return restCall(async () => {
       if (!isCsvMediaType(request.headers['content-type'])) throw new InvalidPricingCsvFileError();
       const bytes = await readBodyAtMost(request, PRICING_CSV_MAX_BYTES + 1);
-      return this.actions.importBytes(ctx, id, bytes, dryRun);
+      return this.actions.importBytes(ctx, id, bytes, { dryRun, expectedUpdatedAt });
     });
   }
 }

@@ -444,6 +444,10 @@ msgid "delivery-pricing.csv-apply"
 msgstr "Apply"
 
 #. js-lingui-explicit-id
+msgid "delivery-pricing.csv-renewed"
+msgstr "The prices changed after the preview, so nothing was imported. Here is the new preview: check it, then apply."
+
+#. js-lingui-explicit-id
 msgid "delivery-pricing.csv-applied"
 msgstr "The file was imported."
 

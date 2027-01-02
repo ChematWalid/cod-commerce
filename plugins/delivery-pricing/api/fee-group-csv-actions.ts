@@ -8,8 +8,13 @@ import { asOperationContext } from '../domain/ports/operation-context';
 import { type DeliveryFeeCsvImportDto, toCsvImportDto } from './csv-dto';
 import { FeeGroupCsvUseCases } from './fee-group-use-cases';
 import { readAtMost } from './read-upload';
-import { idArgOf, parseDryRun } from './request-body';
+import { idArgOf, parseDryRun, parseExpectedUpdatedAt } from './request-body';
 import { scopeOf } from './store-scope-of';
+
+export interface CsvImportOptions {
+  readonly dryRun: unknown;
+  readonly expectedUpdatedAt: unknown;
+}
 
 /** What the `Upload` scalar resolves to: only the stream is read, never the client's name or type. */
 interface FileUpload {
@@ -38,16 +43,15 @@ export class FeeGroupCsvActions {
     return file ?? null;
   }
 
-  /** Imports a GraphQL multipart `file` into the store's group `id`; a dry run unless `dryRun` is false. */
   async importUpload(
     ctx: RequestContext,
     id: unknown,
     file: unknown,
-    dryRun: unknown,
+    options: CsvImportOptions,
   ): Promise<DeliveryFeeCsvImportDto> {
     const upload: unknown = await file;
     if (!isFileUpload(upload)) throw new InvalidDeliveryFeeInputError();
-    return this.importBytes(ctx, id, await readAtMost(upload.createReadStream(), READ_LIMIT), dryRun);
+    return this.importBytes(ctx, id, await readAtMost(upload.createReadStream(), READ_LIMIT), options);
   }
 
   /** Imports raw CSV `bytes` (at most one past the cap) into the store's group `id`. */
@@ -55,9 +59,13 @@ export class FeeGroupCsvActions {
     ctx: RequestContext,
     id: unknown,
     bytes: Uint8Array,
-    dryRun: unknown,
+    options: CsvImportOptions,
   ): Promise<DeliveryFeeCsvImportDto> {
-    const request = { bytes, dryRun: parseDryRun(dryRun) };
+    const request = {
+      bytes,
+      dryRun: parseDryRun(options.dryRun),
+      expectedUpdatedAt: parseExpectedUpdatedAt(options.expectedUpdatedAt),
+    };
     const report = await this.useCases.importing.import(asOperationContext(ctx), scopeOf(ctx), idArgOf(id), request);
     return toCsvImportDto(report);
   }

@@ -18,30 +18,30 @@ import { withLockedGroup } from './locked-group';
 /** The header record, counted by the row cap besides one row per wilaya and per commune. */
 const HEADER_RECORDS = 1;
 
-/** A CSV to import into a pricing option: its bytes, and whether only the diff is wanted. */
 export interface PricingCsvImportRequest {
   readonly bytes: Uint8Array;
   readonly dryRun: boolean;
+  readonly expectedUpdatedAt?: string | null | undefined;
 }
 
-/** What an import did or would do: the rows read, the changes, the refused rows, and the group once written. */
 export interface PricingCsvImportReport {
   readonly dryRun: boolean;
   readonly applied: boolean;
   readonly rows: number;
   readonly changes: readonly DeliveryFeeCsvChange[];
   readonly issues: readonly DeliveryFeeCsvIssue[];
-  /** The group as written by an apply; `null` for a dry run. */
+  readonly updatedAt: Date;
   readonly group: FeeGroupRecord | null;
 }
 
-const reportOf = (plan: CsvImportPlan, group: FeeGroupRecord | null): PricingCsvImportReport => ({
-  dryRun: group === null,
-  applied: group !== null,
+const reportOf = (plan: CsvImportPlan, group: FeeGroupRecord, applied: boolean): PricingCsvImportReport => ({
+  dryRun: !applied,
+  applied,
   rows: plan.rows,
   changes: plan.changes,
   issues: plan.issues,
-  group,
+  updatedAt: group.updatedAt,
+  group: applied ? group : null,
 });
 
 /**
@@ -74,20 +74,21 @@ export class PricingCsvImportService {
       return this.ports.transaction.run(ctx, scope, async (tx) => {
         const group = await this.ports.groups.find(tx, scope, id);
         if (group === undefined) throw new DeliveryFeeGroupNotFoundError();
-        return reportOf(await this.planOf(group, request.bytes), null);
+        return reportOf(await this.planOf(group, request.bytes), group, false);
       });
     }
-    return this.apply(ctx, scope, rawId, request.bytes);
+    return this.apply(ctx, scope, rawId, request);
   }
 
   private async apply(
     ctx: OperationContext,
     scope: StoreScope,
     rawId: string,
-    bytes: Uint8Array,
+    { bytes, expectedUpdatedAt }: PricingCsvImportRequest,
   ): Promise<PricingCsvImportReport> {
     let planned: CsvImportPlan | undefined;
-    const written = await withLockedGroup({ ports: this.ports, ctx, scope, rawId }, async (tx, group) => {
+    const target = { ports: this.ports, ctx, scope, rawId, expectedUpdatedAt };
+    const written = await withLockedGroup(target, async (tx, group) => {
       const plan = await this.planOf(group, bytes);
       if (plan.issues.length > 0) throw new InvalidPricingCsvRowsError();
       planned = plan;
@@ -101,7 +102,7 @@ export class PricingCsvImportService {
       await this.ports.groups.writeCommuneRows(tx, scope, group.id, plan.communeChange);
     });
     if (planned === undefined) throw new DeliveryFeeGroupNotFoundError();
-    return reportOf(planned, written);
+    return reportOf(planned, written, true);
   }
 
   /** The import planned against the group as stored; the row cap comes from its wilayas and geo's communes (#304). */

@@ -159,6 +159,8 @@ export const deliveryPricingAdminApiSchema = gql`
     changes: [DeliveryFeeCsvChange!]!
     issues: [DeliveryFeeCsvIssue!]!
     totalIssues: Int!
+    "The version of the option the file was compared with: an apply sends it back."
+    updatedAt: String!
     group: DeliveryFeeGroup
   }
 
@@ -187,6 +189,12 @@ export const deliveryPricingAdminApiSchema = gql`
     ): DeliveryFeeGroup!
     duplicateDeliveryFeeGroup(groupId: String!, name: String!): DeliveryFeeGroup!
     "Previews (dryRun, the default) or applies a pricing CSV (D3142)."
-    importDeliveryFeeGroupCsv(groupId: String!, file: Upload!, dryRun: Boolean = true): DeliveryFeeCsvImportResult!
+    importDeliveryFeeGroupCsv(
+      groupId: String!
+      file: Upload!
+      dryRun: Boolean = true
+      "The preview's updatedAt: an option written since refuses the apply (delivery-pricing.stale)."
+      expectedUpdatedAt: String
+    ): DeliveryFeeCsvImportResult!
   }
 `;

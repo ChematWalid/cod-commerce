@@ -6,3 +6,4 @@ export * from './fee-group';
 export * from './fee-group-list';
 export * from './shipping-quote';
 export * from './csv';
+export { expectedUpdatedAtSchema } from './schema-parts';

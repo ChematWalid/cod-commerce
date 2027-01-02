@@ -444,6 +444,10 @@ msgid "delivery-pricing.csv-apply"
 msgstr "تطبيق"
 
 #. js-lingui-explicit-id
+msgid "delivery-pricing.csv-renewed"
+msgstr "تغيّرت الأسعار بعد المعاينة، فلم يُستورد أي شيء. هذه هي المعاينة الجديدة: تحقّق منها ثم طبّقها."
+
+#. js-lingui-explicit-id
 msgid "delivery-pricing.csv-applied"
 msgstr "تم استيراد الملف."
 

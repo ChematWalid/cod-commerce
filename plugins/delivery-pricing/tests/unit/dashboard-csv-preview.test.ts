@@ -10,6 +10,7 @@ const preview = (fields: Partial<CsvImportDto> = {}): CsvImportDto => ({
   totalIssues: 0,
   issues: [],
   changes: [change()],
+  updatedAt: '2027-01-02T10:00:00.000Z',
   group: null,
   ...fields,
 });

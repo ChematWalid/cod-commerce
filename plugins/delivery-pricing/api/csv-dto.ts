@@ -14,7 +14,6 @@ export interface DeliveryFeeGroupCsvDto {
   readonly content: string;
 }
 
-/** What an import did or would do (`DeliveryFeeCsvImportResult`), its issues capped, their count whole (D3142). */
 export interface DeliveryFeeCsvImportDto {
   readonly dryRun: boolean;
   readonly applied: boolean;
@@ -22,6 +21,7 @@ export interface DeliveryFeeCsvImportDto {
   readonly changes: readonly DeliveryFeeCsvChange[];
   readonly issues: readonly DeliveryFeeCsvIssue[];
   readonly totalIssues: number;
+  readonly updatedAt: string;
   readonly group: DeliveryFeeGroup | null;
 }
 
@@ -40,5 +40,6 @@ export const toCsvImportDto = (report: PricingCsvImportReport): DeliveryFeeCsvIm
   changes: report.changes,
   issues: report.issues.slice(0, PRICING_CSV_MAX_REPORTED_ISSUES),
   totalIssues: report.issues.length,
+  updatedAt: report.updatedAt.toISOString(),
   group: report.group === null ? null : toGroupDto(report.group),
 });
