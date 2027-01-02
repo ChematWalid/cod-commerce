@@ -12,7 +12,9 @@ const AWAITING_PICKUP_SQL = `
   JOIN order_line line ON line.id = sent."orderLineId" AND line."productVariantId" = $3
   LEFT JOIN parcel_origin origin ON origin."businessId" = p."businessId" AND origin."storeId" = p."storeId"
     AND origin."parcelId" = p.id
-  WHERE p."businessId" = $1 AND p."storeId" = $2 AND p.state = 'dispatched' AND p."trackingStatus" = ANY($4::text[])
+  WHERE p."businessId" = $1 AND p."storeId" = $2 AND (
+    p.state = 'dispatched' AND p."trackingStatus" = ANY($4::text[])
+    OR p.state = 'dispatching' AND p."trackingNumber" IS NOT NULL)
   GROUP BY origin."locationId"`;
 
 @Injectable()

@@ -58,6 +58,13 @@ describe('counting while a parcel the carrier accepted is not shipped yet', { ti
     await kit.expectBooksToAgree(variantId);
   });
 
+  it('asks nothing of a count, which says the units are packed and wait for pickup', async () => {
+    const { variantId, itemId } = await kit.counted('Accepted, then counted again');
+    await acceptedNotShipped(await kit.ordered(variantId));
+
+    expect((await stock.countOf(itemId)).body).toMatchObject({ questions: [], awaitingPickup: 2 });
+  });
+
   it('starts for a product that left inside a pack, and the books agree once it ships', async () => {
     const [shirt, cap] = [await kit.aProduct('Accepted shirt'), await kit.aProduct('Accepted cap')];
     const pack = await packs.packOf('Accepted pack', shirt, cap);
