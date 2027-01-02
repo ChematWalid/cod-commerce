@@ -4,12 +4,12 @@ import {
   PLATFORM_CLOCK,
   type PlatformClock,
 } from '@cod/plugin-platform-jobs';
-import { RateLimiter } from '@cod/plugin-rate-limit';
 import { CarrierNoAnswerError, CarrierUnavailableError } from '@cod/shared';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { failing, losing } from '../fixtures/dispatching-carrier';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
+import { takeEveryCall } from './unlimited-rate';
 
 const MAX_TRIES = 5;
 
@@ -45,12 +45,7 @@ function breakerTimeOver(): void {
 
 describe('a parcel whose account has an open breaker (D5712)', { timeout: TEST_TIMEOUT_MS }, () => {
   beforeAll(() => {
-    // The bucket has its own tests; here every job gets its turn, whatever the machine's speed.
-    vi.spyOn(suite.app.get(RateLimiter), 'consumeRule').mockResolvedValue({
-      allowed: true,
-      retryAfterSeconds: 0,
-      exhausted: false,
-    });
+    takeEveryCall(suite.app);
   });
 
   afterEach(() => {

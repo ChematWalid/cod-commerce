@@ -1,6 +1,6 @@
 import { PLATFORM_CLOCK, type PlatformClock } from '@cod/plugin-platform-jobs';
 import { CarrierNoAnswerError } from '@cod/shared';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
 import { LOOKUPS_UNANSWERED_MAX, LOOKUPS_UNANSWERED_WINDOW_MS } from '../../domain/constants';
 import { DispatchScan } from '../../infrastructure/dispatch.scan';
@@ -8,6 +8,7 @@ import { UnconfirmedParcelRepository } from '../../infrastructure/unconfirmed-pa
 import { TEST_TIMEOUT_MS } from './carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
 import { takeoverKit } from './parcel-takeover-kit';
+import { takeEveryCall } from './unlimited-rate';
 
 const suite = dispatchSuite(864);
 const kit = dispatchKit(suite);
@@ -50,6 +51,10 @@ describe('a parcel the carrier said it does not have (issue 699)', { timeout: TE
 });
 
 describe('a carrier that answers no lookup of one account (issue 698)', { timeout: TEST_TIMEOUT_MS }, () => {
+  beforeAll(() => {
+    takeEveryCall(suite.app);
+  });
+
   const plantedMany = async (accountId: string, count: number) => {
     const parcels = [];
     for (let made = 0; made < count; made += 1) parcels.push(await planted(accountId));

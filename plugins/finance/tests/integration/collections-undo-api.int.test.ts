@@ -145,6 +145,15 @@ describe('what an opening balance settles', () => {
     return [shown, (answer.body as CollectionView).charges];
   };
 
+  const ofUndonePayout = async (carrier: string) => {
+    const coverageId = await aCoverage(kit, a().businessId, carrier);
+    await kit.sql(
+      `UPDATE carrier_collection SET "undoneAt" = now(), "undoNote" = 'counted twice' WHERE "carrierAccountId" = $1`,
+      [carrier],
+    );
+    return coverageId;
+  };
+
   it.each(OPENING_CHARGE_CASES)('is, and is shown as, its part of %s', async (_case, entries, settled) => {
     const carrier = await newCarrier();
     await order(a(), carrier, 2_000, OLD);
@@ -153,7 +162,7 @@ describe('what an opening balance settles', () => {
     for (const { aboutIndex, amount, ...entry } of entries) {
       const id = kit.newId();
       const dueEntryId = entry.kind.startsWith('compensation-') ? await givenBackEntry(a(), carrier) : null;
-      const coverageId = entry.kind === 'payout-owed-back' ? await aCoverage(kit, a().businessId, carrier) : null;
+      const coverageId = entry.kind === 'payout-owed-back' ? await ofUndonePayout(carrier) : null;
       const aboutEntryId = aboutIndex === undefined ? null : ids[aboutIndex];
       await kit.rowsOf(CarrierChargeEntryEntity).insert(scope, {
         ...{
