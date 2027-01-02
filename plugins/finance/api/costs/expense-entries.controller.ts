@@ -1,7 +1,7 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   bookedCorrectionBodySchema,
-  bookedDaysQuerySchema,
+  expenseEntriesQuerySchema,
   type ExpenseEntriesView,
   FINANCE_ROUTES as R,
   type PostedView,
@@ -39,11 +39,11 @@ export class ExpenseEntriesController {
   @requirePermission(K.viewExpenses)
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<ExpenseEntriesView> {
     await this.gate.require(ctx, K.viewExpenses);
-    const { from, to, ...page } = parsed(bookedDaysQuerySchema, query);
+    const { from, to, expenseId, ...page } = parsed(expenseEntriesQuerySchema, query);
     const scope = scopeOf(ctx);
-    const { rows, next } = await this.lists.entries(scope, { from, to }, windowOf(page));
+    const { rows, next, costName } = await this.lists.entries(scope, { from, to, expenseId }, windowOf(page));
     const members = await this.members.of(scope, recordersOf(rows.filter((row) => row.kind === 'cost')));
-    return { rows, nextCursor: nextCursorOf(next), members };
+    return { rows, nextCursor: nextCursorOf(next), members, costName };
   }
 
   @Post(R.expenseCorrection)

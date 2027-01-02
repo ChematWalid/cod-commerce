@@ -89,7 +89,6 @@ describe('the finance isolation sweep', () => {
       'GET /finance/refunds',
       'GET /finance/compensations',
       'GET /expenses',
-      'GET /expenses/entries',
       'GET /expenses/salaries',
       'GET /finance/ads-spend',
       'GET /finance/exchange-rates',

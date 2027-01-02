@@ -15,14 +15,20 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { todayOf } from '../../domain/costs/business-day';
-import { RateMissingError } from '../../domain/costs/cost-errors';
+import { ExpenseNotFoundError, RateMissingError } from '../../domain/costs/cost-errors';
 import { type Correction, standingAmountOf } from '../../domain/costs/correction';
 import { isEnded } from '../../domain/costs/expense';
 import { wholeMonthsOf } from '../../domain/costs/salaries';
 import { newestOf, type Page, pageOf, type PagePosition, type PageWindow } from '../../domain/page';
 import type { ListedAdSpend } from '../../domain/ports/ad-spends.port';
 import type { ListedExchangeRate } from '../../domain/ports/exchange-rates.port';
-import type { BookedDays, ListedExpense, ListedExpenseEntry, ListedExpenses } from '../../domain/ports/expenses.port';
+import type {
+  BookedDays,
+  BookedFilter,
+  ListedExpense,
+  ListedExpenseEntry,
+  ListedExpenses,
+} from '../../domain/ports/expenses.port';
 import type { ListedSalary, SalariesOfMonth } from '../../domain/ports/salaries.port';
 import type { CostPorts } from './cost-ports';
 
@@ -106,6 +112,10 @@ export interface AskedCosts extends Pick<ListedExpenses, 'isWithoutWallet'> {
   readonly dueWithin?: number;
 }
 
+export interface BookedPage extends Page<ExpenseEntryView | SalariesOfMonthView> {
+  readonly costName: string | null;
+}
+
 export class CostListsService {
   constructor(
     private readonly ports: Pick<
@@ -127,22 +137,14 @@ export class CostListsService {
     return { rows: rows.map((expense) => expenseView(expense, today, productNamed)), next };
   }
 
-  async entries(
-    scope: TenantScope,
-    days: BookedDays,
-    page: PageWindow,
-  ): Promise<Page<ExpenseEntryView | SalariesOfMonthView>> {
-    const { entries, salaries } = this.ports;
-    const read = async (window: PageWindow) => {
-      const costs = await entries.latestFirst(scope, days, window);
-      return newestOf([...costs, ...(await salaries.byMonth(scope, wholeMonthsOf(days)))], window);
-    };
-    const { rows, next } = await readPage(page, read);
+  async entries(scope: TenantScope, asked: BookedFilter, page: PageWindow): Promise<BookedPage> {
+    const costName = await this.costNamed(scope, asked.expenseId);
+    const { rows, next } = await readPage(page, (window) => this.booked(scope, asked, window));
     const productNamed = await this.productsNamed(
       scope,
       rows.flatMap((row) => ('month' in row ? [] : [row])),
     );
-    return { rows: rows.map((row) => entryView(row, productNamed)), next };
+    return { rows: rows.map((row) => entryView(row, productNamed)), next, costName };
   }
 
   async salaries(scope: TenantScope, month: string, page: PageWindow): Promise<Page<SalaryPaymentRowView>> {
@@ -171,6 +173,19 @@ export class CostListsService {
   async rates(scope: TenantScope, page: PageWindow): Promise<Page<ExchangeRateView>> {
     const { rows, next } = await readPage(page, (window) => this.ports.rates.latestFirst(scope, window));
     return { rows: rows.map(rateView), next };
+  }
+
+  private async booked(scope: TenantScope, { expenseId, ...days }: BookedFilter, window: PageWindow) {
+    const costs = await this.ports.entries.latestFirst(scope, { expenseId, ...days }, window);
+    const salaries = expenseId === undefined ? await this.ports.salaries.byMonth(scope, wholeMonthsOf(days)) : [];
+    return newestOf([...costs, ...salaries], window);
+  }
+
+  private async costNamed(scope: TenantScope, expenseId: string | undefined): Promise<string | null> {
+    if (expenseId === undefined) return null;
+    const name = (await this.ports.expenses.namesOf(scope, [expenseId])).get(expenseId);
+    if (name === undefined) throw new ExpenseNotFoundError();
+    return name;
   }
 
   private async productsNamed(

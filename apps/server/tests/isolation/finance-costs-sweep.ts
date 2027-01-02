@@ -98,7 +98,19 @@ export const COST_SWEEP: readonly Route[] = [
     },
   ]),
   byId(R.expenseStop, 'expenseId', { endsOn: SWEPT_DAY }, C.EXPENSE_NOT_FOUND),
-  reading(R.expenseEntries),
+  {
+    method: 'GET',
+    route: R.expenseEntries,
+    call: () => ({ path: R.expenseEntries }),
+    foreign: [
+      {
+        label: 'of their cost',
+        call: (_own, { expenseId }) => ({ path: `${R.expenseEntries}?expenseId=${expenseId}` }),
+        refusal: notFound(C.EXPENSE_NOT_FOUND),
+      },
+    ],
+    secondStoreMember: NEEDS_EVERY_STORE,
+  },
   byId(R.expenseCorrection, 'expenseEntryId', RIGHT_AMOUNT, C.EXPENSE_ENTRY_NOT_FOUND),
   reading(R.salaries, `${R.salaries}?month=${SWEPT_DAY.slice(0, 'YYYY-MM'.length)}`),
   byId(R.salaryCorrection, 'salaryEntryId', RIGHT_AMOUNT, C.EXPENSE_ENTRY_NOT_FOUND),

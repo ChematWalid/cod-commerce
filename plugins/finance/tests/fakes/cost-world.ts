@@ -101,6 +101,10 @@ export function costWorld() {
         changes.push({ kind, fromDay });
         return Promise.resolve();
       },
+      namesOf: (_scope, ids) =>
+        Promise.resolve(
+          new Map([...expenses.values()].flatMap(({ id, name }) => (ids.includes(id) ? [[id, name] as const] : []))),
+        ),
       isInUse: (_tx, walletId) =>
         Promise.resolve([...expenses.values()].some((one) => one.walletId === walletId && one.nextDueOn !== null)),
       latestFirst: refused,

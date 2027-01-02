@@ -2,6 +2,7 @@ import type { ExpenseAmountView, TenantScope } from '@cod/shared';
 import type { DatedAmount, Expense, NewExpense, PastChangeKind } from '../costs/expense';
 import type { Correction } from '../costs/correction';
 import type { PagePosition, PageWindow } from '../page';
+import type { ExpenseNames } from './expense-names.port';
 import type { WalletUses } from './wallet-uses.port';
 
 export interface ByWhom {
@@ -35,7 +36,7 @@ export interface ListedExpenses {
   readonly dueBy?: string;
 }
 
-export interface Expenses extends WalletUses {
+export interface Expenses extends WalletUses, ExpenseNames {
   insert(tx: TenantScope, expense: NewExpense & { readonly nextDueOn: string | null } & ByWhom): Promise<string>;
   lock(tx: TenantScope, id: string): Promise<Expense | null>;
   change(tx: TenantScope, id: string, patch: ExpensePatch): Promise<void>;
@@ -55,6 +56,10 @@ export interface BookedDays {
   readonly to?: string;
 }
 
+export interface BookedFilter extends BookedDays {
+  readonly expenseId?: string;
+}
+
 export interface ListedExpenseEntry
   extends ExpenseCharge, PagePosition, Pick<Expense, 'name' | 'category' | 'storeId' | 'productId'> {
   readonly actorId: string | null;
@@ -65,5 +70,5 @@ export interface ExpenseEntries {
   book(tx: TenantScope, charge: ExpenseCharge): Promise<string>;
   salariesBooked(scope: TenantScope, first: string, last: string): Promise<ReadonlyMap<string, number>>;
   lastBookedOn(tx: TenantScope, expenseId: string): Promise<string | null>;
-  latestFirst(scope: TenantScope, days: BookedDays, window: PageWindow): Promise<readonly ListedExpenseEntry[]>;
+  latestFirst(scope: TenantScope, filter: BookedFilter, window: PageWindow): Promise<readonly ListedExpenseEntry[]>;
 }

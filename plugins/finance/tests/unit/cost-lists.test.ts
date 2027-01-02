@@ -1,3 +1,4 @@
+import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { CostListsService } from '../../application/costs/cost-lists.service';
 import type { ListedAdSpend } from '../../domain/ports/ad-spends.port';
@@ -72,5 +73,38 @@ describe('the costs asked for', () => {
 
     vi.useRealTimers();
     expect(latestFirst.mock.calls[0]?.[1]).toEqual({ today: '2027-01-15', isWithoutWallet: true, dueBy });
+  });
+});
+
+describe('the history of one cost', () => {
+  async function history() {
+    const { ports, salaries } = costWorld();
+    const byMonth = vi.spyOn(salaries.salaries, 'byMonth');
+    const latestFirst = vi.fn<typeof ports.entries.latestFirst>(() => Promise.resolve([]));
+    const service = new CostListsService({ ...ports, entries: { ...ports.entries, latestFirst } });
+    const expenseId = await ports.expenses.insert(SCOPE, {
+      ...{ ...rent, ...scopedTo(null), schedule: 'monthly', startsOn: '2027-01-10', nextDueOn: '2027-01-10' },
+      actorId: 3,
+    });
+    return { service, expenseId, latestFirst, byMonth };
+  }
+
+  it('names the cost, and has no salaries in it', async () => {
+    const { service, expenseId, latestFirst, byMonth } = await history();
+
+    const { rows, costName } = await service.entries(SCOPE, { expenseId }, PAGE);
+
+    expect([rows, costName]).toEqual([[], 'Rent']);
+    expect(latestFirst.mock.calls[0]?.[1]).toMatchObject({ expenseId });
+    expect(byMonth).not.toHaveBeenCalled();
+  });
+
+  it('is refused for a cost the business does not have', async () => {
+    const { service, latestFirst } = await history();
+
+    await expect(service.entries(SCOPE, { expenseId: '77' }, PAGE)).rejects.toMatchObject({
+      code: C.EXPENSE_NOT_FOUND,
+    });
+    expect(latestFirst).not.toHaveBeenCalled();
   });
 });
