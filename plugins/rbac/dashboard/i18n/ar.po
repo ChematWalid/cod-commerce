@@ -224,6 +224,10 @@ msgid "rbac.target-stock-location"
 msgstr "موقع مخزون"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-packaging"
+msgstr "مواد التغليف"
+
+#. js-lingui-explicit-id
 msgid "rbac.target-stock-sheet"
 msgstr "ملف المخزون"
 
@@ -534,6 +538,26 @@ msgstr "إغلاق موقع مخزون"
 #. js-lingui-explicit-id
 msgid "inventory.location.reopened"
 msgstr "إعادة فتح موقع مخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.created"
+msgstr "إضافة مادة تغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.updated"
+msgstr "تعديل مادة تغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.archived"
+msgstr "أرشفة مادة تغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.restored"
+msgstr "استعادة مادة تغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging.adjusted"
+msgstr "تصحيح كمية مادة تغليف"
 
 #. js-lingui-explicit-id
 msgid "finance.product-study.created"

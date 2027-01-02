@@ -37,5 +37,5 @@ export function WilayaName({ location }: { readonly location: LocationView }): R
 
 export function Ships({ location }: { readonly location: LocationView }): ReactNode {
   const { i18n } = useLingui();
-  return i18n._(location.shipsFromHere ? 'inventory.yes' : 'inventory.no');
+  return i18n._(location.isOpen && location.shipsFromHere ? 'inventory.yes' : 'inventory.no');
 }

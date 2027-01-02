@@ -18,12 +18,17 @@ export function When({ entry }: EntryProps): ReactNode {
 }
 
 export function EntryItem({ entry, storeName }: EntryProps & { readonly storeName: string | null }): ReactNode {
+  const { i18n } = useLingui();
   return (
     <div className="grid justify-items-start gap-1">
       <span className="font-medium">
         <ItemName>{entry.itemName}</ItemName>
       </span>
-      <Sku sku={entry.itemSku} />
+      {entry.itemSku === null ? (
+        <span className="text-muted-foreground text-xs">{i18n._('inventory.entry-packaging')}</span>
+      ) : (
+        <Sku sku={entry.itemSku} />
+      )}
       <StoreName name={storeName} />
     </div>
   );

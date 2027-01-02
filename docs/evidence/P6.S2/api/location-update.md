@@ -5,7 +5,7 @@ Changes a location. Needs `inventory.locations.manage`.
 ### A new address
 
 ```http
-PATCH http://127.0.0.1:23100/inventory/locations/263626030206423040
+PATCH http://127.0.0.1:23100/inventory/locations/264925160534970368
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -15,17 +15,17 @@ Content-Type: application/json
 }
 
 HTTP/1.1 204 No Content
-date: Tue, 29 Dec 2026 11:15:44 GMT
+date: Sat, 02 Jan 2027 01:18:01 GMT
 ```
 
 ### A member without the key: 403
 
 ```http
-PATCH http://127.0.0.1:23100/inventory/locations/263626030206423040
+PATCH http://127.0.0.1:23100/inventory/locations/264925160534970368
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 1ce47361-21cb-41fd-a377-6326c6c9c39c
+Idempotency-Key: 9773d303-672d-4bb2-93c4-5d6c94902e8b
 
 {
   "address": "x"
@@ -33,25 +33,25 @@ Idempotency-Key: 1ce47361-21cb-41fd-a377-6326c6c9c39c
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"91-TIct+4S2u3loNsqCVuVUH+ly/dM"
-date: Tue, 29 Dec 2026 11:15:45 GMT
+etag: W/"91-ipUGT9FrNbLk/+1Gfcxm9UcQ/lA"
+date: Sat, 02 Jan 2027 01:18:01 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:15:45.134Z",
-  "path": "/inventory/locations/263626030206423040"
+  "timestamp": "2027-01-02T01:18:01.598Z",
+  "path": "/inventory/locations/264925160534970368"
 }
 ```
 
 ### Another business: 404
 
 ```http
-PATCH http://127.0.0.1:23100/inventory/locations/263626030206423040
+PATCH http://127.0.0.1:23100/inventory/locations/264925160534970368
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 3b9382c2-ce1f-483e-8075-5eebc59c104e
+Idempotency-Key: 42cfdc26-e60a-4662-8b93-92f4bea02a19
 
 {
   "address": "x"
@@ -60,7 +60,7 @@ Idempotency-Key: 3b9382c2-ce1f-483e-8075-5eebc59c104e
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"68-qgtw7MXCsiZTWfrsP8eMNFhmKK0"
-date: Tue, 29 Dec 2026 11:15:45 GMT
+date: Sat, 02 Jan 2027 01:18:01 GMT
 
 {
   "statusCode": 404,

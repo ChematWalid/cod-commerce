@@ -14,17 +14,20 @@ export class InventoryMovementEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
 
-  @Column(CORE_ID_COLUMN)
-  variantId!: string;
+  @Column({ ...CORE_ID_COLUMN, nullable: true })
+  variantId!: string | null;
 
-  @Column(CORE_ID_COLUMN)
-  productId!: string;
+  @Column({ ...CORE_ID_COLUMN, nullable: true })
+  productId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  packagingId!: string | null;
 
   @Column({ type: 'text' })
   itemName!: string;
 
-  @Column({ type: 'text' })
-  itemSku!: string;
+  @Column({ type: 'text', nullable: true })
+  itemSku!: string | null;
 
   @Column({ type: 'text' })
   bucket!: StockBucket;

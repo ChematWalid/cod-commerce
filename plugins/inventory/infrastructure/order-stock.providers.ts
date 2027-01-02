@@ -4,6 +4,7 @@ import { GoodsSettlement } from '../application/goods-settlement.service';
 import { ShelfPlacer } from '../application/locations/shelf-placer.service';
 import { LossJournal } from '../application/loss-journal';
 import { MovementRecorder } from '../application/movement-recorder.service';
+import { PackagingFollower } from '../application/packaging/packaging-follower.service';
 import { OrderStockSync } from '../application/order-stock-sync.service';
 import { GoodsBackRepository } from './goods-back.repository';
 import { GoodsBookRepository } from './goods-book.repository';
@@ -28,6 +29,7 @@ type SyncDependencies = [
   GoodsSettlement,
   LossJournal,
   LostPlacesRepository,
+  PackagingFollower,
 ];
 
 export const INVENTORY_READERS = [OrderCostsReader, InventoryTotalsReader, StockItemLookup];
@@ -54,8 +56,9 @@ export const ORDER_STOCK_PROVIDERS: Provider[] = [
   },
   {
     provide: OrderStockSync,
-    useFactory: (...[locks, goods, back, items, shelf, movements, settlement, losses, lost]: SyncDependencies) =>
-      new OrderStockSync({ locks, goods, back, items, shelf, movements, settlement, losses, lost }),
+    useFactory: (
+      ...[locks, goods, back, items, shelf, movements, settlement, losses, lost, packaging]: SyncDependencies
+    ) => new OrderStockSync({ locks, goods, back, items, shelf, movements, settlement, losses, lost, packaging }),
     inject: [
       OrderStockLocksAdapter,
       GoodsBookRepository,
@@ -66,6 +69,7 @@ export const ORDER_STOCK_PROVIDERS: Provider[] = [
       GoodsSettlement,
       LossJournal,
       LostPlacesRepository,
+      PackagingFollower,
     ],
   },
 ];

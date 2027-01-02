@@ -2,23 +2,16 @@ import {
   type OutboxConsumer,
   OutboxConsumerRegistry,
   type OutboxDelivery,
-  OutboxParkError,
+  payloadOf,
 } from '@cod/plugin-platform-outbox';
-import {
-  idSchema,
-  isParcelEnd,
-  type OutboxTopic,
-  type QueueName,
-  type TenantScope,
-  TRACKING_STATUSES,
-} from '@cod/shared';
+import { idSchema, isParcelEnd, type OutboxTopic, type TenantScope, TRACKING_STATUSES } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { z } from 'zod';
 import { OpenDueService } from '../../application/dues/open-due.service';
+import { FINANCE_EVENTS_QUEUE, handleFinanceEvent } from '../finance-event.handling';
 import { FinanceEventSignals } from '../finance-event.signals';
 
 export const FINANCE_REFUND_DUE_CONSUMER = 'finance-refund-due';
-const ORDER_EFFECTS_QUEUE: QueueName = 'order-effects';
 const SOURCE = 'refund-due';
 const PARCEL_MOVED: OutboxTopic = 'parcel.status_changed';
 
@@ -37,15 +30,9 @@ export const REFUND_TOPICS: readonly OutboxTopic[] = [
 const aboutOrderSchema = z.object({ codOrderId: idSchema });
 const parcelMovedSchema = aboutOrderSchema.extend({ to: z.enum(TRACKING_STATUSES) });
 
-function heardIn<T>(schema: z.ZodType<T>, { topic, payload }: OutboxDelivery): T {
-  const { data } = schema.safeParse(payload);
-  if (data === undefined) throw new OutboxParkError(`the ${topic} delivery is malformed`);
-  return data;
-}
-
 function orderToRefreshOf(delivery: OutboxDelivery): string | null {
-  if (delivery.topic !== PARCEL_MOVED) return heardIn(aboutOrderSchema, delivery).codOrderId;
-  const { codOrderId, to } = heardIn(parcelMovedSchema, delivery);
+  if (delivery.topic !== PARCEL_MOVED) return payloadOf(aboutOrderSchema, delivery).codOrderId;
+  const { codOrderId, to } = payloadOf(parcelMovedSchema, delivery);
   return isParcelEnd(to) ? codOrderId : null;
 }
 
@@ -61,20 +48,17 @@ export class RefundDueConsumer implements OnModuleInit {
     const consumer: OutboxConsumer = {
       name: FINANCE_REFUND_DUE_CONSUMER,
       topics: REFUND_TOPICS,
-      queue: ORDER_EFFECTS_QUEUE,
+      queue: FINANCE_EVENTS_QUEUE,
       handle: (delivery, scope) => this.handle(delivery, scope),
     };
     this.registry.register(consumer);
   }
 
-  async handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
-    try {
+  handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
+    const heard = { signals: this.signals, source: SOURCE, delivery, scope } as const;
+    return handleFinanceEvent(heard, async () => {
       const codOrderId = orderToRefreshOf(delivery);
-      const outcome = codOrderId === null ? 'ignored' : await this.dues.refresh(scope, codOrderId);
-      await this.signals.handled(scope, SOURCE, outcome);
-    } catch (error: unknown) {
-      this.signals.failed(SOURCE, delivery, error);
-      throw error;
-    }
+      return codOrderId === null ? 'ignored' : this.dues.refresh(scope, codOrderId);
+    });
   }
 }

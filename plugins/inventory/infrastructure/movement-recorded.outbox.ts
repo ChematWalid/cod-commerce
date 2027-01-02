@@ -2,19 +2,25 @@ import { OutboxService } from '@cod/plugin-platform-outbox';
 import { DOMAIN_EVENT_NAMES, stockMovementRecordedPayloadSchema, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { eventItemName } from '../domain/movement';
-import type { MovementEvents, RecordedMovement } from '../domain/ports/movement-recorder.port';
+import type { ItemRef, JournalledMovement, MovementEvents, PackagingRef } from '../domain/ports/movement-recorder.port';
+
+const identityOf = (item: ItemRef | PackagingRef) =>
+  'packagingId' in item
+    ? ({ itemType: 'package', itemId: item.packagingId } as const)
+    : ({ itemType: 'variant', itemId: item.variantId } as const);
 
 @Injectable()
 export class MovementRecordedOutbox implements MovementEvents {
   constructor(@Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>) {}
 
-  async recorded(scope: TenantScope, movement: RecordedMovement): Promise<void> {
+  async recorded(scope: TenantScope, movement: JournalledMovement): Promise<void> {
     const { item, links, bucket, direction, quantity, unitCost, reason, isAlreadyPaid, productId } = movement;
+    const { itemType, itemId } = identityOf(item);
     const payload = stockMovementRecordedPayloadSchema.parse({
       movementId: movement.id,
       storeId: item.storeId,
-      itemType: 'variant',
-      itemId: item.variantId,
+      itemType,
+      itemId,
       itemName: eventItemName(item.name),
       productId,
       bucket,
@@ -31,7 +37,7 @@ export class MovementRecordedOutbox implements MovementEvents {
     });
     await this.outbox.add(scope, {
       topic: DOMAIN_EVENT_NAMES.StockMovementRecorded,
-      aggregateId: item.variantId,
+      aggregateId: itemId,
       storeId: item.storeId,
       payload,
     });

@@ -3,6 +3,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   INVENTORY_ROUTES as R,
   LOCATION_ROUTES as L,
+  PACKAGING_ROUTES as P,
   type StockCountQuestion,
   type StockCountView,
   type StockItemView,
@@ -50,6 +51,10 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     reopenLocation: (id: string) => rest('POST', pathOf(L.reopen, id)),
     transfer: (body: object, key?: string) => once(L.transfer, body, key),
     settleMissing: (id: string, body: object, key?: string) => once(pathOf(R.settleMissing, id), body, key),
+    packagings: () => rest('GET', P.all),
+    addPackaging: (body: object, key?: string) => once(P.all, body, key),
+    editPackaging: (id: string, body: object) => rest('PATCH', pathOf(P.one, id), body),
+    adjustPackaging: (id: string, body: object, key?: string) => once(pathOf(P.adjust, id), body, key),
     consolidate: (toLocationId: string) => rest('POST', L.consolidate, { toLocationId }),
   };
 
@@ -70,6 +75,12 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
   const located = async (change: object = {}): Promise<string> => {
     const depot = { name: 'Depot', kind: 'warehouse', wilayaCode: '16', address: null, shipsFromHere: true };
     const answer = await calls.addLocation({ ...depot, ...change });
+    expect(answer.status, answer.text).toBe(201);
+    return String(answer.body['id']);
+  };
+
+  const packaged = async (change: object = {}): Promise<string> => {
+    const answer = await calls.addPackaging({ name: 'Small box', price: 50, quantity: 10, ...change });
     expect(answer.status, answer.text).toBe(201);
     return String(answer.body['id']);
   };
@@ -117,6 +128,9 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
       returned: await of('goods_back_place', 'id'),
       goodsBack: await of('goods_back', 'id'),
       settled: await of('missing_settlement', 'id'),
+      packagings: await of('packaging', 'id'),
+      packagedProducts: await of('packaging_product', 'id'),
+      packagingUses: await of('packaging_use', 'id'),
       events: await kit
         .api()
         .sql('SELECT id, topic, payload FROM outbox_event WHERE "businessId" = $1 ORDER BY id', [businessId]),
@@ -127,5 +141,8 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
   const asOwnerOf = (business: BusinessFixture, store: StoreFixture = business.stores[0]): Promise<void> =>
     kit.api().team.signIn(business.owner, store);
 
-  return { ...calls, counted, questionsOf, located, productOf, journalOf, eventsOf, activityOf, writtenIn, asOwnerOf };
+  return {
+    ...{ ...calls, counted, questionsOf, located, packaged, productOf },
+    ...{ journalOf, eventsOf, activityOf, writtenIn, asOwnerOf },
+  };
 }

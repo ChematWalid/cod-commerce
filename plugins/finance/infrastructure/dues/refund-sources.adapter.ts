@@ -13,8 +13,8 @@ export class RefundSourcesAdapter implements RefundSources {
     private readonly refunds: ReturnRefunds,
   ) {}
 
-  familyOf(scope: TenantScope, codOrderId: string): Promise<readonly RefundOrder[]> {
-    return this.orders.familyOf(scope, codOrderId);
+  familiesOf(scope: TenantScope, codOrderIds: readonly string[]): Promise<ReadonlyMap<string, readonly RefundOrder[]>> {
+    return this.orders.familiesOf(scope, codOrderIds);
   }
 
   lockOrders(tx: TenantScope, codOrderIds: readonly string[]): Promise<void> {

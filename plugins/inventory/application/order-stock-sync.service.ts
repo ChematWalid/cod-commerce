@@ -23,6 +23,7 @@ import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port
 import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
 import type { FollowedLoss, LossJournal } from './loss-journal';
+import type { PackagingFollower } from './packaging/packaging-follower.service';
 
 export interface OrderStockPorts extends CountedPorts {
   readonly locks: OrderStockLocks;
@@ -32,6 +33,7 @@ export interface OrderStockPorts extends CountedPorts {
   readonly lost: Pick<LostPlaces, 'of'>;
   readonly losses: Pick<LossJournal, 'tell'>;
   readonly settlement: Pick<GoodsSettlement, 'settle'>;
+  readonly packaging: Pick<PackagingFollower, 'follow'>;
 }
 
 export interface HeardOrder extends StockedOrder {
@@ -66,7 +68,7 @@ export class OrderStockSync {
 
   async sync(scope: TenantScope, order: StockedOrder, returnedVariantIds: readonly string[] = []): Promise<void> {
     const { locks } = this.ports;
-    let row: LockedOrderRow = { names: new Map(), lostEndId: null, place: 'away' };
+    let row: LockedOrderRow = { names: new Map(), lostEndId: null, place: 'away', hasReachedBuyer: false };
     let parcel: LockedOrder['parcel'] = null;
     await inOrderLockOrder({
       orderRows: async () => {
@@ -78,6 +80,7 @@ export class OrderStockSync {
       stock: async () => {
         await this.follow(scope, { order, row, parcel }, returnedVariantIds);
         await this.ports.settlement.settle(scope, order, row.place);
+        await this.ports.packaging.follow(scope, order, row);
       },
     });
   }

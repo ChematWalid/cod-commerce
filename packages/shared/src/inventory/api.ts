@@ -55,6 +55,20 @@ export const addStockBodySchema = z.strictObject({
   isAlreadyPaid: alreadyPaidSchema,
 });
 
+export const adjustmentFields = {
+  delta: z.int().min(-STOCK_QUANTITY_MAX).max(STOCK_QUANTITY_MAX),
+  reason: z.enum(MANUAL_STOCK_REASONS),
+  note: stockNoteSchema.optional(),
+  isAlreadyPaid: alreadyPaidSchema,
+};
+
+interface AdjustedUnits {
+  readonly delta: number;
+  readonly reason: (typeof MANUAL_STOCK_REASONS)[number];
+}
+export const isAChangeOrACount = ({ delta, reason }: AdjustedUnits): boolean => delta !== 0 || isCountReason(reason);
+export const isReceivedAsMore = ({ delta, reason }: AdjustedUnits): boolean => reason !== 'received' || delta > 0;
+
 const shipmentAnswersSchema = z
   .array(z.strictObject({ shipmentId: coreIdSchema, isCounted: z.boolean() }))
   .max(STOCK_COUNT_ANSWERS_MAX)
@@ -62,17 +76,10 @@ const shipmentAnswersSchema = z
 
 /** `shipments` answers every question of `count`: whether its units are in the number. */
 export const adjustStockBodySchema = z
-  .strictObject({
-    delta: z.int().min(-STOCK_QUANTITY_MAX).max(STOCK_QUANTITY_MAX),
-    reason: z.enum(MANUAL_STOCK_REASONS),
-    note: stockNoteSchema.optional(),
-    ...atLocation,
-    isAlreadyPaid: alreadyPaidSchema,
-    shipments: shipmentAnswersSchema.optional(),
-  })
+  .strictObject({ ...adjustmentFields, ...atLocation, shipments: shipmentAnswersSchema.optional() })
   .refine(({ shipments, reason }) => shipments === undefined || isCountReason(reason))
-  .refine(({ delta, reason }) => delta !== 0 || isCountReason(reason))
-  .refine(({ delta, reason }) => reason !== 'received' || delta > 0);
+  .refine(isAChangeOrACount)
+  .refine(isReceivedAsMore);
 export type AdjustStockBody = z.output<typeof adjustStockBodySchema>;
 
 export const editStockItemBodySchema = z

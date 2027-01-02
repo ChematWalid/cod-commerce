@@ -171,7 +171,7 @@ describe('a found exchange parcel gets an exchange order of the same first order
       { variantId: cap, quantity: 1, shareTotal: 800 },
     ]);
     const stored = await acceptance.unitsOf(found.codOrderId);
-    expect(stored.reduce((sum, { acceptedQuantity }) => sum + (acceptedQuantity ?? 0), 0)).toBe(1);
+    expect(stored.reduce((sum, { acceptedQuantity, quantity }) => sum + (acceptedQuantity ?? quantity), 0)).toBe(1);
     const { total } = await kit.orderRowOf(found);
     expect(await acceptance.storedOf(found.codOrderId)).toMatchObject({
       ...{ acceptedTotal: Number(total) - 800, returnedCash: null },

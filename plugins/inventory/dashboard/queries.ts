@@ -4,6 +4,8 @@ import {
   LOCATION_ROUTES,
   type LocationView,
   type MissingUnitsPage,
+  PACKAGING_ROUTES,
+  type PackagingView,
   type ProductType,
   type StockCountView,
   type StockHistoryPage,
@@ -39,6 +41,9 @@ export const useMovements = (scope: StoreScope | null, params: Params | null) =>
 
 export const useLocations = (scope: StoreScope | null, isAllowed: boolean) =>
   useQuery(readOf<{ readonly locations: readonly LocationView[] }>(scope, LOCATION_ROUTES.all, isAllowed ? {} : null));
+
+export const usePackages = (scope: StoreScope | null) =>
+  useQuery(readOf<{ readonly packages: readonly PackagingView[] }>(scope, PACKAGING_ROUTES.all, {}));
 
 export const useMissingUnits = (scope: StoreScope | null, params: Params | null) =>
   useQuery(readOf<MissingUnitsPage>(scope, INVENTORY_ROUTES.missing, params));

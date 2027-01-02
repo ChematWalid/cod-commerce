@@ -188,8 +188,7 @@ describe('cod order returns reader and writer', () => {
   it('links an exchange of an exchange without losing the first link', async () => {
     // Arrange
     const { a } = fixtures;
-    const ids: string[] = [];
-    for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const ids = await kit.seedOrders(a, 3);
     const [first = '', second = '', third = ''] = ids;
     const scope = await kit.scopeOf(a);
 
@@ -207,8 +206,7 @@ describe('cod order returns reader and writer', () => {
 
   it('leaves the current exchange of the original alone when it links another one beside it', async () => {
     const { a } = fixtures;
-    const ids: string[] = [];
-    for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const ids = await kit.seedOrders(a, 3);
     const [first = '', current = '', beside = ''] = ids;
     const scope = await kit.scopeOf(a);
 
@@ -221,8 +219,7 @@ describe('cod order returns reader and writer', () => {
 
   it('reads an order with every exchange before and after it, from any of them, and none of another business', async () => {
     const { a, b } = fixtures;
-    const ids: string[] = [];
-    for (let count = 0; count < 4; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const ids = await kit.seedOrders(a, 4);
     const [first = '', lost = '', second = '', third = ''] = ids;
     const scope = await kit.scopeOf(a);
     await writer().link(scope, { originalId: first, exchangeId: lost, credit: 3_000, isCurrent: true });
@@ -231,17 +228,21 @@ describe('cod order returns reader and writer', () => {
     await kit.sql(`UPDATE cod_order SET "orderNumber" = 'R-1' WHERE id = $1`, [first]);
     const refunds = server.app.get(CodOrderRefundsReader);
 
-    const families = [first, lost, third].map((id) => refunds.familyOf(scope, id));
+    const alone = (await kit.seedOrder(a, a.stores[0])).id;
+    const familiesAsked = [[first], [lost], [third], [third, alone, lost]];
 
-    for (const family of await Promise.all(families)) {
-      expect(family.map(({ id, exchangeCredit }) => [id, exchangeCredit])).toEqual([
+    for (const asked of familiesAsked) {
+      const family = (await refunds.familiesOf(scope, asked)).get(asked[0] ?? '');
+      expect(family?.map(({ id, exchangeCredit }) => [id, exchangeCredit])).toEqual([
         [first, null],
         [lost, 3_000],
         [second, 2_000],
         [third, 0],
       ]);
     }
-    expect(await refunds.familyOf(await kit.scopeOf(b), first)).toEqual([]);
+    const together = await refunds.familiesOf(scope, [third, alone]);
+    expect(together.get(alone)?.map(({ id }) => id)).toEqual([alone]);
+    expect(await refunds.familiesOf(await kit.scopeOf(b), [first])).toEqual(new Map());
     expect([...(await refunds.numbersOf(scope, [first, lost]))].sort()).toEqual([
       [first, 'R-1'],
       [lost, null],
@@ -278,8 +279,7 @@ describe('cod order returns reader and writer', () => {
   it('never changes the credit of a linked exchange, nor links an order to itself (D5315)', async () => {
     // Arrange
     const { a } = fixtures;
-    const ids: string[] = [];
-    for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const ids = await kit.seedOrders(a, 3);
     const [original = '', exchange = '', other = ''] = ids;
     await linkInTransaction({ originalId: original, exchangeId: exchange, credit: 3_000, isCurrent: true });
     const before = await Promise.all(ids.map((id) => kit.rowOf(id)));

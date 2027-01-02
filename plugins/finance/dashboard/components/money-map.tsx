@@ -55,7 +55,7 @@ function Tiles({ map }: { readonly map: MoneyMapView }): ReactNode {
   const lastNote = lastCollection && (
     <>
       {i18n._('finance.last-collection', { amount: money(lastCollection.receivedAmount) })}{' '}
-      <Day at={lastCollection.createdAt} />
+      <Day at={lastCollection.occurredAt} />
     </>
   );
   const unpriced =

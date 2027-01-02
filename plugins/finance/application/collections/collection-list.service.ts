@@ -1,14 +1,14 @@
 import type { TenantScope } from '@cod/shared';
 import type { Collection } from '../../domain/collections/collection';
 import { CollectionNotFoundError } from '../../domain/errors';
-import type { CollectionsPage } from '../../domain/ports/collections.port';
+import { type Page, pageOf, type PageWindow } from '../../domain/page';
 import type { CollectionPorts } from './collection-ports';
 
 export class CollectionListService {
   constructor(private readonly ports: CollectionPorts) {}
 
-  page(scope: TenantScope, window: { readonly afterId?: string; readonly limit: number }): Promise<CollectionsPage> {
-    return this.ports.collections.newestFirst(scope, window);
+  async page(scope: TenantScope, { after, limit }: PageWindow): Promise<Page<Collection>> {
+    return pageOf(await this.ports.collections.newestFirst(scope, { after, limit: limit + 1 }), limit);
   }
 
   async one(scope: TenantScope, id: string): Promise<Collection> {

@@ -22,6 +22,7 @@ import {
 } from './due-entry';
 import { listedRefundOf } from './due-list.service';
 import type { DuePorts } from './due-ports';
+import { lockFamilyOf, otherRefundsOf } from './refund-family';
 import { refundView } from './refund-view';
 
 const LEDGER_TYPE = 'buyer-refund';
@@ -42,9 +43,11 @@ export class RecordDueEntryService {
   constructor(private readonly ports: DuePorts) {}
 
   pay(caller: FinanceCaller, refundId: string, payment: DuePayment, request: OperationRequest): Promise<Operation> {
-    const write = async ({ due, entries }: LockedDue<Due>) => {
+    const write = async (locked: LockedDue<Due>) => {
+      const { due } = locked;
       requireNotInFuture(payment.occurredAt);
-      if (payment.amount > dueStateOf(entries).left) throw new MoreThanOwedError();
+      const refund = await this.viewOf(caller, locked);
+      if (payment.amount > refund.left) throw new MoreThanOwedError(refund);
       const id = await this.ports.dues.append(caller.scope, due, {
         ...payment,
         kind: 'payment',
@@ -111,7 +114,11 @@ export class RecordDueEntryService {
     entry: DueWrite<Due>,
   ): Promise<Operation> {
     const lock = async (): Promise<Due> => {
-      const due = await this.ports.dues.lockRefund(caller.scope, refundId);
+      const { dues, sources } = this.ports;
+      const found = await dues.findRefund(caller.scope, refundId);
+      if (found === null) throw new RefundNotFoundError();
+      await lockFamilyOf(sources, caller.scope, found.codOrderId);
+      const due = await dues.lockRefund(caller.scope, refundId);
       if (due === null) throw new RefundNotFoundError();
       return due;
     };
@@ -119,6 +126,8 @@ export class RecordDueEntryService {
   }
 
   private async viewOf({ scope }: FinanceCaller, { due, entries }: LockedDue<Due>): Promise<RefundView> {
-    return refundView(listedRefundOf(due, entries, await this.ports.sources.orderNumbersOf(scope, [due.codOrderId])));
+    const orderNumbers = await this.ports.sources.orderNumbersOf(scope, [due.codOrderId]);
+    const othersOf = await otherRefundsOf(this.ports, scope, [due.codOrderId]);
+    return refundView(listedRefundOf(due, entries, { orderNumbers, others: othersOf(due) }));
   }
 }

@@ -282,7 +282,7 @@ export class StockWorld {
       journal: {
         inTransaction: () => true,
         append: (_scope, movement) => {
-          this.movements.push(movement);
+          this.movements.push(movement as RecordedMovement);
           return Promise.resolve();
         },
       },

@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import {
   changeRefundOf,
   correctRefundOf,
+  elsewhereWordsOf,
   expectOf,
   giveBackOf,
   keepOf,
@@ -21,10 +22,11 @@ import {
   standingIdOf,
 } from '../../dashboard/model/due-entries';
 import type { Entry, EntrySpec } from '../../dashboard/model/entry';
-import { FinanceApiError, refundNowOf } from '../../dashboard/model/errors';
+import { FinanceApiError, givenElsewhereWordsOf, refundNowOf } from '../../dashboard/model/errors';
 
 const REFUND: RefundView = {
   ...{ id: '5', storeId: '1', codOrderId: '70', orderNumber: '1070', returnId: '3', dueAt: '2026-12-01T10:00:00.000Z' },
+  ...{ heldElsewhere: 0, leftForOrder: null },
   ...{ state: 'owed', proposed: 3_000, ceiling: null, toReview: false, amount: 3_000, paid: 1_000, left: 2_000 },
   entries: [],
 };
@@ -53,6 +55,28 @@ describe('a refund in the dialogs', () => {
     expect(sent(changeRefundOf(REFUND)).body).toMatchObject({ kind: 'amount', amount: 500, seen: 3_000 });
     expect(sent(changeRefundOf(now ?? REFUND)).body).toMatchObject({ amount: 500, seen: 2_400 });
     expect(refundAmountBodySchema.safeParse(sent(changeRefundOf(REFUND)).body).success).toBe(true);
+  });
+
+  it('names what was given on another refund, and offers what is left, once a payment is refused for it', () => {
+    const refund = { ...REFUND, left: 1_000, heldElsewhere: 2_000 };
+    const refused = (details: object) => new FinanceApiError(409, C.MORE_THAN_OWED, details);
+
+    expect(payRefundOf(refundNowOf(refused({ refund })) ?? REFUND).fields.amount?.initial).toBe('1000');
+    expect(givenElsewhereWordsOf(refused({ refund }), String)).toMatchObject({ values: { amount: '2000' } });
+    expect(givenElsewhereWordsOf(refused({ refund: REFUND }), String)).toBeUndefined();
+    expect(givenElsewhereWordsOf(new TypeError('offline'), String)).toBeUndefined();
+  });
+
+  it('says why less is to pay, and what is left for the whole order once it has several refunds', () => {
+    const words = (change: Partial<RefundView>) => elsewhereWordsOf({ ...REFUND, ...change }, String);
+
+    expect(words({})).toBeUndefined();
+    expect(words({ left: 0, heldElsewhere: 2_000, leftForOrder: -500 })).toEqual({
+      ...{ id: 'finance.held-elsewhere', values: { amount: '2000', rest: '0' } },
+    });
+    expect(words({ left: -2_000, leftForOrder: -1_500 })).toEqual({
+      ...{ id: 'finance.get-back-for-order', values: { rest: '1500' } },
+    });
   });
 
   it('corrects the payment it names', () => {

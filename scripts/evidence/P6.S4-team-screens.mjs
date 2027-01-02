@@ -1,12 +1,9 @@
 /* global console, process */
 import { mkdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { join } from 'node:path';
-import { chromium, poCatalogue, settle, shoot, signedIn } from './lib/dashboard-shots.mjs';
-import { fail, root } from './lib/p3-s4-browser.mjs';
+import { chromium, poCatalogue, shoot, signedIn } from './lib/dashboard-shots.mjs';
+import { fail } from './lib/p3-s4-browser.mjs';
+import { openRoleEditor, shootRoleKeys } from './lib/role-editor-shots.mjs';
 import { openRowAction } from './P1.S4-dialog-screens.mjs';
-
-const { PERMISSION_AREAS, PERMISSION_CATALOG } = createRequire(join(root, 'apps/server/package.json'))('@cod/shared');
 
 const [target, outDir, factsFile, tag] = process.argv.slice(2);
 if (!target || !outDir || !factsFile || !tag)
@@ -32,7 +29,6 @@ const FINANCE_KEYS = [
   'finance.exchange-rates.edit',
   'finance.exchange-rates.correct',
 ];
-const ROOM_UNDER_LAST_KEY = 24;
 
 const shot = (page, name, options = {}) => shoot(page, `${name}-${tag}`, lang, { outDir, ...options });
 const rowOf = (page, text) => page.getByRole('row').filter({ hasText: text });
@@ -124,43 +120,11 @@ async function payWithHiddenSalary(page) {
   await shot(page, 'member-pay-salary-hidden');
 }
 
-async function openRoleEditor(page) {
-  await page.goto(`${base}/team/roles`, { waitUntil: 'domcontentloaded' });
-  await rowOf(page, EDITED_ROLE)
-    .getByRole('button', { name: T('rbac.row-actions') })
-    .click();
-  await page.getByRole('menuitem', { name: T('rbac.edit'), exact: true }).click();
-  await dialogOf(page).locator('[data-slot="accordion-item"]').first().waitFor();
-  await settle(page, true);
-}
-
-async function areaShot(page, name, keys) {
-  const dialog = dialogOf(page);
-  const permissions = keys.map((key) => PERMISSION_CATALOG.find((entry) => entry.key === key) ?? fail(`no key ${key}`));
-  const area = PERMISSION_AREAS.find(({ id }) => id === permissions[0].area);
-  const header = dialog.getByRole('button', { name: new RegExp(`^${area.label[lang]}`) });
-  await header.click();
-  const helpOf = ({ help }) => dialog.getByText(help[lang], { exact: true });
-  for (const permission of permissions) {
-    await dialog.locator('label').filter({ hasText: permission.label[lang] }).first().waitFor();
-    await helpOf(permission).waitFor();
-  }
-  const top = await header.boundingBox();
-  const last = await helpOf(permissions.at(-1)).boundingBox();
-  const room = await dialog.locator('.cod-dialog-scroll-body').boundingBox();
-  const missing = Math.ceil(last.y + last.height + ROOM_UNDER_LAST_KEY - top.y - room.height);
-  const viewport = page.viewportSize();
-  await page.setViewportSize({ width: viewport.width, height: viewport.height + Math.max(0, missing) });
-  await header.evaluate((element) => element.scrollIntoView({ block: 'start' }));
-  await shot(page, name, { whole: false });
-  await page.setViewportSize(viewport);
-  await header.click();
-}
-
 async function roleEditor(page) {
-  await openRoleEditor(page);
-  await areaShot(page, 'role-salary-keys', SALARY_KEYS);
-  await areaShot(page, 'role-finance-keys', FINANCE_KEYS);
+  await openRoleEditor(page, { base, t: T, role: EDITED_ROLE });
+  for (const [name, keys] of Object.entries({ 'role-salary-keys': SALARY_KEYS, 'role-finance-keys': FINANCE_KEYS })) {
+    await shootRoleKeys(page, { lang, keys }, () => shot(page, name, { whole: false }));
+  }
 }
 
 const WALKS = [

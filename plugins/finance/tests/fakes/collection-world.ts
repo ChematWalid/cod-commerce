@@ -22,13 +22,15 @@ const totalsOf = (orders: readonly FakeHeld[], all = orders) => ({
   ...{ amount: cashOf(orders), orderCount: orders.length, fingerprint: fingerprintOf(all) },
 });
 
+const byNewest = (left: Collection, right: Collection): number =>
+  right.occurredAt.getTime() - left.occurredAt.getTime() || Number(right.id) - Number(left.id);
+
 export function collectionWorld() {
   const world = chargeWorld();
   const { nextId } = world.wallets.ports;
   const orders = new Map<string, FakeHeld>();
   const saved = new Map<string, Collection>();
   const covered = new Map<string, NewCollection>();
-  const events: [string, NewCollection][] = [];
   const outcomes: (CollectionOutcome | VoidedEndEffect | 'held-changed')[] = [];
   const steps: string[] = [];
   const road: number[] = [];
@@ -152,7 +154,7 @@ export function collectionWorld() {
       steps.push('collection');
       return Promise.resolve(saved.get(id) ?? null);
     },
-    newestFirst: () => Promise.resolve({ rows: [...saved.values()].reverse(), nextAfterId: null }),
+    newestFirst: () => Promise.resolve([...saved.values()].sort(byNewest)),
     recapByCarrier: (_scope, since) =>
       Promise.resolve(
         [...new Set([...saved.values()].map(({ carrierAccountId }) => carrierAccountId))].map((carrierAccountId) => {
@@ -160,9 +162,9 @@ export function collectionWorld() {
             (one) => one.carrierAccountId === carrierAccountId && one.undoneAt === null && !one.isOpeningBalance,
           );
           const receivedSince = real
-            .filter(({ createdAt }) => createdAt >= since)
+            .filter(({ occurredAt }) => occurredAt >= since)
             .reduce((sum, { receivedAmount }) => sum + receivedAmount, 0);
-          return { carrierAccountId, receivedSince, latest: real.at(-1) ?? null };
+          return { carrierAccountId, receivedSince, latest: real.sort(byNewest)[0] ?? null };
         }),
       ),
     hasOpeningBalance: (_scope, id) =>
@@ -200,7 +202,6 @@ export function collectionWorld() {
         return Promise.resolve();
       },
     },
-    events: { recorded: (_tx, id, collection) => Promise.resolve(void events.push([id, collection])) },
     signals: {
       corrected: () => Promise.resolve(),
       traced: (_tx, _step, work) => work(),
@@ -222,7 +223,6 @@ export function collectionWorld() {
     covered,
     coverageOf,
     released,
-    events,
     outcomes,
     steps,
     road,

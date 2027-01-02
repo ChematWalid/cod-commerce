@@ -16,6 +16,7 @@ export const INVENTORY_METER_NAME = 'cod-platform';
 export const INVENTORY_METRICS = {
   stockMovements: 'stock_movements_total',
   stockTransfers: 'stock_transfers_total',
+  packagingLow: 'packaging_low_total',
   holdMismatches: 'inventory_hold_mismatch_items',
   soldOutChanged: 'sold_out_changed_total',
   countAnswers: 'inventory_count_answers_total',
@@ -42,6 +43,8 @@ export const HOLD_FAILURES_NAMED = 100;
 export const STOCK_EVENT_TOPICS = [
   'order.fulfilment_changed',
   'order.canceled',
+  'order.delivered',
+  'order.returned',
   'order.dispatched',
   'parcel.status_changed',
   'parcel.end_corrected',

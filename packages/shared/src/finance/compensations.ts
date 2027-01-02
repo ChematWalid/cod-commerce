@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import type { DueEntryKind, DueEntryView, DueState } from './dues';
-import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
+import { amountOrNoneSchema, amountSchema, noteSchema, occurredAtSchema, once, pageFields } from './fields';
 import type { MemberNamesView } from './members';
 
 /** What a compensation is listed by: `to-answer` are the parcels that are not lost, whose money was neither given back nor kept. */
@@ -29,7 +29,7 @@ export const compensationGivenBackBodySchema = z.strictObject({
   kind: z.literal('given-back'),
   amount: amountSchema,
   walletId: idSchema.nullable(),
-  occurredAt: z.iso.datetime({ offset: true }),
+  occurredAt: occurredAtSchema,
   note: noteSchema.optional(),
   ...once,
 });

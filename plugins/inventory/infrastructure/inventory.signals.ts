@@ -4,7 +4,7 @@ import { type Counter, metrics } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
 import { INVENTORY_METER_NAME, INVENTORY_METRICS } from '../domain/constants';
 import { CountTelemetry } from '../domain/ports/count-telemetry.port';
-import type { MovementEvents, RecordedMovement } from '../domain/ports/movement-recorder.port';
+import type { JournalledMovement, MovementEvents } from '../domain/ports/movement-recorder.port';
 import { contextOf } from './scope-context';
 
 const LOG_CONTEXT = 'Inventory';
@@ -13,7 +13,7 @@ class MovementCommittedEvent extends VendureEvent {
   constructor(
     readonly ctx: RequestContext,
     readonly businessId: string,
-    readonly movement: RecordedMovement,
+    readonly movement: JournalledMovement,
   ) {
     super();
   }
@@ -31,23 +31,24 @@ export class InventorySignals implements MovementEvents, OnApplicationBootstrap 
   onApplicationBootstrap(): void {
     this.events.ofType(MovementCommittedEvent).subscribe(({ businessId, movement }) => {
       this.tell(businessId, movement);
-      this.counts.answered(businessId, movement);
+      if (movement.productId !== null) this.counts.answered(businessId, movement);
     });
   }
 
-  async recorded(scope: TenantScope, movement: RecordedMovement): Promise<void> {
+  async recorded(scope: TenantScope, movement: JournalledMovement): Promise<void> {
     await this.events.publish(new MovementCommittedEvent(contextOf(scope), scope.businessId, movement));
   }
 
-  private tell(businessId: string, { id, item, links, reason, bucket, direction, quantity }: RecordedMovement): void {
+  private tell(businessId: string, { id, item, links, reason, bucket, direction, quantity }: JournalledMovement): void {
     quietly(() => {
-      this.movements ??= metrics
-        .getMeter(INVENTORY_METER_NAME)
-        .createCounter(INVENTORY_METRICS.stockMovements, { description: 'Stock movements, by reason and direction' });
-      this.movements.add(1, { reason, direction });
+      this.movements ??= metrics.getMeter(INVENTORY_METER_NAME).createCounter(INVENTORY_METRICS.stockMovements, {
+        description: 'Stock movements, by item, reason and direction',
+      });
+      this.movements.add(1, { item: 'packagingId' in item ? 'package' : 'variant', reason, direction });
     });
-    const { storeId, variantId } = item;
-    const facts = { businessId, storeId, variantId, movementId: id, ...links, reason, bucket, direction, quantity };
+    const { storeId } = item;
+    const moved = 'packagingId' in item ? { packagingId: item.packagingId } : { variantId: item.variantId };
+    const facts = { businessId, storeId, ...moved, movementId: id, ...links, reason, bucket, direction, quantity };
     Logger.info(JSON.stringify({ event: 'inventory.movement', ...facts }), LOG_CONTEXT);
   }
 }

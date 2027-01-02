@@ -38,7 +38,8 @@ function worldOf({ counts = countsAt({ [DEPOT]: 2 }), isCountedNow = true, other
       setOuts: (_scope, id, next) => Promise.resolve(void remembered.set(id, next)),
     },
     locks: {
-      order: () => Promise.resolve({ names: new Map([['42', 'Shirt']]), lostEndId: null, place: 'away' }),
+      order: () =>
+        Promise.resolve({ names: new Map([['42', 'Shirt']]), lostEndId: null, place: 'away', hasReachedBuyer: false }),
       stock: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
     items: { countsOf: (_scope, { variantId }) => Promise.resolve(variantId === '42' ? counts : wholeCounts()) },

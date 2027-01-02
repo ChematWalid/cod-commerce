@@ -5,7 +5,7 @@ import { type CollectionPorts, readHeldAsRead } from './collection-ports';
 import { type OpeningBalance, requireDayReached } from './opening-balance.service';
 import type { Payout } from './record-collection.service';
 
-export interface PayoutDraft extends Omit<Payout, 'walletId' | 'note' | 'differences'> {
+export interface PayoutDraft extends Omit<Payout, 'walletId' | 'note' | 'occurredAt' | 'differences'> {
   readonly differences?: readonly CollectionDifferenceView[];
   readonly unpaidOrderIds?: readonly string[];
 }

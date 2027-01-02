@@ -22,7 +22,6 @@ export const DOMAIN_EVENT_NAMES = {
   SpamDailySummary: 'spam.daily-summary',
   StockMovementRecorded: 'stock.movement_recorded',
   OrderFulfilmentChanged: 'order.fulfilment_changed',
-  CarrierCollectionRecorded: 'carrier.collection_recorded',
   OrderAcceptanceChanged: 'order.acceptance_changed',
   ReturnStandingChanged: 'return.standing_changed',
   ReturnMissingSettled: 'return.missing_settled',

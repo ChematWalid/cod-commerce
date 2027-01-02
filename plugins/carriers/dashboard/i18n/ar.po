@@ -561,7 +561,7 @@ msgstr "أُرسل {done} من {total}. {pending, plural, zero {وصلت كل ا
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-toast"
-msgstr "تم إرسال {done} من أصل {total} من الطلبات بنجاح"
+msgstr "{total, plural, zero {لا طلبات للإرسال} one {تم إرسال الطلب بنجاح} two {تم إرسال {done} من أصل طلبين بنجاح} few {تم إرسال {done} من أصل # طلبات بنجاح} many {تم إرسال {done} من أصل # طلبًا بنجاح} other {تم إرسال {done} من أصل # طلب بنجاح}}"
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-pending"
@@ -833,7 +833,7 @@ msgstr "أُلغي هذا الطلب، لكنّ طرده لدى شركة الت�
 
 #. js-lingui-explicit-id
 msgid "carriers.dispatch-toast-none"
-msgstr "لم يُرسل أي طلب من أصل {total}"
+msgstr "{total, plural, zero {لا طلبات للإرسال} one {لم يُرسل الطلب} two {لم يُرسل أيّ من الطلبين} few {لم يُرسل أيّ من # طلبات} many {لم يُرسل أيّ من # طلبًا} other {لم يُرسل أيّ من # طلب}}"
 
 #. js-lingui-explicit-id
 msgid "carriers.status-unchecked"

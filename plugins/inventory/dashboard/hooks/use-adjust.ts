@@ -1,51 +1,38 @@
-import { useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
-import { INVENTORY_ROUTES } from '@cod/shared';
+import { type StoreScope, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
+import type { AdjustStockBody } from '@cod/shared';
 import { useState } from 'react';
-import { routeOf } from '../api';
-import type { ItemDialogProps } from '../components/dialog-props';
-import { adjustBodyOf, answering, FIRST_ADJUST_FORM, isAnswered, recounting } from '../model/adjust-form';
-import { isCountRefused, shelfChangedWords } from '../model/errors';
-import { atLocation, shelfAt } from '../model/locations';
-import { useCount } from './use-count';
+import { adjustBodyOf, FIRST_ADJUST_FORM, recounting } from '../model/adjust-form';
 import { useItemWrite } from './use-item-write';
-import { useLocationPick } from './use-locations';
 
-export function useAdjust({ scope, held, item, onClose }: ItemDialogProps) {
+interface AdjustTarget {
+  readonly path: string;
+  readonly bodyOf: (body: AdjustStockBody) => object;
+}
+
+interface Sending {
+  readonly isComplete?: boolean;
+  readonly onRefused?: (error: Error) => void;
+}
+
+export function useAdjust(scope: StoreScope | null, onClose: () => void, { path, bodyOf }: AdjustTarget) {
   const keyOf = useRequestKey();
   const [form, setForm] = useState(FIRST_ADJUST_FORM);
   const [isAsked, setIsAsked] = useState(false);
-  const [before, setBefore] = useState<number | undefined>(undefined);
-  const places = useLocationPick(scope, held);
-  const count = useCount(scope, { itemId: item.id, reason: form.reason, places });
-  const onHand = count.isCount ? count.view.onHand : shelfAt(item, places.location);
-  const { save, isSaving, error } = useItemWrite(scope, 'inventory.adjusted', onClose, (refusal) => {
-    if (!isCountRefused(refusal)) return;
-    setBefore(onHand);
+  const { save, isSaving, error } = useItemWrite(scope, 'inventory.adjusted', onClose);
+  const body = adjustBodyOf(form);
+  const fields = { form, hasProblem: isAsked && body === null, onChange: setForm };
+  const send = ({ isComplete = true, onRefused }: Sending): void => {
+    setIsAsked(true);
+    if (body === null || !isComplete) return;
+    const sent = bodyOf(body);
+    save({ path, body: sent, idempotencyKey: keyOf(sent) }, onRefused);
+  };
+  const submit = (): void => {
+    send({});
+  };
+  const countAgain = (): void => {
     setForm(recounting);
     setIsAsked(false);
-    count.readAgain();
-  });
-  const body = adjustBodyOf(form);
-  const submit = (): void => {
-    setIsAsked(true);
-    if (body === null || !isAnswered(form, count.view.questions)) return;
-    const sent = atLocation(body, places.location);
-    save({ path: routeOf(INVENTORY_ROUTES.adjust, item.id), body: sent, idempotencyKey: keyOf(sent) });
   };
-  const pick = (locationId: string): void => {
-    places.pick(locationId);
-    setForm({ ...form, answers: {} });
-  };
-  return {
-    ...{ form, setForm, submit, isSaving, error, count, onHand },
-    places: { ...places, pick },
-    fields: { form, hasProblem: isAsked && body === null, onChange: setForm },
-    questions: {
-      ...{ count, answers: form.answers, isAsked },
-      onAnswer: (shipmentId: string, isCounted: boolean): void => {
-        setForm(answering(form, shipmentId, isCounted));
-      },
-    },
-    changed: shelfChangedWords(error, before, onHand),
-  };
+  return { fields, submit, send, countAgain, isAsked, isSaving, error };
 }

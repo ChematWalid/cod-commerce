@@ -1248,6 +1248,154 @@ msgid "inventory.location-any-closed"
 msgstr "{location} (closed)"
 
 #. js-lingui-explicit-id
+msgid "inventory.packaging"
+msgstr "Packaging"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-hint"
+msgstr "Boxes, bags and other packaging. One of each packaging linked to a product leaves with every parcel that holds it."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-add"
+msgstr "Add packaging"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-edit"
+msgstr "Edit"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-edit-title"
+msgstr "Edit {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-form-body"
+msgstr "Name the packaging and choose the products that are sent in it."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-name-needed"
+msgstr "Write a name for this packaging."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-price-field"
+msgstr "Price of one (DZD)"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-low-hint"
+msgstr "It is marked “Low” when this many or fewer are left. Leave it empty for no mark."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-first-count"
+msgstr "How many you have now"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-products"
+msgstr "Products that use it"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-products-hint"
+msgstr "A change counts for parcels sent from now on."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-no-products"
+msgstr "No product uses it"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-unlink"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-unlink-of"
+msgstr "Remove {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-added"
+msgstr "Packaging added"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-saved"
+msgstr "Packaging saved"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-hint-received"
+msgstr "Packaging you bought. It is counted at its saved price."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-archive"
+msgstr "Archive"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-archive-body"
+msgstr "New parcels no longer use {name}. Its count and history stay."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-archived"
+msgstr "Packaging archived"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-is-archived"
+msgstr "Archived"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-restore"
+msgstr "Restore"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-restore-body"
+msgstr "Parcels with its products use {name} again."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-restored"
+msgstr "Packaging restored"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-available"
+msgstr "Available"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-transit"
+msgstr "In transit"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-delivered"
+msgstr "Delivered"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-damaged"
+msgstr "Damaged"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-price"
+msgstr "Unit price"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-empty-title"
+msgstr "No packaging yet"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-empty-body"
+msgstr "Packaging you add is counted down with each parcel that uses it."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-packaging-not-found"
+msgstr "This packaging is not in this store."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-packaging-product-not-found"
+msgstr "One of these products is not in this store any more. Remove it and save again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-too-many-packagings"
+msgstr "This store has as many packagings as it can have. Rename or restore one you no longer use."
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-packaging"
+msgstr "Packaging"
+
+#. js-lingui-explicit-id
 msgid "inventory.entry-at"
 msgstr "At {location}"
 

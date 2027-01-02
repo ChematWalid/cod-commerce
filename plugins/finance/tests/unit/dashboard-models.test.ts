@@ -1,5 +1,5 @@
+import { FINANCE_KEYS_OF as K } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { FINANCE_KEYS as K } from '../../dashboard/constants';
 import { accessOf, FINANCE_TABS, tabShown, tabsFor } from '../../dashboard/model/access';
 import { amountTextOf, signOf, sizeOf, typedAmountOf } from '../../dashboard/model/amount';
 import { isNarrowed, ledgerParamsOf, parseFinanceSearch } from '../../dashboard/model/finance-search';

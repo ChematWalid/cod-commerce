@@ -25,6 +25,7 @@ import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
 import { FinanceGate } from '../finance-gate';
 import { carrierIdOf, collectionIdOf, keyedRequestOf, parsed, startOfDay } from '../finance-request';
+import { nextCursorOf, windowOf } from '../page-cursor';
 import { FINANCE_KEYS_OF as K } from '../permissions';
 import { collectionView } from './collection-view';
 
@@ -69,13 +70,12 @@ export class CollectionsController {
   @requirePermission(K.viewCarrierCash)
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<CollectionsView> {
     await this.gate.require(ctx, K.viewCarrierCash);
-    const { cursor: afterId, limit } = parsed(collectionsQuerySchema, query);
-    const { rows, nextAfterId } = await this.payouts.page(scopeOf(ctx), { afterId, limit });
+    const { rows, next } = await this.payouts.page(scopeOf(ctx), windowOf(parsed(collectionsQuerySchema, query)));
     const members = await this.members.of(
       scopeOf(ctx),
       rows.flatMap(({ actorId, undoneById }) => [actorId, undoneById]),
     );
-    return { rows: rows.map(collectionView), nextCursor: nextAfterId, members };
+    return { rows: rows.map(collectionView), nextCursor: nextCursorOf(next), members };
   }
 
   @Post(R.collections)
@@ -83,9 +83,10 @@ export class CollectionsController {
   async record(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CollectionView> {
     await this.gate.require(ctx, K.recordCollections, K.viewCarrierCash);
     const { input, request } = keyedRequestOf(collectionBodySchema, 'collection', body);
-    const { deliveryAgentId: carrierAccountId, ...payout } = input;
+    const { deliveryAgentId: carrierAccountId, occurredAt: receivedAt, ...payout } = input;
+    const occurredAt = receivedAt === undefined ? undefined : new Date(receivedAt);
     const { id } = await this.desk.run(ctx, (caller) =>
-      this.recording.record(caller, { carrierAccountId, ...payout }, request),
+      this.recording.record(caller, { carrierAccountId, occurredAt, ...payout }, request),
     );
     return this.viewOf(ctx, id);
   }

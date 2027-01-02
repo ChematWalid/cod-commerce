@@ -47,12 +47,12 @@ export class StockHistoryService {
 
   async page(
     scope: TenantScope,
-    { storeIds, pricedStoreIds, placedStoreIds }: StockReach,
-    filter: Omit<HistoryFilter, 'storeIds'>,
+    { storeIds, pricedStoreIds, placedStoreIds, packagingStoreIds }: StockReach,
+    filter: Omit<HistoryFilter, 'storeIds' | 'packagingStoreIds'>,
     window: PageWindow<EntryPosition>,
   ): Promise<StockHistoryPage> {
     const { rows: entries, pageInfo } = await pageWithin<HistoryEntry, EntryPosition>(window, {
-      read: (asked) => this.ports.history.newestFirst(scope, { ...filter, storeIds }, asked),
+      read: (asked) => this.ports.history.newestFirst(scope, { ...filter, storeIds, packagingStoreIds }, asked),
       positionOf: (entry) => entry,
       cursorOf: stockHistoryCursorOf,
     });
@@ -79,11 +79,13 @@ export class StockHistoryService {
 
 function entryViewOf(entry: HistoryEntry, known: Known): StockEntryView {
   const { orderIds, names, pricedStoreIds, locations } = known;
-  const { id, storeId, productId, variantId, itemName, itemSku, reason, bucket, direction, note, actorId } = entry;
+  const { id, storeId, productId, variantId, packagingId, itemName, itemSku, actorId } = entry;
+  const { reason, bucket, direction, note } = entry;
   const kind = entryKindOf(entry);
   const location = locations.get(id);
   return {
-    ...{ id, storeId, productId, variantId, itemName, itemSku, kind, reason, bucket, direction, note },
+    ...{ id, storeId, productId, variantId, packagingId, itemName, itemSku },
+    ...{ kind, reason, bucket, direction, note },
     recordedAt: entry.recordedAt.toISOString(),
     quantity: kind === 'units' ? entry.quantity : null,
     member: actorId === null ? null : { id: String(actorId), name: names.get(actorId) ?? null },

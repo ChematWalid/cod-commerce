@@ -3,8 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FINANCE_ERROR_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { FINANCE_KEYS } from '../../dashboard/constants';
-import { categoryLabelOf } from '../../dashboard/model/expense-category';
 import {
   errorWordsOf,
   failureOf,
@@ -13,6 +11,7 @@ import {
   SHOWN_CODES,
   unknownEndsOf,
 } from '../../dashboard/model/errors';
+import { categoryLabelOf } from '../../dashboard/model/expense-category';
 
 const DASHBOARD = join(__dirname, '../../dashboard');
 const wordsIn = (language: string): ReadonlyMap<string, string> => {
@@ -23,17 +22,22 @@ const sources = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-
   cwd: DASHBOARD,
   encoding: 'utf8',
 }).split('\n');
-const PERMISSIONS: ReadonlySet<string> = new Set(Object.values(FINANCE_KEYS));
 const used = new Set(
   sources
     .filter((file) => file !== '')
     .flatMap((file) => readFileSync(join(DASHBOARD, file), 'utf8').match(/(?<=['"])finance\.[\w.-]+(?=['"])/g) ?? [])
-    .filter((id) => !PERMISSIONS.has(id) && id !== 'finance.wallets'),
+    .filter((id) => id !== 'finance.wallets'),
 );
 
 describe('the words of the wallets page', () => {
   it.each(['ar', 'en'])('are written for every id the page uses, and no other, in %s', (language) => {
     expect([...wordsIn(language).keys()].sort()).toEqual([...used].sort());
+  });
+
+  it.each(['ar', 'en'])('carry the mark that keeps their id, in %s', (language) => {
+    const po = readFileSync(join(DASHBOARD, `i18n/${language}.po`), 'utf8');
+
+    expect(po.match(/(?<!#\. js-lingui-explicit-id\n)msgid ".+"/g)).toBeNull();
   });
 
   it('take the same values in both languages', () => {
