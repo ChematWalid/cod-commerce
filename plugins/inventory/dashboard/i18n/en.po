@@ -621,11 +621,11 @@ msgstr "{count, plural, one {The delivery company has not confirmed the parcel o
 
 #. js-lingui-explicit-id
 msgid "inventory.count-yes"
-msgstr "Yes, I counted them"
+msgstr "Yes, counted"
 
 #. js-lingui-explicit-id
 msgid "inventory.count-no"
-msgstr "No, I did not"
+msgstr "No, not counted"
 
 #. js-lingui-explicit-id
 msgid "inventory.count-answer-needed"

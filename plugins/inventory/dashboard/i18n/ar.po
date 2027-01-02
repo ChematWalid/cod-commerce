@@ -621,11 +621,11 @@ msgstr "{count, plural, zero {لم تؤكد شركة التوصيل طرد طل�
 
 #. js-lingui-explicit-id
 msgid "inventory.count-yes"
-msgstr "نعم، عددتها"
+msgstr "نعم، ضمن العدد"
 
 #. js-lingui-explicit-id
 msgid "inventory.count-no"
-msgstr "لا، لم أعدّها"
+msgstr "لا، ليست ضمن العدد"
 
 #. js-lingui-explicit-id
 msgid "inventory.count-answer-needed"
