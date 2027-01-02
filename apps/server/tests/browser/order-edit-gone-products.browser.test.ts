@@ -1,5 +1,6 @@
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { carriersApi } from './carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
 import { placeOrder, type PricedOrder, storeAndVariant } from './dispatch-fixtures';
@@ -61,6 +62,9 @@ describe('correcting an order with a product no longer sold', () => {
   afterAll(async () => {
     const cleanup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(cleanup, DASHBOARD_URL);
+    for (const { id } of Object.values(orders)) {
+      await carriersApi(cleanup, `${ORIGIN}/orders/cancel/${id}`, 'POST', {});
+    }
     for (const id of productIds) {
       await adminApi(cleanup, 'mutation ($id: ID!) { deleteCatalogProduct(id: $id) }', { id });
     }

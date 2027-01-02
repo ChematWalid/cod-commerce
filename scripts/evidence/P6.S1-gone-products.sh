@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-GONE_SCREEN_COUNT=12
+GONE_SCREEN_COUNT=16
 GONE_COAT_PRICE=1500
 GONE_GLOVES_PRICE=800
 
@@ -61,6 +61,30 @@ gone_products_api() {
   step "$f" "The coat is taken out" POST "$path/edit" "$body" 200 "b.delta===-$GONE_COAT_PRICE&&b.after.total===$after"
 }
 
+serve_wilaya() {
+  local done
+  done=$(psql_value "UPDATE delivery_fee_rate SET \"deliveryEnabled\" = $2 WHERE \"storeId\" = $demo_store AND \"provinceCode\" = '$1'" | command tr -d '\r')
+  [[ "$done" == UPDATE\ [1-9]* ]] || fail "delivery to wilaya $1: $done"
+}
+
+edit_delivery_api() {
+  local f="$out/api/edit-delivery.md" path="/orders/${IDS[gone_api]}" body gloves="{\"variantId\":\"$gone_gloves\",\"quantity\":1}"
+  local total=$((gone_total - GONE_COAT_PRICE)) refused='b.code==="order-ops.delivery-unavailable"'
+  begin "$f" "POST /orders/:id/edit-preview and /edit, a place without a delivery price" "The store stops delivering to Oran (31), then to Algiers (16), where this order goes. A new place is refused; the same place keeps the price agreed."
+  as_owner
+  serve_wilaya 31 false
+  body=$(gone_body "$gloves" "$total" | node -e '
+const body = JSON.parse(require("fs").readFileSync(0, "utf8"));
+console.log(JSON.stringify({ ...body, client: { ...body.client, wilayaCode: "31", communeOns: "3101" } }));')
+  step "$f" "Oran, the preview: 422" POST "$path/edit-preview" "$body" 422 "$refused"
+  step "$f" "Oran, the edit: 422, nothing is written" POST "$path/edit" "$body" 422 "$refused"
+  serve_wilaya 16 false
+  body=$(gone_body "$gloves" "$total" +213555040007)
+  step "$f" "Algiers switched off, another phone: the same total" POST "$path/edit" "$body" 200 \
+    "b.delta===0&&b.after.total===$total&&b.after.shipping===$total-$GONE_GLOVES_PRICE"
+  serve_wilaya 16 true
+}
+
 gone_products_screens() {
   local tag shots
   mkdir -p "$work/gone-shots"
@@ -80,5 +104,7 @@ gone_products_screens() {
 gone_products_evidence() {
   gone_setup
   gone_products_api
+  edit_delivery_api
   gone_products_screens
+  serve_wilaya 31 true
 }

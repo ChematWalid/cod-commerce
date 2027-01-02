@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=41
+TRANSCRIPT_COUNT=42
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -112,6 +112,7 @@ Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \
 Set by SQL, because a run can't wait for it:
 
 - one stock total, to reach the largest countable figure;
+- delivery to two wilayas, switched off and on again;
 - the last report of two parcels, $SILENT_FOR_DAYS days back in one statement, so that their carrier has been silent long enough;
 - the day some units went missing, $MISSING_FOR_DAYS days back;
 - the number a carrier found for two parcels, because the synthetic carrier can't be asked about a parcel by our reference.
@@ -161,6 +162,7 @@ A product no longer sold, \`screens/gone-product-<screen>-{ar,en}-{desktop,mobil
 | --- | --- |
 | \`kept\` | The edit form of such an order with another phone: the same total, and why there is no comparison with today's prices |
 | \`one-more-refused\` | One more of it: refused on its line, and the order can't be saved |
+| \`unserved\` | The order moved to a wilaya the store does not deliver to: refused, with the reason |
 | \`taken-out\` | The same form once the product is removed: the new total and the change |
 
 Parcels in doubt, \`screens/doubt-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
