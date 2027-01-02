@@ -42,7 +42,7 @@ describe('a variant of an order whose shipment nobody answered for yet', () => {
 
     await expect(world.stop(id)).rejects.toMatchObject({ code: C.SHIPMENT_UNFINISHED });
     await world.add({ variantId, quantity: 1 });
-    await world.adjust(id, { delta: -2, reason: 'correction' });
+    await world.adjust(id, { delta: -2, reason: 'theft_or_loss' });
 
     expect(world.shelf.get(variantId)).toMatchObject({ onHand: 4, isCounted: true });
   });

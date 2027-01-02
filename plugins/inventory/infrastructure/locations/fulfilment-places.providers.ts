@@ -51,7 +51,6 @@ type FoundDependencies = [
   OrderStockLocksAdapter,
   InventoryItemRepository,
   VendureShelf,
-  ShelfPlacer,
   MovementRecorder,
 ];
 
@@ -71,15 +70,14 @@ export const FULFILMENT_PLACES_PROVIDERS: Provider[] = [
   },
   {
     provide: FoundUnits,
-    useFactory: (...[placed, origins, locks, items, shelf, placer, movements]: FoundDependencies) =>
-      new FoundUnits({ placed, origins, locks, items, shelf, placer, movements }),
+    useFactory: (...[placed, origins, locks, items, shelf, movements]: FoundDependencies) =>
+      new FoundUnits({ placed, origins, locks, items, shelf, movements }),
     inject: [
       PlacedMovesRepository,
       ParcelOriginRepository,
       OrderStockLocksAdapter,
       InventoryItemRepository,
       VendureShelf,
-      ShelfPlacer,
       MovementRecorder,
     ],
   },

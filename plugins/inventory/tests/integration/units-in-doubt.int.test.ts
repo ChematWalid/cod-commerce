@@ -46,10 +46,10 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     expect(await listed(variantId)).not.toHaveProperty('inDoubt');
   });
 
-  it('come with the answer of a count', async () => {
+  it('come with the answer of an adjustment', async () => {
     const { itemId, order } = await inDoubt('Counted in doubt');
 
-    const counted = await stock.adjust(itemId, { delta: -1, reason: 'stock_count' });
+    const counted = await stock.adjust(itemId, { delta: -1, reason: 'theft_or_loss' });
 
     expect(counted.body).toMatchObject({ onHand: 2, inDoubt: [{ units: 2, orderNumber: await numberOf(order) }] });
   });
@@ -88,7 +88,7 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
 
     const plan = await planOf(kit.sql, [
       SHIPMENTS_IN_DOUBT_SQL,
-      [kit.a().businessId, [kit.storeOf(kit.a()).id], [variantId]],
+      [kit.a().businessId, [kit.storeOf(kit.a()).id], [variantId], []],
     ]);
 
     expect((await listed(variantId))?.inDoubt).toMatchObject([{ units: 2 }]);
@@ -105,7 +105,13 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     };
 
     expect(await askedAs(kit.a())).toMatchObject([
-      { variantId, units: 2, codOrderId: order.codOrderId, isInDoubt: true, parcel: { company: expect.any(String) as string } },
+      {
+        variantId,
+        units: 2,
+        codOrderId: order.codOrderId,
+        isInDoubt: true,
+        parcel: { company: expect.any(String) as string },
+      },
     ]);
     expect(await askedAs(kit.b())).toMatchObject([
       { codOrderId: null, orderNumber: null, isInDoubt: false, isBeingSent: false, parcel: null },

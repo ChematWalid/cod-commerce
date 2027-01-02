@@ -18,7 +18,8 @@ const openShipmentsSql = (among = ''): string => `
     SELECT f.id, line."productVariantId" AS "variantId", line."orderId", sum(sent.quantity)::int AS units
     FROM order_line line
     JOIN order_line_reference sent ON sent."orderLineId" = line.id
-    JOIN fulfillment f ON f.id = sent."fulfillmentId" AND f.state = 'Pending'
+    JOIN fulfillment f ON f.id = sent."fulfillmentId"
+      AND (f.state = 'Pending' OR f.id = ANY($4::int[]) AND f.state <> 'Cancelled')
     WHERE line."productVariantId" = ANY($3::int[]) ${among}
     GROUP BY f.id, line."productVariantId", line."orderId"
   )
@@ -39,7 +40,7 @@ const openShipmentsSql = (among = ''): string => `
   LEFT JOIN carrier_account account ON account."businessId" = o."businessId" AND account.id = packed."carrierAccountId"
   LEFT JOIN parcel_origin origin ON origin."businessId" = o."businessId" AND origin."storeId" = o."storeId"
     AND origin."parcelId" = packed.id
-  WHERE NOT EXISTS (SELECT 1 FROM parcel p
+  WHERE open.id = ANY($4::int[]) OR NOT EXISTS (SELECT 1 FROM parcel p
     WHERE ${DISPATCHING_SQL} AND p."trackingNumber" IS NOT NULL AND p."fulfilmentId" = open.id)
   ORDER BY o.id, open.id, open."variantId"`;
 
@@ -62,10 +63,13 @@ export class OpenShipmentsQuery implements OpenShipments {
     return this.read(SHIPMENTS_IN_DOUBT_SQL, asked);
   }
 
-  private async read(sql: string, [scope, storeIds, variantIds]: ShipmentsAsked): Promise<readonly OpenShipment[]> {
+  private async read(
+    sql: string,
+    [scope, storeIds, variantIds, answeredIds = []]: ShipmentsAsked,
+  ): Promise<readonly OpenShipment[]> {
     const rows = await this.connection
       .getRepository(contextOf(scope), FulfillmentLine)
-      .query<FlatShipment[]>(sql, [scope.businessId, storeIds, variantIds]);
+      .query<FlatShipment[]>(sql, [scope.businessId, storeIds, variantIds, answeredIds]);
     return rows.map((row) => ({
       fulfilmentId: row.fulfilmentId,
       variantId: row.variantId,

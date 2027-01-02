@@ -1,3 +1,4 @@
+import { CodOrderRefundsReader } from '@cod/plugin-order-intake';
 import { VendureAdministratorNames } from '@cod/plugin-order-ops';
 import type { Provider } from '@nestjs/common';
 import { DoubtedUnits } from '../application/doubted-units';
@@ -14,6 +15,14 @@ import { StockRowsQuery } from './stock-rows.query';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
 
 const LIST_LOCATION_PORTS = Symbol('LIST_LOCATION_PORTS');
+
+type HistoryDependencies = [
+  StockHistoryQuery,
+  VisibleOrdersAdapter,
+  VendureAdministratorNames,
+  StoreLocationsRepository,
+  CodOrderRefundsReader,
+];
 
 export const STOCK_READS_PROVIDERS: Provider[] = [
   StockRowsQuery,
@@ -46,12 +55,14 @@ export const STOCK_READS_PROVIDERS: Provider[] = [
   },
   {
     provide: StockHistoryService,
-    useFactory: (
-      history: StockHistoryQuery,
-      visibleOrders: VisibleOrdersAdapter,
-      members: VendureAdministratorNames,
-      locations: StoreLocationsRepository,
-    ) => new StockHistoryService({ history, visibleOrders, members, locations }),
-    inject: [StockHistoryQuery, VisibleOrdersAdapter, VendureAdministratorNames, StoreLocationsRepository],
+    useFactory: (...[history, visibleOrders, members, locations, orders]: HistoryDependencies) =>
+      new StockHistoryService({ history, visibleOrders, members, locations, orders }),
+    inject: [
+      StockHistoryQuery,
+      VisibleOrdersAdapter,
+      VendureAdministratorNames,
+      StoreLocationsRepository,
+      CodOrderRefundsReader,
+    ],
   },
 ];

@@ -32,6 +32,7 @@ export const STOCK_ROW_PROBLEMS = [
   'order-being-sent',
   'order-waiting',
   'order-in-doubt',
+  'order-unconfirmed',
   'shipment-unfinished',
   'stock-moved',
   'held-elsewhere',

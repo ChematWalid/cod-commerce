@@ -14,6 +14,7 @@ import type {
   HistoryEntry,
   HistoryFilter,
   MemberNames,
+  OrderNumbers,
   PageWindow,
   StockHistory,
   StockReach,
@@ -26,10 +27,12 @@ export interface StockHistoryPorts {
   readonly visibleOrders: VisibleOrders;
   readonly members: MemberNames;
   readonly locations: Pick<StoreLocations, 'ofStore'>;
+  readonly orders: OrderNumbers;
 }
 
 interface Known {
   readonly orderIds: ReadonlySet<string>;
+  readonly numbersCounted: ReadonlyMap<string, string | null>;
   readonly names: ReadonlyMap<number, string>;
   readonly pricedStoreIds: ReadonlySet<string>;
   readonly locations: ReadonlyMap<string, StockEntryLocation>;
@@ -53,11 +56,18 @@ export class StockHistoryService {
       positionOf: (entry) => entry,
       cursorOf: stockHistoryCursorOf,
     });
-    const orderIds = await this.visibleAmong(scope, distinct(entries.map(({ codOrderId }) => codOrderId)));
+    const countedIds = entries
+      .flatMap(({ countedShipments }) => countedShipments ?? [])
+      .map(({ codOrderId }) => codOrderId);
+    const orderIds = await this.visibleAmong(
+      scope,
+      distinct([...entries.map(({ codOrderId }) => codOrderId), ...countedIds]),
+    );
+    const numbersCounted = countedIds.length === 0 ? new Map() : await this.ports.orders.numbersOf(scope, countedIds);
     const names = await this.ports.members.namesOf(scope, distinct(entries.map(({ actorId }) => actorId)));
     const locations = await entryLocations(this.ports, scope, entries, placedStoreIds);
     return {
-      items: entries.map((entry) => entryViewOf(entry, { orderIds, names, pricedStoreIds, locations })),
+      items: entries.map((entry) => entryViewOf(entry, { orderIds, numbersCounted, names, pricedStoreIds, locations })),
       pageInfo,
     };
   }
@@ -67,7 +77,8 @@ export class StockHistoryService {
   }
 }
 
-function entryViewOf(entry: HistoryEntry, { orderIds, names, pricedStoreIds, locations }: Known): StockEntryView {
+function entryViewOf(entry: HistoryEntry, known: Known): StockEntryView {
+  const { orderIds, names, pricedStoreIds, locations } = known;
   const { id, storeId, productId, variantId, itemName, itemSku, reason, bucket, direction, note, actorId } = entry;
   const kind = entryKindOf(entry);
   const location = locations.get(id);
@@ -78,9 +89,24 @@ function entryViewOf(entry: HistoryEntry, { orderIds, names, pricedStoreIds, loc
     member: actorId === null ? null : { id: String(actorId), name: names.get(actorId) ?? null },
     order: orderOf(entry, orderIds),
     ...(location === undefined ? {} : { location }),
+    ...countedOf(entry, known),
     ...(pricedStoreIds.has(storeId) ? pricesOf(entry) : {}),
   };
 }
+
+const countedOf = (
+  { countedShipments }: HistoryEntry,
+  { orderIds, numbersCounted }: Known,
+): Pick<StockEntryView, 'countedShipments'> =>
+  countedShipments === null
+    ? {}
+    : {
+        countedShipments: countedShipments.map(({ codOrderId: id, units, isCounted }) => ({
+          order: orderIds.has(id) ? { id, orderNumber: numbersCounted.get(id) ?? null } : null,
+          units,
+          isCounted,
+        })),
+      };
 
 const pricesOf = ({ unitCost, previousUnitCost, isAlreadyPaid }: HistoryEntry) => ({
   price: unitCost,

@@ -16,14 +16,15 @@ const ONE_LOCATION: CountReach = { countsEveryLocation: false };
 export class MovementRecorder {
   constructor(private readonly ports: MovementRecorderPorts) {}
 
-  async record(scope: TenantScope, draft: MovementDraft, reach = ONE_LOCATION): Promise<void> {
-    const { items, shelf, journal, events, signals, nextId, now } = this.ports;
+  async record(scope: TenantScope, typed: MovementDraft, reach = ONE_LOCATION): Promise<void> {
+    const { items, shelf, basis, journal, events, signals, nextId, now } = this.ports;
     if (!journal.inTransaction(scope)) throw new StockTransactionRequiredError();
-    assertMovementAllowed(draft);
-    const variant = (await items.has(scope, draft.item)) ? await shelf.variantOf(scope, draft.item.variantId) : null;
+    assertMovementAllowed(typed);
+    const variant = (await items.has(scope, typed.item)) ? await shelf.variantOf(scope, typed.item.variantId) : null;
     if (variant === null) throw new StockItemNotFoundError();
-    if (!variant.isCounted && !leavesCountsAlone(draft)) throw new StockItemNotFoundError();
+    if (!variant.isCounted && !leavesCountsAlone(typed)) throw new StockItemNotFoundError();
 
+    const draft = countsTheShelf(typed) ? await basis.booked(scope, typed, reach) : typed;
     await this.changeQuantities(scope, draft, variant.productId);
     await this.keepCounts(scope, draft, reach);
     const isAlreadyPaid = draft.isAlreadyPaid === true && isPurchase(draft);
@@ -58,7 +59,11 @@ export class MovementRecorder {
     const { item, quantity } = draft;
     const { locationId } = draft.links;
     if (locationId === undefined) throw new MovementPlaceRequiredError();
-    if (isMended(draft)) await this.ports.items.mended(scope, item, { locationId, units: quantity });
-    else await this.ports.items.counted(scope, item, countsEveryLocation ? 'every-location' : { locationId });
+    if (isMended(draft)) {
+      await this.ports.items.mended(scope, item, { locationId, units: quantity });
+      return;
+    }
+    await this.ports.items.counted(scope, item, countsEveryLocation ? 'every-location' : { locationId });
+    await this.ports.basis.keepAnswers(scope, item, draft.countedShipments ?? []);
   }
 }

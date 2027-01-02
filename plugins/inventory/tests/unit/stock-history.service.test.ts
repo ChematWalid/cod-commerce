@@ -29,6 +29,7 @@ const SENT: HistoryEntry = {
   locationId: null,
   closedLocationId: null,
   transferId: null,
+  countedShipments: null,
 };
 const PLACE = { kind: 'warehouse', wilayaCode: null, address: null, shipsFromHere: true, closedAt: null } as const;
 const DEPOT = { ...PLACE, id: '1', name: 'Depot', holdsRest: true, isDefault: true, isOpen: true };
@@ -51,6 +52,7 @@ const pageOf = (
         Promise.resolve(entries.filter(({ transferId }) => asked.some((each) => each.transferId === transferId))),
     },
     locations: { ofStore: () => Promise.resolve(locations) },
+    orders: { numbersOf: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, `10${id}`]))) },
     visibleOrders: { among: () => Promise.resolve(new Set(visible)) },
     members: { namesOf: () => Promise.resolve(new Map([[3, 'Amina B']])) },
   }).page(SCOPE, { storeIds: ['5'], pricedStoreIds: new Set(priced), placedStoreIds: new Set(placed) }, {}, { limit });
@@ -59,7 +61,8 @@ describe('what an entry of the stock history says', () => {
   it.each([
     ['a price change', 'price_change', 'price'],
     ['a first count of 0', 'received', 'counted-none'],
-    ['counting again from 0', 'stock_count', 'counted-none'],
+    ['a count that agrees with the books', 'stock_count', 'counted-same'],
+    ['a correction that changes nothing', 'correction', 'counted-same'],
     ['a reversed return that left a later count alone', 'return_reversed', 'counted-since'],
     ['a loss that left a later count alone', 'parcel_lost', 'counted-since'],
     ['a found parcel that left a later count alone', 'parcel_lost_reversed', 'counted-since'],
@@ -99,6 +102,23 @@ describe('a page of the stock history', () => {
 
     expect(answer.items[0]?.order).toBeNull();
     expect(JSON.stringify(answer)).not.toMatch(/900|1001|"70"|"80"|rice|lreadyPaid/u);
+  });
+
+  it('says what a count was told of units in doubt, without the order a member may not see', async () => {
+    const countedShipments = [
+      { codOrderId: '70', units: 2, isCounted: true },
+      { codOrderId: '71', units: 1, isCounted: false },
+    ];
+
+    const { items } = await pageOf([entryOf('1', { codOrderId: null, countedShipments }), entryOf('2')]);
+
+    expect(items.map((item) => item.countedShipments)).toEqual([
+      [
+        { order: { id: '70', orderNumber: '1070' }, units: 2, isCounted: true },
+        { order: null, units: 1, isCounted: false },
+      ],
+      undefined,
+    ]);
   });
 
   it('goes on from its last entry', async () => {

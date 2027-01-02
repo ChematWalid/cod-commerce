@@ -6,7 +6,7 @@ type AllowedDirections = Partial<Readonly<Record<StockBucket, readonly StockDire
 
 const ALLOWED: Readonly<Record<StockReason, AllowedDirections>> = {
   received: { shelf: ['in', 'none'] },
-  correction: { shelf: ['in', 'out'] },
+  correction: { shelf: ['in', 'out', 'none'] },
   stock_count: { shelf: ['in', 'out', 'none'] },
   damaged: { shelf: ['in', 'out'], damaged: ['in', 'out'] },
   theft_or_loss: { shelf: ['in', 'out'] },
@@ -25,7 +25,6 @@ const ALLOWED: Readonly<Record<StockReason, AllowedDirections>> = {
   missing_written_off: { carrier: ['in', 'out'] },
   transfer: { shelf: ['in', 'out'] },
   found_after_count: { shelf: ['in'] },
-  never_sent_after_count: { shelf: ['out'] },
 };
 
 const REASONS_VENDURE_ALREADY_COUNTED: readonly StockReason[] = ['order_dispatched', 'dispatch_cancelled'];

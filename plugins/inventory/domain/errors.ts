@@ -1,4 +1,4 @@
-import { DomainError, INVENTORY_ERROR_CODES as C } from '@cod/shared';
+import { DomainError, INVENTORY_ERROR_CODES as C, type StockCountView } from '@cod/shared';
 import type { Movement } from './movement-types';
 import type { ShipmentState } from './open-shipment';
 
@@ -109,6 +109,25 @@ export class ShipmentOpenError extends DomainError {
   constructor(readonly shipment: ShipmentState) {
     super('An order of the variant has a shipment nobody has answered for');
     this.code = codeOfShipment(shipment);
+  }
+}
+
+export type CountRefusal = 'unanswered' | 'changed';
+
+const CODE_OF_COUNT: Readonly<Record<CountRefusal, string>> = {
+  unanswered: C.COUNT_UNANSWERED,
+  changed: C.COUNT_CHANGED,
+};
+
+export class CountRefusedError extends DomainError {
+  readonly code: string;
+
+  constructor(
+    readonly refusal: CountRefusal,
+    readonly count?: StockCountView,
+  ) {
+    super(`A count is refused: ${refusal}`);
+    this.code = CODE_OF_COUNT[refusal];
   }
 }
 

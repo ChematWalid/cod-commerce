@@ -1,4 +1,5 @@
 import type { TenantScope } from '@cod/shared';
+import type { CountedShipment, ShipmentAnswer } from '../count-basis';
 import type { Movement, StockBucket } from '../movement-types';
 import type { UnitsAtPlace } from '../locations/placed-units';
 import type { LastShelfCounts } from '../locations/shelf-counts';
@@ -31,10 +32,12 @@ export interface MovementDraft extends Movement {
   readonly links: MovementLinks;
   readonly actorId: number | null;
   readonly recordedAt?: Date;
+  readonly countedShipments?: readonly CountedShipment[];
 }
 
 export interface CountReach {
   readonly countsEveryLocation: boolean;
+  readonly answers?: readonly ShipmentAnswer[] | undefined;
 }
 
 export interface RecordedMovement extends MovementDraft {
@@ -104,7 +107,13 @@ export interface PlacedShelf {
   change(store: PlacedStore, variantId: string, locationId: string, change: number): Promise<void>;
 }
 
+export interface CountBooks {
+  booked(scope: TenantScope, typed: MovementDraft, reach: CountReach): Promise<MovementDraft>;
+  keepAnswers(scope: TenantScope, item: ItemRef, shipments: readonly CountedShipment[]): Promise<void>;
+}
+
 export interface MovementRecorderPorts {
+  readonly basis: CountBooks;
   readonly shelf: Shelf;
   readonly places: PlacedShelf;
   readonly items: Omit<StockItems, 'countsOf'>;

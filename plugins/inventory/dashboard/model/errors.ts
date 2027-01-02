@@ -59,6 +59,8 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.ORDER_WAITING]: 'inventory.code-order-waiting',
   [C.ORDER_IN_DOUBT]: 'inventory.code-order-in-doubt',
   [C.SHIPMENT_UNFINISHED]: 'inventory.code-shipment-unfinished',
+  [C.COUNT_UNANSWERED]: 'inventory.code-count-unanswered',
+  [C.COUNT_CHANGED]: 'inventory.code-count-changed',
   [C.TOTAL_TOO_LARGE]: 'inventory.code-total-too-large',
   [C.SHEET_NOT_FOUND]: 'inventory.code-sheet-not-found',
   [C.SHEET_UNREADABLE]: 'inventory.code-sheet-unreadable',
@@ -110,6 +112,11 @@ export const inDoubtWords = (orderNumber: string | null): Words =>
   orderNumber === null
     ? { id: 'inventory.code-order-in-doubt' }
     : { id: 'inventory.code-order-in-doubt-named', values: { number: isolateLtr(orderNumber) } };
+
+export const unconfirmedWords = (orderNumber: string | null): Words =>
+  orderNumber === null
+    ? { id: 'inventory.row-order-unconfirmed' }
+    : { id: 'inventory.row-order-unconfirmed-named', values: { number: isolateLtr(orderNumber) } };
 
 export const unfinishedWords = (orderNumber: string | null): Words =>
   orderNumber === null

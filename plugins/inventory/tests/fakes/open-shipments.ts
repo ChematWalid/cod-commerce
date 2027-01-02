@@ -8,10 +8,17 @@ export const openShipment = (more: Partial<OpenShipment> = {}): OpenShipment => 
   ...more,
 });
 
-export const shipmentsAmong = (rows: readonly OpenShipment[]): OpenShipments => {
+export const shipmentsAmong = (
+  rows: readonly OpenShipment[],
+  leftMeanwhile: readonly OpenShipment[] = [],
+): OpenShipments => {
   const ofVariants = (ids: readonly string[]) => rows.filter(({ variantId }) => ids.includes(variantId));
   return {
-    ofVariants: (_scope, _storeIds, ids) => Promise.resolve(ofVariants(ids)),
+    ofVariants: (_scope, _storeIds, ids, answeredIds = []) =>
+      Promise.resolve([
+        ...ofVariants(ids),
+        ...leftMeanwhile.filter(({ fulfilmentId }) => answeredIds.includes(fulfilmentId)),
+      ]),
     inDoubtOf: (_scope, _storeIds, ids) => Promise.resolve(ofVariants(ids).filter(({ isInDoubt }) => isInDoubt)),
   };
 };

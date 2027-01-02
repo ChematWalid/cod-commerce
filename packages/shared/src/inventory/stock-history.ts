@@ -34,8 +34,8 @@ export const stockHistoryQuerySchema = z
   .refine(asksOneWay)
   .refine(({ from, to }) => from === undefined || to === undefined || from <= to);
 
-/** `counted-none`: counting began at 0. `counted-since`: a correction left a later count as it was. */
-export type StockEntryKind = 'units' | 'price' | 'counted-none' | 'counted-since';
+/** `counted-none`: counting began at 0. `counted-same`: a count that changed nothing. `counted-since`: a correction left a later count as it was. */
+export type StockEntryKind = 'units' | 'price' | 'counted-none' | 'counted-same' | 'counted-since';
 
 export interface StockEntryOrder {
   readonly id: string;
@@ -48,6 +48,13 @@ export interface StockEntryLocation {
   readonly name: string;
   readonly transfer: { readonly from: string; readonly to: string } | null;
   readonly closed: string | null;
+}
+
+/** Units in doubt that a count was told of; `order` is null for one the member may not see. */
+export interface StockEntryShipment {
+  readonly order: { readonly id: string; readonly orderNumber: string | null } | null;
+  readonly units: number;
+  readonly isCounted: boolean;
 }
 
 /** `location` needs `inventory.locations.view` and a store with two locations. `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. */
@@ -68,6 +75,7 @@ export interface StockEntryView {
   readonly member: { readonly id: string; readonly name: string | null } | null;
   readonly order: StockEntryOrder | null;
   readonly location?: StockEntryLocation;
+  readonly countedShipments?: readonly StockEntryShipment[];
   readonly price?: number | null;
   readonly previousPrice?: number | null;
   readonly isAlreadyPaid?: boolean;

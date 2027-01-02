@@ -42,6 +42,7 @@ const COLUMNS = [
   'locationId',
   'closedLocationId',
   'transferId',
+  'countedShipments',
 ] as const satisfies readonly (keyof InventoryMovementEntity)[];
 
 const byNewest = (one: HistoryEntry, other: HistoryEntry): number =>

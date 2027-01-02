@@ -28,6 +28,7 @@ describe('a movement in words', () => {
   it.each([
     ['counted-since', 'inventory.entry-counted-since'],
     ['counted-none', 'inventory.entry-counted-none'],
+    ['counted-same', 'inventory.entry-counted-same'],
   ] as const)('never reads as units that moved: %s', (kind, id) => {
     expect(changeOf(entry({ kind, quantity: null, direction: 'none' }))).toEqual({ kind: 'words', words: { id } });
   });

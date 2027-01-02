@@ -812,6 +812,14 @@ msgid "inventory.row-stock-moved"
 msgstr "تغيّر المخزون بعد المعاينة، فتُرك هذا الصف كما هو. ارفع الملف من جديد لرؤية الأعداد الجديدة."
 
 #. js-lingui-explicit-id
+msgid "inventory.row-order-unconfirmed"
+msgstr "طرد طلب فيه هذا المنتج غير مؤكد. عُدّوا هذا المنتج من صفحة المخزون."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-order-unconfirmed-named"
+msgstr "طرد الطلب {number} غير مؤكد. عُدّوا هذا المنتج من صفحة المخزون."
+
+#. js-lingui-explicit-id
 msgid "inventory.only-of"
 msgstr "حركات هذا المنتج فقط:"
 
@@ -862,6 +870,10 @@ msgstr "لم يتغير: عُدّ المخزون بعد ذلك"
 #. js-lingui-explicit-id
 msgid "inventory.entry-counted-none"
 msgstr "تم العدّ: لا شيء على الرف"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-same"
+msgstr "تم العدّ: لا تغيير"
 
 #. js-lingui-explicit-id
 msgid "inventory.entry-price-changed"
@@ -1048,6 +1060,14 @@ msgid "inventory.code-order-in-doubt-named"
 msgstr "لم تؤكد شركة التوصيل طرد الطلب {number}. افتح الطلب وأجب: هل أُرسل الطرد أم لا؟ ثم أعد المحاولة."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-count-unanswered"
+msgstr "حدّدوا لكل طرد غير مؤكد هل عددتم وحداته."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-count-changed"
+msgstr "تغيّر المخزون أثناء العدّ. أدخلوا العدّ من جديد."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished"
 msgstr "طلب لهذا المنتج له شحنة غير مكتملة. اتصل بالدعم."
 
@@ -1146,10 +1166,6 @@ msgstr "نقل بين المواقع"
 #. js-lingui-explicit-id
 msgid "inventory.reason-found-after-count"
 msgstr "وُجدت لدى شركة التوصيل بعد جرد لم يحسبها"
-
-#. js-lingui-explicit-id
-msgid "inventory.reason-never-sent-after-count"
-msgstr "لم تُرسل، وقد احتسبها الجرد من قبل"
 
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"

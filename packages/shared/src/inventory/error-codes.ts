@@ -13,6 +13,8 @@ export const INVENTORY_ERROR_CODES = {
   ORDER_WAITING: 'inventory.order-waiting',
   ORDER_IN_DOUBT: 'inventory.order-in-doubt',
   SHIPMENT_UNFINISHED: 'inventory.shipment-unfinished',
+  COUNT_UNANSWERED: 'inventory.count-unanswered',
+  COUNT_CHANGED: 'inventory.count-changed',
   TOTAL_TOO_LARGE: 'inventory.total-too-large',
   LOCATION_NOT_FOUND: 'inventory.location-not-found',
   LOCATION_CLOSED: 'inventory.location-closed',

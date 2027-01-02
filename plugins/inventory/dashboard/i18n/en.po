@@ -812,6 +812,14 @@ msgid "inventory.row-stock-moved"
 msgstr "The stock changed since the preview, so this row was left alone. Upload the file again to see the new numbers."
 
 #. js-lingui-explicit-id
+msgid "inventory.row-order-unconfirmed"
+msgstr "The parcel of an order with this product is not confirmed. Count this product on the stock page."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-order-unconfirmed-named"
+msgstr "The parcel of order {number} is not confirmed. Count this product on the stock page."
+
+#. js-lingui-explicit-id
 msgid "inventory.only-of"
 msgstr "Only movements of"
 
@@ -862,6 +870,10 @@ msgstr "Not changed: the stock was counted after this"
 #. js-lingui-explicit-id
 msgid "inventory.entry-counted-none"
 msgstr "Counted: none on the shelf"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-same"
+msgstr "Counted: no change"
 
 #. js-lingui-explicit-id
 msgid "inventory.entry-price-changed"
@@ -1048,6 +1060,14 @@ msgid "inventory.code-order-in-doubt-named"
 msgstr "The carrier did not confirm the parcel of order {number}. Open the order, say whether the parcel was sent, then try again."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-count-unanswered"
+msgstr "Say for every unconfirmed parcel whether you counted its units."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-count-changed"
+msgstr "The stock changed while you were counting. Enter your count again."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished"
 msgstr "An order of this product has an unfinished shipment. Contact support."
 
@@ -1146,10 +1166,6 @@ msgstr "Transfer between locations"
 #. js-lingui-explicit-id
 msgid "inventory.reason-found-after-count"
 msgstr "Found at the delivery company, already left out by a count"
-
-#. js-lingui-explicit-id
-msgid "inventory.reason-never-sent-after-count"
-msgstr "Never sent, and a count already had them"
 
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"

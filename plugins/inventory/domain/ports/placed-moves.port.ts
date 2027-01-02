@@ -30,10 +30,14 @@ export interface VariantTermsReader {
   termsOf(scope: TenantScope, variantIds: readonly string[]): Promise<ReadonlyMap<string, VariantTerms>>;
 }
 
+export type OutsByParcel = ReadonlyMap<string, readonly ParcelOut[]>;
+
 export interface ParcelOrigins {
   insert(scope: TenantScope, parcel: RememberedOrigin): Promise<void>;
   of(scope: TenantScope, parcelId: string): Promise<string | null>;
-  outsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<ReadonlyMap<string, readonly ParcelOut[]>>;
+  /** Locked until the transaction ends; asked for after the stock of every variant it changes. */
+  outsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<OutsByParcel>;
+  outsOfOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<OutsByParcel>;
   setOuts(scope: TenantScope, parcelId: string, outs: readonly ParcelOut[]): Promise<void>;
 }
 

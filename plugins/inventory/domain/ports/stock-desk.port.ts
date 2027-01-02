@@ -1,6 +1,6 @@
 import type { ActivityAction, MissingKind, TenantScope } from '@cod/shared';
 import type { PackedProduct } from '../errors';
-import type { PlaceUnits } from '../locations/placed-units';
+import type { PlaceUnits, UnitsFor } from '../locations/placed-units';
 import type { StockLocation } from '../locations/stock-location';
 import type { OpenShipment } from '../open-shipment';
 import type { Shelf, StockItems, StorefrontNews } from './movement-recorder.port';
@@ -120,11 +120,21 @@ export interface StockRequests {
   claim(caller: StockCaller, request: StockRequest): Promise<ClaimedKey>;
 }
 
-export type ShipmentsAsked = readonly [scope: TenantScope, storeIds: readonly string[], variantIds: readonly string[]];
+export type ShipmentsAsked = readonly [
+  scope: TenantScope,
+  storeIds: readonly string[],
+  variantIds: readonly string[],
+  answeredIds?: readonly string[],
+];
 
 export interface OpenShipments {
+  /** With the answered ones whose units are still off the shelf, though they left meanwhile. */
   ofVariants(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]>;
   inDoubtOf(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]>;
+}
+
+export interface AwaitingPickup {
+  ofVariant(store: StoreScope, variantId: string): Promise<readonly UnitsFor[]>;
 }
 
 /** Which of the orders the caller may see in the order list. */

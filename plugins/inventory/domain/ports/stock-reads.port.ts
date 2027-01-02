@@ -1,4 +1,5 @@
 import type { StockReason, StockStatus, TenantScope } from '@cod/shared';
+import type { CountedShipment } from '../count-basis';
 import type { InventoryTotals } from '../inventory-totals';
 import type { Movement } from '../movement-types';
 import type { StockItem, StockLevels } from './stock-desk.port';
@@ -83,6 +84,7 @@ export interface HistoryEntry extends Movement {
   readonly locationId: string | null;
   readonly closedLocationId: string | null;
   readonly transferId: string | null;
+  readonly countedShipments: readonly CountedShipment[] | null;
 }
 
 export interface TransferSide {
@@ -100,6 +102,10 @@ export interface StockHistory {
     window: PageWindow<EntryPosition>,
   ): Promise<readonly HistoryEntry[]>;
   sidesOf(scope: TenantScope, entries: readonly HistoryEntry[]): Promise<readonly TransferSide[]>;
+}
+
+export interface OrderNumbers {
+  numbersOf(scope: TenantScope, codOrderIds: readonly string[]): Promise<ReadonlyMap<string, string | null>>;
 }
 
 export interface MemberNames {

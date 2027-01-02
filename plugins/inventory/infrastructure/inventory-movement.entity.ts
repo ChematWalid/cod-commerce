@@ -2,6 +2,7 @@ import { TenantEntity } from '@cod/plugin-tenancy';
 import type { StockReason } from '@cod/shared';
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { INVENTORY_MOVEMENT_TABLE } from '../domain/constants';
+import type { CountedShipment } from '../domain/count-basis';
 import type { StockBucket, StockDirection } from '../domain/movement-types';
 import { CORE_ID_COLUMN } from './core-id.column';
 
@@ -72,4 +73,7 @@ export class InventoryMovementEntity extends TenantEntity {
 
   @Column({ type: 'bigint', nullable: true })
   transferId!: string | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  countedShipments!: readonly CountedShipment[] | null;
 }
