@@ -6,13 +6,14 @@ import {
   type MissingUnitsPage,
   PACKAGING_ROUTES,
   type PackagingView,
+  type StockCountView,
   type StockHistoryPage,
   type StockListPage,
   type StockSummaryView,
 } from '@cod/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { inventoryRequest, type Write, writeFor } from './api';
-import { INVENTORY_QUERY_KEY } from './constants';
+import { inventoryRequest, routeOf, type Write, writeFor } from './api';
+import { INVENTORY_QUERY_KEY, STOCK_COUNT_QUERY_KEY } from './constants';
 
 const EVEN_OFFLINE = { networkMode: 'always' } as const;
 
@@ -45,6 +46,20 @@ export const usePackages = (scope: StoreScope | null) =>
 
 export const useMissingUnits = (scope: StoreScope | null, params: Params | null) =>
   useQuery(readOf<MissingUnitsPage>(scope, INVENTORY_ROUTES.missing, params));
+
+const READ_ONCE = { staleTime: Infinity, gcTime: 0, placeholderData: undefined } as const;
+
+export const useStockCount = (scope: StoreScope | null, itemId: string, params: Params | null) =>
+  useQuery({
+    ...storeQuery(
+      [...STOCK_COUNT_QUERY_KEY, itemId],
+      params === null ? null : scope,
+      () => inventoryRequest<StockCountView>(routeOf(INVENTORY_ROUTES.count, itemId), { params: params ?? {} }),
+      params ?? {},
+    ),
+    ...EVEN_OFFLINE,
+    ...READ_ONCE,
+  });
 
 const PRODUCTS_PATH = '/catalog/products';
 

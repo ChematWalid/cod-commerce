@@ -6,6 +6,7 @@ import {
   type StockSheetResult,
 } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { openShipment } from '../fakes/open-shipments';
 import { EVERY_RIGHT, SheetWorld, WITHOUT_LOCATIONS_RIGHT } from '../fakes/sheet-world';
 
 const HEADER = 'variant_id,sku,quantity,low_quantity,price';
@@ -216,8 +217,7 @@ describe('a stock sheet', () => {
   });
 
   it('starts no count while an order of the variant is being sent, and still counts the others', async () => {
-    const sent = { isBeingSent: true, isWaitingItsTurn: false, isInDoubt: false };
-    world.openShipments.set('42', { codOrderId: '70', orderNumber: '1001', ...sent });
+    world.openShipments.push(openShipment({ isBeingSent: true }));
 
     const hidden = await world.review([HEADER, '41,,3,,', '42,,4,,']);
     world.visibleOrderIds.add('70');
@@ -229,8 +229,7 @@ describe('a stock sheet', () => {
   });
 
   it('leaves a variant out by its own reason while an order of it waits to be sent', async () => {
-    const waiting = { isBeingSent: false, isWaitingItsTurn: true, isInDoubt: false };
-    world.openShipments.set('42', { codOrderId: '70', orderNumber: '1001', ...waiting });
+    world.openShipments.push(openShipment({ isWaitingItsTurn: true }));
 
     const { problems } = await world.review([HEADER, '42,,4,,']);
 

@@ -95,12 +95,14 @@ describe('cancelling an order in doubt at the same time as another flow', { time
   });
 
   it.each([
-    ['the count', ['count', 'release'], 2],
-    ['the release', ['release', 'count'], 4],
-  ] as const)('a count of one less and the units coming back both finish, %s first', async (first, turns, onHand) => {
+    ['the count', ['count', 'release'], [200, 200], 4],
+    ['the release', ['release', 'count'], [200, 409], 5],
+  ] as const)('a count of one less and the units coming back, %s first', async (first, turns, answered, onHand) => {
     const { variantId, itemId, order, parcelId } = await inDoubt(`Counted while released, ${first}`);
+    const shipments = (await stock.questionsOf(itemId)).map(({ shipmentId }) => ({ shipmentId, isCounted: false }));
+    const body = { delta: -1, reason: 'stock_count', shipments };
     const sides = {
-      count: async (): Promise<unknown> => (await stock.adjust(itemId, { delta: -1, reason: 'stock_count' })).status,
+      count: async (): Promise<unknown> => (await stock.adjust(itemId, body)).status,
       release: async (): Promise<unknown> => (await settle(order, { parcelId, answer: 'neverSent' })).status,
     };
 
@@ -110,7 +112,7 @@ describe('cancelling an order in doubt at the same time as another flow', { time
       turns.map((turn) => sides[turn]),
     );
 
-    expect(finished).toEqual([200, 200].map((value) => ({ status: 'fulfilled', value })));
+    expect(finished).toEqual(answered.map((value) => ({ status: 'fulfilled', value })));
     expect(await kit.levelOf(variantId)).toEqual({ onHand, allocated: 2 });
     await kit.expectBooksToAgree(variantId);
   });

@@ -1,4 +1,4 @@
-/* global process */
+/* global Buffer, process */
 import { readFileSync } from 'node:fs';
 import { byTestId, chromium, finding, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
 import { fail } from './lib/p3-s4-browser.mjs';
@@ -7,7 +7,7 @@ const [base, outDir, factsFile, tag, group] = process.argv.slice(2);
 const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
 const [lang, vp] = tag.split('-');
 const PHONE = { width: 390, height: 844 };
-const t = poCatalogue(lang, ['carriers', 'order-ops']);
+const t = poCatalogue(lang, ['carriers', 'order-ops', 'inventory']);
 
 const snap = (page, screen) => shoot(page, `doubt-${screen}-${tag}`, lang, { outDir, idle: false });
 const button = (scope, id) => scope.getByRole('button', { name: t(id), exact: true });
@@ -113,12 +113,58 @@ async function stock(page) {
   await snap(page, 'stock');
 }
 
+async function openCount(page) {
+  await page.goto(`${base}/inventory?q=${encodeURIComponent(facts.product)}`, { waitUntil: 'domcontentloaded' });
+  const adjust = t('inventory.adjust-of').split('{')[0].trim();
+  await visible(page.getByRole('button', { name: adjust })).click();
+  const dialog = byTestId(page, 'inventory-dialog');
+  await dialog.getByRole('combobox', { name: t('inventory.reason'), exact: true }).click();
+  await page.getByRole('option', { name: t('inventory.reason-stock-count'), exact: true }).click();
+  await byTestId(dialog, 'inventory-count-question').waitFor();
+  await dialog.getByLabel(t('inventory.units'), { exact: true }).fill('1');
+  return dialog;
+}
+
+async function count(page) {
+  const dialog = await openCount(page);
+  await snap(page, 'count');
+  await button(dialog, 'inventory.save').click();
+  await dialog.getByText(t('inventory.count-answer-needed'), { exact: true }).waitFor();
+  await snap(page, 'count-needs-answer');
+}
+
+async function countHidden(page) {
+  await openCount(page);
+  await snap(page, 'count-hidden');
+}
+
+async function countHistory(page) {
+  await page.goto(`${base}/inventory/movements?variantId=${facts.variantId}`, { waitUntil: 'domcontentloaded' });
+  const counted = byTestId(page, 'inventory-movement').filter({ hasText: t('inventory.reason-stock-count') });
+  await visible(counted).waitFor();
+  await snap(page, 'count-history');
+}
+
+async function countSheet(page) {
+  const text = `variant_id,sku,quantity,low_quantity,price\r\n${facts.variantId},,9,,`;
+  await page.goto(`${base}/inventory?panel=sheet`, { waitUntil: 'domcontentloaded' });
+  const panel = byTestId(page, 'inventory-sheet');
+  const file = { name: 'stock.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') };
+  await panel.getByLabel(t('inventory.sheet-file')).setInputFiles(file);
+  await button(panel, 'inventory.sheet-check').click();
+  await byTestId(panel, 'inventory-sheet-left-out').waitFor();
+  await snap(page, 'count-sheet');
+}
+
 const RUNS = {
   owner: [
     facts.owner,
     [choices, neverSent, carrierHasIt, found, cancelQuestion, cancelForm, filter, stock, cancelShipped],
   ],
   member: [facts.member, [withoutTheKey, cancelNeedsAnswer]],
+  counting: [facts.owner, [count]],
+  hidden: [facts.member, [countHidden]],
+  counted: [facts.owner, [countHistory, countSheet]],
 };
 
 const browser = await chromium.launch();

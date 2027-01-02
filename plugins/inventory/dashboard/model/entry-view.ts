@@ -1,4 +1,11 @@
-import type { StockEntryView, StockReason, StockStatus, Words } from '@cod/shared';
+import {
+  isolateLtr,
+  type StockEntryShipment,
+  type StockEntryView,
+  type StockReason,
+  type StockStatus,
+  type Words,
+} from '@cod/shared';
 
 export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   received: 'inventory.reason-received',
@@ -21,7 +28,6 @@ export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   missing_written_off: 'inventory.reason-missing-written-off',
   transfer: 'inventory.reason-transfer',
   found_after_count: 'inventory.reason-found-after-count',
-  never_sent_after_count: 'inventory.reason-never-sent-after-count',
 };
 
 export const reasonLabelIdOf = ({ reason, direction }: Pick<StockEntryView, 'reason' | 'direction'>): string =>
@@ -46,6 +52,14 @@ const SIGNS: Readonly<Record<StockEntryView['direction'], string>> = { in: '+', 
 
 export const signOf = ({ direction }: Pick<StockEntryView, 'direction'>): string => SIGNS[direction];
 
+export function countedWordsOf({ order, units, isCounted }: StockEntryShipment): Words {
+  const values = { count: units, counted: isCounted ? 'yes' : 'no' };
+  const orderNumber = order?.orderNumber ?? null;
+  return orderNumber === null
+    ? { id: 'inventory.entry-counted-shipment-unnamed', values }
+    : { id: 'inventory.entry-counted-shipment', values: { ...values, order: isolateLtr(orderNumber) } };
+}
+
 export type EntryChange =
   | { readonly kind: 'units'; readonly quantity: number }
   | { readonly kind: 'price'; readonly from: number | null; readonly to: number }
@@ -56,6 +70,7 @@ const inWords = (id: string): EntryChange => ({ kind: 'words', words: { id } });
 export function changeOf({ kind, quantity, price, previousPrice }: StockEntryView): EntryChange {
   if (kind === 'counted-since') return inWords('inventory.entry-counted-since');
   if (kind === 'counted-none') return inWords('inventory.entry-counted-none');
+  if (kind === 'counted') return inWords('inventory.entry-counted');
   if (kind === 'price') {
     return typeof price === 'number'
       ? { kind: 'price', from: previousPrice ?? null, to: price }

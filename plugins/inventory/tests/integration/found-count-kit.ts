@@ -18,6 +18,11 @@ type StockKit = ReturnType<typeof orderStockKit>;
 type OrderKit = ReturnType<typeof foundOrderKit>;
 type HistoryRow = Awaited<ReturnType<StockKit['historyOf']>>[number];
 
+interface CountedAt {
+  readonly locationId?: string;
+  readonly shipments?: readonly { readonly shipmentId: string; readonly isCounted: boolean }[];
+}
+
 interface FoundCountKit {
   readonly kit: StockKit;
   readonly doubts: ReturnType<typeof parcelDoubtKit>;
@@ -25,7 +30,9 @@ interface FoundCountKit {
   readonly stock: ReturnType<typeof stockApiKit>;
   readonly unconfirmed: ReturnType<typeof takeoverKit>['unconfirmed'];
   readonly onShelf: (variantId: string) => Promise<number>;
-  readonly count: (itemId: string, delta: number, at?: { readonly locationId?: string }) => Promise<void>;
+  readonly count: (itemId: string, delta: number, at?: CountedAt) => Promise<void>;
+  readonly countTold: (itemId: string, delta: number, isCounted: boolean, at?: CountedAt) => Promise<void>;
+  readonly saidShipped: (lost: LostParcel) => Promise<void>;
   readonly tenOnTheShelf: (title: string, isAtCarrier?: boolean) => Promise<LostParcel>;
   readonly givenBack: (title: string, counted: number | null) => Promise<LostParcel>;
   readonly madeFor: (lost: LostParcel) => ReturnType<OrderKit['foundByTheCarrier']>;
@@ -49,9 +56,14 @@ export function foundCountKit(
   const { unconfirmed } = takeoverKit(suite, dispatching);
 
   const onShelf = async (variantId: string) => (await kit.levelOf(variantId)).onHand;
-  const count = async (itemId: string, delta: number, at: { readonly locationId?: string } = {}): Promise<void> => {
+  const count = async (itemId: string, delta: number, at: CountedAt = {}): Promise<void> => {
     const answer = await stock.adjust(itemId, { delta, reason: 'stock_count', ...at });
     expect(answer.status, answer.text).toBe(200);
+  };
+  const countTold = async (itemId: string, delta: number, isCounted: boolean, at: CountedAt = {}): Promise<void> => {
+    const questions = await stock.questionsOf(itemId, at);
+    expect(questions).not.toEqual([]);
+    await count(itemId, delta, { ...at, shipments: questions.map(({ shipmentId }) => ({ shipmentId, isCounted })) });
   };
   const tenOnTheShelf = async (title: string, isAtCarrier = true): Promise<LostParcel> => {
     const variantId = await kit.aProduct(title);
@@ -90,7 +102,13 @@ export function foundCountKit(
     return { ...lost, second };
   };
   const neverSent = async ({ order, parcelId }: LostParcel): Promise<void> => {
-    expect((await doubts.settle(order, { parcelId, answer: 'neverSent' })).status).toBe(200);
+    const settled = await doubts.settle(order, { parcelId, answer: 'neverSent' });
+    expect(settled.status, settled.text).toBe(200);
+  };
+  const saidShipped = async ({ order, parcelId }: LostParcel): Promise<void> => {
+    const body = { parcelId, answer: 'carrierHasIt', trackingNumber: `SENT-${parcelId}` };
+    const settled = await doubts.settle(order, body);
+    expect(settled.status, settled.text).toBe(200);
   };
   const provenNone = async ({ parcelId }: LostParcel): Promise<void> => {
     await kit.sql(`UPDATE parcel SET "callStartedAt" = "callStartedAt" - interval '2 hours' WHERE id = $1`, [parcelId]);
@@ -106,7 +124,7 @@ export function foundCountKit(
 
   return {
     ...{ kit, doubts, found, stock, unconfirmed },
-    ...{ onShelf, count, tenOnTheShelf, givenBack, madeFor, reasonsOf, sentOnce, sentAgain },
+    ...{ onShelf, count, countTold, saidShipped, tenOnTheShelf, givenBack, madeFor, reasonsOf, sentOnce, sentAgain },
     ...{ neverSent, provenNone, expectShelf },
   };
 }

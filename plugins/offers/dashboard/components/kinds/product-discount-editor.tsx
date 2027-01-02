@@ -1,10 +1,10 @@
+import { ChoiceGroup } from '@cod/plugin-merchant-shell/shell-api';
 import type { ProductDiscountConfig, ProductDiscountScope } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { JSX } from 'react';
 import { DEFAULT_PRODUCT_DISCOUNT_CONFIG } from '../../model/default-configs';
 import { readConfig } from '../../model/kind-editors';
 import { CheckRow } from '../check-row';
-import { ChoiceGroup } from '../choice-group';
 import type { KindEditorProps } from '../kind-editor-slot';
 import { DiscountFields } from './discount-fields';
 import { RolePicker } from './role-picker';

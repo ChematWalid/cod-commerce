@@ -7,8 +7,10 @@ import {
   detailsOf,
   errorWordsOf,
   InventoryApiError,
+  isCountRefused,
   isForbidden,
   sheetErrorWordsOf,
+  shelfChangedWords,
   SHOWN_CODES,
 } from '../../dashboard/model/errors';
 
@@ -71,6 +73,35 @@ describe('the words for a refusal of the inventory API', () => {
 
     expect(new Set(ids).size).toBe(ids.length);
     expect(isForbidden(new InventoryApiError(403, 'inventory.store-stock-forbidden'))).toBe(true);
+  });
+});
+
+describe('a count that is refused', () => {
+  const { COUNT_CHANGED, COUNT_UNANSWERED, NOT_ENOUGH_ON_SHELF } = INVENTORY_ERROR_CODES;
+  const refusedFor = (code: string) => new InventoryApiError(409, code);
+
+  it('is made again only when its questions or its number are out of date', () => {
+    const errors = [
+      ...[COUNT_CHANGED, COUNT_UNANSWERED, NOT_ENOUGH_ON_SHELF].map(refusedFor),
+      new TypeError('x'),
+      null,
+    ];
+
+    expect(errors.map(isCountRefused)).toEqual([true, true, false, false, false]);
+  });
+
+  it('says from which number to which the shelf changed, when both are seen and differ', () => {
+    const changed = refusedFor(COUNT_CHANGED);
+
+    expect(shelfChangedWords(changed, 8, 10)).toEqual({
+      id: 'inventory.count-changed-from',
+      values: { before: 8, now: 10 },
+    });
+    expect([shelfChangedWords(changed, 8, 8), shelfChangedWords(changed, undefined, 10)]).toEqual([null, null]);
+    expect([shelfChangedWords(changed, 8, undefined), shelfChangedWords(refusedFor(COUNT_UNANSWERED), 8, 10)]).toEqual([
+      null,
+      null,
+    ]);
   });
 });
 
