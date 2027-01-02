@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 export class AlreadyPaid1799460000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -8,6 +9,11 @@ export class AlreadyPaid1799460000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'AlreadyPaid1799460000000',
+      lost: 'which received goods were already paid',
+      when: ['"inventory_movement" WHERE "isAlreadyPaid"'],
+    });
     await queryRunner.query(
       `ALTER TABLE "inventory_movement" DROP CONSTRAINT "CHK_inventory_movement_already_paid", DROP COLUMN "isAlreadyPaid"`,
     );

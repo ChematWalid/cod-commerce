@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 const REASONS_BEFORE = `'received', 'correction', 'stock_count', 'damaged', 'theft_or_loss', 'promotion_or_gift', 'order_dispatched', 'dispatch_cancelled', 'return_restocked', 'return_damaged', 'return_missing', 'return_reversed', 'price_change', 'parcel_lost', 'parcel_lost_reversed', 'missing_found', 'missing_damaged', 'missing_written_off', 'transfer', 'found_after_count', 'never_sent_after_count'`;
 const REASONS_NOW = `'received', 'correction', 'stock_count', 'damaged', 'theft_or_loss', 'promotion_or_gift', 'order_dispatched', 'dispatch_cancelled', 'return_restocked', 'return_damaged', 'return_missing', 'return_reversed', 'price_change', 'parcel_lost', 'parcel_lost_reversed', 'missing_found', 'missing_damaged', 'missing_written_off', 'transfer', 'entry_corrected', 'found_after_count', 'never_sent_after_count'`;
@@ -15,11 +16,11 @@ export class StockEntryCorrections1800500000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DO $$ BEGIN
-      IF EXISTS (SELECT 1 FROM "inventory_movement" WHERE "reason" = 'entry_corrected') THEN
-        RAISE EXCEPTION 'Cannot revert StockEntryCorrections1800500000000: which stock entries were corrected, and by how much, would be lost';
-      END IF;
-    END $$`);
+    await refuseToLose(queryRunner, {
+      migration: 'StockEntryCorrections1800500000000',
+      lost: 'which stock entries were corrected, and by how much',
+      when: [`"inventory_movement" WHERE "reason" = 'entry_corrected'`],
+    });
     await queryRunner.query(`ALTER TABLE "inventory_movement" DROP CONSTRAINT "CHK_inventory_movement_corrects"`);
     await this.allow(queryRunner, REASONS_BEFORE);
     await queryRunner.query(

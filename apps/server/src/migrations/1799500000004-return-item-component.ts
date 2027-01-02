@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 export class ReturnItemComponent1799500000004 implements MigrationInterface {
   transaction = false as const;
@@ -18,12 +19,11 @@ export class ReturnItemComponent1799500000004 implements MigrationInterface {
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     if (await queryRunner.hasColumn('return_record_item', 'componentId')) {
-      const packed: unknown = await queryRunner.query(
-        `SELECT 1 FROM "return_record_item" WHERE "componentId" IS NOT NULL LIMIT 1`,
-      );
-      if (Array.isArray(packed) && packed.length > 0) {
-        throw new Error('Cannot revert ReturnItemComponent1799500000004: returns of single products of a pack exist');
-      }
+      await refuseToLose(queryRunner, {
+        migration: 'ReturnItemComponent1799500000004',
+        lost: 'the returns of single products of a pack',
+        when: ['"return_record_item" WHERE "componentId" IS NOT NULL'],
+      });
     }
     await queryRunner.query(`DROP INDEX IF EXISTS "return_record_item_line"`);
     await queryRunner.query(

@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 export class CarrierCollections1799500000002 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -24,11 +25,11 @@ export class CarrierCollections1799500000002 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DO $$ BEGIN
-      IF EXISTS (SELECT 1 FROM "carrier_collection") THEN
-        RAISE EXCEPTION 'Cannot revert CarrierCollections1799500000002: orders would stay paid without the payouts that cover them';
-      END IF;
-    END $$`);
+    await refuseToLose(queryRunner, {
+      migration: 'CarrierCollections1799500000002',
+      lost: 'the payouts that cover the orders they paid',
+      when: ['"carrier_collection"'],
+    });
     await queryRunner.query(`DROP INDEX "carrier_charge_entry_collection"`);
     await queryRunner.query(`ALTER TABLE "carrier_charge_entry" DROP CONSTRAINT "FK_fc434dca4a3ac31f471751f9b3a"`);
     await queryRunner.query(`ALTER TABLE "carrier_charge_entry" DROP CONSTRAINT "FK_375a6c8eb8d202530add2365c5c"`);

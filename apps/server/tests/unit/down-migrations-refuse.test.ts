@@ -4,18 +4,41 @@ import { FINANCE_DEFAULTS } from '@cod/shared';
 import type { MigrationInterface } from 'typeorm';
 import { describe, expect, it } from 'vitest';
 import { Inventory1799100000000 } from '../../src/migrations/1799100000000-inventory';
+import { ParcelEnd1799150000000 } from '../../src/migrations/1799150000000-parcel-end';
 import { FinanceWallets1799200000000 } from '../../src/migrations/1799200000000-finance-wallets';
 import { CarrierCharges1799300000000 } from '../../src/migrations/1799300000000-carrier-charges';
+import { LostParcels1799325000000 } from '../../src/migrations/1799325000000-lost-parcels';
 import { ParcelEndCorrections1799350000000 } from '../../src/migrations/1799350000000-parcel-end-corrections';
+import { LostGoods1799400000000 } from '../../src/migrations/1799400000000-lost-goods';
+import { AcceptedAmounts1799450000000 } from '../../src/migrations/1799450000000-accepted-amounts';
+import { AlreadyPaid1799460000000 } from '../../src/migrations/1799460000000-already-paid';
+import { PackOptions1799500000000 } from '../../src/migrations/1799500000000-pack-options';
+import { OrderItemComponent1799500000001 } from '../../src/migrations/1799500000001-order-item-component';
+import { CarrierCollections1799500000002 } from '../../src/migrations/1799500000002-carrier-collections';
+import { ReturnItemComponent1799500000004 } from '../../src/migrations/1799500000004-return-item-component';
+import { ParcelNeverSent1799550000000 } from '../../src/migrations/1799550000000-parcel-never-sent';
 import { StockLocations1799600000000 } from '../../src/migrations/1799600000000-stock-locations';
 import { GoodsPlaces1799610000000 } from '../../src/migrations/1799610000000-goods-places';
+import { StockTransfers1799620000000 } from '../../src/migrations/1799620000000-stock-transfers';
+import { ReturnPlaces1799640000000 } from '../../src/migrations/1799640000000-return-places';
+import { LostPlaces1799650000000 } from '../../src/migrations/1799650000000-lost-places';
+import { CountsPerLocation1799660000000 } from '../../src/migrations/1799660000000-counts-per-location';
+import { PartlyAccepted1799700000000 } from '../../src/migrations/1799700000000-partly-accepted';
 import { FinanceDues1799700000001 } from '../../src/migrations/1799700000001-finance-dues';
+import { AcceptanceColumns1799700000002 } from '../../src/migrations/1799700000002-acceptance-columns';
 import { MissingSettlements1799800000000 } from '../../src/migrations/1799800000000-missing-settlements';
+import { FoundParcelOrder1799810000000 } from '../../src/migrations/1799810000000-found-parcel-order';
 import { ReturnedWithoutCash1799900000000 } from '../../src/migrations/1799900000000-returned-without-cash';
 import { KeptEverything1799900000010 } from '../../src/migrations/1799900000010-kept-everything';
 import { Packaging1800000000000 } from '../../src/migrations/1800000000000-packaging';
+import { PackagingUses1800000000001 } from '../../src/migrations/1800000000001-packaging-uses';
+import { UnitsFoundAfterCount1800100000000 } from '../../src/migrations/1800100000000-units-found-after-count';
+import { NeverSentAfterCount1800200000000 } from '../../src/migrations/1800200000000-never-sent-after-count';
+import { CollectionReceivedDay1800250000000 } from '../../src/migrations/1800250000000-collection-received-day';
 import { FinanceCosts1800300000000 } from '../../src/migrations/1800300000000-finance-costs';
 import { OrderCostsFilled1800300000001 } from '../../src/migrations/1800300000001-order-costs-filled';
+import { CountedShipments1800400000000 } from '../../src/migrations/1800400000000-counted-shipments';
+import { StockEntryCorrections1800500000000 } from '../../src/migrations/1800500000000-stock-entry-corrections';
 import { statementsOf } from './finance-migration-parity';
 
 const MIGRATIONS = join(__dirname, '../../src/migrations');
@@ -56,35 +79,63 @@ const REFUSING: readonly (readonly [MigrationInterface, readonly string[]])[] = 
     ['"expense"', '"expense_entry"', '"ad_spend"', '"exchange_rate"', '"finance_settings" WHERE "hasNoFixedCosts"'],
   ],
   [new OrderCostsFilled1800300000001(), ['"goods_move" WHERE "costFilledAt" IS NOT NULL']],
+  [new ParcelEnd1799150000000(), ['"parcel_end"']],
+  [
+    new LostParcels1799325000000(),
+    ['"parcel_end" WHERE "reason" IS NOT NULL', '"cod_order" WHERE "lostAt" IS NOT NULL'],
+  ],
+  [
+    new LostGoods1799400000000(),
+    [
+      '"inventory_item" WHERE greatest("shelfCounts", "damagedCounts", "mendedSinceCount") > 0',
+      '"goods_out" WHERE "lostEndId" IS NOT NULL OR "journalledLostFromShelf" > 0',
+      '"goods_back" WHERE "reversedAt" IS NOT NULL',
+      '"inventory_movement" WHERE "endId" IS NOT NULL',
+    ],
+  ],
+  [
+    new AcceptedAmounts1799450000000(),
+    [
+      '"cod_order" WHERE num_nonnulls("acceptedTotal", "returnedCash") > 0',
+      '"cod_order_item" WHERE "acceptedQuantity" IS NOT NULL',
+      '"return_record_item" WHERE "refusedQuantity" > 0',
+    ],
+  ],
+  [new AlreadyPaid1799460000000(), ['"inventory_movement" WHERE "isAlreadyPaid"']],
+  [new PackOptions1799500000000(), ['"catalog_pack_option"']],
+  [
+    new OrderItemComponent1799500000001(),
+    ['"cod_order_item_component"', '"order_line" WHERE "customFieldsIspackcontent"'],
+  ],
+  [new CarrierCollections1799500000002(), ['"carrier_collection"']],
+  [new ParcelNeverSent1799550000000(), ['"parcel" WHERE "neverSentAt" IS NOT NULL']],
+  [new StockTransfers1799620000000(), ['"inventory_movement" WHERE "transferId" IS NOT NULL']],
+  [new ReturnPlaces1799640000000(), ['"goods_back_place"']],
+  [new LostPlaces1799650000000(), ['"goods_lost_place" place WHERE NOT EXISTS']],
+  [new CountsPerLocation1799660000000(), ['"shelf_count" counted', '"goods_lost_place" place']],
+  [new PartlyAccepted1799700000000(), ['"cod_order" WHERE "acceptanceId" IS NOT NULL']],
+  [new AcceptanceColumns1799700000002(), ['"return_record_line" WHERE "isPaidFirst"']],
+  [
+    new FoundParcelOrder1799810000000(),
+    [
+      '"cod_order" WHERE "foundParcelOfOrderId" IS NOT NULL',
+      '"parcel" WHERE num_nonnulls("ownOrderId", "sentOrder") > 0',
+    ],
+  ],
+  [new PackagingUses1800000000001(), ['"packaging_use"']],
+  [new UnitsFoundAfterCount1800100000000(), ['"parcel_origin" WHERE "outs" IS NOT NULL']],
+  [new NeverSentAfterCount1800200000000(), ['"inventory_item" WHERE "restartedAt" > 0']],
+  [new CollectionReceivedDay1800250000000(), ['"carrier_collection" WHERE "occurredAt" <> "createdAt"']],
+  [new CountedShipments1800400000000(), ['"inventory_movement" WHERE "countedShipments" IS NOT NULL']],
+  [new StockEntryCorrections1800500000000(), [`"inventory_movement" WHERE "reason" = 'entry_corrected'`]],
+  [new ReturnItemComponent1799500000004(), ['"return_record_item" WHERE "componentId" IS NOT NULL']],
 ];
 
-const LOSING_WITHOUT_THE_SHARED_REFUSAL = [
-  '1799150000000-parcel-end.ts',
-  '1799325000000-lost-parcels.ts',
-  '1799400000000-lost-goods.ts',
-  '1799450000000-accepted-amounts.ts',
-  '1799460000000-already-paid.ts',
-  '1799500000000-pack-options.ts',
-  '1799500000001-order-item-component.ts',
-  '1799500000002-carrier-collections.ts',
-  '1799500000004-return-item-component.ts',
-  '1799550000000-parcel-never-sent.ts',
-  '1799620000000-stock-transfers.ts',
-  '1799630000000-told-moves.ts',
-  '1799640000000-return-places.ts',
-  '1799650000000-lost-places.ts',
-  '1799660000000-counts-per-location.ts',
-  '1799700000000-partly-accepted.ts',
-  '1799700000002-acceptance-columns.ts',
-  '1799810000000-found-parcel-order.ts',
-  '1800000000001-packaging-uses.ts',
-  '1800100000000-units-found-after-count.ts',
-  '1800200000000-never-sent-after-count.ts',
-  '1800250000000-collection-received-day.ts',
-  '1800300000002-parcel-end-recorded.ts',
-  '1800400000000-counted-shipments.ts',
-  '1800500000000-stock-entry-corrections.ts',
-];
+const LOSES_NOTHING_RECORDED: Readonly<Record<string, string>> = {
+  '1799630000000-told-moves.ts': 'the way back writes the net of the told moves into goods_out, where it was before',
+  '1800300000002-parcel-end-recorded.ts':
+    'the time is the one of the parcel_event that told the end, which stays, and the way there reads it again',
+};
 
 describe('a down migration that would lose recorded data', () => {
   it.each(REFUSING.map(([migration, recorded]) => ({ name: migration.constructor.name, migration, recorded })))(
@@ -101,11 +152,11 @@ describe('a down migration that would lose recorded data', () => {
       for (const rows of recorded) expect(first).toContain(`EXISTS (SELECT 1 FROM ${rows}`);
       expect(first?.match(/(?<!NOT )EXISTS \(SELECT 1 FROM/g)).toHaveLength(recorded.length);
       expect(changes.length).toBeGreaterThan(0);
-      expect(changes.filter((sql) => /^(UPDATE|DELETE)/.test(sql))).toEqual([]);
+      expect(changes.filter((sql) => /DELETE FROM|SET .*= (NULL|false)/.test(sql))).toEqual([]);
     },
   );
 
-  it('uses the shared refusal, unless it is one of those listed here', () => {
+  it('uses the shared refusal, unless it loses nothing that was recorded', () => {
     const unguarded = readdirSync(MIGRATIONS)
       .filter((file) => file.endsWith('.ts') && file >= FIRST_OF_P6)
       .filter((file) => {
@@ -114,6 +165,6 @@ describe('a down migration that would lose recorded data', () => {
         return LOSES_DATA.test(down) && !down.includes('await refuseToLose(');
       });
 
-    expect(unguarded).toEqual(LOSING_WITHOUT_THE_SHARED_REFUSAL);
+    expect(unguarded).toEqual(Object.keys(LOSES_NOTHING_RECORDED));
   });
 });

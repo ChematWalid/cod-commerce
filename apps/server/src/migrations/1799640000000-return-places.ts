@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 export class ReturnPlaces1799640000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -12,6 +13,11 @@ export class ReturnPlaces1799640000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'ReturnPlaces1799640000000',
+      lost: 'the locations returned units went to',
+      when: ['"goods_back_place"'],
+    });
     await queryRunner.query(`DROP TABLE "goods_back_place"`);
     await queryRunner.query(`DROP INDEX "goods_back_scope"`);
   }

@@ -1,4 +1,13 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
+
+const LOSSES_NOT_WHOLLY_AT_THE_REST = `"goods_lost_place" place WHERE NOT EXISTS (
+        SELECT 1 FROM "goods_out" goods
+        JOIN "inventory_location" location ON location."businessId" = goods."businessId"
+          AND location."storeId" = goods."storeId" AND location."holdsRest"
+        WHERE goods."businessId" = place."businessId" AND goods."storeId" = place."storeId"
+          AND goods."codOrderId" = place."codOrderId" AND goods."variantId" = place."variantId"
+          AND location."id" = place."locationId" AND goods."journalledLostFromShelf" = place."units")`;
 
 export class LostPlaces1799650000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -11,6 +20,11 @@ export class LostPlaces1799650000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'LostPlaces1799650000000',
+      lost: 'the locations lost units are missing from',
+      when: [LOSSES_NOT_WHOLLY_AT_THE_REST],
+    });
     await queryRunner.query(`DROP TABLE "goods_lost_place"`);
   }
 }

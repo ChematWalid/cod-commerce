@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 export class ParcelNeverSent1799550000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -13,6 +14,11 @@ export class ParcelNeverSent1799550000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'ParcelNeverSent1799550000000',
+      lost: 'which parcels were never sent, and who said so',
+      when: ['"parcel" WHERE "neverSentAt" IS NOT NULL'],
+    });
     await queryRunner.query(`ALTER TABLE "parcel" DROP CONSTRAINT "CHK_parcel_never_sent"`);
     await queryRunner.query(`ALTER TABLE "parcel" DROP CONSTRAINT "CHK_parcel_never_sent_by"`);
     await queryRunner.query(`ALTER TABLE "parcel" DROP COLUMN "neverSentBy"`);

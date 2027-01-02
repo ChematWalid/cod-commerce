@@ -10,7 +10,10 @@ export async function statementsOf(
   direction: 'up' | 'down' = 'up',
 ): Promise<readonly string[]> {
   const statements: string[] = [];
-  const runner = { query: (sql: string) => Promise.resolve(statements.push(sql)) } as unknown as QueryRunner;
+  const runner = {
+    query: (sql: string) => Promise.resolve(statements.push(sql)),
+    hasColumn: () => Promise.resolve(true),
+  } as unknown as QueryRunner;
   await migration[direction](runner);
   return statements;
 }
