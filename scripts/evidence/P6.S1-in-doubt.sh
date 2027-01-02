@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-DOUBT_SCREEN_COUNT=44
+DOUBT_SCREEN_COUNT=64
 DOUBT_TAGS=(ar-desktop ar-mobile en-desktop en-mobile)
 DOUBT_KEYS='orders.parcels.settle-doubt'
 UNANSWERED='carrierNoAnswer'
@@ -38,7 +38,7 @@ found_after_all() {
 }
 
 doubt_setup() {
-  local key tag sent=()
+  local key tag second_account sent=()
   as_owner
   rest GET /delivery/carriers - "$owner" "$demo"
   expect_status "read the carrier accounts" 200
@@ -62,7 +62,9 @@ doubt_setup() {
   done
   rest POST /delivery/carriers "$(vars "{system:'elogistia',name:'Elogistia Oran',autoValidate:false,writeOpeningNote:false,openingAllowed:true,fields:{apiKey:'evidence-ok'}}")" "$owner" "$demo"
   expect_status "connect a second account, so that one breaker does not see every failure" 201
-  doubt_account=$(js 'b.id' "$work/b") doubt_dispatch "${sent[@]}"
+  second_account=$(js 'b.id' "$work/b")
+  count_setup
+  doubt_account=$second_account doubt_dispatch "${sent[@]}" recount
 }
 
 as_doubt_member() {
@@ -170,8 +172,9 @@ settle_api() {
 doubt_screens() {
   local group=$1 tag
   mkdir -p "$work/doubt-shots"
-  printf '{"channelToken":"%s","owner":"%s","member":"%s","orders":{"unsure":"%s","foundlate":"%s","sent":{"ar-desktop":"%s","ar-mobile":"%s","en-desktop":"%s","en-mobile":"%s"}}}' \
-    "$demo" "$OWNER" "$CLERK" "${IDS[unsure]}" "${IDS[foundlate]}" "${IDS[sent_ar_desktop]}" "${IDS[sent_ar_mobile]}" \
+  printf '{"channelToken":"%s","owner":"%s","member":"%s","product":"%s","variantId":"%s","orders":{"unsure":"%s","foundlate":"%s","sent":{"ar-desktop":"%s","ar-mobile":"%s","en-desktop":"%s","en-mobile":"%s"}}}' \
+    "$demo" "$OWNER" "$CLERK" "$COUNT_PRODUCT" "${VARIANTS[recount]}" \
+    "${IDS[unsure]}" "${IDS[foundlate]}" "${IDS[sent_ar_desktop]}" "${IDS[sent_ar_mobile]}" \
     "${IDS[sent_en_desktop]}" "${IDS[sent_en_mobile]}" >"$work/doubt.json"
   for tag in "${DOUBT_TAGS[@]}"; do
     reset_limits
@@ -191,6 +194,7 @@ in_doubt_evidence() {
   held_back_api
   in_doubt_reads_api
   send_again_api
+  count_in_doubt_evidence
   cancel_in_doubt_api
   settle_api
   shots=$(command ls "$work/doubt-shots" | command wc -l)
