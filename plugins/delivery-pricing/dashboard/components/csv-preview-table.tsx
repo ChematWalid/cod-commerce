@@ -1,11 +1,11 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { Arrow, LtrRun } from '@cod/plugin-merchant-shell/shell-api';
 import type { DeliveryFeeCsvChange } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { CSV_ISSUES_TEST_ID, CSV_PREVIEW_TEST_ID, EMPTY_VALUE } from '../constants';
 import type { CsvImportDto } from '../dto';
-import { csvCellsOf, csvIssueMessageIdOf, shownChangesOf } from '../model/csv-preview';
+import { type CsvChangeCell, csvCellsOf, csvIssueMessageIdOf, shownChangesOf } from '../model/csv-preview';
 import { wilayaNameOf } from '../model/place-names';
 
 const HEAD_IDS = [
@@ -16,6 +16,15 @@ const HEAD_IDS = [
   'delivery-pricing.column-delivery',
   'delivery-pricing.column-desk-switch',
 ] as const;
+
+function ChangedValue({ before, after }: CsvChangeCell): ReactNode {
+  if (before === after) return <LtrRun>{after}</LtrRun>;
+  return (
+    <>
+      <LtrRun>{before}</LtrRun> <Arrow /> <LtrRun>{after}</LtrRun>
+    </>
+  );
+}
 
 function ChangeRow({ change }: { readonly change: DeliveryFeeCsvChange }): ReactNode {
   const { i18n } = useLingui();
@@ -28,16 +37,16 @@ function ChangeRow({ change }: { readonly change: DeliveryFeeCsvChange }): React
       <TableCell>
         <LtrRun>{change.codeOns === null ? EMPTY_VALUE : String(change.codeOns)}</LtrRun>
       </TableCell>
-      {[cells.home, cells.desk, cells.delivery, cells.deskSwitch].map((text, index) => (
+      {[cells.home, cells.desk, cells.delivery, cells.deskSwitch].map((cell, index) => (
         <TableCell key={HEAD_IDS[index + 2]}>
-          <LtrRun>{text}</LtrRun>
+          <ChangedValue {...cell} />
         </TableCell>
       ))}
     </TableRow>
   );
 }
 
-/** The rows the file changes, `before → after`; scrolls inside its box, never the page. */
+/** The rows the file changes; scrolls inside its box, never the page. */
 function ChangesTable({ changes }: { readonly changes: readonly DeliveryFeeCsvChange[] }): ReactNode {
   const { i18n } = useLingui();
   const { rows, hidden } = shownChangesOf(changes);

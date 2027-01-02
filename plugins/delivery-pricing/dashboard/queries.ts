@@ -24,9 +24,9 @@ import { listInputOf, type PricingListQuery } from './model/list-view';
 import { findPlatformDefaultId } from './model/template';
 
 const RATE_FIELDS =
-  'provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled overridden';
+  'provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled homeSet deskSet';
 const COMMUNE_FIELDS = `codeOns provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled
-  deskEnabled overridden`;
+  deskEnabled homeSet deskSet`;
 /** Every field of a fee group the editor reads. */
 const GROUP_FIELDS = `id name carrierId chargeOverweight overweightAllowanceKg overweightRate isPlatformDefault
   createdAt updatedAt rates { ${RATE_FIELDS} } communeRates { ${COMMUNE_FIELDS} }`;
@@ -52,9 +52,10 @@ const COMMUNE_PRICES_MUTATION = `mutation DeliveryFeeCommunePricesSet($groupId: 
     ${GROUP_FIELDS} } }`;
 const EXPORT_QUERY = `query DeliveryFeeGroupCsvExport($id: String!) { deliveryFeeGroupCsv(id: $id) { fileName content } }`;
 const CSV_VALUES = 'homePrice deskPrice deliveryEnabled deskEnabled';
-const IMPORT_MUTATION = `mutation DeliveryFeeGroupCsvImport($groupId: String!, $file: Upload!, $dryRun: Boolean!) {
-  importDeliveryFeeGroupCsv(groupId: $groupId, file: $file, dryRun: $dryRun) {
-    dryRun applied rows totalIssues issues { row column issue }
+const IMPORT_MUTATION = `mutation DeliveryFeeGroupCsvImport($groupId: String!, $file: Upload!, $dryRun: Boolean!,
+  $expectedUpdatedAt: String) {
+  importDeliveryFeeGroupCsv(groupId: $groupId, file: $file, dryRun: $dryRun, expectedUpdatedAt: $expectedUpdatedAt) {
+    dryRun applied rows totalIssues updatedAt issues { row column issue }
     changes { level provinceCode codeOns before { ${CSV_VALUES} } after { ${CSV_VALUES} } }
     group { ${GROUP_FIELDS} } } }`;
 const DUPLICATE_MUTATION = `mutation DeliveryFeeGroupDuplicate($groupId: String!, $name: String!) {
@@ -178,16 +179,14 @@ export async function exportFeeGroupCsv(scope: StoreScope | null, groupId: strin
   return answer.deliveryFeeGroupCsv;
 }
 
-/** Previews (`dryRun`) or applies a CSV file to a pricing option (D3142). */
 export const importFeeGroupCsv = async (
   scope: StoreScope | null,
   groupId: string,
-  { file, dryRun }: { readonly file: File; readonly dryRun: boolean },
+  request: { readonly file: File; readonly dryRun: boolean; readonly expectedUpdatedAt?: string },
 ): Promise<CsvImportDto> =>
   (
     await mutate<{ readonly importDeliveryFeeGroupCsv: CsvImportDto }>(scope, IMPORT_MUTATION, {
       groupId,
-      file,
-      dryRun,
+      ...request,
     })
   ).importDeliveryFeeGroupCsv;

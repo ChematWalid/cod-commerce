@@ -12,8 +12,14 @@ export interface GeoSeed {
   readonly towns: readonly TownSeed[];
 }
 
-/** How many wilayas and communes one converge wrote. */
+/** The stored geo data: what is offered, and the communes that left the seed, which old orders still name. */
+export interface GeoReference extends GeoSeed {
+  readonly formerTowns: readonly TownSeed[];
+}
+
+/** How many wilayas and communes one converge wrote, and how many communes it switched off. */
 export interface GeoSeedCounts {
   readonly provinces: number;
   readonly towns: number;
+  readonly switchedOff: number;
 }

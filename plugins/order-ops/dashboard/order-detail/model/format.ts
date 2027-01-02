@@ -1,16 +1,14 @@
-/** Latin digits in both languages, as the dashboard's amounts are written (`formatAmount`). */
-const NUMBERING = '-u-nu-latn';
-
-const isArabic = (language: string): boolean => language.split(/[-_]/)[0] === 'ar';
-
-/** The BCP 47 tag a date is written in: the display language with Latin digits. */
-const tagOf = (language: string): string => `${isArabic(language) ? 'ar-DZ' : 'en'}${NUMBERING}`;
+import { intlLocaleOf } from '@cod/shared';
 
 /** A date and time as "5 Dec 2026, 14:30" in the display language; an unreadable value is shown as it came. */
 export function formatDateTime(iso: string, language: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(tagOf(language), { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return new Intl.DateTimeFormat(intlLocaleOf(language), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    numberingSystem: 'latn',
+  }).format(date);
 }
 
 /** The ISO instant of a `datetime-local` value, or null when it is empty or no date. */

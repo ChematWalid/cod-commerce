@@ -45,7 +45,7 @@ export const localizedLabelSchema = z.object(
 );
 
 /** A list of distinct values of `values`, empty meaning "all" (D2420). */
-function distinctListOf<const Values extends readonly [string, ...string[]]>(values: Values) {
+function distinctListOf<const Values extends readonly string[]>(values: Values) {
   return z
     .array(z.enum(values, invalidOfferConfig), invalidOfferConfig)
     .max(values.length, invalidOfferConfig)

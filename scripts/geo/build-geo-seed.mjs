@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds plugins/geo/infrastructure/seed/geo-seed.json from the public dzCode.io "leblad" commune list (MIT).
+// Builds plugins/geo/infrastructure/seed/geo-seed.json and packages/shared/src/wilayas/wilaya-data.json from the public dzCode.io "leblad" commune list (MIT).
 // The source still has the 48-wilaya layout: this script moves the communes of the 10 wilayas created in 2019 and of
 // the 11 wilayas created by law 26-06 of 4 April 2026 (JO 25/2026, numbered by decree 26-206, JO 40/2026) to their own
 // province, keeps each commune's ONS code, and patches the six El Bayadh communes the source lacks.
@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'plugins/geo/infrastructure/seed/geo-seed.json');
+const WILAYAS_OUT = join(ROOT, 'packages/shared/src/wilayas/wilaya-data.json');
 
 /** The 69 wilayas (law 26-06): official French name, Arabic name, extra aliases buyers type. */
 const PROVINCES = [
@@ -239,8 +240,10 @@ if (!sourcePath) {
 }
 const seed = build(sourcePath);
 const lines = (rows) => rows.map((row) => `  ${JSON.stringify(row)}`).join(',\n');
-writeFileSync(
-  OUT,
-  `{\n "source": ${JSON.stringify(seed.source)},\n "provinces": [\n${lines(seed.provinces)}\n ],\n "towns": [\n${lines(seed.towns)}\n ]\n}\n`,
+writeFileSync(OUT, `{\n "source": ${JSON.stringify(seed.source)},\n "towns": [\n${lines(seed.towns)}\n ]\n}\n`);
+const wilayas = seed.provinces.map(
+  ({ code, name, arabicName, names }) =>
+    `  "${code}": ${JSON.stringify({ ar: arabicName, fr: name, spellings: names })}`,
 );
-console.log(`wrote ${OUT}: ${seed.provinces.length} provinces, ${seed.towns.length} communes`);
+writeFileSync(WILAYAS_OUT, `{\n${wilayas.join(',\n')}\n}\n`);
+console.log(`wrote ${OUT}: ${seed.towns.length} communes; ${WILAYAS_OUT}: ${seed.provinces.length} wilayas`);

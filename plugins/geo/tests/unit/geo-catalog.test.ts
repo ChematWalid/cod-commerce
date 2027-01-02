@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GeoCatalog, narrowTown } from '../../domain/geo-catalog';
-import type { GeoSeed, TownSeed } from '../../domain/geo-seed';
+import type { GeoReference, TownSeed } from '../../domain/geo-seed';
 
 const town = (codeOns: number, provinceCode: '01' | '16', flags: Partial<TownSeed> = {}): TownSeed => ({
   codeOns,
@@ -13,12 +13,13 @@ const town = (codeOns: number, provinceCode: '01' | '16', flags: Partial<TownSee
   ...flags,
 });
 
-const REFERENCE: GeoSeed = {
+const REFERENCE: GeoReference = {
   provinces: [
     { code: '16', name: 'Alger', arabicName: 'الجزائر', names: ['Algiers'] },
     { code: '01', name: 'Adrar', arabicName: 'أدرار', names: [] },
   ],
   towns: [town(1652, '16'), town(1601, '16', { isStopdesk: false }), town(101, '01')],
+  formerTowns: [town(1699, '16')],
 };
 
 describe('GeoCatalog', () => {
@@ -31,6 +32,16 @@ describe('GeoCatalog', () => {
       { id: '01', code: '01', name: 'Adrar', arabicName: 'أدرار', names: [] },
       { id: '16', code: '16', name: 'Alger', arabicName: 'الجزائر', names: ['Algiers'] },
     ]);
+  });
+
+  it('names a commune that is no longer offered, and leaves it out of its wilaya', () => {
+    // Act
+    const catalog = new GeoCatalog(REFERENCE);
+
+    // Assert
+    expect(catalog.townNamed(1699)).toMatchObject({ codeOns: 1699, name: 'Town 1699' });
+    expect(catalog.townNamed(1601)).toMatchObject({ provinceCode: '16' });
+    expect(catalog.withTowns('16')?.towns?.map(({ codeOns }) => codeOns)).toEqual([1601, 1652]);
   });
 
   it('answers a wilaya with its communes ordered by ONS code, each with its stringified code as id', () => {

@@ -16,6 +16,6 @@ export interface StorefrontStorePort {
   /** The store `ctx` runs for. Fails (404 at the API) for a context no storefront path built. */
   storeOf(ctx: OperationContext): StorefrontStore;
 
-  /** A storefront context of `storeId`, or `undefined` for an unknown or inactive store. */
-  contextFor(storeId: string): Promise<OperationContext | undefined>;
+  /** A storefront context of `storeId` in `within`'s transaction, or `undefined` for an unknown or inactive store. */
+  contextFor(storeId: string, within: OperationContext): Promise<OperationContext | undefined>;
 }

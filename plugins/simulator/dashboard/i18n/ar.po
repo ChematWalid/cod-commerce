@@ -140,10 +140,6 @@ msgid "simulator.field-fixed-costs"
 msgstr "المصاريف الثابتة وأجور العمال في اليوم"
 
 #. js-lingui-explicit-id
-msgid "simulator.unit-dzd"
-msgstr "د.ج"
-
-#. js-lingui-explicit-id
 msgid "simulator.unit-usd"
 msgstr "$"
 

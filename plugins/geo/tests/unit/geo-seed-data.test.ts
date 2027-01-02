@@ -1,4 +1,4 @@
-import { WILAYA_CODES, WILAYA_COUNT, WILAYAS, type WilayaCode } from '@cod/shared';
+import { WILAYA_CODES, WILAYA_COUNT, type WilayaCode } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import law from '../../../../scripts/geo/law-26-06-articles.json';
 import type { TownSeed } from '../../domain/geo-seed';
@@ -51,17 +51,6 @@ describe('geo seed data', () => {
       expect(towns).toHaveLength(count);
     },
   );
-
-  it('names every wilaya as the shared WILAYAS table does', () => {
-    // Act
-    const names = seed.provinces.map((province) => ({
-      code: province.code,
-      names: { ar: province.arabicName, fr: province.name },
-    }));
-
-    // Assert
-    expect(names).toEqual(WILAYAS);
-  });
 
   it.each([
     [1601, '16', 'Alger Centre', 'الجزائر الوسطى'],

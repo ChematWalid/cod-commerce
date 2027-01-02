@@ -1,7 +1,8 @@
 import type { Snowflake, TenantScope } from '@cod/shared';
 import { type CarrierRate, carrierRatesProblem, mergeCarrierPrices } from '../domain/carrier-prices';
+import { isEmptyCommuneChange } from '../domain/commune-rows';
 import { InvalidCarrierRatesError } from '../domain/errors';
-import type { FeeGroupHeader, FeeGroupSettings } from '../domain/fee-group';
+import { type FeeGroupHeader, settingsOfGroup } from '../domain/fee-group';
 import type { CarrierPriceSyncPort } from '../domain/ports/carrier-price-sync.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
@@ -9,14 +10,6 @@ import type { FeeGroupPorts } from './fee-group-ports';
 
 /** `skipped`: the carrier gave no usable price, and nothing was written; `unused`: no group names the account. */
 export type CarrierSyncResult = 'synced' | 'skipped' | 'unused';
-
-const settingsOf = (group: FeeGroupHeader): FeeGroupSettings => ({
-  name: group.name,
-  carrierId: group.carrierId,
-  chargeOverweight: group.chargeOverweight,
-  overweightAllowanceKg: group.overweightAllowanceKg,
-  overweightRate: group.overweightRate,
-});
 
 /**
  * Carrier price sync (D3107, D3136): writes a carrier's prices into a fee group's `base*` at wilaya and commune level,
@@ -69,10 +62,11 @@ export class CarrierSyncService {
       // A write moves `updatedAt` and refuses the editors open on the group (issue 360), so only a moved price writes.
       const merged = mergeCarrierPrices(stored.rates, stored.communeRates, rates);
       if (merged.rates.length > 0) {
-        await this.ports.groups.update(tx, scope, groupId, { settings: settingsOf(locked), rates: merged.rates });
+        await this.ports.groups.update(tx, scope, groupId, { settings: settingsOfGroup(locked), rates: merged.rates });
       }
-      if (merged.communeUpserts.length === 0) return;
-      await this.ports.groups.writeCommuneRows(tx, scope, groupId, { upserts: merged.communeUpserts, removals: [] });
+      const areTownsSame = isEmptyCommuneChange(merged.communeChange);
+      if (!areTownsSame) await this.ports.groups.writeCommuneRows(tx, scope, groupId, merged.communeChange);
+      if (merged.rates.length > 0 || !areTownsSame) await this.ports.news.pricesChanged(tx, scope);
     });
   }
 

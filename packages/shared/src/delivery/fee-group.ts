@@ -9,14 +9,15 @@ import {
   deliveryPriceSchema,
   expectedUpdatedAtSchema,
   isCleanLine,
+  merchantPriceSchema,
 } from './schema-parts';
 
-/** The prices and switches of one wilaya in a fee group (D3120: desk is offered only when delivery is on too). */
+/** One wilaya as the merchant edits it: the prices they set (`null` = the carrier's or the default) and its switches. */
 export const deliveryFeeRateInputSchema = z.object(
   {
     provinceCode: z.enum(WILAYA_CODES, issue),
-    homePrice: deliveryPriceSchema,
-    deskPrice: deliveryPriceSchema,
+    homePrice: merchantPriceSchema,
+    deskPrice: merchantPriceSchema,
     deliveryEnabled: z.boolean(issue),
     deskEnabled: z.boolean(issue),
   },
@@ -70,15 +71,14 @@ export const deliveryFeeGroupInputSchema = z.object(
 /** A fee group as sent by the merchant. */
 export type DeliveryFeeGroupInput = z.output<typeof deliveryFeeGroupInputSchema>;
 
-/**
- * One wilaya of a stored fee group: the effective prices (override ?? base) plus the base ones (platform default or
- * carrier sync). `overridden` says a merchant override is stored (D3107, D3125), never "price ≠ base", so a carrier
- * price equal to the override still shows it.
- */
+/** One wilaya of a stored fee group: the prices paid there, the carrier's or default ones, and which the merchant set. */
 export const deliveryFeeRateSchema = deliveryFeeRateInputSchema.extend({
+  homePrice: deliveryPriceSchema,
+  deskPrice: deliveryPriceSchema,
   baseHomePrice: deliveryPriceSchema,
   baseDeskPrice: deliveryPriceSchema,
-  overridden: z.boolean(),
+  homeSet: z.boolean(),
+  deskSet: z.boolean(),
 });
 
 /** One wilaya of a stored fee group. */

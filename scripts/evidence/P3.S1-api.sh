@@ -5,7 +5,7 @@
 # second_store, out, work); sets pricing_group (the edited pricing option) for the screens.
 
 PRICING_FIELDS='id name carrierId chargeOverweight overweightAllowanceKg overweightRate isPlatformDefault'
-GROUP_FIELDS="$PRICING_FIELDS rates { provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled overridden } communeRates { codeOns provinceCode homePrice deskPrice baseHomePrice deliveryEnabled deskEnabled overridden }"
+GROUP_FIELDS="$PRICING_FIELDS rates { provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled homeSet deskSet } communeRates { codeOns provinceCode homePrice deskPrice baseHomePrice deliveryEnabled deskEnabled homeSet deskSet }"
 ALGER=16 ALGER_CENTRE=1601 CASBAH=1607
 # A body of every wilaya at one home price (and the seeded desk price 400): `group_body <name> <home> [<alger home>]`.
 group_body() {
@@ -13,15 +13,15 @@ group_body() {
 const codes = Array.from({ length: 69 }, (_, i) => String(i + 1).padStart(2, "0"));
 const e = process.env;
 const rates = codes.map((provinceCode) => ({
-  provinceCode, homePrice: Number(provinceCode === "16" ? e.A : e.H), deskPrice: 400, deliveryEnabled: true, deskEnabled: true,
+  provinceCode, homePrice: Number(provinceCode === "16" ? e.A : e.H), deskPrice: null, deliveryEnabled: true, deskEnabled: true,
 }));
 console.log(JSON.stringify({ name: e.N, carrierId: null, chargeOverweight: true, overweightAllowanceKg: 5, overweightRate: 50, rates }));'
 }
 base_body() { # base_body <name> <alger home> <created group json>: every wilaya back at its base price, Alger at <alger home>
   N="$1" A="$2" node -e '
 const e = process.env; const g = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-const rates = g.rates.map((r) => ({ provinceCode: r.provinceCode, homePrice: r.provinceCode === "16" ? Number(e.A) : r.baseHomePrice,
-  deskPrice: r.baseDeskPrice, deliveryEnabled: true, deskEnabled: true }));
+const rates = g.rates.map((r) => ({ provinceCode: r.provinceCode, homePrice: r.provinceCode === "16" ? Number(e.A) : null,
+  deskPrice: null, deliveryEnabled: true, deskEnabled: true }));
 console.log(JSON.stringify({ name: e.N, carrierId: null, chargeOverweight: true, overweightAllowanceKg: 5, overweightRate: 50, rates }));' "$3"
 }
 communes_body() { # communes_body: Alger-Centre home 777, Casbah delivery off (the narrowing shows it)
@@ -117,10 +117,10 @@ emit "$f" "deliveryFeeGroups (search)" "$Q" '{}' "$owner" "$demo"
 
 # --- fee-group-update.md --------------------------------------------------------------------------
 f="$out/api/fee-group-update.md"
-begin "$f" "Edit a pricing option" "Every row is sent; a price different from its base (the platform default table) is stored as an override (D3107). The option created at 650 everywhere is sent back at each wilaya's base price with Alger at 750: Alger is \`overridden\`, the wilayas at their base are not."
+begin "$f" "Edit a pricing option" "Every row is sent; a price sent is one the merchant sets, and null keeps the default or the carrier's. The option created at 650 everywhere is sent back with Alger at 750: Alger answers \`homeSet\`, the others do not."
 body=$(base_body 'خيار التسعير للأدلة' 750 "$work/created.json")
 rest PUT "/delivery-fees/$pricing_group" "$body" "$owner" "$demo"; expect_status "update group" 200
-assert_js "Alger overridden" "b.rates.find((r)=>r.provinceCode==='16').homePrice===750 && b.rates.find((r)=>r.provinceCode==='16').overridden===true && b.rates.find((r)=>r.provinceCode==='01').overridden===false" "$work/b"
+assert_js "Alger set" "b.rates.find((r)=>r.provinceCode==='16').homePrice===750 && b.rates.find((r)=>r.provinceCode==='16').homeSet===true && b.rates.find((r)=>r.provinceCode==='01').homeSet===false" "$work/b"
 cut_rates
 emit_rest "$f" "PUT /delivery-fees/:id (Alger home 750)" PUT "/delivery-fees/$pricing_group" "$(shown_group "$body")"
 Q="mutation (\$id: String!, \$input: DeliveryFeeGroupInput!) { updateDeliveryFeeGroup(id: \$id, input: \$input) { $PRICING_FIELDS } }"
@@ -135,7 +135,7 @@ rest PUT "/delivery-fees/$pricing_group/communes/16" "$body" "$owner" "$demo"; e
 assert_js "two commune rows" "b.communeRates.length===2 && b.communeRates.find((c)=>c.codeOns===$ALGER_CENTRE).homePrice===777" "$work/b"
 cut_rates
 emit_rest "$f" "PUT /delivery-fees/:id/communes/16" PUT "/delivery-fees/$pricing_group/communes/16" "$body"
-Q='mutation ($groupId: String!, $rows: [DeliveryFeeCommuneRateInput!]!) { setDeliveryFeeCommuneRates(groupId: $groupId, provinceCode: "16", rows: $rows) { id communeRates { codeOns homePrice deliveryEnabled overridden } } }'
+Q='mutation ($groupId: String!, $rows: [DeliveryFeeCommuneRateInput!]!) { setDeliveryFeeCommuneRates(groupId: $groupId, provinceCode: "16", rows: $rows) { id communeRates { codeOns homePrice deliveryEnabled homeSet deskSet } } }'
 rows=$(B="$body" node -e 'console.log(JSON.stringify(JSON.parse(process.env.B).rows))')
 gql "$Q" "{\"groupId\":\"$pricing_group\",\"rows\":$rows}" "$owner" "$demo"; expect_ok setDeliveryFeeCommuneRates
 emit "$f" "setDeliveryFeeCommuneRates" "$Q" "{\"groupId\":\"$pricing_group\",\"rows\":$rows}" "$owner" "$demo"

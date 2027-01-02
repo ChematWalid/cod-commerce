@@ -6,28 +6,28 @@ export type FieldProblem = 'required' | 'number' | 'whole' | 'too-small' | 'too-
 
 interface FieldSpec {
   readonly labelId: string;
-  readonly unitId: string;
+  readonly unitId: string | null;
   readonly decimals?: boolean;
   readonly signed?: boolean;
 }
 
-const DZD = 'simulator.unit-dzd';
+const PLATFORM_CURRENCY = null;
 const USD = 'simulator.unit-usd';
 const PERCENT = 'simulator.unit-percent';
 
 export const STUDY_FIELDS: Readonly<Record<StudyField, FieldSpec>> = {
-  buyPrice: { labelId: 'simulator.field-buy-price', unitId: DZD },
-  salePrice: { labelId: 'simulator.field-sale-price', unitId: DZD },
-  packagingCost: { labelId: 'simulator.field-packaging-cost', unitId: DZD },
-  deliveryFeeDifference: { labelId: 'simulator.field-delivery-difference', unitId: DZD, signed: true },
+  buyPrice: { labelId: 'simulator.field-buy-price', unitId: PLATFORM_CURRENCY },
+  salePrice: { labelId: 'simulator.field-sale-price', unitId: PLATFORM_CURRENCY },
+  packagingCost: { labelId: 'simulator.field-packaging-cost', unitId: PLATFORM_CURRENCY },
+  deliveryFeeDifference: { labelId: 'simulator.field-delivery-difference', unitId: PLATFORM_CURRENCY, signed: true },
   adBudgetPerDayUsd: { labelId: 'simulator.field-ad-budget', unitId: USD, decimals: true },
   adCostPerOrderUsd: { labelId: 'simulator.field-ad-cost', unitId: USD, decimals: true },
-  usdRate: { labelId: 'simulator.field-usd-rate', unitId: DZD, decimals: true },
+  usdRate: { labelId: 'simulator.field-usd-rate', unitId: PLATFORM_CURRENCY, decimals: true },
   confirmationRate: { labelId: 'simulator.field-confirmation-rate', unitId: PERCENT, decimals: true },
   deliveryRate: { labelId: 'simulator.field-delivery-rate', unitId: PERCENT, decimals: true },
-  codFee: { labelId: 'simulator.field-cod-fee', unitId: DZD },
-  returnFee: { labelId: 'simulator.field-return-fee', unitId: DZD },
-  fixedCostsPerDay: { labelId: 'simulator.field-fixed-costs', unitId: DZD },
+  codFee: { labelId: 'simulator.field-cod-fee', unitId: PLATFORM_CURRENCY },
+  returnFee: { labelId: 'simulator.field-return-fee', unitId: PLATFORM_CURRENCY },
+  fixedCostsPerDay: { labelId: 'simulator.field-fixed-costs', unitId: PLATFORM_CURRENCY },
 };
 
 export const STUDY_GROUPS: readonly { readonly titleId: string; readonly fields: readonly StudyField[] }[] = [

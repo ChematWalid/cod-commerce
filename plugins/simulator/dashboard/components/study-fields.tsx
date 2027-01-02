@@ -1,4 +1,5 @@
 import { TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { currencySign } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import {
@@ -27,6 +28,10 @@ interface StudyFieldsProps {
 
 export function StudyFields({ draft, problems, showMissing, onChange }: StudyFieldsProps): ReactNode {
   const { i18n } = useLingui();
+  const unitOf = (field: StudyField): string => {
+    const { unitId } = STUDY_FIELDS[field];
+    return unitId === null ? currencySign(i18n.locale) : i18n._(unitId);
+  };
   const errorIdOf = (field: StudyField): string | undefined => {
     const problem = problems[field];
     if (problem === undefined || (problem === 'required' && !showMissing)) return undefined;
@@ -39,7 +44,7 @@ export function StudyFields({ draft, problems, showMissing, onChange }: StudyFie
         <TextField
           key={field}
           label={i18n._(STUDY_FIELDS[field].labelId)}
-          suffix={i18n._(STUDY_FIELDS[field].unitId)}
+          suffix={unitOf(field)}
           inputMode={STUDY_FIELDS[field].signed === true ? 'text' : 'decimal'}
           autoComplete="off"
           className="min-h-11"

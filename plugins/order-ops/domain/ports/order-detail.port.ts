@@ -27,7 +27,7 @@ export interface VariantNames {
 /** Names a commune from the geo directory. */
 export interface CommuneNames {
   /** The commune's name; null when the wilaya or commune code is not in the directory. */
-  nameOf(wilayaCode: string, communeOns: string): Promise<PlaceName | null>;
+  nameOf(communeOns: string): Promise<PlaceName | null>;
 }
 
 /** Where an order came from, as the `cod_order` row records it. */

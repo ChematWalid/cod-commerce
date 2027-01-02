@@ -1,5 +1,5 @@
 import { TextField } from '@cod/plugin-merchant-shell/shell-api';
-import { formatDzdAmount, isolateName } from '@cod/shared';
+import { currencySign, formatDzdAmount, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -72,7 +72,7 @@ function CashField({ form, draft, quote: { view }, change, isPending }: Filled):
     <>
       <TextField
         label={i18n._(isPaidOnly ? 'order-ops.acceptance-paid' : 'order-ops.acceptance-cash')}
-        suffix={i18n._('order-ops.detail-discount-unit')}
+        suffix={currencySign(i18n.locale)}
         inputMode="numeric"
         autoComplete="off"
         className="min-h-11"

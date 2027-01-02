@@ -14,8 +14,9 @@ export const deliveryPricingAdminApiSchema = gql`
     baseDeskPrice: Int!
     deliveryEnabled: Boolean!
     deskEnabled: Boolean!
-    "A merchant override is stored (never inferred from price and base)."
-    overridden: Boolean!
+    "The merchant set the price themselves, so a carrier's price list never changes it."
+    homeSet: Boolean!
+    deskSet: Boolean!
   }
 
   type DeliveryFeeCommuneRate {
@@ -27,7 +28,8 @@ export const deliveryPricingAdminApiSchema = gql`
     baseDeskPrice: Int
     deliveryEnabled: Boolean
     deskEnabled: Boolean
-    overridden: Boolean!
+    homeSet: Boolean!
+    deskSet: Boolean!
   }
 
   type DeliveryFeeGroup {
@@ -63,10 +65,11 @@ export const deliveryPricingAdminApiSchema = gql`
     take: Int
   }
 
+  "A price is one the merchant sets, also when it equals the carrier's; null keeps the carrier's or the default."
   input DeliveryFeeRateInput {
     provinceCode: String!
-    homePrice: Int!
-    deskPrice: Int!
+    homePrice: Int
+    deskPrice: Int
     deliveryEnabled: Boolean!
     deskEnabled: Boolean!
   }
@@ -156,6 +159,8 @@ export const deliveryPricingAdminApiSchema = gql`
     changes: [DeliveryFeeCsvChange!]!
     issues: [DeliveryFeeCsvIssue!]!
     totalIssues: Int!
+    "The version of the option the file was compared with: an apply sends it back."
+    updatedAt: String!
     group: DeliveryFeeGroup
   }
 
@@ -184,6 +189,12 @@ export const deliveryPricingAdminApiSchema = gql`
     ): DeliveryFeeGroup!
     duplicateDeliveryFeeGroup(groupId: String!, name: String!): DeliveryFeeGroup!
     "Previews (dryRun, the default) or applies a pricing CSV (D3142)."
-    importDeliveryFeeGroupCsv(groupId: String!, file: Upload!, dryRun: Boolean = true): DeliveryFeeCsvImportResult!
+    importDeliveryFeeGroupCsv(
+      groupId: String!
+      file: Upload!
+      dryRun: Boolean = true
+      "The preview's updatedAt: an option written since refuses the apply (delivery-pricing.stale)."
+      expectedUpdatedAt: String
+    ): DeliveryFeeCsvImportResult!
   }
 `;

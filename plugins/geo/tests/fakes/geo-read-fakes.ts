@@ -1,19 +1,18 @@
 import { type StoreId, toSnowflake, toStoreId, type WilayaCode } from '@cod/shared';
-import type { AvailabilityCache } from '../../domain/ports/availability-cache.port';
 import type { GeoReferenceReader } from '../../domain/ports/geo-reference-reader.port';
 import type { ServedStores } from '../../domain/ports/served-stores.port';
 import type { TownAvailability, TownAvailabilitySource } from '../../domain/ports/town-availability.port';
-import type { GeoSeed } from '../../domain/geo-seed';
+import type { GeoReference, GeoSeed } from '../../domain/geo-seed';
 
 /** A {@link GeoReferenceReader} over a fixed reference, counting its reads. */
 export class FixedGeoReferenceReader implements GeoReferenceReader {
   reads = 0;
 
-  constructor(private readonly reference: GeoSeed) {}
+  constructor(private readonly reference: GeoSeed & Partial<GeoReference>) {}
 
-  read(): Promise<GeoSeed> {
+  read(): Promise<GeoReference> {
     this.reads += 1;
-    return Promise.resolve(this.reference);
+    return Promise.resolve({ formerTowns: [], ...this.reference });
   }
 }
 
@@ -36,18 +35,5 @@ export class FixedTownAvailability implements TownAvailabilitySource {
   availabilityFor(storeId: StoreId, provinceCode: WilayaCode): Promise<TownAvailability | null> {
     this.calls += 1;
     return Promise.resolve(this.answers.get(`${storeId}:${provinceCode}`) ?? null);
-  }
-}
-
-/** An {@link AvailabilityCache} that never expires. */
-export class MapAvailabilityCache implements AvailabilityCache {
-  private readonly entries = new Map<string, TownAvailability | null>();
-
-  get(key: string): TownAvailability | null | undefined {
-    return this.entries.get(key);
-  }
-
-  set(key: string, value: TownAvailability | null): void {
-    this.entries.set(key, value);
   }
 }

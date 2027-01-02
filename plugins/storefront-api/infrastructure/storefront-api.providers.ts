@@ -12,6 +12,7 @@ import { DeliveryPricingQuoteAdapter } from './delivery-quote.adapter';
 import { OffersCartPricingAdapter } from './offers-cart-pricing.adapter';
 import { PgProjectionLock } from './pg-projection-lock';
 import { ProjectionBackfill } from './projection-backfill';
+import { ProjectionNewsOutbox } from './projection-news.outbox';
 import { StorefrontProjectionConsumer } from './projection.consumer';
 import { StorefrontPacksReader } from './storefront-packs.reader';
 import { CatalogStorefrontReads } from './storefront-reads.adapter';
@@ -62,15 +63,25 @@ export const STOREFRONT_API_PROVIDERS: Provider[] = [
       new StorefrontSearchService({ stores, search, synonyms }),
     inject: [TenancyStorefrontStore, TypeOrmStorefrontSearch, TypeOrmSynonymRepository],
   },
+  ProjectionNewsOutbox,
   {
     provide: ProjectionService,
     useFactory: (
-      stores: TenancyStorefrontStore,
-      source: CatalogProjectionSource,
-      projection: TypeOrmProjectionRepository,
-      locks: PgProjectionLock,
-    ) => new ProjectionService({ stores, source, projection, locks }),
-    inject: [TenancyStorefrontStore, CatalogProjectionSource, TypeOrmProjectionRepository, PgProjectionLock],
+      ...[stores, source, projection, locks, news]: [
+        TenancyStorefrontStore,
+        CatalogProjectionSource,
+        TypeOrmProjectionRepository,
+        PgProjectionLock,
+        ProjectionNewsOutbox,
+      ]
+    ) => new ProjectionService({ stores, source, projection, locks, news }),
+    inject: [
+      TenancyStorefrontStore,
+      CatalogProjectionSource,
+      TypeOrmProjectionRepository,
+      PgProjectionLock,
+      ProjectionNewsOutbox,
+    ],
   },
   DeliveryPricingQuoteAdapter,
   {

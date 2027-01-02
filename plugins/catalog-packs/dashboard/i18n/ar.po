@@ -88,10 +88,6 @@ msgid "packs.fixed-weight"
 msgstr "وزن الحزمة"
 
 #. js-lingui-explicit-id
-msgid "packs.currency"
-msgstr "د.ج"
-
-#. js-lingui-explicit-id
 msgid "packs.grams"
 msgstr "غ"
 

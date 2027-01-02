@@ -7,13 +7,14 @@
 //   evidence-slow      429 with Retry-After to every fee table
 //   evidence-noprices  empty fee tables
 //
-//   node P5.S4-carrier-stub.mjs <port> <geo-seed.json>
+//   node P5.S4-carrier-stub.mjs <port> <geo-seed.json> <wilaya-data.json>
 /* global process, URL, Buffer */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
-const [port, geoFile] = process.argv.slice(2);
-const geo = JSON.parse(readFileSync(geoFile, 'utf8'));
+const [port, ...files] = process.argv.slice(2);
+const [geo, wilayaNames] = files.map((file) => JSON.parse(readFileSync(file, 'utf8')));
+geo.provinces = Object.entries(wilayaNames).map(([code, { fr }]) => ({ code, name: fr }));
 /** Three wilayas, so a price sync fits in one run. */
 const WILAYAS = ['09', '16', '31'];
 const townsOf = (id) => geo.towns.filter(({ provinceCode }) => Number(provinceCode) === id);

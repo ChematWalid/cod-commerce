@@ -23,6 +23,7 @@ import {
   FEE_GROUP_PORTS,
   FEE_GROUP_REPOSITORY,
   FEE_GROUP_TRANSACTION,
+  PRICE_NEWS,
   PRICING_CSV,
   PRODUCT_WEIGHTS,
   SERVED_STORES,
@@ -31,6 +32,7 @@ import {
 } from '../application/tokens';
 import type { CarrierPriceSyncPort } from '../domain/ports/carrier-price-sync.port';
 import type { FeeGroupRepositoryPort } from '../domain/ports/fee-group-repository.port';
+import type { PriceNewsPort } from '../domain/ports/price-news.port';
 import type { PricingCsvPort } from '../domain/ports/pricing-csv.port';
 import type { ProductWeightsPort } from '../domain/ports/product-weights.port';
 import type { ServedStoresPort } from '../domain/ports/served-stores.port';
@@ -43,6 +45,7 @@ import { DeliveryPricingLifecycleHook } from './delivery-pricing-lifecycle.hook'
 import { OtelDeliveryQuoteSignals } from './delivery-quote.signals';
 import { DeliveryFeeGroupReferenceCheck } from './fee-group-reference.check';
 import { OffersShippingQuoteAdapter } from './offers-shipping-quote.adapter';
+import { PriceNewsOutbox } from './price-news.outbox';
 import { TenancyServedStores } from './tenancy-served-stores.adapter';
 import { TenancyStoreDefaults } from './tenancy-store-defaults.adapter';
 import { DeliveryTownAvailabilitySource } from './town-availability.source';
@@ -67,6 +70,7 @@ export const DELIVERY_PRICING_PROVIDERS: Provider[] = [
   { provide: FEE_GROUP_TRANSACTION, useClass: TransactionAdapter },
   { provide: STORE_DEFAULTS, useClass: TenancyStoreDefaults },
   { provide: TOWNS, useExisting: TOWN_DIRECTORY },
+  { provide: PRICE_NEWS, useClass: PriceNewsOutbox },
   { provide: PRODUCT_WEIGHTS, useClass: CatalogProductWeights },
   {
     provide: FEE_GROUP_REPOSITORY,
@@ -77,12 +81,15 @@ export const DELIVERY_PRICING_PROVIDERS: Provider[] = [
   {
     provide: FEE_GROUP_PORTS,
     useFactory: (
-      groups: FeeGroupRepositoryPort,
-      transaction: TransactionPort,
-      storeDefaults: StoreDefaultsPort,
-      towns: TownDirectoryPort,
-    ): FeeGroupPorts => ({ groups, transaction, storeDefaults, towns }),
-    inject: [FEE_GROUP_REPOSITORY, FEE_GROUP_TRANSACTION, STORE_DEFAULTS, TOWNS],
+      ...[groups, transaction, storeDefaults, towns, news]: [
+        FeeGroupRepositoryPort,
+        TransactionPort,
+        StoreDefaultsPort,
+        TownDirectoryPort,
+        PriceNewsPort,
+      ]
+    ): FeeGroupPorts => ({ groups, transaction, storeDefaults, towns, news }),
+    inject: [FEE_GROUP_REPOSITORY, FEE_GROUP_TRANSACTION, STORE_DEFAULTS, TOWNS, PRICE_NEWS],
   },
   useCase(FeeGroupReadService),
   {

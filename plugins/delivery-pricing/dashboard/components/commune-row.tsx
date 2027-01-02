@@ -104,7 +104,7 @@ function CommunePrices({ row, wilaya, refused, disabled, onChange }: CellProps):
         label={i18n._('delivery-pricing.column-home')}
         value={row.homePrice}
         refused={refused}
-        placeholder={fallbackPriceOf(row.baseHomePrice, wilaya.homePrice, wilaya.baseHomePrice)}
+        placeholder={fallbackPriceOf(row.baseHomePrice, { price: wilaya.homePrice, isSet: wilaya.homeSet })}
         disabled={disabled}
         onChange={(homePrice) => {
           onChange(row.codeOns, { homePrice });
@@ -114,7 +114,7 @@ function CommunePrices({ row, wilaya, refused, disabled, onChange }: CellProps):
         label={i18n._('delivery-pricing.column-desk')}
         value={row.deskPrice}
         refused={refused}
-        placeholder={fallbackPriceOf(row.baseDeskPrice, wilaya.deskPrice, wilaya.baseDeskPrice)}
+        placeholder={fallbackPriceOf(row.baseDeskPrice, { price: wilaya.deskPrice, isSet: wilaya.deskSet })}
         disabled={disabled}
         onChange={(deskPrice) => {
           onChange(row.codeOns, { deskPrice });

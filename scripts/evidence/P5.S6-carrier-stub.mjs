@@ -7,13 +7,14 @@
 // Maystro answers 401 to any other token than `synthetic-maystro-token`.
 // `GET /__counts` tells how often each route was asked, with every id written as {id}.
 //
-//   node P5.S6-carrier-stub.mjs <port> <geo-seed.json>
+//   node P5.S6-carrier-stub.mjs <port> <geo-seed.json> <wilaya-data.json>
 /* global process, URL, Buffer */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
-const [port, geoFile] = process.argv.slice(2);
-const geo = JSON.parse(readFileSync(geoFile, 'utf8'));
+const [port, ...files] = process.argv.slice(2);
+const [geo, wilayaNames] = files.map((file) => JSON.parse(readFileSync(file, 'utf8')));
+geo.provinces = Object.entries(wilayaNames).map(([code, { fr }]) => ({ code, name: fr }));
 const GUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
 const guid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const NOT_FOUND = { status: 404 };

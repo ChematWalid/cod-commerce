@@ -54,8 +54,8 @@ function quoteKeysFromEnv(): QuoteKeyRing {
 
 export const GROUP_FIELDS = `id name carrierId chargeOverweight overweightAllowanceKg overweightRate isPlatformDefault
   createdAt updatedAt
-  rates { provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled overridden }
-  communeRates { codeOns provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled overridden }`;
+  rates { provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled homeSet deskSet }
+  communeRates { codeOns provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled homeSet deskSet }`;
 export const LIST_GROUPS = `query ($options: DeliveryFeeGroupListInput) {
   deliveryFeeGroups(options: $options) { items { id name carrierId isPlatformDefault createdAt } totalItems }
 }`;
@@ -91,7 +91,8 @@ export interface RateResult {
   readonly baseDeskPrice: number;
   readonly deliveryEnabled: boolean;
   readonly deskEnabled: boolean;
-  readonly overridden: boolean;
+  readonly homeSet: boolean;
+  readonly deskSet: boolean;
 }
 
 /** One commune row as the tests read it. */
@@ -103,7 +104,8 @@ export interface CommuneResult {
   readonly baseDeskPrice: number | null;
   readonly deliveryEnabled: boolean | null;
   readonly deskEnabled: boolean | null;
-  readonly overridden: boolean;
+  readonly homeSet: boolean;
+  readonly deskSet: boolean;
 }
 
 /** A fee group as the tests read it. */
@@ -117,8 +119,7 @@ export interface GroupResult {
   readonly updatedAt: string;
 }
 
-/** A whole fee-group input: one rate per wilaya at `homePrice` home and 400 desk, everything enabled. */
-export function groupInput(name = 'Standard', homePrice = 600): DeliveryFeeGroupInput {
+export function groupInput(name = 'Standard', homePrice: number | null = 600): DeliveryFeeGroupInput {
   return {
     name,
     carrierId: null,
@@ -128,7 +129,7 @@ export function groupInput(name = 'Standard', homePrice = 600): DeliveryFeeGroup
     rates: WILAYA_CODES.map((provinceCode) => ({
       provinceCode,
       homePrice,
-      deskPrice: 400,
+      deskPrice: null,
       deliveryEnabled: true,
       deskEnabled: true,
     })),
@@ -203,7 +204,7 @@ export class DeliveryPricingKit extends StoreKit {
   }
 
   /** Creates a group in the signed-in caller's active store. */
-  async createGroup(name = 'Standard', homePrice = 600): Promise<GroupResult> {
+  async createGroup(name = 'Standard', homePrice: number | null = 600): Promise<GroupResult> {
     const { createDeliveryFeeGroup } = await this.gql<{ createDeliveryFeeGroup: GroupResult }>(CREATE_GROUP, {
       input: groupInput(name, homePrice),
     });

@@ -33,8 +33,8 @@ const UPDATE_STORE_DEFAULT = `mutation ($id: String!, $input: UpdateStoreInput!)
 const STORE_DEFAULT = 'query ($id: String!) { store(id: $id) { id defaultDeliveryFeeGroupId } }';
 const GROUP_ROWS = `query ($id: String!) { deliveryFeeGroup(id: $id) {
   id name carrierId chargeOverweight overweightAllowanceKg overweightRate isPlatformDefault updatedAt
-  rates { provinceCode homePrice deskPrice deliveryEnabled deskEnabled overridden }
-  communeRates { codeOns provinceCode homePrice deskPrice deliveryEnabled deskEnabled overridden }
+  rates { provinceCode homePrice deskPrice deliveryEnabled deskEnabled homeSet deskSet }
+  communeRates { codeOns provinceCode homePrice deskPrice deliveryEnabled deskEnabled homeSet deskSet }
 } }`;
 
 interface GroupSummary {

@@ -8,11 +8,6 @@ export const STALE_SAVES_METRIC = 'delivery_pricing_stale_saves_total';
 /** The log context of the delivery quote's adapters (a weights read refused off the store's channel, #293). */
 export const DELIVERY_QUOTE_LOG_CONTEXT = 'DeliveryPricingQuote';
 
-/** The overweight settings of a seeded fee group (D3110): off, 5 kg allowance, 50 DZD per started extra kg. */
-export const DEFAULT_CHARGE_OVERWEIGHT = false;
-export const DEFAULT_OVERWEIGHT_ALLOWANCE_KG = 5;
-export const DEFAULT_OVERWEIGHT_RATE = 50;
-
 /** Stores read per page by the migrate converge of default tables (D3112); tenancy caps a page at 500. */
 export const CONVERGE_PAGE_SIZE = 500;
 

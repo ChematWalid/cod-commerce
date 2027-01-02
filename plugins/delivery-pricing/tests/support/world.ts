@@ -1,5 +1,6 @@
 import {
   type DeliveryFeeGroupInput,
+  type StoreId,
   toBusinessId,
   toSnowflake,
   toStoreId,
@@ -21,6 +22,7 @@ import { SetCommunePricesService } from '../../application/set-commune-prices.se
 import { SetCommuneRatesService } from '../../application/set-commune-rates.service';
 import { ShippingQuoteService } from '../../application/shipping-quote.service';
 import { asOperationContext } from '../../domain/ports/operation-context';
+import type { PriceNewsPort } from '../../domain/ports/price-news.port';
 import type { StoreScope } from '../../domain/store-scope';
 import type { CarrierRate } from '../../domain/carrier-prices';
 import { CsvPricingFile } from '../../infrastructure/csv-pricing-file';
@@ -47,8 +49,10 @@ export const STORE_B1: StoreScope = {
   storeId: toStoreId(toSnowflake('1000000000000000021')),
 };
 
-/** A fee-group input: one rate per wilaya at `price` home / 400 desk, everything enabled. */
-export function groupInput(fields: Partial<DeliveryFeeGroupInput> = {}, price = 600): DeliveryFeeGroupInput {
+export function groupInput(
+  fields: Partial<DeliveryFeeGroupInput> = {},
+  price: number | null = 600,
+): DeliveryFeeGroupInput {
   return {
     name: 'Standard',
     carrierId: null,
@@ -58,7 +62,7 @@ export function groupInput(fields: Partial<DeliveryFeeGroupInput> = {}, price = 
     rates: WILAYA_CODES.map((provinceCode: WilayaCode) => ({
       provinceCode,
       homePrice: price,
-      deskPrice: 400,
+      deskPrice: null,
       deliveryEnabled: true,
       deskEnabled: true,
     })),
@@ -66,19 +70,29 @@ export function groupInput(fields: Partial<DeliveryFeeGroupInput> = {}, price = 
   };
 }
 
+export const newsInto = (told: StoreId[]): PriceNewsPort => ({
+  pricesChanged: (_ctx, { storeId }) => {
+    told.push(storeId);
+    return Promise.resolve();
+  },
+});
+
 /** The use cases over in-memory ports; Alger (16) has communes 1601 and 1652, Adrar (01) has 101. */
 export function world() {
   const groups = new InMemoryFeeGroups();
   const carrier = new FixedCarrierRates(null);
   const storeDefaults = new FixedStoreDefaults();
+  const news: StoreId[] = [];
   const ports: FeeGroupPorts = {
     groups,
     transaction: inlineTransaction,
     storeDefaults,
     towns: new FixedTowns({ '16': [1601, 1652], '01': [101] }),
+    news: newsInto(news),
   };
   return {
     ports,
+    news,
     groups,
     carrier,
     storeDefaults,
@@ -107,6 +121,7 @@ export function quoteWorld() {
     transaction: inlineTransaction,
     storeDefaults,
     towns: new FixedTowns({ '16': [1601, 1652], '01': [101] }, new Set([1652])),
+    news: newsInto([]),
   };
   return {
     storeDefaults,
@@ -122,13 +137,16 @@ export function quoteWorld() {
 export function syncWorld(rates: readonly CarrierRate[] | null) {
   const groups = new InMemoryFeeGroups();
   const carrier = new FixedCarrierRates(rates);
+  const news: StoreId[] = [];
   const ports: FeeGroupPorts = {
     groups,
     transaction: inlineTransaction,
     storeDefaults: new FixedStoreDefaults(),
     towns: new FixedTowns({ '16': [1601, 1652], '01': [101] }),
+    news: newsInto(news),
   };
   return {
+    news,
     groups,
     carrier,
     saving: new SaveFeeGroupService(ports, carrier),

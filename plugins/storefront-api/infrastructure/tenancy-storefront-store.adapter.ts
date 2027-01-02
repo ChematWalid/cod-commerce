@@ -14,8 +14,8 @@ export class TenancyStorefrontStore implements StorefrontStorePort {
     return { scope: { businessId, storeId }, soldOutBehavior };
   }
 
-  async contextFor(storeId: string): Promise<OperationContext | undefined> {
-    const ctx = await this.contexts.forStore(storeId);
+  async contextFor(storeId: string, within: OperationContext): Promise<OperationContext | undefined> {
+    const ctx = await this.contexts.forStore(storeId, toRequestContext(within));
     return ctx === undefined ? undefined : asOperationContext(ctx);
   }
 }

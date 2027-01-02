@@ -1,4 +1,4 @@
-import { BARCODE_MAX, SKU_MAX } from '@cod/shared';
+import { BARCODE_MAX, currencySign, SKU_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { EDITOR_PRICE_TEST_ID, EDITOR_SKU_TEST_ID } from '../constants';
@@ -38,7 +38,7 @@ function PricingNotes({ form, warnings }: PricingSectionProps): ReactNode {
  */
 export function PricingSection(props: PricingSectionProps): ReactNode {
   const { i18n } = useLingui();
-  const currency = i18n._('catalog.currency');
+  const currency = currencySign(i18n.locale);
   const priced = { ...props, disabled: packFieldReadOnly(props.form, 'price', props.disabled) };
   return (
     <div className="grid gap-4">

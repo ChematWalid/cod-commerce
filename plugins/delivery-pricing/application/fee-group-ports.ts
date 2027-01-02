@@ -1,4 +1,5 @@
 import type { FeeGroupRepositoryPort } from '../domain/ports/fee-group-repository.port';
+import type { PriceNewsPort } from '../domain/ports/price-news.port';
 import type { StoreDefaultsPort } from '../domain/ports/store-defaults.port';
 import type { TownDirectoryPort } from '../domain/ports/town-directory.port';
 import type { TransactionPort } from '../domain/ports/transaction.port';
@@ -9,4 +10,5 @@ export interface FeeGroupPorts {
   readonly transaction: TransactionPort;
   readonly storeDefaults: StoreDefaultsPort;
   readonly towns: TownDirectoryPort;
+  readonly news: PriceNewsPort;
 }

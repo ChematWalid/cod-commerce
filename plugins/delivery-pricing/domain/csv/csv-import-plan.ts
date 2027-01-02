@@ -1,10 +1,10 @@
 import type { DeliveryFeeCsvChange, DeliveryFeeCsvIssue, WilayaCode } from '@cod/shared';
-import { sameCommuneRow } from '../commune-rows';
+import { inheritingCommune, sameCommuneRow } from '../commune-rows';
 import { InvalidPricingCsvFileError } from '../errors';
 import type { CommuneRateRow, FeeGroupRecord, WilayaRateRow } from '../fee-group';
-import { mergeCommuneRow, wilayaOverrideOf } from '../override-rules';
+import { mergeCommuneRow } from '../override-rules';
 import type { CommuneRowsChange } from '../ports/fee-group-repository.port';
-import { csvColumnsOf, isBlankCsvRecord } from './csv-header';
+import { type CsvColumns, csvColumnsOf, isBlankCsvRecord } from './csv-header';
 import { type CsvCommuneRow, readCsvRow, type CsvRowContext, type CsvWilayaRow } from './csv-row';
 import { communeValuesOf, wilayaValuesOf } from './csv-values';
 
@@ -26,16 +26,21 @@ export interface CsvImportPlan {
   readonly communeChange: CommuneRowsChange;
 }
 
-/** The plan as it grows, row by row. */
+interface PlannedChange {
+  readonly row: number;
+  readonly change: DeliveryFeeCsvChange;
+}
+
+interface NumberedRow<T extends CsvWilayaRow | CsvCommuneRow = CsvWilayaRow | CsvCommuneRow> {
+  readonly number: number;
+  readonly row: T;
+}
+
 interface PlanDraft {
-  /** Read once every row is planned: a commune's price after the import depends on its wilaya's, named in any order. */
-  readonly changes: (() => DeliveryFeeCsvChange)[];
-  readonly issues: DeliveryFeeCsvIssue[];
+  readonly changes: PlannedChange[];
   readonly wilayaRows: Map<WilayaCode, WilayaRateRow>;
   readonly upserts: CommuneRateRow[];
   readonly removals: number[];
-  /** The wilayas and communes a row named already: a second row naming one is refused. */
-  readonly seen: Set<string>;
 }
 
 const FIRST_DATA_ROW = 2;
@@ -47,64 +52,100 @@ const WILAYA_WRITTEN_FIELDS = [
   'deskEnabled',
 ] as const satisfies readonly (keyof WilayaRateRow)[];
 
-/** A wilaya row of the file over the stored one: typed prices are overrides of the kept base (D3107). */
-function planWilaya(draft: PlanDraft, row: CsvWilayaRow, stored: WilayaRateRow): void {
+const setUnlessShown = (typed: number | null, shown: number | null, set: number | null): number | null =>
+  typed === shown ? set : typed;
+
+function planWilaya(draft: PlanDraft, { number, row }: NumberedRow<CsvWilayaRow>, stored: WilayaRateRow): void {
+  const { provinceCode, values } = row;
+  const before = wilayaValuesOf(stored);
   const next: WilayaRateRow = {
     ...stored,
-    overrideHome: wilayaOverrideOf(stored.baseHome, row.values.homePrice, stored.overrideHome),
-    overrideDesk: wilayaOverrideOf(stored.baseDesk, row.values.deskPrice, stored.overrideDesk),
-    deliveryEnabled: row.values.deliveryEnabled,
-    deskEnabled: row.values.deskEnabled,
+    overrideHome: setUnlessShown(values.homePrice, before.homePrice, stored.overrideHome),
+    overrideDesk: setUnlessShown(values.deskPrice, before.deskPrice, stored.overrideDesk),
+    deliveryEnabled: values.deliveryEnabled,
+    deskEnabled: values.deskEnabled,
   };
   if (WILAYA_WRITTEN_FIELDS.every((field) => next[field] === stored[field])) return;
-  draft.wilayaRows.set(row.provinceCode, next);
-  const before = wilayaValuesOf(stored);
-  draft.changes.push(() => ({
-    level: 'wilaya',
-    provinceCode: row.provinceCode,
-    codeOns: null,
-    before,
-    after: wilayaValuesOf(next),
-  }));
+  draft.wilayaRows.set(provinceCode, next);
+  const change = { level: 'wilaya' as const, provinceCode, codeOns: null, before, after: wilayaValuesOf(next) };
+  draft.changes.push({ row: number, change });
 }
 
-/** A commune row of the file merged with the stored one, as `setDeliveryFeeCommuneRates` merges it (D3125). */
-function planCommune(draft: PlanDraft, row: CsvCommuneRow, wilaya: WilayaRateRow | null, group: FeeGroupRecord): void {
-  const stored = group.communeRates.find((candidate) => candidate.codeOns === row.codeOns);
-  const merged = mergeCommuneRow(stored, row.provinceCode, { codeOns: row.codeOns, ...row.values });
-  const key = { level: 'commune' as const, provinceCode: row.provinceCode, codeOns: row.codeOns };
+function planCommune(
+  draft: PlanDraft,
+  { number, row: { provinceCode, codeOns, values } }: NumberedRow<CsvCommuneRow>,
+  wilaya: WilayaRateRow | null,
+  stored: CommuneRateRow | undefined,
+): void {
+  const wilayaAfter = draft.wilayaRows.get(provinceCode) ?? wilaya;
+  const row = stored ?? inheritingCommune(codeOns, provinceCode);
+  const shown = communeValuesOf(row, wilayaAfter);
+  const merged = mergeCommuneRow(stored, provinceCode, {
+    codeOns,
+    ...values,
+    homePrice: setUnlessShown(values.homePrice, shown.homePrice, row.overrideHome),
+    deskPrice: setUnlessShown(values.deskPrice, shown.deskPrice, row.overrideDesk),
+  });
+  if (sameCommuneRow(merged ?? inheritingCommune(codeOns, provinceCode), row)) return;
+  if (merged === null) draft.removals.push(codeOns);
+  else draft.upserts.push(merged);
   const before = stored === undefined ? null : communeValuesOf(stored, wilaya);
-  if (merged === null) {
-    if (stored === undefined) return;
-    draft.removals.push(row.codeOns);
-    draft.changes.push(() => ({ ...key, before, after: null }));
-    return;
-  }
-  if (sameCommuneRow(merged, stored)) return;
-  draft.upserts.push(merged);
-  draft.changes.push(() => ({
-    ...key,
-    before,
-    after: communeValuesOf(merged, draft.wilayaRows.get(row.provinceCode) ?? wilaya),
-  }));
+  const after = merged === null ? null : communeValuesOf(merged, wilayaAfter);
+  draft.changes.push({ row: number, change: { level: 'commune', provinceCode, codeOns, before, after } });
 }
 
 const keyOf = (row: CsvWilayaRow | CsvCommuneRow): string =>
   row.level === 'wilaya' ? `wilaya:${row.provinceCode}` : `commune:${String(row.codeOns)}`;
 
-/** One read row into the draft: refused when its wilaya or commune was named already, planned otherwise. */
-function planRow(draft: PlanDraft, rowNumber: number, row: CsvWilayaRow | CsvCommuneRow, group: FeeGroupRecord): void {
-  const key = keyOf(row);
-  if (draft.seen.has(key)) {
-    const column = row.level === 'wilaya' ? 'provinceCode' : 'codeOns';
-    draft.issues.push({ row: rowNumber, column, issue: 'duplicate-key' });
-    return;
+const duplicateIssueOf = ({ number, row }: NumberedRow): DeliveryFeeCsvIssue => ({
+  row: number,
+  column: row.level === 'wilaya' ? 'provinceCode' : 'codeOns',
+  issue: 'duplicate-key',
+});
+
+function readRows(
+  data: readonly (readonly string[])[],
+  columns: CsvColumns,
+  context: CsvRowContext,
+): { readonly count: number; readonly rows: NumberedRow[]; readonly issues: DeliveryFeeCsvIssue[] } {
+  const rows: NumberedRow[] = [];
+  const issues: DeliveryFeeCsvIssue[] = [];
+  const seen = new Set<string>();
+  let count = 0;
+  data.forEach((record, index) => {
+    if (isBlankCsvRecord(record)) return;
+    count += 1;
+    const number = index + FIRST_DATA_ROW;
+    const reading = readCsvRow(record, columns, context);
+    if (!reading.ok) {
+      issues.push({ row: number, column: reading.column, issue: reading.issue });
+      return;
+    }
+    const numbered = { number, row: reading.row };
+    if (seen.has(keyOf(reading.row))) issues.push(duplicateIssueOf(numbered));
+    else rows.push(numbered);
+    seen.add(keyOf(reading.row));
+  });
+  return { count, rows, issues };
+}
+
+const isWilayaRow = (numbered: NumberedRow): numbered is NumberedRow<CsvWilayaRow> => numbered.row.level === 'wilaya';
+const isCommuneRow = (numbered: NumberedRow): numbered is NumberedRow<CsvCommuneRow> =>
+  numbered.row.level === 'commune';
+
+function draftOf(rows: readonly NumberedRow[], group: FeeGroupRecord): PlanDraft {
+  const draft: PlanDraft = { changes: [], wilayaRows: new Map(), upserts: [], removals: [] };
+  const wilayas = new Map(group.rates.map((rate) => [rate.provinceCode, rate]));
+  const communes = new Map(group.communeRates.map((rate) => [rate.codeOns, rate]));
+  for (const numbered of rows.filter(isWilayaRow)) {
+    const stored = wilayas.get(numbered.row.provinceCode);
+    if (stored !== undefined) planWilaya(draft, numbered, stored);
   }
-  draft.seen.add(key);
-  const wilaya = group.rates.find((rate) => rate.provinceCode === row.provinceCode);
-  if (row.level === 'commune') planCommune(draft, row, wilaya ?? null, group);
-  // The row was read against the group's own wilayas, so its stored row is there.
-  else if (wilaya !== undefined) planWilaya(draft, row, wilaya);
+  for (const numbered of rows.filter(isCommuneRow)) {
+    const { provinceCode, codeOns } = numbered.row;
+    planCommune(draft, numbered, wilayas.get(provinceCode) ?? null, communes.get(codeOns));
+  }
+  return draft;
 }
 
 /**
@@ -121,24 +162,13 @@ export function planCsvImport(records: readonly (readonly string[])[], context: 
     heldProvinces: new Set(context.group.rates.map((rate) => rate.provinceCode)),
     provinceOfTown: context.provinceOfTown,
   };
-  const draft: PlanDraft = {
-    changes: [],
-    issues: [],
-    wilayaRows: new Map(),
-    upserts: [],
-    removals: [],
-    seen: new Set(),
+  const { count, rows, issues } = readRows(data, columns, rowContext);
+  const { changes, wilayaRows, upserts, removals } = draftOf(rows, context.group);
+  return {
+    rows: count,
+    changes: [...changes].sort((left, right) => left.row - right.row).map(({ change }) => change),
+    issues,
+    wilayaRows: [...wilayaRows.values()],
+    communeChange: { upserts, removals },
   };
-  let rows = 0;
-  data.forEach((record, index) => {
-    if (isBlankCsvRecord(record)) return;
-    rows += 1;
-    const rowNumber = index + FIRST_DATA_ROW;
-    const reading = readCsvRow(record, columns, rowContext);
-    if (reading.ok) planRow(draft, rowNumber, reading.row, context.group);
-    else draft.issues.push({ row: rowNumber, column: reading.column, issue: reading.issue });
-  });
-  const { issues, upserts, removals } = draft;
-  const changes = draft.changes.map((read) => read());
-  return { rows, changes, issues, wilayaRows: [...draft.wilayaRows.values()], communeChange: { upserts, removals } };
 }

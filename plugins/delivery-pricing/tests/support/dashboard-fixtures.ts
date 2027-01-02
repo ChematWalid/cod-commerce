@@ -14,7 +14,8 @@ export const rateOf = (provinceCode: WilayaCode, change: Partial<FeeRateDto> = {
   baseDeskPrice: FIXTURE_BASE_DESK,
   deliveryEnabled: true,
   deskEnabled: true,
-  overridden: false,
+  homeSet: false,
+  deskSet: false,
   ...change,
 });
 
@@ -52,7 +53,8 @@ export const communeRateOf = (
   baseDeskPrice: null,
   deliveryEnabled: null,
   deskEnabled: null,
-  overridden: false,
+  homeSet: false,
+  deskSet: false,
   ...change,
 });
 

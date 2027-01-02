@@ -107,7 +107,7 @@ describe('CatalogProductFactsReader guards', () => {
     const page = await reader.pageIds(ctx, scopeA, { after: '10' as CoreId, take: 1, search: '   ' });
 
     // Assert
-    expect(query.pageIds).toHaveBeenCalledWith(ctx, { after: '10', limit: 2, search: null });
+    expect(query.pageIds).toHaveBeenCalledWith(ctx, { after: '10', limit: 2, search: null, withoutDrafts: false });
     expect(page).toEqual({ ids: ['9'], next: '9' });
   });
 });

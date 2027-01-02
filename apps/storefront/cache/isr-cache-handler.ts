@@ -13,6 +13,7 @@ import {
   logCacheEvent,
   logCacheWarning,
 } from './redis-connection';
+import { revalidatedSince } from './revalidated-since';
 import { fitsEntryLimit, processCacheWriteGuard } from './write-guard';
 
 /** The part of Next's `set` context the handler reads. */
@@ -51,7 +52,8 @@ async function readEntry(deps: CacheHandlerDeps, key: string): Promise<StoredIsr
   if (!client) return null;
   try {
     const text = await client.get(isrEntryKey(deps.deploymentId, key));
-    return text ? (deserializeIsrEntry(text) as StoredIsrEntry) : null;
+    const entry = text ? (deserializeIsrEntry(text) as StoredIsrEntry) : null;
+    return entry !== null && (await revalidatedSince(client, entry.tags, entry.lastModified)) ? null : entry;
   } catch (error) {
     // A connection dropping or stalling mid-request degrades to a miss.
     logCacheWarning('isr_get_failed', error);

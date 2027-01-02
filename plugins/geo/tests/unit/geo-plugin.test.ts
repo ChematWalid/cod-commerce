@@ -37,6 +37,7 @@ describe('GeoPlugin', () => {
     const directory: TownDirectory = {
       townsOf: () => Promise.resolve([16001, 16002]),
       townOf: () => Promise.resolve(undefined),
+      townNamed: () => Promise.resolve(undefined),
     };
 
     // Act

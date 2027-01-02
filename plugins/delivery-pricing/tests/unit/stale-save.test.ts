@@ -91,6 +91,40 @@ describe('saving prices read before another write (issue 360)', () => {
     expect(await w.reads.get(ctx, STORE_A1, id)).toEqual(written);
   });
 
+  it.each(WRITERS)('refuses to apply an import previewed before %s, and writes nothing', async (_label, write) => {
+    // Arrange
+    const w = world();
+    const { id } = await loadedGroup(w);
+    const bytes = new TextEncoder().encode(`${CSV_HEADER}\r\nwilaya,31,,640,400,true,true`);
+    const preview = await w.csvImport.import(ctx, STORE_A1, id, { bytes, dryRun: true });
+    const expectedUpdatedAt = preview.updatedAt.toISOString();
+    await write(w, id);
+    const written = await w.reads.get(ctx, STORE_A1, id);
+
+    // Act
+    const apply = w.csvImport.import(ctx, STORE_A1, id, { bytes, dryRun: false, expectedUpdatedAt });
+
+    // Assert
+    await expect(apply).rejects.toMatchObject(STALE);
+    expect(await w.reads.get(ctx, STORE_A1, id)).toEqual(written);
+  });
+
+  it('applies an import at the version its preview answered', async () => {
+    // Arrange
+    const w = world();
+    const { id } = await loadedGroup(w);
+    const bytes = new TextEncoder().encode(`${CSV_HEADER}\r\nwilaya,31,,640,400,true,true`);
+    const { updatedAt } = await w.csvImport.import(ctx, STORE_A1, id, { bytes, dryRun: true });
+
+    // Act
+    const report = await w.csvImport.import(ctx, STORE_A1, id, {
+      ...{ bytes, dryRun: false, expectedUpdatedAt: updatedAt.toISOString() },
+    });
+
+    // Assert
+    expect(report).toMatchObject({ applied: true, updatedAt: report.group?.updatedAt });
+  });
+
   it('accepts the version it was read at, each save answering the next one', async () => {
     // Arrange
     const w = world();

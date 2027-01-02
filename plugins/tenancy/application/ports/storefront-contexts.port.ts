@@ -13,6 +13,11 @@ export interface StorefrontContext<TContext> {
 export interface StorefrontContextsPort<TContext> {
   forStore(
     rawStoreId: string,
-    onRefused?: (reason: 'unknown' | 'inactive') => void,
+    options?: StorefrontContextOptions<TContext>,
   ): Promise<StorefrontContext<TContext> | undefined>;
+}
+
+export interface StorefrontContextOptions<TContext> {
+  readonly onRefused?: (reason: 'unknown' | 'inactive') => void;
+  readonly within?: TContext;
 }

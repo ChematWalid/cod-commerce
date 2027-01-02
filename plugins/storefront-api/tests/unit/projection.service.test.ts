@@ -61,6 +61,40 @@ describe('ProjectionService.refreshProduct', () => {
   });
 });
 
+describe('what ProjectionService tells and where it reads', () => {
+  it('tells each change of the rows in the transaction that writes them, and reads the store there too', async () => {
+    // Arrange
+    const { stores, catalog, news, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7'));
+
+    // Act
+    await service.refreshProduct(WRITE_CTX, STORE_A, '7');
+    await service.relistStore(WRITE_CTX, STORE_A);
+    await service.rebuildStore(WRITE_CTX, STORE_A);
+    await service.removeProduct(WRITE_CTX, STORE_A, '7');
+
+    // Assert
+    expect(news.told).toEqual(Array.from({ length: 4 }, () => ({ ctx: WRITE_CTX, scope: STORE_A })));
+    expect(new Set(stores.readWithin)).toEqual(new Set([WRITE_CTX]));
+  });
+
+  it('tells nothing for a store it skips, or one with no product to list', async () => {
+    // Arrange
+    const { catalog, news, service } = projectionWorld();
+    catalog.put(STORE_A, sourceOf('7', { status: 'draft' }));
+    const forged: StoreScope = { businessId: STORE_B.businessId, storeId: STORE_A.storeId };
+
+    // Act
+    await service.refreshProduct(WRITE_CTX, forged, '7');
+    const read = await service.backfillIfEmpty(WRITE_CTX, STORE_A);
+
+    // Assert
+    expect(read).toBe(0);
+    expect(catalog.reads).toEqual([]);
+    expect(news.told).toEqual([]);
+  });
+});
+
 describe('ProjectionService.relistStore', () => {
   it("applies the store's current sold-out behaviour to its rows in one relist, reading no product", async () => {
     // Arrange
@@ -92,7 +126,8 @@ describe('ProjectionService.backfillIfEmpty', () => {
     const read = await service.backfillIfEmpty(WRITE_CTX, STORE_A);
 
     // Assert
-    expect(read).toBe(206);
+    expect(read).toBe(205);
+    expect(catalog.reads).not.toContain(`${STORE_A.storeId}/300`);
     expect(ids(projection, STORE_A)).toHaveLength(205);
     expect(ids(projection, STORE_B)).toEqual([]);
   });

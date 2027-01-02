@@ -3,7 +3,7 @@ import { type ProductParcelFacts, ProductParcelFactsReader } from '@cod/plugin-c
 import { TOWN_DIRECTORY, type TownDirectory } from '@cod/plugin-geo';
 import { type CodOrderDispatchGoods, CodOrderDispatchReader, type CodOrderForDispatch } from '@cod/plugin-order-intake';
 import { nationalPhoneOf } from '@cod/plugin-order-ops';
-import { isWilayaCode, linesAndPackedGoodsOf, type TenantScope, WILAYAS } from '@cod/shared';
+import { linesAndPackedGoodsOf, type TenantScope, WILAYAS } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { keptItemsOf, type OrderedItem } from '../../domain/labels/label-model';
 import type { CarrierLabelRef, LabelledParcel, LabelReads } from '../../domain/ports/labels.port';
@@ -85,7 +85,7 @@ export class LabelReadsAdapter implements LabelReads {
     wilayaCode,
     communeOns,
   }: CodOrderForDispatch['recipient']): Promise<{ wilaya: string; commune: string }> {
-    const town = isWilayaCode(wilayaCode) ? await this.towns.townOf(wilayaCode, communeOns) : undefined;
+    const town = await this.towns.townNamed(communeOns);
     const wilaya = WILAYAS.find(({ code }) => code === wilayaCode)?.names?.fr;
     return { wilaya: `${wilayaCode} ${wilaya ?? ''}`.trim(), commune: town?.name ?? String(communeOns) };
   }

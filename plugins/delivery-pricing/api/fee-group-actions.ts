@@ -1,10 +1,10 @@
-import { type DeliveryFeeGroup, type DeliveryFeeGroupPage, vendurePermissionName } from '@cod/shared';
+import type { DeliveryFeeGroup, DeliveryFeeGroupPage } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { ForbiddenError, type Permission, type RequestContext } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
 import { asOperationContext } from '../domain/ports/operation-context';
 import { toGroupDto, toPageDto } from './dto';
 import { FeeGroupBulkUseCases, FeeGroupUseCases } from './fee-group-use-cases';
-import { DELIVERY_PRICING_PERMISSIONS as P } from './permissions';
+import { assertReadsPrices } from './price-readers';
 import {
   idArgOf,
   parseCommunePricesInput,
@@ -41,6 +41,7 @@ export class FeeGroupActions {
 
   /** Parses and creates a group in the active store. */
   async create(ctx: RequestContext, input: unknown): Promise<DeliveryFeeGroup> {
+    assertReadsPrices(ctx);
     const scope = scopeOf(ctx);
     const parsed = parseFeeGroupInput(input);
     return toGroupDto(await this.useCases.saving.create(asOperationContext(ctx), scope, parsed));
@@ -48,6 +49,7 @@ export class FeeGroupActions {
 
   /** Parses and replaces the store's group `id`. */
   async update(ctx: RequestContext, id: unknown, input: unknown): Promise<DeliveryFeeGroup> {
+    assertReadsPrices(ctx);
     const scope = scopeOf(ctx);
     const parsed = parseFeeGroupInput(input);
     return toGroupDto(await this.useCases.saving.update(asOperationContext(ctx), scope, idArgOf(id), parsed));
@@ -64,6 +66,7 @@ export class FeeGroupActions {
     id: unknown,
     input: Parameters<typeof parseCommuneRatesInput>[0],
   ): Promise<DeliveryFeeGroup> {
+    assertReadsPrices(ctx);
     const scope = scopeOf(ctx);
     const parsed = parseCommuneRatesInput(input);
     const group = await this.useCases.communes.set(asOperationContext(ctx), scope, idArgOf(id), parsed);
@@ -72,6 +75,7 @@ export class FeeGroupActions {
 
   /** "Raise/lower by…" the selected wilayas of the store's group `id` (D3140). */
   async adjustPrices(ctx: RequestContext, id: unknown, input: unknown): Promise<DeliveryFeeGroup> {
+    assertReadsPrices(ctx);
     const scope = scopeOf(ctx);
     const parsed = parsePriceAdjustmentInput(input);
     const group = await this.bulk.adjusting.adjust(asOperationContext(ctx), scope, idArgOf(id), parsed);
@@ -85,21 +89,15 @@ export class FeeGroupActions {
     provinceCode: unknown,
     prices: unknown,
   ): Promise<DeliveryFeeGroup> {
+    assertReadsPrices(ctx);
     const scope = scopeOf(ctx);
     const parsed = parseCommunePricesInput(provinceCode, prices);
     const group = await this.bulk.communePrices.set(asOperationContext(ctx), scope, idArgOf(id), parsed);
     return toGroupDto(group);
   }
 
-  /**
-   * "Copy" the store's group `id` into a new group named `name` (D3140). The copy answers the source's prices, so the
-   * caller needs `delivery.pricing.view` besides the `create` key its `@Allow` checks (D3143).
-   *
-   * @throws {ForbiddenError} when the caller lacks `delivery.pricing.view` on the active store, checked first.
-   */
   async duplicate(ctx: RequestContext, id: unknown, name: unknown): Promise<DeliveryFeeGroup> {
-    // Custom permissions extend the enum at runtime only, so the compiler cannot know this name.
-    if (!ctx.userHasPermissions([vendurePermissionName(P.view) as unknown as Permission])) throw new ForbiddenError();
+    assertReadsPrices(ctx);
     const scope = scopeOf(ctx);
     const parsed = parseDuplicateInput(name);
     const group = await this.bulk.duplicating.duplicate(asOperationContext(ctx), scope, idArgOf(id), parsed);

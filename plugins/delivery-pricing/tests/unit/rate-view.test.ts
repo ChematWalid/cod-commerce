@@ -26,7 +26,7 @@ const commune = (fields: Partial<CommuneRateRow> = {}): CommuneRateRow => ({
 });
 
 describe('wilayaRateView', () => {
-  it('answers the base prices and not overridden without an override', () => {
+  it('answers the base prices as not set without an override', () => {
     expect(wilayaRateView(wilaya())).toEqual({
       provinceCode: '16',
       homePrice: 500,
@@ -35,16 +35,17 @@ describe('wilayaRateView', () => {
       baseDeskPrice: 400,
       deliveryEnabled: true,
       deskEnabled: true,
-      overridden: false,
+      homeSet: false,
+      deskSet: false,
     });
   });
 
-  it('answers the override as the price and overridden, even when it equals a later base (D3125)', () => {
+  it('answers the override as a set price, even when it equals the base', () => {
     // Act
     const view = wilayaRateView(wilaya({ baseHome: 650, overrideHome: 650 }));
 
     // Assert
-    expect(view).toMatchObject({ homePrice: 650, baseHomePrice: 650, overridden: true });
+    expect(view).toMatchObject({ homePrice: 650, baseHomePrice: 650, homeSet: true, deskSet: false });
   });
 });
 
@@ -59,7 +60,8 @@ describe('communeRateView', () => {
       baseDeskPrice: null,
       deliveryEnabled: null,
       deskEnabled: false,
-      overridden: false,
+      homeSet: false,
+      deskSet: false,
     });
   });
 
@@ -68,7 +70,7 @@ describe('communeRateView', () => {
     const view = communeRateView(commune({ baseHome: 450, baseDesk: 300, overrideDesk: 350 }), wilaya());
 
     // Assert
-    expect(view).toMatchObject({ homePrice: 450, deskPrice: 350, overridden: true });
+    expect(view).toMatchObject({ homePrice: 450, deskPrice: 350, homeSet: false, deskSet: true });
   });
 
   it("leaves a carrier's price null for the method whose wilaya price the merchant set", () => {
@@ -79,14 +81,11 @@ describe('communeRateView', () => {
     expect(view).toMatchObject({ homePrice: null, baseHomePrice: 450, deskPrice: 300, baseDeskPrice: 300 });
   });
 
-  it('answers no base where an override equals it, so an editor cannot read the override as inherited', () => {
-    // Arrange
-    const row = commune({ baseHome: 450, overrideHome: 450, baseDesk: 300 });
-
+  it('answers the base beside a set price that equals it', () => {
     // Act
-    const view = communeRateView(row, wilaya({ overrideDesk: 400 }));
+    const view = communeRateView(commune({ baseHome: 450, overrideHome: 450 }), wilaya());
 
     // Assert
-    expect(view).toMatchObject({ homePrice: 450, baseHomePrice: null, deskPrice: null, baseDeskPrice: null });
+    expect(view).toMatchObject({ homePrice: 450, baseHomePrice: 450, homeSet: true });
   });
 });

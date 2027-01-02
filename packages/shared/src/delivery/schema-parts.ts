@@ -25,3 +25,6 @@ export const expectedUpdatedAtSchema = z.iso.datetime(deliveryIssue).nullish();
 
 /** A home or stop-desk price of one wilaya or commune, in whole DZD (ADR 0004). */
 export const deliveryPriceSchema = boundedIntSchema(MAX_DELIVERY_PRICE);
+
+/** A price the merchant set; `null`, or absent, leaves the place on the price it inherits. */
+export const merchantPriceSchema = deliveryPriceSchema.nullish().transform((price) => price ?? null);

@@ -44,7 +44,7 @@ export class StorefrontStoreGuard implements CanActivate {
     const storeId = signedStoreIdOf(req);
     if (storeId === undefined) throw new StorefrontStoreRefusedError('unsigned');
     let reason: 'unknown' | 'inactive' = 'unknown';
-    const found = await this.storefronts.forStore(storeId, (why) => (reason = why));
+    const found = await this.storefronts.forStore(storeId, { onRefused: (why) => (reason = why) });
     if (found === undefined) throw new StorefrontStoreRefusedError(reason);
     contexts.set(req, anchoredStorefrontContext(found));
     return true;

@@ -50,6 +50,7 @@ export interface CsvImportDto {
   readonly totalIssues: number;
   readonly issues: readonly DeliveryFeeCsvIssue[];
   readonly changes: readonly DeliveryFeeCsvChange[];
+  readonly updatedAt: string;
   /** The option as written by an apply; null for a preview. */
   readonly group: FeeGroupDto | null;
 }

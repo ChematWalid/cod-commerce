@@ -1,5 +1,6 @@
 import { INT_COLUMN_MAX } from '../catalog/constants';
-import { formatDzd, formatNumber, type StorefrontLocale } from '../storefront/i18n/catalogue';
+import { PLATFORM_CURRENCY_SIGNS } from '../platform/platform-defaults';
+import { formatDzd, formatNumber, NUMBER_FORMATS, type StorefrontLocale } from '../storefront/i18n/catalogue';
 
 /**
  * Number helpers every plugin dashboard shares. They live here rather than in the merchant shell's `shell-api`
@@ -21,6 +22,16 @@ export function formatAmount(amount: number, language: string): string {
 /** A whole-DZD amount with its currency, on one line, as the storefront writes it (`formatDzd`): `12 500 د.ج`. */
 export function formatDzdAmount(amount: number, language: string): string {
   return formatDzd(localeOf(language), amount);
+}
+
+/** The Intl tag the display language's dates and numbers are written with. */
+export function intlLocaleOf(language: string): string {
+  return NUMBER_FORMATS[localeOf(language)].intlLocale;
+}
+
+/** The platform currency as the display language writes it, for the unit of a money field. */
+export function currencySign(language: string): string {
+  return PLATFORM_CURRENCY_SIGNS[localeOf(language)];
 }
 
 const WHOLE_NUMBER = /^\d+$/;

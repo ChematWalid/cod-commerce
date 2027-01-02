@@ -177,8 +177,8 @@ export class PlatformStoreLookup extends BusinessStoreDirectory implements Platf
     return row ?? null;
   }
 
-  async findById(id: Snowflake): Promise<HostStoreRow | null> {
-    const row = await this.servedStores().andWhere('store.id = :id', { id }).getRawOne<HostStoreRow>();
+  async findById(id: Snowflake, within?: OperationContext): Promise<HostStoreRow | null> {
+    const row = await this.servedStores(within).andWhere('store.id = :id', { id }).getRawOne<HostStoreRow>();
     return row ?? null;
   }
 
@@ -190,9 +190,12 @@ export class PlatformStoreLookup extends BusinessStoreDirectory implements Platf
   }
 
   /** The columns of {@link HostStoreRow}, for stores that serve buyers: active, of an active business. */
-  private servedStores(): SelectQueryBuilder<StoreEntity> {
-    return this.connection.rawConnection
-      .getRepository(StoreEntity)
+  private servedStores(within?: OperationContext): SelectQueryBuilder<StoreEntity> {
+    const stores =
+      within === undefined
+        ? this.connection.rawConnection.getRepository(StoreEntity)
+        : this.repository(within, StoreEntity);
+    return stores
       .createQueryBuilder('store')
       .innerJoin(BusinessEntity, 'business', 'business.id = store.businessId')
       .leftJoin(Asset, 'asset', 'asset.id = store.logoAssetId')

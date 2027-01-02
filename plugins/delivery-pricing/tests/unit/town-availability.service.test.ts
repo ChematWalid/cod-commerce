@@ -15,7 +15,7 @@ import {
   inlineTransaction,
   storeKeyOf,
 } from '../fakes/in-memory-fee-groups';
-import { ctx, groupInput, STORE_A1, STORE_A2, STORE_B1 } from '../support/world';
+import { ctx, groupInput, STORE_A1, STORE_A2, STORE_B1, newsInto } from '../support/world';
 
 /** {@link ServedStoresPort} over the listed scopes: any other store id is not served. */
 class ListedServedStores implements ServedStoresPort {
@@ -35,6 +35,7 @@ function availabilityWorld() {
     transaction: inlineTransaction,
     storeDefaults,
     towns: new FixedTowns({ '16': [1601, 1652], '01': [101] }),
+    news: newsInto([]),
   };
   const saving = new SaveFeeGroupService(ports, new FixedCarrierRates(null));
   const groupOf = async (scope: StoreScope, deskInAlger = true) => {

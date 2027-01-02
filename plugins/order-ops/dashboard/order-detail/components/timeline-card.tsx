@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Arrow, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { COD_ORDER_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
@@ -10,7 +10,7 @@ import { durationPartsOf } from '../model/duration';
 import { formatDateTime } from '../model/format';
 import { pillOf, STATUS_PILLS } from '../model/pills';
 import { type TimelineRow, timelineRowsOf } from '../model/timeline';
-import { Arrow, Count, ModelPill, Money } from './atoms';
+import { Count, ModelPill, Money } from './atoms';
 import { CardEmpty, CardError, CardSkeleton, SwitchingNotice } from './states';
 
 /** A stage's length as its two largest units; under a minute reads "less than a minute". */

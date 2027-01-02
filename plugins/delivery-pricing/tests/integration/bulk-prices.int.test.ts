@@ -43,7 +43,7 @@ describe('adjustDeliveryFeeGroupPrices', () => {
 
     // Assert
     expect(rateOf(adjusted, '16')).toMatchObject({ homePrice: 820, baseHomePrice: 500, deskPrice: 400 });
-    expect(rateOf(adjusted, '16')?.overridden).toBe(true);
+    expect(rateOf(adjusted, '16')?.homeSet).toBe(true);
     expect(rateOf(adjusted, '31')).toEqual(rateOf(group, '31'));
     expect(adjusted.communeRates).toEqual([expect.objectContaining({ codeOns: 1601, homePrice: 450 })]);
   });
@@ -62,7 +62,7 @@ describe('adjustDeliveryFeeGroupPrices', () => {
     // Assert
     const adjusted = answer.body as GroupResult;
     expect(answer.status).toBe(200);
-    expect(rateOf(adjusted, '16')).toMatchObject({ homePrice: 500, overridden: true, deskPrice: 300 });
+    expect(rateOf(adjusted, '16')).toMatchObject({ homePrice: 500, homeSet: true, deskPrice: 300 });
     expect(adjusted.communeRates).toEqual([expect.objectContaining({ codeOns: 1601, homePrice: 350 })]);
   });
 

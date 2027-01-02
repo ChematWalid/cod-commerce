@@ -4,6 +4,7 @@ import { TransactionalConnection } from '@vendure/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { GeoSeedService } from '../../application/geo-seed.service';
 import { loadGeoSeed } from '../../infrastructure/seed/load-geo-seed';
+import { TypeOrmGeoReferenceReader } from '../../infrastructure/typeorm-geo-reference.reader';
 import { geoTestPlugins } from './geo-test-plugins';
 
 const SEED = loadGeoSeed();
@@ -44,7 +45,7 @@ describe('geo seed on Postgres', () => {
     const afterSecond = await counts();
 
     // Assert
-    expect(first).toEqual({ provinces: WILAYA_COUNT, towns: SEED.towns.length });
+    expect(first).toEqual({ provinces: WILAYA_COUNT, towns: SEED.towns.length, switchedOff: 0 });
     expect(afterFirst).toEqual({ provinces: WILAYA_COUNT, towns: SEED.towns.length });
     expect(afterSecond).toEqual(afterFirst);
   });
@@ -74,7 +75,7 @@ describe('geo seed on Postgres', () => {
     });
   });
 
-  it('keeps a commune that left the seed: orders reference communes', async () => {
+  it('switches off a commune that left the seed, keeps its name for old orders, and offers it again once it is back', async () => {
     // Arrange
     await converge();
     await sql(
@@ -83,10 +84,16 @@ describe('geo seed on Postgres', () => {
     );
 
     // Act
+    const report = await converge();
+    const gone = await server.app.get(TypeOrmGeoReferenceReader).read();
+    await sql('UPDATE geo_town SET "isActive" = false WHERE "codeOns" = 1601');
     await converge();
-    const rows = await sql('SELECT 1 FROM geo_town WHERE "codeOns" = 99999');
+    const back = await server.app.get(TypeOrmGeoReferenceReader).read();
 
     // Assert
-    expect(rows).toHaveLength(1);
+    expect(report.switchedOff).toBe(1);
+    expect(gone.towns.map(({ codeOns }) => codeOns)).not.toContain(99999);
+    expect(gone.formerTowns).toEqual([expect.objectContaining({ codeOns: 99999, name: 'Gone' })]);
+    expect(back.towns.map(({ codeOns }) => codeOns)).toContain(1601);
   });
 });

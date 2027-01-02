@@ -11,6 +11,7 @@ import {
   deliveryFeeGroupListQuerySchema,
   type DeliveryFeePriceAdjustmentInput,
   deliveryFeePriceAdjustmentInputSchema,
+  expectedUpdatedAtSchema,
 } from '@cod/shared';
 import { InvalidDeliveryFeeInputError } from '../domain/errors';
 
@@ -49,6 +50,9 @@ export const parseDuplicateInput = (name: unknown): DeliveryFeeGroupDuplicateInp
 /** A list page query (GraphQL options or a REST query string). @throws {InvalidDeliveryFeeInputError} otherwise. */
 export const parseListQuery = (input: unknown): DeliveryFeeGroupListQuery =>
   parsed(deliveryFeeGroupListQuerySchema, input);
+
+export const parseExpectedUpdatedAt = (input: unknown): string | null | undefined =>
+  parsed(expectedUpdatedAtSchema, input);
 
 /** A route or argument id as text; the use cases answer "not found" for a malformed one. */
 export function idArgOf(input: unknown): string {

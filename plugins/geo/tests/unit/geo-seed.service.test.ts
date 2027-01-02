@@ -31,10 +31,10 @@ describe('GeoSeedService', () => {
     const report = await serviceOver(store, messages).converge();
 
     // Assert
-    expect(report).toEqual({ provinces: 1, towns: 1 });
+    expect(report).toEqual({ provinces: 1, towns: 1, switchedOff: 0 });
     expect([...store.provinces.keys()]).toEqual(['16']);
     expect([...store.towns.keys()]).toEqual([1601]);
-    expect(messages).toEqual(['Geo seed: 1 wilayas and 1 communes converged']);
+    expect(messages).toEqual(['Geo seed: 1 wilayas and 1 communes converged, 0 communes switched off']);
   });
 
   it('leaves the same rows after a second run', async () => {

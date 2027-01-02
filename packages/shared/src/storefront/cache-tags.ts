@@ -5,7 +5,7 @@ import { idSchema } from '../ids/id-schema';
  * Storefront cache tags (ADR 0006): the storefront tags its `'use cache'` entries with them, and the revalidation
  * pipeline (outbox → `storefront-revalidate` → `/api/internal/revalidate`) expires them. Every id is a decimal string.
  */
-export const STOREFRONT_CACHE_TAG_KINDS = ['store', 'product', 'collection', 'theme', 'offers'] as const;
+export const STOREFRONT_CACHE_TAG_KINDS = ['store', 'product', 'collection', 'theme', 'offers', 'delivery'] as const;
 
 /** One of the {@link STOREFRONT_CACHE_TAG_KINDS}. */
 export type StorefrontCacheTagKind = (typeof STOREFRONT_CACHE_TAG_KINDS)[number];
@@ -17,7 +17,7 @@ export const STORE_CACHE_TAG_PREFIX = 'store:';
  * The shape of the tags this module builds: a known kind, a colon, an ADR 0003 decimal id. A regex cannot bound the id
  * to 2^63 − 1; validate input with {@link storefrontCacheTagSchema}.
  */
-export const STOREFRONT_CACHE_TAG_PATTERN = /^(?:store|product|collection|theme|offers):[1-9][0-9]{0,18}$/;
+export const STOREFRONT_CACHE_TAG_PATTERN = /^(?:store|product|collection|theme|offers|delivery):[1-9][0-9]{0,18}$/;
 
 const idOfTag = (tag: string): string => tag.slice(tag.indexOf(':') + 1);
 
@@ -54,6 +54,11 @@ export function themeTag(storeId: string): string {
 /** Tag of the entries that show the offers of `storeId`. */
 export function offersTag(storeId: string): string {
   return tagOf('offers', storeId);
+}
+
+/** Tag of the entries that show where `storeId` delivers. */
+export function deliveryTag(storeId: string): string {
+  return tagOf('delivery', storeId);
 }
 
 /** The P0.S2b name of {@link storeTag}, kept so existing callers keep working. */

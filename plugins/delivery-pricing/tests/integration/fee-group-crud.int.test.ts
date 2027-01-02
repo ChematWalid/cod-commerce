@@ -23,7 +23,7 @@ const codesOf = async (document: string, variables: Record<string, unknown>): Pr
   (await failureOf(suite.kit.client.query(gql(document), variables))).codes;
 
 describe('fee-group CRUD over GraphQL', () => {
-  it('creates a group with one row per wilaya, overrides only where it differs from the default', async () => {
+  it('creates a group with one row per wilaya, the price the merchant typed set in each', async () => {
     // Arrange
     await suite.kit.asOwner(suite.fixtures.a);
 
@@ -35,8 +35,8 @@ describe('fee-group CRUD over GraphQL', () => {
     const adrar = group.rates.find((rate) => rate.provinceCode === '01');
     expect(group.rates).toHaveLength(WILAYA_COUNT);
     expect(group).toMatchObject({ name: 'Standard', carrierId: null, isPlatformDefault: false, communeRates: [] });
-    expect(alger).toMatchObject({ homePrice: 500, baseHomePrice: 500, overridden: false });
-    expect(adrar).toMatchObject({ homePrice: 500, baseHomePrice: 1100, overridden: true });
+    expect(alger).toMatchObject({ homePrice: 500, baseHomePrice: 500, homeSet: true, deskSet: false });
+    expect(adrar).toMatchObject({ homePrice: 500, baseHomePrice: 1100, homeSet: true });
   });
 
   it('lists the store groups newest first and searches by name', async () => {
@@ -71,12 +71,12 @@ describe('fee-group CRUD over GraphQL', () => {
     // Act
     const { updateDeliveryFeeGroup } = await suite.kit.gql<{ updateDeliveryFeeGroup: GroupResult }>(UPDATE_GROUP, {
       id: group.id,
-      input: groupInput('After', 500),
+      input: groupInput('After', null),
     });
 
     // Assert
     expect(updateDeliveryFeeGroup.name).toBe('After');
-    expect(updateDeliveryFeeGroup.rates.find((rate) => rate.provinceCode === '16')?.overridden).toBe(false);
+    expect(updateDeliveryFeeGroup.rates.find((rate) => rate.provinceCode === '16')?.homeSet).toBe(false);
     expect(updateDeliveryFeeGroup.communeRates).toEqual([expect.objectContaining({ codeOns: 1601, homePrice: 450 })]);
   });
 
@@ -153,7 +153,7 @@ describe('fee-group CRUD over GraphQL', () => {
 });
 
 describe('setDeliveryFeeCommuneRates (D3125)', () => {
-  it('merges the named communes, leaves the others and reports overridden from the stored override', async () => {
+  it('merges the named communes, leaves the others and says which price the merchant set', async () => {
     // Arrange
     await suite.kit.asOwner(suite.fixtures.a);
     const group = await suite.kit.createGroup('Communes');
@@ -171,8 +171,8 @@ describe('setDeliveryFeeCommuneRates (D3125)', () => {
 
     // Assert
     expect(setDeliveryFeeCommuneRates.communeRates).toEqual([
-      expect.objectContaining({ codeOns: 1601, homePrice: 470, deskEnabled: null, overridden: true }),
-      expect.objectContaining({ codeOns: 1652, homePrice: null, deskEnabled: false, overridden: false }),
+      expect.objectContaining({ codeOns: 1601, homePrice: 470, deskEnabled: null, homeSet: true }),
+      expect.objectContaining({ codeOns: 1652, homePrice: null, deskEnabled: false, homeSet: false }),
     ]);
   });
 
@@ -262,7 +262,9 @@ describe('the platform default table', () => {
     // Fixture stores are Arabic, so the seeded table is named in Arabic (D3124).
     expect(group).toMatchObject({ name: 'أسعار المنصة الافتراضية', isPlatformDefault: true });
     expect(group?.rates).toHaveLength(WILAYA_COUNT);
-    expect(group?.rates.every((rate) => rate.deliveryEnabled && rate.deskEnabled && !rate.overridden)).toBe(true);
+    expect(
+      group?.rates.every((rate) => rate.deliveryEnabled && rate.deskEnabled && !rate.homeSet && !rate.deskSet),
+    ).toBe(true);
     expect(group?.rates.find((rate) => rate.provinceCode === '16')).toMatchObject({ homePrice: 500, deskPrice: 400 });
   });
 });

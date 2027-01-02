@@ -99,7 +99,7 @@ export class OrderExportReadsAdapter implements OrderExportReadsPort<Ctx> {
     facts: CodOrderExportFacts,
     script: PlaceNameScript,
   ): Promise<OrderExportSource> {
-    const town = isWilayaCode(item.wilayaCode) ? await this.towns.townOf(item.wilayaCode, item.communeOns) : undefined;
+    const town = await this.towns.townNamed(item.communeOns);
     const townName = script === 'ar' ? town?.arabicName : town?.name;
     return {
       ...item,

@@ -14,9 +14,12 @@ import { anchoredStorefrontContext } from './storefront-store.guard';
 export class StorefrontStoreContexts {
   constructor(@Inject(STOREFRONT_CONTEXTS) private readonly storefronts: StorefrontContextsPort<RequestContext>) {}
 
-  /** The storefront context of `storeId`, or `undefined` for a malformed or unknown id or an inactive store. */
-  async forStore(storeId: string): Promise<RequestContext | undefined> {
-    const found = await this.storefronts.forStore(storeId);
+  /**
+   * The storefront context of `storeId`, or `undefined` for a malformed or unknown id or an inactive store. Given
+   * `within`, the checks and every read of the answer run in its transaction (issue 485).
+   */
+  async forStore(storeId: string, within?: RequestContext): Promise<RequestContext | undefined> {
+    const found = await this.storefronts.forStore(storeId, within === undefined ? {} : { within });
     return found === undefined ? undefined : anchoredStorefrontContext(found);
   }
 }

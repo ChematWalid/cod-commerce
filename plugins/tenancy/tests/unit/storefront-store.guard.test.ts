@@ -6,7 +6,11 @@ import { StorefrontStoreGuard, storefrontContextOf } from '../../api/storefront-
 import { StorefrontStoreRefusedError, StorefrontStoreRefusedFilter } from '../../api/storefront-store-refused.filter';
 import { storefrontStoreOf } from '../../api/storefront-store-of';
 import { findTenant } from '../../api/tenant-of';
-import type { StorefrontContext, StorefrontContextsPort } from '../../application/ports/storefront-contexts.port';
+import type {
+  StorefrontContext,
+  StorefrontContextOptions,
+  StorefrontContextsPort,
+} from '../../application/ports/storefront-contexts.port';
 import type { StorefrontStoreContext } from '../../domain/storefront-store';
 
 const STORE_A: StorefrontStoreContext = {
@@ -24,7 +28,7 @@ class FakeContexts implements StorefrontContextsPort<RequestContext> {
 
   forStore(
     rawStoreId: string,
-    onRefused?: (reason: 'unknown' | 'inactive') => void,
+    { onRefused }: StorefrontContextOptions<RequestContext> = {},
   ): Promise<StorefrontContext<RequestContext> | undefined> {
     this.asked.push(rawStoreId);
     if (rawStoreId !== STORE_A.storeId) {

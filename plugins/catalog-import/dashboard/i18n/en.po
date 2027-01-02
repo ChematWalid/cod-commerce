@@ -356,10 +356,6 @@ msgid "catalog-import.price-value"
 msgstr "Value"
 
 #. js-lingui-explicit-id
-msgid "catalog-import.currency"
-msgstr "DA"
-
-#. js-lingui-explicit-id
 msgid "catalog-import.bulk-nothing-changed"
 msgstr "Choose at least one change."
 

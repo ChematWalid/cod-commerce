@@ -75,4 +75,5 @@ export const CSV_IMPORT_DIALOG_TEST_ID = 'delivery-pricing-csv-import-dialog';
 export const CSV_IMPORT_FILE_TEST_ID = 'delivery-pricing-csv-import-file';
 export const CSV_PREVIEW_TEST_ID = 'delivery-pricing-csv-preview';
 export const CSV_ISSUES_TEST_ID = 'delivery-pricing-csv-issues';
+export const CSV_RENEWED_TEST_ID = 'delivery-pricing-csv-renewed';
 export const CSV_APPLY_TEST_ID = 'delivery-pricing-csv-apply';

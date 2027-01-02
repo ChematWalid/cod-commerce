@@ -27,11 +27,8 @@ export const SEARCH_SYNONYM_MAX_LENGTH = STOREFRONT_SEARCH_MAX_QUERY;
 /** The outbox consumer that turns catalog and store changes into storefront revalidations (Task 11, D3222). */
 export const REVALIDATE_CONSUMER_NAME = 'storefront-revalidate';
 
-/**
- * How long a revalidation waits after its outbox delivery: the projection consumer writes the rows of the same event
- * on its own delivery, so expiring the list pages a little later lets them re-render from the new rows (D3222).
- */
-export const REVALIDATE_SETTLE_MS = 2_000;
+/** Changes of a store's lists within this window are one revalidation, sent when it ends. */
+export const LIST_REVALIDATION_WINDOW_MS = 2_000;
 
 /** How long the revalidate worker waits for the storefront before the job fails and retries. */
 export const REVALIDATE_TIMEOUT_MS = 5_000;

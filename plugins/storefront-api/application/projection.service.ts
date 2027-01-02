@@ -1,6 +1,7 @@
 import { PROJECTION_REBUILD_PAGE_SIZE } from '../domain/constants';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { ProjectionLockPort } from '../domain/ports/projection-lock.port';
+import type { ProjectionNewsPort } from '../domain/ports/projection-news.port';
 import type { ProjectionRepositoryPort } from '../domain/ports/projection-repository.port';
 import type { ProjectionSourcePort } from '../domain/ports/projection-source.port';
 import type { StorefrontStore, StorefrontStorePort } from '../domain/ports/storefront-store.port';
@@ -13,6 +14,7 @@ export interface ProjectionPorts {
   readonly source: ProjectionSourcePort;
   readonly projection: ProjectionRepositoryPort;
   readonly locks: ProjectionLockPort;
+  readonly news: ProjectionNewsPort;
 }
 
 /** Why a projection change did nothing: the store is gone, inactive, or not the business's. */
@@ -23,7 +25,8 @@ const sameStore = (expected: StoreScope, actual: StoreScope): boolean =>
 
 /**
  * Keeps the `storefront_product` projection of a store (D3205): reads go through a storefront context of the store
- * (catalog visibility, D3201), writes through `writeCtx`, the outbox delivery's transaction. Each method answers
+ * (catalog visibility, D3201), and reads and writes alike run in `writeCtx`, the outbox delivery's transaction.
+ * Each change tells `storefront.rows_changed` in that transaction, so a list is expired only once its rows are in. Each method answers
  * `'store-unavailable'` when the store is unknown, archived, of a suspended business or of another business than
  * `scope` says, and then writes nothing.
  *
@@ -41,15 +44,16 @@ export class ProjectionService {
     scope: StoreScope,
     productId: string,
   ): Promise<ProjectionSkip | undefined> {
-    const readable = await this.storeFor(scope);
+    const readable = await this.storeFor(writeCtx, scope);
     if (readable === undefined) return 'store-unavailable';
     const isPacked = await this.ports.source.isPacked(readable.ctx, scope, productId);
     if (isPacked) await this.ports.locks.lockStore(writeCtx, scope, 'bounded');
     else await this.ports.locks.lockProduct(writeCtx, scope, productId);
-    const store = await this.storeFor(scope);
+    const store = await this.storeFor(writeCtx, scope);
     if (store === undefined) return 'store-unavailable';
     await this.writeProduct(writeCtx, store, productId);
     if (isPacked) await this.markPacksHolding(writeCtx, store, productId);
+    await this.ports.news.rowsChanged(writeCtx, scope);
     return undefined;
   }
 
@@ -57,6 +61,7 @@ export class ProjectionService {
   async removeProduct(writeCtx: OperationContext, scope: StoreScope, productId: string): Promise<void> {
     await this.ports.locks.lockProduct(writeCtx, scope, productId);
     await this.ports.projection.remove(writeCtx, scope, productId);
+    await this.ports.news.rowsChanged(writeCtx, scope);
   }
 
   /**
@@ -66,9 +71,10 @@ export class ProjectionService {
   async relistStore(writeCtx: OperationContext, scope: StoreScope): Promise<ProjectionSkip | undefined> {
     // A relist runs in an outbox delivery: a bounded wait, retried by the outbox, never a held pooled connection.
     await this.ports.locks.lockStore(writeCtx, scope, 'bounded');
-    const store = await this.storeFor(scope);
+    const store = await this.storeFor(writeCtx, scope);
     if (store === undefined) return 'store-unavailable';
     await this.ports.projection.relist(writeCtx, scope, store.soldOutBehavior);
+    await this.ports.news.rowsChanged(writeCtx, scope);
     return undefined;
   }
 
@@ -86,7 +92,7 @@ export class ProjectionService {
    */
   async rebuildStore(writeCtx: OperationContext, scope: StoreScope): Promise<number | ProjectionSkip> {
     await this.ports.locks.lockStore(writeCtx, scope, 'unbounded');
-    const store = await this.storeFor(scope);
+    const store = await this.storeFor(writeCtx, scope);
     if (store === undefined) return 'store-unavailable';
     const walked: string[] = [];
     let after: string | null = null;
@@ -96,7 +102,8 @@ export class ProjectionService {
       walked.push(...page.ids);
       after = page.next;
     } while (after !== null);
-    await this.ports.projection.removeAllExcept(writeCtx, store.scope, walked);
+    const removed = await this.ports.projection.removeAllExcept(writeCtx, store.scope, walked);
+    if (walked.length + removed > 0) await this.ports.news.rowsChanged(writeCtx, scope);
     return walked.length;
   }
 
@@ -122,8 +129,8 @@ export class ProjectionService {
   }
 
   /** The storefront context of the scope's store, when it is available and the scope's business owns it. */
-  private async storeFor(scope: StoreScope): Promise<ReadableStore | undefined> {
-    const ctx = await this.ports.stores.contextFor(scope.storeId);
+  private async storeFor(writeCtx: OperationContext, scope: StoreScope): Promise<ReadableStore | undefined> {
+    const ctx = await this.ports.stores.contextFor(scope.storeId, writeCtx);
     if (ctx === undefined) return undefined;
     const store = this.ports.stores.storeOf(ctx);
     return sameStore(scope, store.scope) ? { ...store, ctx } : undefined;

@@ -92,10 +92,6 @@ msgid "catalog.preview-hint"
 msgstr "تتوفر المعاينة عند إطلاق واجهة المتجر."
 
 #. js-lingui-explicit-id
-msgid "catalog.currency"
-msgstr "د.ج"
-
-#. js-lingui-explicit-id
 msgid "catalog.delete-title"
 msgstr "حذف هذا المنتج؟"
 

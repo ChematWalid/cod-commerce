@@ -5,8 +5,8 @@ import {
   durableJobId,
   isSnowflake,
   type QueueName,
-  STOREFRONT_CACHE_TAG_PATTERN,
   STOREFRONT_REVALIDATE_MAX_TAGS,
+  storefrontCacheTagSchema,
 } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Logger } from '@vendure/core';
@@ -29,7 +29,7 @@ const jobDataSchema = z.object({
   jobId: z.string().min(1),
   delayMs: z.number().optional(),
   storeId: z.string().refine(isSnowflake),
-  tags: z.array(z.string().regex(STOREFRONT_CACHE_TAG_PATTERN)).min(1).max(STOREFRONT_REVALIDATE_MAX_TAGS),
+  tags: z.array(storefrontCacheTagSchema).min(1).max(STOREFRONT_REVALIDATE_MAX_TAGS),
 });
 
 /** {@link RevalidationQueuePort} on the platform's durable queues: one job per store and cause. */

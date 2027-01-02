@@ -1,6 +1,7 @@
 import { CatalogPlugin } from '@cod/plugin-catalog';
 import { GeoPlugin } from '@cod/plugin-geo';
 import { OffersPlugin } from '@cod/plugin-offers';
+import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -32,7 +33,7 @@ export const DELIVERY_PRICING_REST_CONTROLLERS = [FeeGroupsController, FeeGroupC
  * and the offers the shipping quote seam its `ShippingQuoteService` answers on. This module only wires the layers.
  */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, GeoPlugin, CatalogPlugin, OffersPlugin],
+  imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, GeoPlugin, CatalogPlugin, OffersPlugin],
   entities: DELIVERY_PRICING_ENTITIES,
   providers: [
     ...DELIVERY_PRICING_PROVIDERS,

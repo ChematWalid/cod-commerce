@@ -1,12 +1,13 @@
 import { type CarrierRate, isWilayaCode, MAX_DELIVERY_PRICE } from '@cod/shared';
+import { isEmptyCommuneRow } from './commune-rows';
 import type { CommuneRateRow, WilayaRateRow } from './fee-group';
+import type { CommuneRowsChange } from './ports/fee-group-repository.port';
 
 export type { CarrierRate };
 
-/** What a carrier sync writes: the wilaya and commune rows whose base changed, and the communes that are new. */
 export interface CarrierPriceMerge {
   readonly rates: readonly WilayaRateRow[];
-  readonly communeUpserts: readonly CommuneRateRow[];
+  readonly communeChange: CommuneRowsChange;
 }
 
 /** A carrier rate of one commune. */
@@ -45,31 +46,55 @@ function communeWithBases(stored: CommuneRateRow | undefined, rate: CommuneCarri
   };
 }
 
-/**
- * A carrier sync (D3107, D3125): writes the carrier's prices as `base*` at wilaya and commune level and keeps every
- * `override*` and switch, so a merchant's edit survives. A wilaya or commune the carrier lacks keeps its base; a
- * wilaya the group has no row for gets none. Pure: the caller checked the rates with {@link carrierRatesProblem}.
- */
-export function mergeCarrierPrices(
+const hasCarrierPrice = (row: CommuneRateRow): boolean => row.baseHome !== null || row.baseDesk !== null;
+
+export function withoutCarrierPrices(rows: readonly CommuneRateRow[]): CommuneRowsChange {
+  const cleared = rows.filter(hasCarrierPrice).map((row) => ({ ...row, baseHome: null, baseDesk: null }));
+  return {
+    upserts: cleared.filter((row) => !isEmptyCommuneRow(row)),
+    removals: cleared.filter(isEmptyCommuneRow).map((row) => row.codeOns),
+  };
+}
+
+function wilayasWithCarrierPrices(
   rows: readonly WilayaRateRow[],
-  communeRows: readonly CommuneRateRow[],
   carrierRates: readonly CarrierRate[],
-): CarrierPriceMerge {
+): WilayaRateRow[] {
   const wilayaRates = new Map(
     carrierRates.filter((rate) => !isCommuneRate(rate)).map((rate) => [rate.provinceCode, rate]),
   );
-  const rates = rows.flatMap((row) => {
+  return rows.flatMap((row) => {
     const rate = wilayaRates.get(row.provinceCode);
     if (rate === undefined || (row.baseHome === rate.home && row.baseDesk === rate.desk)) return [];
     return [{ ...row, baseHome: rate.home, baseDesk: rate.desk }];
   });
+}
+
+function communesWithCarrierPrices(
+  communeRows: readonly CommuneRateRow[],
+  carrierRates: readonly CarrierRate[],
+): CommuneRowsChange {
   const stored = new Map(communeRows.map((row) => [row.codeOns, row]));
-  const communeUpserts = carrierRates
-    .filter(isCommuneRate)
+  const communeRates = carrierRates.filter(isCommuneRate);
+  const named = new Set(communeRates.map((rate) => rate.codeOns));
+  const answeredWilayas = new Set(carrierRates.map((rate) => rate.provinceCode));
+  const dropped = withoutCarrierPrices(
+    communeRows.filter((row) => answeredWilayas.has(row.provinceCode) && !named.has(row.codeOns)),
+  );
+  const priced = communeRates
     .filter((rate) => {
       const row = stored.get(rate.codeOns);
       return row === undefined || row.baseHome !== rate.home || row.baseDesk !== rate.desk;
     })
     .map((rate) => communeWithBases(stored.get(rate.codeOns), rate));
-  return { rates, communeUpserts };
+  return { upserts: [...priced, ...dropped.upserts], removals: dropped.removals };
 }
+
+export const mergeCarrierPrices = (
+  rows: readonly WilayaRateRow[],
+  communeRows: readonly CommuneRateRow[],
+  carrierRates: readonly CarrierRate[],
+): CarrierPriceMerge => ({
+  rates: wilayasWithCarrierPrices(rows, carrierRates),
+  communeChange: communesWithCarrierPrices(communeRows, carrierRates),
+});

@@ -5,6 +5,7 @@ import { groupIdOf } from '../domain/group-id';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
 import type { FeeGroupPorts } from './fee-group-ports';
+import { lockRoomForAnOption } from './pricing-option-room';
 
 /**
  * `duplicateDeliveryFeeGroup` (D3140): "Copy" a pricing option of the store into a new one of the same store, with
@@ -27,6 +28,7 @@ export class DuplicateFeeGroupService {
     const id = groupIdOf(rawId);
     if (id === undefined) throw new DeliveryFeeGroupNotFoundError();
     return this.ports.transaction.run(ctx, scope, async (tx) => {
+      await lockRoomForAnOption(this.ports, tx, scope);
       if (!(await this.ports.groups.share(tx, scope, id))) throw new DeliveryFeeGroupNotFoundError();
       const source = await this.reread(tx, scope, id);
       const settings = { ...settingsOfGroup(source), name: input.name };

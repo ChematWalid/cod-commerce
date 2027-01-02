@@ -1,5 +1,6 @@
 import type { DeliveryFeeCommunePricesInput } from '@cod/shared';
 import { setCommunePrices } from '../domain/bulk-prices';
+import { isEmptyCommuneChange } from '../domain/commune-rows';
 import { InvalidDeliveryFeeInputError } from '../domain/errors';
 import type { FeeGroupRecord } from '../domain/fee-group';
 import type { OperationContext } from '../domain/ports/operation-context';
@@ -30,8 +31,7 @@ export class SetCommunePricesService {
       const towns = await this.ports.towns.townsOf(provinceCode);
       const stored = group.communeRates.filter((row) => row.provinceCode === provinceCode);
       const change = setCommunePrices(towns, provinceCode, stored, prices);
-      // Like a no-op adjustment (D3143): no write, so updatedAt does not move and no editor reloads.
-      if (change.upserts.length === 0 && change.removals.length === 0) return;
+      if (isEmptyCommuneChange(change)) return;
       await this.ports.groups.writeCommuneRows(tx, scope, group.id, change);
     });
   }

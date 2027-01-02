@@ -184,6 +184,43 @@ describe('saving prices read before another write (issue 360)', () => {
   });
 });
 
+describe('applying an import previewed before another write', () => {
+  const IMPORT = `mutation ($groupId: String!, $file: Upload!, $dryRun: Boolean, $expectedUpdatedAt: String) {
+    importDeliveryFeeGroupCsv(groupId: $groupId, file: $file, dryRun: $dryRun, expectedUpdatedAt: $expectedUpdatedAt) {
+      applied updatedAt
+    }
+  }`;
+  const file = pricingCsv('wilaya,31,,640,400,true,true');
+  interface ImportAnswer {
+    readonly data: { readonly importDeliveryFeeGroupCsv: { readonly updatedAt: string } } | null;
+    readonly errors?: readonly { readonly extensions?: { readonly code?: string } }[];
+  }
+  const imported = async (variables: object): Promise<ImportAnswer> =>
+    (await suite.kit.upload(IMPORT, { ...variables }, file)).body as ImportAnswer;
+
+  it('is refused over GraphQL and REST and writes nothing; the version of a new preview is accepted', async () => {
+    // Arrange
+    const { id: groupId } = await openedGroup('Previewed');
+    const preview = await imported({ groupId });
+    const expectedUpdatedAt = preview.data?.importDeliveryFeeGroupCsv.updatedAt;
+    await accepted(suite.kit.rest('POST', `${pathOf(groupId)}/adjust`, priceAdjustment()));
+    const written = await suite.kit.group(groupId);
+    const applyPath = (version: string) => `${pathOf(groupId)}/import?dryRun=false&expectedUpdatedAt=${version}`;
+
+    // Act
+    const graphql = await imported({ groupId, dryRun: false, expectedUpdatedAt });
+    const rest = await suite.kit.restCsv(applyPath(String(expectedUpdatedAt)), file);
+    const unwritten = await suite.kit.group(groupId);
+    const current = await suite.kit.restCsv(applyPath(String(written?.updatedAt)), file);
+
+    // Assert
+    expect(graphql.errors?.map((error) => error.extensions?.code)).toEqual([D.STALE]);
+    expect(rest).toMatchObject({ status: 409, body: { code: D.STALE } });
+    expect(unwritten).toEqual(written);
+    expect(current).toMatchObject({ status: 200, body: { applied: true } });
+  });
+});
+
 describe('a stale version aimed at an option of someone else', () => {
   it.each([
     ['another business (B)', () => [suite.fixtures.b, suite.fixtures.b.stores[0]] as const],
