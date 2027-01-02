@@ -31,6 +31,8 @@ export class FeeGroupCsvResolver {
     @Args('dryRun') dryRun: unknown,
     @Args('expectedUpdatedAt') expectedUpdatedAt: unknown,
   ): Promise<DeliveryFeeCsvImportDto> {
-    return withDeliveryPricingErrors(() => this.actions.importUpload(ctx, groupId, file, { dryRun, expectedUpdatedAt }));
+    return withDeliveryPricingErrors(() =>
+      this.actions.importUpload(ctx, groupId, file, { dryRun, expectedUpdatedAt }),
+    );
   }
 }

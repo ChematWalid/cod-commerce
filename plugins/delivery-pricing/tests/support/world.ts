@@ -47,7 +47,10 @@ export const STORE_B1: StoreScope = {
   storeId: toStoreId(toSnowflake('1000000000000000021')),
 };
 
-export function groupInput(fields: Partial<DeliveryFeeGroupInput> = {}, price: number | null = 600): DeliveryFeeGroupInput {
+export function groupInput(
+  fields: Partial<DeliveryFeeGroupInput> = {},
+  price: number | null = 600,
+): DeliveryFeeGroupInput {
   return {
     name: 'Standard',
     carrierId: null,

@@ -22,7 +22,13 @@ describe('commune rows of a wilaya (D3125)', () => {
     // Arrange
     const towns = [townOf(1601, '16'), townOf(1602, '16'), townOf(1603, '16', false)];
     const stored = [
-      communeRateOf(1601, '16', { homePrice: 550, homeSet: true, baseHomePrice: 500, deskPrice: 300, baseDeskPrice: 300 }),
+      communeRateOf(1601, '16', {
+        homePrice: 550,
+        homeSet: true,
+        baseHomePrice: 500,
+        deskPrice: 300,
+        baseDeskPrice: 300,
+      }),
       communeRateOf(1602, '16', { homePrice: 620, homeSet: true, deliveryEnabled: false }),
     ];
 

@@ -425,3 +425,17 @@ The full text of D6700 to D6729 and D6745 to D6748 is in `docs/roadmap/plans/P6.
 | D6746 | A pack has no "Low". | The alert level belongs to a counted variant, and a pack is never counted. | A merchant sees "Low" on the product only. |
 | D6747 | The pack's stock setting is null, by two migrations. Sending it is refused, and so is a pack named by id in "Stop orders" or "Resume orders"; "for all" skips packs. | A value dropped in silence looks saved. | Old containers, also after a rollback, cannot list packs. No real store before P10. |
 | D6748 | Accepted: a pack saved while its product's stock moves can show an old badge until the next news of that product. | Closing it needs a lock between saving a pack and ordering, or one that could deadlock. | A buyer learns "sold out" from the quote. |
+
+## Before P7
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D6980 | A carrier's answer for a wilaya is its whole list there: a town it doesn't name loses the carrier's price and follows the wilaya again (amends D3136). Wilayas it doesn't answer are left alone. | Towns kept the last carrier's price for ever. | A carrier that names only some of its special towns loses the others until it names them. |
+| D6981 | An option whose carrier changes starts again from the platform's default prices, and its towns keep only what the merchant set. | The old carrier's prices are wrong for the new one from the first order. | Until the new carrier's prices arrive, buyers see the defaults. |
+| D6982 | `1801300000000` clears the carrier's town prices of options without a carrier. Options that name one are corrected by its next daily price sync. Two cases stay as they are: a wilaya the carrier doesn't answer, and a carrier that gives no prices. | The `base` columns are only ever written by a carrier or a default, so nothing typed by a merchant is touched. | Those two keep an old town price until the merchant sets one. |
+| D6983 | The API and the editor say "set by the merchant" apart for home and desk (`homeSet`, `deskSet`), and a save sends null for a price that isn't. Replaces `overridden` and D5401. | A price typed equal to the carrier's was lost at the next sync. | A client that sends every price marks them all as set. |
+| D6984 | A new option starts from the prices of the store's own default table. | The form shows those, and a carrier may have updated them. | — |
+| D6985 | In a CSV, a value equal to the price shown changes nothing, so a file can't mark such a price as set. | An export must import back without a change. | The merchant sets it in the editor. |
+| D6986 | An import sends back the `updatedAt` of its preview. If the prices changed since, nothing is written and the dashboard shows the new preview. The value is optional, as for the other saves (issue 360). | A file could undo a raise the preview never showed. | A REST client that leaves it out keeps the old risk. |
+| D6987 | Every answer that holds an option's prices needs `delivery.pricing.view`, besides the key of the action. | A copy gave the prices to someone who may not see them, and so did six other actions. | A custom role with edit but not view can't save until it gets view. |
+| D6988 | A store keeps at most 50 pricing options, `pricingOptionsPerStore` in `packages/shared/src/delivery/limits.json`. Options above it stay, and no new one is added. | No limit meant no bound on rows. | Edit the number. |

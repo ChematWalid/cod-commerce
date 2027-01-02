@@ -155,9 +155,7 @@ describe('a pricing save refused as stale (issue 711)', () => {
     await byTestId(page, CSV_IMPORT_FILE_TEST_ID).setInputFiles({
       name: 'prices.csv',
       mimeType: 'text/csv',
-      buffer: Buffer.from(
-        `${PRICING_CSV_COLUMNS.join(',')}\r\nwilaya,${WILAYA},,640,400,true,true`,
-      ),
+      buffer: Buffer.from(`${PRICING_CSV_COLUMNS.join(',')}\r\nwilaya,${WILAYA},,640,400,true,true`),
     });
     const homeCell = byTestId(page, CSV_PREVIEW_TEST_ID).locator('tbody td').nth(2);
     await expect.poll(() => homeCell.innerText()).toBe(`${String(HOME_PRICE)} → 640`);

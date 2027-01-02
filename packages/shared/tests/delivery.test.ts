@@ -137,7 +137,13 @@ describe('deliveryFeeGroupSchema', () => {
       isPlatformDefault: true,
       createdAt: '2026-11-22T10:00:00.000Z',
       updatedAt: '2026-11-22T10:00:00.000Z',
-      rates: allRates().map((rate) => ({ ...rate, baseHomePrice: 600, baseDeskPrice: 400, homeSet: true, deskSet: false })),
+      rates: allRates().map((rate) => ({
+        ...rate,
+        baseHomePrice: 600,
+        baseDeskPrice: 400,
+        homeSet: true,
+        deskSet: false,
+      })),
       communeRates: [
         {
           codeOns: 1601,

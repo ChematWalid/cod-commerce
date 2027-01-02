@@ -262,7 +262,9 @@ describe('the platform default table', () => {
     // Fixture stores are Arabic, so the seeded table is named in Arabic (D3124).
     expect(group).toMatchObject({ name: 'أسعار المنصة الافتراضية', isPlatformDefault: true });
     expect(group?.rates).toHaveLength(WILAYA_COUNT);
-    expect(group?.rates.every((rate) => rate.deliveryEnabled && rate.deskEnabled && !rate.homeSet && !rate.deskSet)).toBe(true);
+    expect(
+      group?.rates.every((rate) => rate.deliveryEnabled && rate.deskEnabled && !rate.homeSet && !rate.deskSet),
+    ).toBe(true);
     expect(group?.rates.find((rate) => rate.provinceCode === '16')).toMatchObject({ homePrice: 500, deskPrice: 400 });
   });
 });
