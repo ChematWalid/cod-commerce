@@ -114,11 +114,8 @@ describe('a count beside a parcel nobody confirmed (6d-1)', () => {
     else await expect(counting).resolves.toBeUndefined();
   });
 
-  it.each([
-    ['an order of no store of the member', { codOrderId: null, orderNumber: null }],
-    ['a shipment without a parcel', { parcel: null }],
-  ])('names support for %s, since nobody can answer for it', async (_case, more) => {
-    world.openShipments.push(openShipment(more));
+  it('names support for a shipment without a parcel, since nobody can answer for it', async () => {
+    world.openShipments.push(openShipment({ parcel: null }));
 
     await expect(count(0)).rejects.toMatchObject({ code: C.SHIPMENT_UNFINISHED, shipment: { orderNumber: null } });
   });

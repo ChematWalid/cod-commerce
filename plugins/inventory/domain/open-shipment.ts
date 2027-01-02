@@ -15,6 +15,6 @@ export interface OpenShipment extends ShipmentState {
   readonly fulfilmentId: string;
   readonly variantId: string;
   readonly units: number;
-  readonly codOrderId: string | null;
+  readonly codOrderId: string;
   readonly parcel: PackedParcel | null;
 }

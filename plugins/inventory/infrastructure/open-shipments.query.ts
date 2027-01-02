@@ -31,7 +31,7 @@ const openShipmentsSql = (among = ''): string => `
       WHERE p."businessId" = o."businessId" AND p."codOrderId" = o.id AND ${parcelUnsettledSql('p')}) AS "isInDoubt",
     packed."createdAt" AS "packedAt", account.name AS company, origin."locationId"::text AS "originId"
   FROM open
-  LEFT JOIN cod_order o ON o."orderId" = open."orderId" AND o."businessId" = $1 AND o."storeId" = ANY($2::bigint[])
+  JOIN cod_order o ON o."orderId" = open."orderId" AND o."businessId" = $1 AND o."storeId" = ANY($2::bigint[])
   LEFT JOIN LATERAL (
     SELECT p.id, p."createdAt", p."carrierAccountId" FROM parcel p
     WHERE p."businessId" = o."businessId" AND p."codOrderId" = o.id AND p."fulfilmentId" = open.id

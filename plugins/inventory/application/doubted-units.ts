@@ -27,7 +27,7 @@ export class DoubtedUnits {
 const numberedFor = (
   visible: ReadonlySet<string>,
   { codOrderId, orderNumber, units }: OpenShipment,
-): UnitsInDoubtView => ({ units, orderNumber: codOrderId !== null && visible.has(codOrderId) ? orderNumber : null });
+): UnitsInDoubtView => ({ units, orderNumber: visible.has(codOrderId) ? orderNumber : null });
 
 function withUnits(views: readonly UnitsInDoubtView[], view: UnitsInDoubtView): readonly UnitsInDoubtView[] {
   const known = views.find(({ orderNumber }) => orderNumber === view.orderNumber);

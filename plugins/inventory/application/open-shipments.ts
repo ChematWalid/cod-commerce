@@ -11,12 +11,12 @@ export async function ordersSeenAmong(
   caller: Pick<StockCaller, 'scope'>,
   shipments: readonly Pick<OpenShipment, 'codOrderId'>[],
 ): Promise<ReadonlySet<string>> {
-  const orderIds = [...new Set(shipments.flatMap(({ codOrderId }) => codOrderId ?? []))];
+  const orderIds = [...new Set(shipments.map(({ codOrderId }) => codOrderId))];
   return orderIds.length === 0 ? NONE : visibleOrders.among(caller, orderIds);
 }
 
 function refusalOf(open: readonly OpenShipment[], visible: ReadonlySet<string>): ShipmentOpenError | undefined {
-  const named = open.find(({ codOrderId }) => codOrderId !== null && visible.has(codOrderId));
+  const named = open.find(({ codOrderId }) => visible.has(codOrderId));
   const [first] = open;
   if (named !== undefined) return new ShipmentOpenError(named);
   return first === undefined ? undefined : new ShipmentOpenError({ ...first, orderNumber: null });

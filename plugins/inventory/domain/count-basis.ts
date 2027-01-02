@@ -15,10 +15,9 @@ export interface CountedShipment {
   readonly isCounted: boolean;
 }
 
-export type AskedShipment = OpenShipment & { readonly codOrderId: string; readonly parcel: PackedParcel };
+export type AskedShipment = OpenShipment & { readonly parcel: PackedParcel };
 
-export const canBeAsked = (shipment: OpenShipment): shipment is AskedShipment =>
-  shipment.codOrderId !== null && shipment.parcel !== null;
+export const canBeAsked = (shipment: OpenShipment): shipment is AskedShipment => shipment.parcel !== null;
 
 export function answeredBy(
   asked: readonly AskedShipment[],

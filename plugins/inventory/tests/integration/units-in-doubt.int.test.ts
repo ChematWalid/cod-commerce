@@ -113,8 +113,6 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
         parcel: { company: expect.any(String) as string },
       },
     ]);
-    expect(await askedAs(kit.b())).toMatchObject([
-      { codOrderId: null, orderNumber: null, isInDoubt: false, isBeingSent: false, parcel: null },
-    ]);
+    expect(await askedAs(kit.b())).toEqual([]);
   });
 });
