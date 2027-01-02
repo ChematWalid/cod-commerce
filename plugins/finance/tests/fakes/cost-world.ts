@@ -1,3 +1,4 @@
+import type { AdOfProductView } from '@cod/shared';
 import { vi } from 'vitest';
 import type { CostPorts } from '../../application/costs/cost-ports';
 import type { NewAdSpend } from '../../domain/costs/ad-spend';
@@ -32,7 +33,7 @@ export function costWorld() {
   const memberNames = new Map<string, string>();
   const salariesBooked = new Map<string, number>();
   const productsOf = new Map([['5', ['50']]]);
-  const ads = new Map([['50', [{ adId: 'ad-1', campaign: 'Winter' }]]]);
+  const ads = new Map<string, readonly AdOfProductView[]>([['50', [{ adId: 'ad-1', campaign: 'Winter' }]]]);
   const productNames = new Map([['50', 'Watch']]);
   const productNamesOf = vi.fn<CostPorts['productNames']['of']>(() => Promise.resolve(productNames));
   const settings = { hasNoFixedCosts: true };
@@ -82,7 +83,10 @@ export function costWorld() {
       isInStore: (_scope, storeId, productId) => Promise.resolve(productsOf.get(storeId)?.includes(productId) === true),
       isInBusiness: (_scope, productId) => Promise.resolve([...productsOf.values()].flat().includes(productId)),
     },
-    ads: { of: (_scope, productId) => Promise.resolve(ads.get(productId) ?? []) },
+    ads: {
+      isOf: (_scope, productId, adId) => Promise.resolve((ads.get(productId) ?? []).some((ad) => ad.adId === adId)),
+      of: (_scope, productId, limit) => Promise.resolve((ads.get(productId) ?? []).slice(0, limit)),
+    },
     productSearch: { page: refused },
     productNames: { of: productNamesOf },
     expenses: {
@@ -169,7 +173,7 @@ export function costWorld() {
 
   return {
     ...{ wallets, ports, expenses, expenseOf, amounts, charges, changes, adSpends, corrections, rates, settings },
-    ...{ booked, told, salariesBooked, salaries, memberNames, productNamesOf },
+    ...{ ads, booked, told, salariesBooked, salaries, memberNames, productNamesOf },
     bookedAdSpends,
   };
 }

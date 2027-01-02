@@ -38,6 +38,12 @@ export interface AdOfProductView {
   readonly campaign: string | null;
 }
 
+/** The ads that brought a product's orders, the most orders first; `hasMore` when there are others than those listed. */
+export interface AdsOfProductView {
+  readonly rows: readonly AdOfProductView[];
+  readonly hasMore: boolean;
+}
+
 export interface AdSpendView {
   readonly id: string;
   readonly platform: AdPlatform;

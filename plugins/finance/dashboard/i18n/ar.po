@@ -1904,6 +1904,10 @@ msgid "finance.every-ad-of-product"
 msgstr "كل إعلانات هذا المنتج"
 
 #. js-lingui-explicit-id
+msgid "finance.more-ads-of-product"
+msgstr "تظهر هنا الإعلانات التي جلبت أكثر الطلبات فقط، وعددها {count}."
+
+#. js-lingui-explicit-id
 msgid "finance.no-ads-of-product"
 msgstr "لم يأتِ أي طلب لهذا المنتج من إعلان بعد، لذلك يُحسب على المنتج كله."
 

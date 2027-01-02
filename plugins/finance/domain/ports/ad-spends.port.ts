@@ -17,5 +17,6 @@ export interface AdSpends {
 }
 
 export interface ProductAds {
-  of(scope: TenantScope, productId: string): Promise<readonly AdOfProductView[]>;
+  isOf(scope: TenantScope, productId: string, adId: string): Promise<boolean>;
+  of(scope: TenantScope, productId: string, limit: number): Promise<readonly AdOfProductView[]>;
 }

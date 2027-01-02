@@ -89,7 +89,10 @@ describe('ad spend', () => {
       await kit.sql('UPDATE cod_order_item SET "productId" = $2 WHERE "codOrderId" = $1', [orderId, productId]);
     }
     await store().asOwner(a());
-    expect((await kit.adsOfProduct(productId)).body).toEqual([{ adId: 'ad-a', campaign: 'Winter' }]);
+    expect((await kit.adsOfProduct(productId)).body).toEqual({
+      rows: [{ adId: 'ad-a', campaign: 'Winter' }],
+      hasMore: false,
+    });
     const ofProduct = (adId: string) => spent({ storeId: a().stores[0].id, productId, adId });
 
     const foreign = await refusedWithoutAWrite(() => recordAdSpend(ofProduct('ad-b')), 422);

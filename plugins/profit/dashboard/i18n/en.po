@@ -628,6 +628,10 @@ msgid "profit.after-ads"
 msgstr "Profit after ads"
 
 #. js-lingui-explicit-id
+msgid "profit.ads-unlisted"
+msgstr "Only the ads with the most orders are listed. Ads not listed: {count}."
+
+#. js-lingui-explicit-id
 msgid "profit.no-ads"
 msgstr "No order of this product and no ad spend on these days. Choose other days."
 

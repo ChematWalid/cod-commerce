@@ -1,4 +1,4 @@
-import { FINANCE_ERROR_CODES as C } from '@cod/shared';
+import { ADS_LISTED_MAX, FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CostListsService } from '../../application/costs/cost-lists.service';
 import { CorrectBookedAmountService } from '../../application/costs/correct-booked-amount.service';
@@ -82,8 +82,33 @@ describe('the ads of a product', () => {
   it('are those that brought its orders, of a product of the business only', async () => {
     const lists = new CostListsService(desk().ports);
 
-    expect(await lists.adsOf(CALLER.scope, '50')).toEqual([{ adId: 'ad-1', campaign: 'Winter' }]);
+    expect(await lists.adsOf(CALLER.scope, '50')).toEqual({
+      rows: [{ adId: 'ad-1', campaign: 'Winter' }],
+      hasMore: false,
+    });
     await expect(lists.adsOf(CALLER.scope, '51')).rejects.toMatchObject({ code: C.PRODUCT_NOT_FOUND });
+  });
+});
+
+describe('a product with more ads than are listed', () => {
+  const adsNamed = (count: number) =>
+    Array.from({ length: count }, (_, at) => ({ adId: `ad-${String(at)}`, campaign: null }));
+
+  it('lists the first of them and says that there are more, and takes spend on any', async () => {
+    const { ads, record, adSpends, ports } = desk();
+    ads.set('50', adsNamed(ADS_LISTED_MAX + 1));
+
+    const listed = await new CostListsService(ports).adsOf(CALLER.scope, '50');
+    await record({
+      currency: 'DZD',
+      walletId: null,
+      storeId: '5',
+      productId: '50',
+      adId: `ad-${String(ADS_LISTED_MAX)}`,
+    });
+
+    expect([listed.rows.length, listed.hasMore]).toEqual([ADS_LISTED_MAX, true]);
+    expect(adSpends).toHaveLength(1);
   });
 });
 

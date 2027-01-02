@@ -628,6 +628,10 @@ msgid "profit.after-ads"
 msgstr "الربح بعد الإعلانات"
 
 #. js-lingui-explicit-id
+msgid "profit.ads-unlisted"
+msgstr "تظهر هنا الإعلانات ذات أكثر الطلبات فقط. عدد الإعلانات غير الظاهرة: {count}."
+
+#. js-lingui-explicit-id
 msgid "profit.no-ads"
 msgstr "لا يوجد طلب لهذا المنتج ولا إنفاق على إعلاناته في هذه الأيام. اختر أيامًا أخرى."
 

@@ -1,5 +1,6 @@
 import {
-  type AdOfProductView,
+  ADS_LISTED_MAX,
+  type AdsOfProductView,
   type AdSpendView,
   type CorrectionView,
   daysAfter,
@@ -165,9 +166,10 @@ export class CostListsService {
     return { rows: rows.map((spend) => adSpendView(spend, productNamed)), next };
   }
 
-  async adsOf(scope: TenantScope, productId: string): Promise<readonly AdOfProductView[]> {
+  async adsOf(scope: TenantScope, productId: string): Promise<AdsOfProductView> {
     if (!(await this.ports.products.isInBusiness(scope, productId))) throw new ProductNotFoundError();
-    return this.ports.ads.of(scope, productId);
+    const ads = await this.ports.ads.of(scope, productId, ADS_LISTED_MAX + 1);
+    return { rows: ads.slice(0, ADS_LISTED_MAX), hasMore: ads.length > ADS_LISTED_MAX };
   }
 
   async rates(scope: TenantScope, page: PageWindow): Promise<Page<ExchangeRateView>> {

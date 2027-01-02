@@ -108,7 +108,7 @@ ad_spend_api() {
     'b.rows.some((r)=>r.name==="Synthetic scarf")&&b.rows.every((r)=>Object.keys(r).sort().join()==="id,name,storeId")'
   probe cost-products GET "/finance/cost-products?storeId=$demo_store" - finance.store-not-found
   shown ads-of-product 'The ads of the scarf' GET "$path/ads?productId=$SCARF_PRODUCT" - 200 \
-    "b.map((ad)=>ad.adId).sort().join()==='$WINTER_AD,$SPRING_AD'"
+    "b.rows.map((ad)=>ad.adId).sort().join()==='$WINTER_AD,$SPRING_AD'"
   probe ads-of-product GET "$path/ads?productId=$SCARF_PRODUCT" - finance.product-not-found
   body=$(once_body "platform:'tiktok',currency:'DZD',amount:900,spentOn:'$today',storeId:'$demo_store',productId:'$SCARF_PRODUCT',adId:'$SPRING_AD'")
   shown ad-spend-record 'For one ad of the scarf' POST $path "$body" 201 'b.id!==null'

@@ -1904,6 +1904,10 @@ msgid "finance.every-ad-of-product"
 msgstr "All ads of this product"
 
 #. js-lingui-explicit-id
+msgid "finance.more-ads-of-product"
+msgstr "Only the {count} ads that brought the most orders are listed."
+
+#. js-lingui-explicit-id
 msgid "finance.no-ads-of-product"
 msgstr "No order of this product came from an ad yet, so it counts for the product as a whole."
 
