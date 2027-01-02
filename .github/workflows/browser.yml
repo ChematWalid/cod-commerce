@@ -134,19 +134,22 @@ jobs:
       matrix:
         include:
           - part: dashboard-1
-            command: pnpm --filter @cod/server test:browser --shard=1/5
+            command: pnpm --filter @cod/server test:browser --shard=1/6
             preload: ''
           - part: dashboard-2
-            command: pnpm --filter @cod/server test:browser --shard=2/5
+            command: pnpm --filter @cod/server test:browser --shard=2/6
             preload: ''
           - part: dashboard-3
-            command: pnpm --filter @cod/server test:browser --shard=3/5
+            command: pnpm --filter @cod/server test:browser --shard=3/6
             preload: ''
           - part: dashboard-4
-            command: pnpm --filter @cod/server test:browser --shard=4/5
+            command: pnpm --filter @cod/server test:browser --shard=4/6
             preload: ''
           - part: dashboard-5
-            command: pnpm --filter @cod/server test:browser --shard=5/5
+            command: pnpm --filter @cod/server test:browser --shard=5/6
+            preload: ''
+          - part: dashboard-6
+            command: pnpm --filter @cod/server test:browser --shard=6/6
             preload: ''
           - part: storefront
             command: pnpm --filter @cod/storefront test:smoke && pnpm --filter @cod/storefront test:browser
