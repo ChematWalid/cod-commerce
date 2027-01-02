@@ -54,7 +54,6 @@ export class StockReaches {
     return within(reach, named);
   }
 
-  /** The stores whose past the member may see, archived ones too, since the profit report still counts them. */
   async past(ctx: RequestContext, named: readonly string[] | undefined, keys: PastKeys): Promise<PastReach> {
     const stores = await this.storesOf(ctx);
     const storeIds = idsHolding(ctx, keys.view, stores);
@@ -68,7 +67,6 @@ export class StockReaches {
     };
   }
 
-  /** The store whose past is changed: the one named, where the member must hold every key, or else the open one. */
   async changedStore(ctx: RequestContext, named: string | undefined, keys: readonly PermissionKey[]): Promise<string> {
     if (named === undefined) return tenantOf(ctx).activeStoreId;
     const stores = await this.storesOf(ctx);

@@ -7,6 +7,7 @@ import type { PageWindow } from '../domain/ports/stock-reads.port';
 import { STOCK_LOST_REASONS } from '../domain/constants';
 import { GoodsMoveEntity } from './goods-move.entity';
 import { fillShelfSql } from './missing-costs/fill-shelf.sql';
+import { MISSING_COUNT } from './missing-costs/gap-count.sql';
 import {
   FILL_MOVES_SQL,
   FILL_UNRECORDED_SQL,
@@ -23,7 +24,7 @@ const listSql = (direction: 'ASC' | 'DESC', isOfReport: boolean): string => `
     variant.sku, ${nameSql('product_translation', 'variant."productId"', '$3')} AS title,
     ${nameSql('product_variant_translation', 'variant.id', '$3')} AS name,
     COUNT(DISTINCT gap."codOrderId")::int AS orders, SUM(gap.units)::int AS units, SUM(gap."lostUnits")::int AS "lostUnits",
-    (COUNT(DISTINCT gap."codOrderId") + COUNT(gap."movementId"))::int AS missing, ${IS_COUNTED} AS "isCounted",
+    ${MISSING_COUNT} AS missing, ${IS_COUNTED} AS "isCounted",
     CASE WHEN ${IS_COUNTED} THEN item."unitCost" END AS price
   FROM (${unpricedGoodsSql({ business: '$1::bigint', stores: '$2' })}) gap
   JOIN product_variant variant ON variant.id = gap."variantId"
@@ -42,7 +43,7 @@ const WAS_SOLD_OR_LOST = `EXISTS (SELECT 1 FROM goods_out sold
 
 const FIND_SQL = `
   SELECT ${nameSql('product_variant_translation', 'variant.id', '$4')} AS name,
-    (COUNT(DISTINCT gap."codOrderId") + COUNT(gap."movementId"))::int AS missing
+    ${MISSING_COUNT} AS missing
   FROM product_variant variant
   LEFT JOIN (${unpricedGoodsSql({ business: '$1::bigint', stores: '$2', variant: '$3' })}) gap ON TRUE
   WHERE variant.id = $3::int AND (gap."variantId" IS NOT NULL OR ${WAS_SOLD_OR_LOST})
@@ -54,12 +55,12 @@ export class MissingCostsRepository implements MissingCosts {
 
   async newestFirst(
     scope: TenantScope,
-    { storeIds, range }: CostReach,
+    { storeIds, from, before: end }: CostReach,
     { after, before, limit }: PageWindow<string>,
   ): Promise<readonly MissingCost[]> {
-    const statement = listSql(before === undefined ? 'DESC' : 'ASC', range !== undefined);
+    const statement = listSql(before === undefined ? 'DESC' : 'ASC', from !== undefined);
     const page = [[...storeIds], languageOf(scope), after ?? before ?? null, limit];
-    const days = range === undefined ? [] : [range.from, range.before];
+    const days = from === undefined ? [] : [from, end];
     const rows = await this.run<MissingCost>(scope, statement, [...page, ...days]);
     return before === undefined ? rows : [...rows].reverse();
   }

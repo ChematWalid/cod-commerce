@@ -22,7 +22,7 @@ export class MissingCostsListService {
   ) {}
 
   async page(scope: TenantScope, sight: MissingCostsSight, window: PageWindow<string>): Promise<MissingCostsPage> {
-    const reach = { storeIds: sight.storeIds, range: sight.range };
+    const reach = { storeIds: sight.storeIds, from: sight.from, before: sight.before };
     const { rows, pageInfo } = await pageWithin<MissingCost, string>(window, {
       read: (asked) => this.goods.newestFirst(scope, reach, asked),
       positionOf: variantIdOf,

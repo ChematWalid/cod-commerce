@@ -2,8 +2,7 @@ import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
   BUSINESS_TIME_ZONE,
-  daysAfter,
-  dayStartIn,
+  dayRangeIn,
   fillOrderCostsBodySchema,
   IDEMPOTENCY_KEY_HEADER,
   INVENTORY_ROUTES as R,
@@ -14,7 +13,6 @@ import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Post, Query, UseF
 import { Ctx, type RequestContext } from '@vendure/core';
 import { FillOrderCostsService } from '../application/fill-order-costs.service';
 import { MissingCostsListService } from '../application/missing-costs-list.service';
-import type { CostRange } from '../domain/ports/order-costs.port';
 import { InventoryRestErrorFilter } from './error-mapping';
 import { parsed } from './parsed-body';
 import { INVENTORY_KEYS as K } from './permissions';
@@ -23,16 +21,6 @@ import { StockReaches } from './stock-reaches';
 import { stockRequestOf } from './stock-request';
 
 const PRICE_KEYS = { view: K.viewPrices, change: K.editPrices };
-
-interface AskedDays {
-  readonly from?: string | undefined;
-  readonly to?: string | undefined;
-}
-
-function rangeOf({ from, to }: AskedDays): CostRange | undefined {
-  if (from === undefined || to === undefined) return undefined;
-  return { from: dayStartIn(from, BUSINESS_TIME_ZONE), before: dayStartIn(daysAfter(to, 1), BUSINESS_TIME_ZONE) };
-}
 
 @Controller()
 @RequireJson()
@@ -49,7 +37,8 @@ export class OrderCostsController {
   @requirePermission(K.viewPrices)
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<MissingCostsPage> {
     const { storeIds: named, from, to, ...window } = parsed(missingCostsQuerySchema, query);
-    const sight = { ...(await this.reaches.past(ctx, named, PRICE_KEYS)), range: rangeOf({ from, to }) };
+    const reach = await this.reaches.past(ctx, named, PRICE_KEYS);
+    const sight = { ...reach, ...dayRangeIn(from, to, BUSINESS_TIME_ZONE) };
     return this.missing.page(new RequestTenantScope(ctx, tenantOf(ctx).businessId), sight, window);
   }
 

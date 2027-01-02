@@ -10,6 +10,7 @@ import type {
 } from '../../domain/ports/order-costs.port';
 import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { fillShelfSql } from '../missing-costs/fill-shelf.sql';
+import { MISSING_COUNT } from '../missing-costs/gap-count.sql';
 import {
   FILL_USES_SQL,
   freePackagingInReportSql,
@@ -18,11 +19,9 @@ import {
 import { contextOf } from '../scope-context';
 import { PackagingUseEntity } from './packaging-use.entity';
 
-const MISSING = '(COUNT(DISTINCT gap."codOrderId") + COUNT(gap."movementId"))::int';
-
 const listSql = (isOfReport: boolean): string => `
   SELECT packaging."storeId"::text AS "storeId", packaging.id::text AS "packagingId", packaging.name,
-    COUNT(DISTINCT gap."codOrderId")::int AS orders, SUM(gap."lostUnits")::int AS "lostUnits", ${MISSING} AS missing,
+    COUNT(DISTINCT gap."codOrderId")::int AS orders, SUM(gap."lostUnits")::int AS "lostUnits", ${MISSING_COUNT} AS missing,
     packaging."unitPrice" AS price
   FROM (${UNPRICED_PACKAGING_SQL}) gap
   JOIN packaging ON packaging."businessId" = $1 AND packaging."storeId" = gap."storeId"
@@ -32,7 +31,7 @@ const listSql = (isOfReport: boolean): string => `
   ORDER BY packaging.id DESC`;
 
 const FIND_SQL = `
-  SELECT packaging.name, ${MISSING} AS missing
+  SELECT packaging.name, ${MISSING_COUNT} AS missing
   FROM packaging
   LEFT JOIN (${UNPRICED_PACKAGING_SQL}) gap ON gap."packagingId" = packaging.id
   WHERE packaging."businessId" = $1 AND packaging."storeId" = ANY($2::bigint[]) AND packaging.id = $3
@@ -42,9 +41,9 @@ const FIND_SQL = `
 export class PackagingCostsRepository implements MissingPackagingCosts {
   constructor(private readonly connection: TransactionalConnection) {}
 
-  all(scope: TenantScope, { storeIds, range }: CostReach): Promise<readonly MissingPackagingCost[]> {
-    const days = range === undefined ? [] : [range.from, range.before];
-    return this.run(scope, listSql(range !== undefined), [[...storeIds], ...days]);
+  all(scope: TenantScope, { storeIds, from, before }: CostReach): Promise<readonly MissingPackagingCost[]> {
+    const days = from === undefined ? [] : [from, before];
+    return this.run(scope, listSql(from !== undefined), [[...storeIds], ...days]);
   }
 
   async find({ scope, storeId }: StoreScope, packagingId: string): Promise<CostGap | null> {

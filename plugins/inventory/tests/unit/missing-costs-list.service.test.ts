@@ -17,7 +17,7 @@ describe('the list of what lacks a buy price', () => {
       { all: () => Promise.resolve([BOX]) },
     );
     const sight = {
-      ...{ storeIds: ['11', '12'], range: undefined, changeableStoreIds: new Set(['11']) },
+      ...{ storeIds: ['11', '12'], from: undefined, before: undefined, changeableStoreIds: new Set(['11']) },
       archivedStoreIds: new Set(['12']),
       storeNames: new Map([
         ['11', 'Main'],
