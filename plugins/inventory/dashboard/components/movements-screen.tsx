@@ -76,7 +76,7 @@ function CorrectableMovements({ scope, held, ...body }: CorrectableMovementsProp
   const [isOpen, setIsOpen] = useState(false);
   const listed = page.data?.items.find(({ id }) => id === entry?.id);
   const isGone = entry !== null && listed === undefined;
-  const list = useFocusOnceGone(isGone);
+  const list = useFocusOnceGone(isGone && !isOpen);
   const onCorrect = (chosen: CorrectableEntry): void => {
     setEntry(chosen);
     setIsOpen(true);

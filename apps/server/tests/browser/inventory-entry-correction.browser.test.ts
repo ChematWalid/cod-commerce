@@ -149,6 +149,7 @@ describe('correcting a stock entry from the movements page', { timeout: 120_000 
   it('puts the focus on the list when the corrected entry has moved to another page', async () => {
     await openMovements();
     const button = page.getByRole('button', { name: /^Correct the units/ }).filter({ visible: true });
+    await button.waitFor();
     await Promise.all([historyAnswer(), button.click()]);
     await page.route(HISTORY, async (route) => {
       const response = await route.fetch();
