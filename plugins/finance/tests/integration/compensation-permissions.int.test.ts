@@ -158,6 +158,18 @@ describe('who may see, receive and answer compensations', () => {
     expect((body as { rows: { id: string }[] }).rows.map(({ id }) => id)).toEqual([rowsOfB.lost]);
   });
 
+  it("finds nothing by another business's parcel", async () => {
+    await store().asOwner(a());
+    const [theirs] = await kit.sql<{ parcelId: string }>(
+      'SELECT "parcelId"::text AS "parcelId" FROM finance_due WHERE id = $1',
+      [rowsOfB.lost],
+    );
+
+    const { status, body } = await compensations({ parcelId: theirs?.parcelId ?? '' });
+
+    expect([status, body]).toEqual([200, { rows: [], nextCursor: null, total: '0', members: {} }]);
+  });
+
   it('refuses a body that does not say it is JSON', async () => {
     await store().asOwner(a());
 

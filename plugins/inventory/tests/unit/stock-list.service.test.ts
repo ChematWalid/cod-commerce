@@ -3,14 +3,16 @@ import { describe, expect, it } from 'vitest';
 import type { DoubtsByVariant } from '../../application/doubted-units';
 import { StockListService } from '../../application/stock-list.service';
 import { StockSummaryService } from '../../application/stock-summary.service';
+import type { StockLocation } from '../../domain/locations/stock-location';
 import { totalOf } from '../../domain/inventory-totals';
 import type { StockFilter, StockReach, StockRow } from '../../domain/ports/stock-reads.port';
 
 const SCOPE = { businessId: toBusinessId('7') };
-const reachOf = (storeIds: readonly string[], priced: readonly string[]): StockReach => ({
-  storeIds,
-  pricedStoreIds: new Set(priced),
-});
+const reachOf = (
+  storeIds: readonly string[],
+  priced: readonly string[],
+  placed: readonly string[] = [],
+): StockReach => ({ storeIds, pricedStoreIds: new Set(priced), placedStoreIds: new Set(placed) });
 
 const rowOf = (variantId: string, productId: string, more: Partial<StockRow> = {}): StockRow => ({
   ...{ id: `9${variantId}`, variantId, productId, storeId: '5', title: `P${productId}`, name: `V${variantId}` },
@@ -19,14 +21,24 @@ const rowOf = (variantId: string, productId: string, more: Partial<StockRow> = {
   ...more,
 });
 
+const PLACE = { kind: 'warehouse', wilayaCode: null, address: null, shipsFromHere: true, closedAt: null } as const;
+const DEPOT: StockLocation = { ...PLACE, id: '1', name: 'Depot', holdsRest: true, isDefault: true, isOpen: true };
+const SHOP: StockLocation = { ...PLACE, id: '2', name: 'Shop', holdsRest: false, isDefault: false, isOpen: true };
+
 const listing = (
   rows: readonly StockRow[],
   atCarrier: Readonly<Record<string, number>> = {},
   doubts: DoubtsByVariant = new Map(),
+  locations: readonly StockLocation[] = [DEPOT],
 ) => {
   const asked: StockFilter[] = [];
   const service = new StockListService({
     doubts: { of: () => Promise.resolve(doubts) },
+    locations: { ofStore: () => Promise.resolve(locations) },
+    places: {
+      atPlace: (_store, ids) =>
+        Promise.resolve(new Map(ids.map((id) => [id, new Map(locations.map((each) => [each.id, Number(each.id)]))]))),
+    },
     goods: { atCarrierOf: () => Promise.resolve(new Map(Object.entries(atCarrier))) },
     rows: {
       productIds: (_scope, filter, { limit }) => {
@@ -82,6 +94,31 @@ describe('a page of the stock list', () => {
     await service.page(SCOPE, reachOf(['5'], []), { limit: 50, status: 'at-carrier' });
 
     expect(asked).toEqual([{ storeIds: ['5'], search: undefined, variantIds: ['43'] }]);
+  });
+});
+
+describe('the locations of a size in the stock list', () => {
+  const placesOf = async (locations: readonly StockLocation[], placed: readonly string[]) => {
+    const { service } = listing([rowOf('43', '9')], {}, new Map(), locations);
+    const { items } = await service.page(SCOPE, reachOf(['5'], [], placed), { limit: 50 });
+    return items[0]?.variants[0]?.places;
+  };
+
+  it('give the units at each open location of a store with two', async () => {
+    const closed = { ...SHOP, id: '3', name: 'Old', isOpen: false, closedAt: new Date(1) };
+
+    expect(await placesOf([DEPOT, SHOP, closed], ['5'])).toEqual([
+      { locationId: '1', name: 'Depot', quantity: 1 },
+      { locationId: '2', name: 'Shop', quantity: 2 },
+    ]);
+  });
+
+  it('are not said for a store with one location', async () => {
+    expect(await placesOf([DEPOT], ['5'])).toBeUndefined();
+  });
+
+  it('are not said to a member who may not see locations', async () => {
+    expect(await placesOf([DEPOT, SHOP], [])).toBeUndefined();
   });
 });
 

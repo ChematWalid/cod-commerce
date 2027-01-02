@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
+import { type SeenStockKey, seenStockKeyOf } from '@cod/shared';
 import type { StockCaller, StockDeskPorts, StockItem } from '../../domain/ports/stock-desk.port';
 import type { StockNow } from '../../domain/sheet-verdict';
+import type { NamedRow } from './sheet-outcome';
 
 export interface StandingStock {
   readonly item: StockItem | undefined;
@@ -20,23 +22,29 @@ const NEVER_COUNTED: StockNow = {
 export async function standingOf(
   { items, shelf, places }: Pick<StockDeskPorts, 'items' | 'shelf' | 'places'>,
   caller: StockCaller,
-  variantIds: readonly string[],
+  rows: readonly NamedRow[],
   counted: ReadonlySet<string>,
-): Promise<ReadonlyMap<string, StandingStock>> {
+): Promise<ReadonlyMap<SeenStockKey, StandingStock>> {
+  const variantIds = rows.map(({ variant }) => variant.variantId);
   const known = new Map((await items.ofVariants(caller, variantIds)).map((item) => [item.variantId, item]));
   const levels = await shelf.levelsOf(caller.scope, variantIds);
   const atDefault = await places.unitsAt(caller, variantIds);
+  const atPlace = await places.atPlace(caller, variantIds);
   return new Map(
-    variantIds.map((variantId) => {
+    rows.map(({ variant: { variantId }, location }) => {
       const item = known.get(variantId);
       const onHand = counted.has(variantId) ? (levels.get(variantId)?.onHand ?? 0) : null;
-      return [
-        variantId,
-        { item, now: item === undefined ? NEVER_COUNTED : nowOf(item, onHand, atDefault.get(variantId) ?? 0) },
-      ];
+      const now = item === undefined ? NEVER_COUNTED : nowOf(item, onHand, atDefault.get(variantId) ?? 0);
+      const here = location === undefined ? now : atLocation(now, atPlace.get(variantId)?.get(location.id) ?? 0);
+      return [seenStockKeyOf({ variantId, locationId: location?.id }), { item, now: here }];
     }),
   );
 }
+
+const atLocation = (now: StockNow, units: number): StockNow => {
+  const held = now.isCounted ? units : 0;
+  return { ...now, onHand: held, atDefault: held };
+};
 
 const nowOf = (
   { shelfCounts, lowQuantity, unitCost }: StockItem,

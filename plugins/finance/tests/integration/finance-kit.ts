@@ -33,6 +33,7 @@ import { WALLETS, type Wallets } from '../../domain/ports/wallets.port';
 import type { LedgerEntry } from '../../domain/wallets/ledger-types';
 import {
   CARRIER_CHARGE_GUARDS_SQL,
+  COST_GUARDS_SQL,
   FINANCE_DUE_GUARDS_SQL,
   FinancePlugin,
   WALLET_TRANSACTION_SCHEMA,
@@ -78,6 +79,7 @@ export function financeKit(snowflakeWorkerId: number, after?: VendureConfig['plu
       WALLET_TRANSACTION_WALLET_FK_SQL,
       ...CARRIER_CHARGE_GUARDS_SQL,
       ...FINANCE_DUE_GUARDS_SQL,
+      ...COST_GUARDS_SQL,
       ...STORE_FIRST_LOCATION_SQL,
       ...MOVEMENT_PLACES_ADD_UP_SQL,
     ]) {
@@ -189,7 +191,7 @@ export function financeKit(snowflakeWorkerId: number, after?: VendureConfig['plu
 export type FinanceKit = ReturnType<typeof financeKit>;
 
 export async function heldTransaction<T>(
-  { inTransaction }: FinanceKit,
+  { inTransaction }: Pick<FinanceKit, 'inTransaction'>,
   businessId: string,
   work: (tx: TenantScope) => Promise<T>,
 ): Promise<HeldTransaction<T>> {
@@ -222,7 +224,7 @@ export async function heldTransaction<T>(
   };
 }
 
-export const untilWaiting = ({ sql }: FinanceKit): Promise<void> =>
+export const untilWaiting = ({ sql }: Pick<FinanceKit, 'sql'>): Promise<void> =>
   vi.waitFor(
     async () => {
       expect(await sql(SESSIONS_WAITING)).toHaveLength(1);

@@ -30,6 +30,8 @@
     "inventory-sheet-too-long": "يمكن أن يحتوي الملف على {max} صف كحد أقصى. قسّمه وارفع كل جزء على حدة.",
     "inventory-sheet-header-missing": "يحتاج الملف إلى عمود «quantity» وعمود «variant_id» أو «sku»، كل منها مرة واحدة فقط. نزّل مخزونك للحصول على ملف بالأعمدة الصحيحة.",
     "inventory-sheet-changed": "تغيّر هذا الملف بعد المعاينة. عاينه من جديد.",
+    "inventory-sheet-location-missing": "يحتاج الملف إلى عمود «location» لأن لهذا المتجر عدة مواقع للمخزون. نزّل مخزونك للحصول عليه.",
+    "inventory-sheet-location-forbidden": "يذكر هذا الملف مواقع مخزون لا يمكنك الاطلاع عليها. احذف العمود «location» وارفعه من جديد.",
     "inventory-sheet-price-forbidden": "يحتوي هذا الملف على أسعار شراء لا يمكنك تغييرها. احذف العمود «price» وارفعه من جديد.",
     "inventory-sheet-low-level-forbidden": "يغيّر هذا الملف تنبيهات انخفاض المخزون، ولا يمكنك ذلك. احذف العمود «low_quantity» وارفعه من جديد.",
     "inventory-missing-not-found": "لم يُعثر على هذه القطع الناقصة. ربما أُلغي إرجاعها. أعيدوا تحميل الصفحة.",

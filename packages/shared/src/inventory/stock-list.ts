@@ -54,7 +54,15 @@ export type StockListQuery = z.output<typeof stockListQuerySchema>;
 
 export const stockSummaryQuerySchema = z.strictObject({ storeIds: stockStoresSchema });
 
+export interface StockPlaceView {
+  readonly locationId: string;
+  readonly name: string;
+  readonly quantity: number;
+}
+
+/** `places` is said of a store with two open locations, to a member with `inventory.locations.view`. */
 export interface StockVariantView extends StockItemView {
+  readonly places?: readonly StockPlaceView[];
   readonly name: string;
   readonly sku: string;
   readonly atCarrier: number;

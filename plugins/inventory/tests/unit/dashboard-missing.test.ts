@@ -1,4 +1,4 @@
-import { INVENTORY_ERROR_CODES, type MissingUnitsView, settleMissingBodySchema } from '@cod/shared';
+import { INVENTORY_ERROR_CODES, type MissingUnitsView, settleMissingBodySchema, urlParamsOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { InventoryApiError } from '../../dashboard/model/errors';
 import {
@@ -18,7 +18,7 @@ import {
   shownUnitsOf,
   unitsToSettle,
 } from '../../dashboard/model/settle-form';
-import { paramsOf, withChange } from '../../dashboard/model/url-state';
+import { withChange } from '../../dashboard/model/url-state';
 
 const CARRIER = '9007199254740897';
 
@@ -49,8 +49,8 @@ describe('the address of the missing page', () => {
   it('goes back to the first page on another delivery company, and clearing keeps the kind and the stores', () => {
     const shown: MissingSearch = { kind: 'written-off', stores: 'all', carrier: '7', after: 'c' };
 
-    expect(paramsOf(withChange(shown, { carrier: '8' }))).toEqual({ ...shown, carrier: '8', after: undefined });
-    expect(paramsOf(withChange(shown, NO_FILTERS))).toEqual({ kind: 'written-off', stores: 'all' });
+    expect(urlParamsOf(withChange(shown, { carrier: '8' }))).toEqual({ ...shown, carrier: '8', after: undefined });
+    expect(urlParamsOf(withChange(shown, NO_FILTERS))).toEqual({ kind: 'written-off', stores: 'all' });
   });
 });
 

@@ -41,6 +41,7 @@ export function financeApiKit(snowflakeWorkerId: number, after?: VendureConfig['
     heldOrders: (carrierId: string, query: Readonly<Record<string, string>> = {}) =>
       store.rest('GET', `${ofCarrier(R.heldOrders, carrierId)}?${new URLSearchParams(query).toString()}`),
     collect: (body: Body) => once('POST', R.collections, body),
+    previewCollection: (body: Body) => store.rest('POST', R.collectionPreview, body),
     openBalance: (body: Body) => once('POST', R.openingBalance, body),
     payouts: (query: Readonly<Record<string, string>> = {}) =>
       store.rest('GET', `${R.payouts}?${new URLSearchParams(query).toString()}`),
@@ -52,6 +53,26 @@ export function financeApiKit(snowflakeWorkerId: number, after?: VendureConfig['
     compensations: (query: Readonly<Record<string, string>> = {}) =>
       store.rest('GET', `${R.compensations}?${new URLSearchParams(query).toString()}`),
     enterCompensation: (id: string, body: Body) => once('POST', of(R.compensationEntries, id), body),
+    expenses: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.expenses}?${new URLSearchParams(query).toString()}`),
+    addExpense: (body: Body) => once('POST', R.expenses, body),
+    changeExpense: (id: string, body: Body) => once('PATCH', of(R.expense, id), body),
+    stopExpense: (id: string, endsOn: string) => once('POST', of(R.expenseStop, id), { endsOn }),
+    expenseEntries: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.expenseEntries}?${new URLSearchParams(query).toString()}`),
+    correctExpense: (entryId: string, body: Body) => once('POST', of(R.expenseCorrection, entryId), body),
+    salaries: (month: string, query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.salaries}?${new URLSearchParams({ month, ...query }).toString()}`),
+    correctSalary: (entryId: string, body: Body) => once('POST', of(R.salaryCorrection, entryId), body),
+    adSpends: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.adSpend}?${new URLSearchParams(query).toString()}`),
+    adsOfProduct: (productId: string) =>
+      store.rest('GET', `${R.adsOfProduct}?${new URLSearchParams({ productId }).toString()}`),
+    recordAdSpend: (body: Body) => once('POST', R.adSpend, body),
+    correctAdSpend: (id: string, body: Body) => once('POST', of(R.adSpendCorrection, id), body),
+    rates: (query: Readonly<Record<string, string>> = {}) =>
+      store.rest('GET', `${R.exchangeRates}?${new URLSearchParams(query).toString()}`),
+    setRate: (body: Body) => once('POST', R.exchangeRates, body),
     moneyMap: () => store.rest('GET', R.moneyMap),
     outlook: (days = '7') => store.rest('GET', `${R.outlook}?${new URLSearchParams({ days }).toString()}`),
     settings: () => store.rest('GET', R.settings),
@@ -95,10 +116,17 @@ export function financeApiKit(snowflakeWorkerId: number, after?: VendureConfig['
       coverage: await all('carrier_collection_order', 'id'),
       refunds: await all('finance_due', 'id'),
       refundEntries: await all('finance_due_entry', 'id'),
-      payoutStates: await kit.sql(`SELECT id, "payoutState" FROM cod_order WHERE "businessId" = $1 ORDER BY id`, [
-        businessId,
-      ]),
+      payoutStates: await kit.sql(
+        `SELECT id, "payoutState", "endId" FROM cod_order WHERE "businessId" = $1 ORDER BY id`,
+        [businessId],
+      ),
       settings: await all('finance_settings', 'id'),
+      expenses: await all('expense', 'id'),
+      expenseAmounts: await all('expense_amount', 'id'),
+      expenseChanges: await all('expense_change', 'id'),
+      expenseEntries: await all('expense_entry', 'id'),
+      adSpends: await all('ad_spend', 'id'),
+      rates: await all('exchange_rate', 'id'),
       activity: await all('activity_log', 'id'),
     };
   };

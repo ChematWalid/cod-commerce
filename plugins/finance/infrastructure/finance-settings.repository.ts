@@ -33,4 +33,8 @@ export class FinanceSettingsRepository implements FinanceSettings {
     if (row === null) throw new FinanceSettingsMissingError();
     return row.id;
   }
+
+  async forgetNoFixedCosts(tx: TenantScope): Promise<void> {
+    await this.settings.update(tx, { hasNoFixedCosts: true }, { hasNoFixedCosts: false, updatedAt: new Date() });
+  }
 }

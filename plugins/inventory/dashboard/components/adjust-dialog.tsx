@@ -1,18 +1,11 @@
-import { Modal, SelectField, TextField } from '@cod/plugin-merchant-shell/shell-api';
-import {
-  INVENTORY_ROUTES,
-  isolateName,
-  MANUAL_STOCK_REASONS,
-  STOCK_NOTE_MAX,
-  type StockVariantView,
-} from '@cod/shared';
+import { Modal, SelectField, TextField, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
+import { INVENTORY_ROUTES, isolateName, MANUAL_STOCK_REASONS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Label, Textarea } from '@vendure/dashboard';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { routeOf } from '../api';
 import { DIALOG_TEST_ID } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
-import { useRequestKey } from '../hooks/use-request-key';
+import { useLocationPick } from '../hooks/use-locations';
 import {
   adjustBodyOf,
   type AdjustForm,
@@ -25,9 +18,12 @@ import {
   withReason,
 } from '../model/adjust-form';
 import { REASON_LABEL_IDS } from '../model/entry-view';
+import { atLocation, shelfAt } from '../model/locations';
 import type { Direction } from '../model/movements-search';
 import { Problem, Units } from './atoms';
 import type { ItemDialogProps } from './dialog-props';
+import { LocationPickField } from './location-pick';
+import { NoteField } from './note-field';
 import { WalletSwitch } from './wallet-switch';
 
 const REASON_HINT_IDS: Readonly<Record<ManualReason, string>> = {
@@ -78,24 +74,6 @@ function ReasonFields({ form, onChange }: FieldsProps): ReactNode {
   );
 }
 
-function NoteField({ form, onChange }: FieldsProps): ReactNode {
-  const { i18n } = useLingui();
-  const id = useId();
-  return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>{i18n._('inventory.note')}</Label>
-      <Textarea
-        id={id}
-        maxLength={STOCK_NOTE_MAX}
-        value={form.note}
-        onChange={(event) => {
-          onChange({ ...form, note: event.target.value });
-        }}
-      />
-    </div>
-  );
-}
-
 function UnitsField({ form, hasProblem, onChange }: FieldsProps): ReactNode {
   const { i18n } = useLingui();
   const problemId = mayBeZero(form.reason) ? 'inventory.units-or-zero' : 'inventory.units-needed';
@@ -115,13 +93,13 @@ function UnitsField({ form, hasProblem, onChange }: FieldsProps): ReactNode {
   );
 }
 
-function ShelfNow({ item, form }: { readonly item: StockVariantView; readonly form: AdjustForm }): ReactNode {
+function ShelfNow({ onHand, form }: { readonly onHand: number | undefined; readonly form: AdjustForm }): ReactNode {
   const { i18n } = useLingui();
-  const after = shelfAfter(item.onHand, form);
-  if (item.onHand === undefined) return null;
+  const after = shelfAfter(onHand, form);
+  if (onHand === undefined) return null;
   return (
     <p role="status" className="text-sm">
-      {i18n._('inventory.shelf-now')} <Units count={item.onHand} />
+      {i18n._('inventory.shelf-now')} <Units count={onHand} />
       {after !== null && (
         <>
           {' · '}
@@ -132,32 +110,41 @@ function ShelfNow({ item, form }: { readonly item: StockVariantView; readonly fo
   );
 }
 
-export function AdjustDialog({ scope, item, onClose }: ItemDialogProps): ReactNode {
-  const { i18n } = useLingui();
+function useAdjust({ scope, held, item, onClose }: ItemDialogProps) {
   const keyOf = useRequestKey();
   const [form, setForm] = useState(FIRST_ADJUST_FORM);
   const [isAsked, setIsAsked] = useState(false);
   const { save, isSaving, error } = useItemWrite(scope, 'inventory.adjusted', onClose);
+  const places = useLocationPick(scope, held);
   const body = adjustBodyOf(form);
   const fields = { form, hasProblem: isAsked && body === null, onChange: setForm };
   const submit = (): void => {
     setIsAsked(true);
     if (body === null) return;
-    save({ path: routeOf(INVENTORY_ROUTES.adjust, item.id), body, idempotencyKey: keyOf(body) });
+    const sent = atLocation(body, places.location);
+    save({ path: routeOf(INVENTORY_ROUTES.adjust, item.id), body: sent, idempotencyKey: keyOf(sent) });
   };
+  return { form, setForm, places, fields, submit, isSaving, error };
+}
+
+export function AdjustDialog(props: ItemDialogProps): ReactNode {
+  const { i18n } = useLingui();
+  const { item, onClose } = props;
+  const { form, setForm, places, fields, submit, isSaving, error } = useAdjust(props);
   return (
     <Modal
       testId={DIALOG_TEST_ID}
       title={i18n._('inventory.adjust-title', { name: isolateName(item.name) })}
       description={i18n._('inventory.adjust-body')}
       closeLabel={i18n._('inventory.cancel')}
-      submit={{ label: i18n._('inventory.save'), pending: isSaving, onSubmit: submit }}
+      submit={{ label: i18n._('inventory.save'), pending: isSaving || places.isUnready, onSubmit: submit }}
       onClose={onClose}
     >
       <div className="grid gap-4">
+        <LocationPickField {...places} />
         <ReasonFields {...fields} />
         <UnitsField {...fields} />
-        <ShelfNow item={item} form={form} />
+        <ShelfNow onHand={shelfAt(item, places.location)} form={form} />
         {asksWhoPays(form, item.price) && (
           <WalletSwitch
             isOn={form.isFromWallet}
@@ -166,7 +153,12 @@ export function AdjustDialog({ scope, item, onClose }: ItemDialogProps): ReactNo
             }}
           />
         )}
-        <NoteField {...fields} />
+        <NoteField
+          note={form.note}
+          onChange={(note) => {
+            setForm({ ...form, note });
+          }}
+        />
         <Problem error={error} />
       </div>
     </Modal>

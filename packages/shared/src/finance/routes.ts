@@ -1,4 +1,4 @@
-/** The finance routes under the Vendure server; `:id` is a wallet's, `:agentId` a carrier account's, `:collectionId` a payout's; under refunds and compensations `:id` is one of them. */
+/** The finance routes under the Vendure server; `:id` is a wallet's, `:agentId` a carrier account's, `:collectionId` a payout's; under refunds, compensations, costs and ad spend `:id` is one of them. */
 export const FINANCE_ROUTES = {
   wallets: '/finance/wallets',
   wallet: '/finance/wallets/:id',
@@ -13,6 +13,7 @@ export const FINANCE_ROUTES = {
   cashSummary: '/finance/cashout/delivery/summary',
   heldOrders: '/finance/cashout/delivery/:agentId/orders',
   collections: '/finance/cashout/delivery',
+  collectionPreview: '/finance/cashout/delivery/preview',
   openingBalance: '/finance/cashout/delivery/opening-balance',
   payouts: '/finance/cashout/delivery/payouts',
   collectionUndo: '/finance/cashout/delivery/:collectionId/undo',
@@ -23,4 +24,15 @@ export const FINANCE_ROUTES = {
   moneyMap: '/finance/money-map',
   outlook: '/finance/outlook',
   settings: '/finance/settings',
+  expenses: '/expenses',
+  expense: '/expenses/:id',
+  expenseStop: '/expenses/:id/stop',
+  expenseEntries: '/expenses/entries',
+  expenseCorrection: '/expenses/entries/:id/correction',
+  salaries: '/expenses/salaries',
+  salaryCorrection: '/expenses/salaries/:id/correction',
+  adSpend: '/finance/ads-spend',
+  adsOfProduct: '/finance/ads-spend/ads',
+  adSpendCorrection: '/finance/ads-spend/:id/correction',
+  exchangeRates: '/finance/exchange-rates',
 } as const;

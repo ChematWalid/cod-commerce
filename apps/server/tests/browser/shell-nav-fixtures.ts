@@ -34,13 +34,11 @@ export const SKELETON_LEAVES = [
   '/finance/products',
   '/finance/wilayas',
   '/finance/ads',
-  '/finance/wallets',
   '/apps',
   '/sourcing',
   '/stores/active/settings/pixels',
   '/stores/active/settings/domains',
   '/stores/active/settings/billing',
-  '/stores/active/settings/locations',
 ];
 
 /** Records, from before the page's own scripts run, whether `testId` is ever in the DOM. */

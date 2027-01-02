@@ -69,6 +69,7 @@ import { ValkeyReplayGuard } from './valkey-replay-guard';
 import { CodPayments } from './vendure/cod-payments';
 import { VendureOrderWriter } from './vendure-order-writer';
 import { OrderSamples } from './order-samples.repository';
+import { ProductAdIdsReader } from './product-ad-ids.reader';
 import { BuyerOrders } from './buyer-orders.reader';
 import { PgVisitorWriter } from './pg-visitor.writer';
 import { ValkeyPurgeCursor } from './valkey-purge-cursor';
@@ -97,6 +98,7 @@ const ADAPTERS: Provider[] = [
   CodOrderHistoryRepository,
   OrderSamples,
   BuyerOrders,
+  ProductAdIdsReader,
   OrdersInDoubtRegistry,
   CodOrderListRepository,
   TenancyStoreCarrier,

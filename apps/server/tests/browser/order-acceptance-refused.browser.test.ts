@@ -20,7 +20,7 @@ import {
 import { carriersApi, removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
-import { type PlacedOrder, storeAndVariant } from './dispatch-fixtures';
+import { type PlacedOrder, type PricedOrder, storeAndVariant } from './dispatch-fixtures';
 import { ADMIN_API } from './packs-answers';
 import { dispatchedOrders, parcelEnds } from './returns-fixtures';
 
@@ -97,7 +97,7 @@ describe('what a buyer kept, when it cannot be saved', () => {
     const items = [{ variantId, quantity: 3 }];
     const buyers = ['Refused', 'Corrected'].map((name) => ({ name: `${name} ${runId}`, items }));
     const placed = await dispatchedOrders(browser, setup, `Refused ${runId}`, buyers);
-    [order, corrected] = placed as [PlacedOrder, PlacedOrder];
+    [order, corrected] = placed as [PricedOrder, PricedOrder];
     for (const sent of placed) await parcelEnds(setup, sent, 'deliver');
     await setup.context().close();
   }, 180_000);

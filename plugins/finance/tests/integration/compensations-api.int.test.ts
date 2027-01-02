@@ -218,6 +218,20 @@ describe('the list of compensations', () => {
     await store().asOwner(a());
   });
 
+  it('finds the compensation of one parcel whatever its state', async () => {
+    const carrier = await newCarrier();
+    const ids = [
+      await compensationWith(a(), carrier, RECEIVED),
+      await compensationWith(a(), carrier, NOT_LOST),
+      await compensationWith(a(), carrier, [{ kind: 'amount', amount: 0 }]),
+    ];
+
+    for (const id of ids) {
+      const { parcelId, left } = await listed(id);
+      expect(await listOf({ parcelId })).toMatchObject({ rows: [{ id }], nextCursor: null, total: String(left) });
+    }
+  });
+
   it('gives the buy price of the goods as a hint, or that it is unknown, and nothing without its key', async () => {
     const carrier = await newCarrier();
     const orders = [await order(a(), carrier, 3_500, LOST), await order(a(), carrier, 3_500, LOST)] as const;

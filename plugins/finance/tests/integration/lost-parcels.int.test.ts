@@ -189,7 +189,7 @@ describe('where a compensation stands, in the database as in the code', () => {
 
     const found = await Promise.all(
       STATES.map(async (state) => {
-        const { compensations } = await dues.compensationsOldestFirst(scope, state, { limit: 10_000 });
+        const { compensations } = await dues.compensationsOldestFirst(scope, { state }, { limit: 10_000 });
         return compensations.some((one) => one.id === id) ? [state] : [];
       }),
     );
@@ -201,7 +201,7 @@ describe('where a compensation stands, in the database as in the code', () => {
   it('adds up what is left, of this business and this state only', async () => {
     const scope = await scopeOf(b().businessId);
     const dues = app().get(DueRepository);
-    const totals = async () => Promise.all(STATES.map((state) => dues.leftInCompensations(scope, state)));
+    const totals = async () => Promise.all(STATES.map((state) => dues.leftInCompensations(scope, { state })));
     const before = await totals();
     await compensationWith(a(), '8', [{ kind: 'amount', amount: 7_000 }]);
     for (const [, entries] of COMPENSATION_STANDING_CASES) await compensationWith(b(), '8', entries);

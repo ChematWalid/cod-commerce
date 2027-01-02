@@ -1,7 +1,7 @@
 import type { Client } from 'pg';
 import type { QueryRunner } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ParcelEndRecorded1799900000014 } from '../../src/migrations/1799900000014-parcel-end-recorded';
+import { ParcelEndRecorded1800300000002 } from '../../src/migrations/1800300000002-parcel-end-recorded';
 import { connectTo, createDatabase, dropDatabase } from './support/test-database';
 
 const DATABASE_NAME = `cod_parcelendrecorded_${String(process.pid)}`;
@@ -74,7 +74,7 @@ describe('the migration that says when the ends of parcels were told', () => {
     await event(corrected, TOLD_AGAIN);
     await end(idMadeAt(ROW_MADE), untold);
 
-    await new ParcelEndRecorded1799900000014().up(client as unknown as QueryRunner);
+    await new ParcelEndRecorded1800300000002().up(client as unknown as QueryRunner);
 
     expect(await recordedOf(worked)).toEqual([TOLD]);
     expect(await recordedOf(corrected)).toEqual([TOLD, TOLD_AGAIN]);

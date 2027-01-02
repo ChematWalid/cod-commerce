@@ -31,7 +31,7 @@ export class MissingListService {
 
   async page(
     scope: TenantScope,
-    { storeIds, pricedStoreIds }: StockReach,
+    { storeIds, pricedStoreIds }: Pick<StockReach, 'storeIds' | 'pricedStoreIds'>,
     { kind, carrierAccountId }: MissingQuery,
     window: PageWindow<EntryPosition>,
   ): Promise<MissingUnitsPage> {

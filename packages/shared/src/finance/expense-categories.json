@@ -1,0 +1,12 @@
+{
+  "packaging": { "label": { "ar": "التغليف", "en": "Packaging" } },
+  "confirmation-calls": { "label": { "ar": "تأكيد الطلبات", "en": "Order confirmation" } },
+  "photo-shoot": { "label": { "ar": "تصوير المنتجات", "en": "Photo shoots" } },
+  "influencer": { "label": { "ar": "المؤثرون", "en": "Influencers" } },
+  "rent": { "label": { "ar": "الإيجار", "en": "Rent" } },
+  "calls": { "label": { "ar": "الهاتف والإنترنت", "en": "Phone and internet" } },
+  "outside-staff": { "label": { "ar": "عمال من خارج الفريق", "en": "People outside the team" } },
+  "other": { "label": { "ar": "أخرى", "en": "Other" } },
+  "salaries": { "label": { "ar": "الرواتب", "en": "Salaries" }, "bookedBy": "team" },
+  "commissions": { "label": { "ar": "العمولات", "en": "Commissions" }, "bookedBy": "commissions" }
+}

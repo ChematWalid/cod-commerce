@@ -28,6 +28,8 @@ describe('a transfer', () => {
     const [out, back] = world.movements;
     expect(out?.links.transferId).toBeDefined();
     expect(back?.links.transferId).toBe(out?.links.transferId);
+    expect(out?.recordedAt).toBeInstanceOf(Date);
+    expect(back?.recordedAt).toBe(out?.recordedAt);
     expect(out).toMatchObject({ unitCost: 900, actorId: 1, item: { name: `V${VARIANT}`, sku: `S${VARIANT}` } });
     expect(world.activities).toMatchObject([
       {

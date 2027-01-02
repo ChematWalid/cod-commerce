@@ -11,7 +11,8 @@ async function listing() {
   const world = compensationWorld();
   await world.cases.heardLost('l1');
   const list = new CompensationListService(world.ports);
-  const page = (seesBuyPrices: boolean, limit = PAGE.limit) => list.page(scope, 'owed', { limit }, { seesBuyPrices });
+  const page = (seesBuyPrices: boolean, limit = PAGE.limit) =>
+    list.page(scope, { state: 'owed' }, { limit }, { seesBuyPrices });
   return { ...world, page };
 }
 

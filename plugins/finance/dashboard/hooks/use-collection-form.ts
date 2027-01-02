@@ -1,0 +1,47 @@
+import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type CarrierCashView, FINANCE_ROUTES, isolateName } from '@cod/shared';
+import { useState } from 'react';
+import {
+  collectionBodyOf,
+  type CollectionForm,
+  type Direction,
+  directionOf,
+  draftOf,
+  EMPTY_COLLECTION,
+  problemsOf,
+} from '../model/collection-form';
+import { useHomeWallet } from './use-home-wallet';
+import { useWorkedOut } from './use-worked-out';
+
+export function useCollectionForm(scope: StoreScope | null, carrier: CarrierCashView, onClose: () => void) {
+  const [form, setForm] = useState(EMPTY_COLLECTION);
+  const [direction, setDirection] = useState<Direction | null>(null);
+  const wallet = useHomeWallet(scope, form.walletId);
+  const problems = problemsOf(form);
+  const {
+    draft,
+    isReady: isWorkedOut,
+    ...worked
+  } = useWorkedOut(scope, carrier, {
+    draftOf: (facts) => draftOf(form, facts, direction),
+    isValid: Object.keys(problems).length === 0,
+    saved: { id: 'finance.collection-recorded', values: { name: isolateName(carrier.name) } },
+    onSaved: onClose,
+  });
+  const { preview, isCurrent, saving } = worked;
+  const now = directionOf(preview);
+  if (isCurrent && now !== direction) setDirection(now);
+  const isReady = isWorkedOut && wallet.isChosen;
+  const record = (): void => {
+    if (!isReady || preview === undefined) return;
+    const body = collectionBodyOf(draft, preview, { walletId: wallet.walletId, note: form.note });
+    saving.save({ path: FINANCE_ROUTES.collections, body });
+  };
+  const change = (patch: Partial<CollectionForm>): void => {
+    setForm((last) => ({ ...last, ...patch }));
+    saving.forgetError();
+  };
+  return { ...worked, form, change, wallet, problems, isReady, record };
+}
+
+export type CollectionState = ReturnType<typeof useCollectionForm>;

@@ -1,8 +1,10 @@
 export { FinancePlugin } from './finance.plugin';
 export { OwedRefunds } from './domain/ports/owed-refunds.port';
+export { WALLETS_PAGE_TEST_ID as FINANCE_WALLETS_PAGE_TEST_ID } from './dashboard/constants';
 export { FinanceSettingsRepository } from './infrastructure/finance-settings.repository';
 export { StoresAdapter } from './infrastructure/stores.adapter';
 export { CARRIER_CHARGE_GUARDS_SQL } from './infrastructure/charges/carrier-charge-guards';
+export { COST_GUARDS_SQL } from './infrastructure/costs/cost-guards';
 export { FINANCE_DUE_GUARDS_SQL } from './infrastructure/dues/finance-due-guards';
 export {
   WALLET_TRANSACTION_SCHEMA,

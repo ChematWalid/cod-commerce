@@ -1,12 +1,12 @@
 import '@cod/plugin-inventory';
 import { getMetadataArgsStorage, type QueryRunner } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { OrderCostsFilled1799900000013 } from '../../src/migrations/1799900000013-order-costs-filled';
+import { OrderCostsFilled1800300000001 } from '../../src/migrations/1800300000001-order-costs-filled';
 
 const ranBy = async (way: 'up' | 'down'): Promise<string[]> => {
   const statements: string[] = [];
   const runner = { query: (sql: string) => Promise.resolve(statements.push(sql)) } as unknown as QueryRunner;
-  await new OrderCostsFilled1799900000013()[way](runner);
+  await new OrderCostsFilled1800300000001()[way](runner);
   return statements;
 };
 
