@@ -12,9 +12,9 @@ import type { NewEditItem, RecordedPack, SoldLine, StoredEditItem } from '../../
 import type { EditBuyer } from '../../domain/edit/buyer';
 import type { OrderKey } from '../../domain/ports/order-detail.port';
 
-/** One offer an order holds, with the code that activated it (D2445): the source of its usage on every re-price. */
 export interface HeldOffer {
   readonly offerId: string;
+  readonly amount: number;
   readonly code?: string;
 }
 

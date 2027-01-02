@@ -133,6 +133,6 @@ describe('add-on requests: availability and token', () => {
     expect(quote.tokenAddons).toEqual([
       { offerId: ADDON_ID, variantId: '21', qty: 2, unitPrice: 1_200, parentVariantId: null },
     ]);
-    expect(quote.tokenUses).toEqual([{ offerId: ADDON_ID }]);
+    expect(quote.tokenUses).toEqual([{ offerId: ADDON_ID, amount: 1_600 }]);
   });
 });

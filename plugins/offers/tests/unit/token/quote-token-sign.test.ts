@@ -6,11 +6,13 @@ import {
   MAX_LINE_QUANTITY,
   MAX_ORDER_DISCOUNTS_APPLIED,
   MAX_QUOTE_ADDONS,
+  MAX_QUOTE_CODES,
   MAX_QUOTE_LINES,
   MAX_QUOTE_TOKEN_LENGTH,
   MONEY_MAX_DZD,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { MAX_ORDER_HELD_OFFERS } from '../../../domain/constants';
 import { UnsignableQuoteError } from '../../../domain/errors';
 import { signQuote, verifyQuoteToken, type QuotePayloadBody } from '../../../domain/token/quote-token';
 import { aLine } from '../../support/builders';
@@ -24,10 +26,6 @@ const ALL = { order: true, product: true, delivery: true };
 const signAt = (issuedAt: number, payload: QuotePayloadBody = aBody()) =>
   signQuote({ ring: RING_K1, payload, issuedAt, nonce: NONCE });
 
-/**
- * A body at every width bound: the most lines, the widest ids and prices, the most offers per line and codes, and the
- * most add-on lines with their offers in `o`.
- */
 function aWorstCaseBody(lineCount: number): QuotePayloadBody {
   const line = {
     variantId: String(INT_COLUMN_MAX),
@@ -52,7 +50,10 @@ function aWorstCaseBody(lineCount: number): QuotePayloadBody {
     sh: MONEY_MAX_DZD,
     l: Array.from({ length: lineCount }, () => line),
     d: Array.from({ length: MAX_ORDER_DISCOUNTS_APPLIED }, () => discount),
-    o: [{ offerId: '7001' }, ...Array.from({ length: MAX_QUOTE_ADDONS }, () => ({ offerId: WIDEST_SNOWFLAKE }))],
+    o: Array.from({ length: MAX_ORDER_HELD_OFFERS }, (_, index) => ({
+      ...{ offerId: WIDEST_SNOWFLAKE, amount: MONEY_MAX_DZD },
+      ...(index < MAX_QUOTE_CODES && { code: 'X'.repeat(CODE_MAX_LENGTH) }),
+    })),
     a: Array.from({ length: MAX_QUOTE_ADDONS }, () => addon),
   });
 }
@@ -87,7 +88,7 @@ describe('signQuote: bounds', () => {
 
     // Act
     const l = quote.tokenLines.map((line) => ({ ...line, offerIds: [...line.offerIds] }));
-    const { token } = signAt(ISSUED_AT, aBody({ l, d: [...quote.tokenDiscounts] }));
+    const { token } = signAt(ISSUED_AT, aBody({ l, d: [...quote.tokenDiscounts], o: [...quote.tokenUses] }));
 
     // Assert
     expect(quote.tokenLines.every(({ offerIds }) => offerIds.length === MAX_LINE_OFFERS_APPLIED)).toBe(true);

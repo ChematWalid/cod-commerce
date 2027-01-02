@@ -73,6 +73,12 @@ const addonLineOf = (addon: PayloadAddon): TokenAddonLine => ({
   addon: { offerId: addon.offerId, parentVariantId: addon.parentVariantId },
 });
 
+const offerAmountOf = ({ offerId, amount, code }: QuotePayload['d' | 'o'][number]) => ({
+  offerId,
+  amount,
+  ...(code === undefined ? {} : { code }),
+});
+
 /** What the token commits to, from its signed payload (ADR 0004): `l`, `a`, `sh`, `d`, `o`, `t`, `bh` and `dr`. */
 function tokenOf(payload: QuotePayload, historyPriced: boolean, delivery: QuoteDeliveryClaim): VerifiedQuoteToken {
   return {
@@ -80,12 +86,8 @@ function tokenOf(payload: QuotePayload, historyPriced: boolean, delivery: QuoteD
     shipping: payload.sh,
     lines: payload.l.map(cartLineOf),
     addons: payload.a.map(addonLineOf),
-    discounts: payload.d.map(({ offerId, amount, code }) => ({
-      offerId,
-      amount,
-      ...(code === undefined ? {} : { code }),
-    })),
-    applied: payload.o.map(({ offerId, code }) => ({ offerId, ...(code === undefined ? {} : { code }) })),
+    discounts: payload.d.map(offerAmountOf),
+    applied: payload.o.map(offerAmountOf),
     historyPriced,
     delivery,
   };

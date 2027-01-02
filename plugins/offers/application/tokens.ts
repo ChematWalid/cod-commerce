@@ -52,7 +52,6 @@ export const PRODUCT_VARIANTS: unique symbol = Symbol('OffersProductVariants');
 /** The variants, products and collections an offer target may name, read for the store (D2537, D2342). */
 export const OFFER_TARGET_CATALOG: unique symbol = Symbol('OffersOfferTargetCatalog');
 
-/** The orders the offer stats read (D2514), registered by P3.S4; same registry behind both tokens. */
 export const OFFER_PERFORMANCE_SOURCE: unique symbol = Symbol('OffersOfferPerformanceSource');
 export const OFFER_PERFORMANCE_SOURCE_REGISTRAR: unique symbol = Symbol('OffersOfferPerformanceSourceRegistrar');
 

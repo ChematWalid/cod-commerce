@@ -44,7 +44,7 @@ describe('PricingService: add-ons in the quote', () => {
     expect(payload.a).toEqual([
       { offerId: offer.id, variantId: '12', qty: 2, unitPrice: 1_500, parentVariantId: null },
     ]);
-    expect(payload.o).toEqual([{ offerId: offer.id }]);
+    expect(payload.o).toEqual([{ offerId: offer.id, amount: 3_000 }]);
   });
 
   it('keeps add-on lines out of l and totals t from l, a, sh and d', async () => {

@@ -76,6 +76,13 @@ describe('verifyQuoteToken: malformed tokens', () => {
     expect(result).toEqual(MALFORMED);
   });
 
+  it('fails a token signed before its offers carried what they took off', () => {
+    const payload = payloadOf(aToken());
+    const token = signedRaw({ ...payload, o: payload.o.map(({ offerId }) => ({ offerId })) }, K1_SECRET);
+
+    expect(verifyQuoteToken(aVerifyInput(token))).toEqual(MALFORMED);
+  });
+
   it('fails a validly signed payload with v 2 as malformed', () => {
     // Arrange
     const token = signedRaw({ ...payloadOf(aToken()), v: 2 }, K1_SECRET);

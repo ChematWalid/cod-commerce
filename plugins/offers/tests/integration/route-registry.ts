@@ -1,7 +1,7 @@
 import { OFFER_PERMISSIONS } from '../../api/permissions';
 import { offerNaming, type RouteEntry, type TargetIds } from './registry-calls';
 
-const { view, create, edit, delete: remove } = OFFER_PERMISSIONS;
+const { view, create, edit, delete: remove, viewFigures } = OFFER_PERMISSIONS;
 
 const offerUrl =
   (suffix = '') =>
@@ -37,7 +37,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     body: (ids) => ({ offer: offerNaming(ids) }),
   },
   { method: 'GET', route: '/offers/:id', access: view, foreign: 'not-found', url: offerUrl() },
-  { method: 'GET', route: '/offers/:id/stats', access: view, foreign: 'not-found', url: offerUrl('/stats') },
+  { method: 'GET', route: '/offers/:id/stats', access: viewFigures, foreign: 'not-found', url: offerUrl('/stats') },
   { method: 'GET', route: '/offers/:id/codes', access: view, foreign: 'not-found', url: offerUrl('/codes') },
   {
     method: 'POST',

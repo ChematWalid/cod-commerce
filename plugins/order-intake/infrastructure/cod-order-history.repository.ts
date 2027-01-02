@@ -1,5 +1,4 @@
-import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tenancy';
 import { Injectable } from '@nestjs/common';
 import { type FindOptionsWhere, Not } from 'typeorm';
 import { perBuyerUsesOf } from '../domain/buyer-usage';
@@ -8,11 +7,7 @@ import type { BuyerHistoryPort, BuyerStoreScope } from '../domain/ports/buyer-hi
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { BUYER_PLACED } from './buyer-placed';
 import { CodOrderEntity } from './cod-order.entity';
-import { toRequestContext } from './request-context';
-
-/** The scope of a repository call that joins the transaction `ctx` carries. */
-const requestScope = (ctx: OperationContext, scope: TenantScope): TenantScope =>
-  new RequestTenantScope(toRequestContext(ctx), scope.businessId);
+import { requestScope } from './request-context';
 
 /** The buyer's non-cancelled orders in the store; `TenantRepository` adds the business itself (ADR 0002). */
 const buyerOrders = (scope: BuyerStoreScope, phoneE164: string): FindOptionsWhere<CodOrderEntity> => ({

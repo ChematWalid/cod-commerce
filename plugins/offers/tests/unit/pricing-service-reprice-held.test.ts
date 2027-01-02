@@ -44,7 +44,7 @@ describe('PricingService held uses (D2445)', () => {
 
     // Assert
     expect(quote.lines[0]?.unitPrice).toBe(4_410);
-    expect(payloadOf(quote.quoteToken ?? '').o).toEqual([{ offerId: offer.id, code: 'INFLU10' }]);
+    expect(payloadOf(quote.quoteToken ?? '').o).toEqual([{ offerId: offer.id, amount: 490, code: 'INFLU10' }]);
   });
 
   it('keeps a code-activated product discount at its code limit, its use read from the stored order fields', async () => {
@@ -71,7 +71,10 @@ describe('PricingService held uses (D2445)', () => {
     // Assert
     expect(result.before.rejectedCodes).toEqual([]);
     expect(result.after.lines[0]?.unitPrice).toBe(4_410);
-    expect(result.available && result.orderFields.appliedOffers).toEqual([{ offerId: offer.id, code: 'INFLU10' }]);
+    expect(intake.o).toMatchObject([{ amount: 490 }]);
+    expect(result.available && result.orderFields.appliedOffers).toEqual([
+      { offerId: offer.id, amount: 980, code: 'INFLU10' },
+    ]);
   });
 
   it('keeps a free-delivery offer at its usage limit that the order holds', async () => {
@@ -94,10 +97,10 @@ describe('PricingService held uses (D2445)', () => {
     });
 
     // Assert
-    expect(intake.o).toEqual([{ offerId: offer.id }]);
+    expect(intake.o).toEqual([{ offerId: offer.id, amount: DELIVERY_FEE }]);
     expect(result.before.delivery.price).toBe(0);
     expect(result.after.delivery.price).toBe(0);
-    expect(result.available && result.orderFields.appliedOffers).toEqual([{ offerId: offer.id }]);
+    expect(result.available && result.orderFields.appliedOffers).toEqual([{ offerId: offer.id, amount: DELIVERY_FEE }]);
   });
 
   it('keeps a quantity tier whose only effect is free delivery at its usage limit', async () => {
@@ -122,7 +125,7 @@ describe('PricingService held uses (D2445)', () => {
 
     // Assert
     expect(intake.l[0]?.offerIds).toEqual([]);
-    expect(intake.o).toEqual([{ offerId: offer.id }]);
+    expect(intake.o).toEqual([{ offerId: offer.id, amount: DELIVERY_FEE }]);
     expect(result.after.delivery.price).toBe(0);
   });
 });
