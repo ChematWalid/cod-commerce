@@ -1,7 +1,7 @@
-import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import { keepFocusIn, type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { EmptyState } from '@vendure/dashboard';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { MOVEMENTS_PAGE_TEST_ID, STOCK_KEYS } from '../constants';
 import { usePageStep } from '../hooks/use-page-step';
 import { type SearchState, useMovementsSearch } from '../hooks/use-search-state';
@@ -62,23 +62,41 @@ interface CorrectableMovementsProps extends Omit<MovementsBodyProps, 'correcting
   readonly held: ReadonlySet<string>;
 }
 
+function useFocusOnceGone(isGone: boolean) {
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isGone) keepFocusIn(list.current);
+  }, [isGone]);
+  return list;
+}
+
 function CorrectableMovements({ scope, held, ...body }: CorrectableMovementsProps): ReactNode {
-  const [opened, setOpened] = useState<CorrectableEntry | null>(null);
-  const listed = body.page.data?.items.find(({ id }) => id === opened?.id);
+  const { page } = body;
+  const [entry, setEntry] = useState<CorrectableEntry | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const listed = page.data?.items.find(({ id }) => id === entry?.id);
+  const isGone = entry !== null && listed === undefined;
+  const list = useFocusOnceGone(isGone);
+  const onCorrect = (chosen: CorrectableEntry): void => {
+    setEntry(chosen);
+    setIsOpen(true);
+    void page.refetch();
+  };
   return (
-    <>
-      <MovementsBody {...body} correcting={{ activeStoreId: scope?.storeId, held, onCorrect: setOpened }} />
-      {opened !== null && (
+    <div ref={list} tabIndex={-1} className="outline-none">
+      <MovementsBody {...body} correcting={{ activeStoreId: scope?.storeId, held, onCorrect }} />
+      {isOpen && entry !== null && (
         <CorrectEntryDialog
           scope={scope}
-          entry={opened}
-          standing={listed?.arrivedUnits ?? opened.arrivedUnits}
+          entry={entry}
+          standing={listed?.arrivedUnits ?? entry.arrivedUnits}
+          finalFocus={() => (isGone ? (list.current ?? true) : true)}
           onClose={() => {
-            setOpened(null);
+            setIsOpen(false);
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 

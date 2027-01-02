@@ -5,13 +5,15 @@ import { type ReactNode, useState } from 'react';
 import { routeOf } from '../api';
 import { DIALOG_TEST_ID } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
-import { type CorrectableEntry, typedUnitsOf } from '../model/correct-entry-form';
+import { useWords } from '../hooks/use-words';
+import { type CorrectableEntry, recordedNowWordsOf, typedUnitsOf } from '../model/correct-entry-form';
 import { Problem } from './atoms';
 
 interface CorrectEntryDialogProps {
   readonly scope: StoreScope | null;
   readonly entry: CorrectableEntry;
   readonly standing: number;
+  readonly finalFocus: () => HTMLElement | true;
   readonly onClose: () => void;
 }
 
@@ -34,7 +36,8 @@ function useCorrection({ scope, entry, standing, onClose }: CorrectEntryDialogPr
 
 export function CorrectEntryDialog(props: CorrectEntryDialogProps): ReactNode {
   const { i18n } = useLingui();
-  const { entry, standing, onClose } = props;
+  const { say, language } = useWords();
+  const { entry, standing, finalFocus, onClose } = props;
   const { text, setTyped, errorId, submit, isSaving, error } = useCorrection(props);
   return (
     <Modal
@@ -43,11 +46,12 @@ export function CorrectEntryDialog(props: CorrectEntryDialogProps): ReactNode {
       description={i18n._('inventory.correct-units-hint')}
       closeLabel={i18n._('inventory.cancel')}
       submit={{ label: i18n._('inventory.save'), pending: isSaving, onSubmit: submit }}
+      finalFocus={finalFocus}
       onClose={onClose}
     >
       <TextField
         label={i18n._('inventory.units-came')}
-        hint={i18n._('inventory.units-recorded-now', { count: standing })}
+        hint={say(recordedNowWordsOf(standing, language))}
         errorId={errorId}
         inputMode="numeric"
         autoComplete="off"

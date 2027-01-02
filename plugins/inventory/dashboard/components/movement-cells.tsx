@@ -3,8 +3,13 @@ import { isolateName, type StockEntryView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { type CorrectableEntry, type CorrectionReach, isCorrectable } from '../model/correct-entry-form';
-import { authorOf, BUCKET_LABEL_IDS, changeOf, correctionWordsOf, reasonLabelIdOf, signOf } from '../model/entry-view';
+import {
+  type CorrectableEntry,
+  type CorrectionReach,
+  correctionWordsOf,
+  isCorrectable,
+} from '../model/correct-entry-form';
+import { authorOf, BUCKET_LABEL_IDS, changeOf, reasonLabelIdOf, signOf } from '../model/entry-view';
 import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
 
 export interface EntryProps {
@@ -99,7 +104,7 @@ function CorrectAction({ entry, correcting }: EntryProps & { readonly correcting
 
 export function EntryReason({ entry, correcting }: EntryProps & { readonly correcting: Correcting }): ReactNode {
   const { i18n } = useLingui();
-  const correction = correctionWordsOf(entry);
+  const correction = correctionWordsOf(entry, i18n.locale);
   return (
     <div className="grid justify-items-start gap-1">
       <span>{i18n._(reasonLabelIdOf(entry))}</span>

@@ -78,6 +78,7 @@ export {
 export { ErrorText } from './components/error-text';
 export { CountText, NameText, OrderTextLink } from './components/inline-texts';
 export { TextAreaField } from './components/text-area-field';
+export { keepFocusIn } from './model/keep-focus-in';
 export { useIsShown } from './hooks/use-is-shown';
 export { useRequestKey } from './hooks/use-request-key';
 export { useSay } from './hooks/use-say';

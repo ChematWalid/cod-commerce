@@ -1,8 +1,12 @@
-import type { StockEntryView } from '@cod/shared';
+import { formatAmount, type StockEntryView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { STOCK_KEYS } from '../../dashboard/constants';
-import { isCorrectable, typedUnitsOf } from '../../dashboard/model/correct-entry-form';
-import { correctionWordsOf } from '../../dashboard/model/entry-view';
+import {
+  correctionWordsOf,
+  isCorrectable,
+  recordedNowWordsOf,
+  typedUnitsOf,
+} from '../../dashboard/model/correct-entry-form';
 
 const OPEN_STORE = '3';
 const entry = (change: Partial<StockEntryView> = {}): StockEntryView => ({
@@ -53,21 +57,33 @@ describe('who may correct an entry', () => {
 
 describe('what the history says of a correction', () => {
   it('tells on the correction how many fewer or more came', () => {
-    expect(correctionWordsOf(entry({ correctedUnits: -90 }))).toEqual({
+    expect(correctionWordsOf(entry({ correctedUnits: -90 }), 'en')).toEqual({
       id: 'inventory.entry-fewer-came',
-      values: { count: 90 },
+      values: { count: '90' },
     });
-    expect(correctionWordsOf(entry({ correctedUnits: 2 }))).toEqual({
+    expect(correctionWordsOf(entry({ correctedUnits: 2 }), 'en')).toEqual({
       id: 'inventory.entry-more-came',
-      values: { count: 2 },
+      values: { count: '2' },
     });
   });
 
   it('tells on the entry what stands now, once that differs', () => {
-    const corrected = { id: 'inventory.entry-came', values: { count: 0 } };
+    const corrected = { id: 'inventory.entry-came', values: { count: '0' } };
 
-    expect(correctionWordsOf(entry({ arrivedUnits: 0 }))).toEqual(corrected);
-    expect(correctionWordsOf(entry({ arrivedUnits: 100 }))).toBeNull();
-    expect(correctionWordsOf(entry())).toBeNull();
+    expect(correctionWordsOf(entry({ arrivedUnits: 0 }), 'en')).toEqual(corrected);
+    expect(correctionWordsOf(entry({ arrivedUnits: 100 }), 'en')).toBeNull();
+    expect(correctionWordsOf(entry(), 'en')).toBeNull();
+  });
+
+  it.each(['en', 'ar'])('groups the digits of a large count as the amounts beside it do (%s)', (language) => {
+    const words = [
+      correctionWordsOf(entry({ correctedUnits: -12_000 }), language),
+      correctionWordsOf(entry({ correctedUnits: 12_000 }), language),
+      correctionWordsOf(entry({ arrivedUnits: 12_000 }), language),
+      recordedNowWordsOf(12_000, language),
+    ];
+
+    expect(words.map((said) => said?.values?.['count'])).toEqual(Array(4).fill(formatAmount(12_000, language)));
+    expect(formatAmount(12_000, language)).not.toBe('12000');
   });
 });

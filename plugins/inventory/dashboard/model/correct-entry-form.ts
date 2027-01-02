@@ -1,4 +1,4 @@
-import type { StockEntryView } from '@cod/shared';
+import { formatAmount, type StockEntryView, type Words } from '@cod/shared';
 import { STOCK_KEYS } from '../constants';
 import { typedNumberOf } from './numbers';
 
@@ -22,3 +22,20 @@ export function typedUnitsOf(text: string, standing: number): TypedUnits {
   if (typeof units !== 'number') return { errorId: 'inventory.units-came-invalid' };
   return units === standing ? { errorId: 'inventory.units-came-same' } : { units };
 }
+
+export function correctionWordsOf(
+  { quantity, arrivedUnits, correctedUnits }: StockEntryView,
+  language: string,
+): Words | null {
+  if (correctedUnits !== undefined) {
+    const id = correctedUnits < 0 ? 'inventory.entry-fewer-came' : 'inventory.entry-more-came';
+    return { id, values: { count: formatAmount(Math.abs(correctedUnits), language) } };
+  }
+  if (arrivedUnits === undefined || arrivedUnits === quantity) return null;
+  return { id: 'inventory.entry-came', values: { count: formatAmount(arrivedUnits, language) } };
+}
+
+export const recordedNowWordsOf = (units: number, language: string): Words => ({
+  id: 'inventory.units-recorded-now',
+  values: { count: formatAmount(units, language) },
+});
