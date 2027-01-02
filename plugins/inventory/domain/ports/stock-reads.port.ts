@@ -26,6 +26,7 @@ export interface StockRow extends StockItem, StockLevels {
   readonly sku: string;
   readonly isLow: boolean;
   readonly isOut: boolean;
+  readonly isRemoved: boolean;
 }
 
 export interface StockStanding {
@@ -42,7 +43,7 @@ export interface PageWindow<Position> {
 export interface StockRows {
   productIds(scope: TenantScope, filter: StockFilter, window: PageWindow<string>): Promise<readonly string[]>;
   ofProducts(scope: TenantScope, filter: StockFilter, productIds: readonly string[]): Promise<readonly StockRow[]>;
-  ofStore(scope: TenantScope, storeId: string, limit: number): Promise<readonly StockRow[]>;
+  onSaleIn(scope: TenantScope, storeId: string, limit: number): Promise<readonly StockRow[]>;
   standingOf(scope: TenantScope, storeIds: readonly string[]): Promise<StockStanding>;
 }
 

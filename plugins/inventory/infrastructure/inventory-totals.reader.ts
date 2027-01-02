@@ -7,7 +7,7 @@ import type { GoodsAtCarriers } from '../domain/ports/stock-reads.port';
 import { InventoryItemEntity } from './inventory-item.entity';
 import { contextOf } from './scope-context';
 import { SENT_GOODS_SQL, sentGoodsAlikeSql, inStoresSql } from './sent-goods.sql';
-import { COUNTED_VARIANT } from './stock-rules.sql';
+import { COUNTED_VARIANT, ON_SALE, STOCK_LEVEL } from './stock-rules.sql';
 
 interface ShelfGroup {
   readonly unitCost: number | null;
@@ -36,11 +36,11 @@ export const INVENTORY_TOTALS_SQL = `
   WITH shelf AS (
     SELECT item."unitCost",
       SUM(GREATEST(0, level."stockOnHand")) AS "onShelf",
-      SUM(GREATEST(0, level."stockOnHand" - level."stockAllocated")) AS sellable,
+      COALESCE(SUM(GREATEST(0, level."stockOnHand" - level."stockAllocated")) FILTER (WHERE ${ON_SALE}), 0) AS sellable,
       SUM(item."damagedQty") AS damaged
     FROM inventory_item item
+    JOIN stock_level level ON ${STOCK_LEVEL}
     JOIN product_variant variant ON ${COUNTED_VARIANT}
-    JOIN stock_level level ON level."productVariantId" = item."variantId"
     WHERE ${inStoresSql('item')}
     GROUP BY item."unitCost"
   ), ${SENT_GOODS_SQL}, alike AS (${sentGoodsAlikeSql()}

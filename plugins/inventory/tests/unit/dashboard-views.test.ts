@@ -89,7 +89,7 @@ describe('the reason of a movement', () => {
 
 describe('the stock list', () => {
   const size = (onHand: number, price?: number) => ({
-    ...{ id: '1', variantId: '1', name: 'M', sku: '', isLow: false, isOut: false },
+    ...{ id: '1', variantId: '1', name: 'M', sku: '', isLow: false, isOut: false, isRemoved: false },
     ...{ onHand, sellable: onHand - 1, atCarrier: 2, damaged: 3, price },
   });
 
@@ -144,7 +144,16 @@ describe('what a member can change on a row', () => {
     heldElsewhere: new Map([['2', new Set(['inventory.stock.view', ...keys])]]),
   });
   const product = (storeId: string) => {
-    const variant = { id: '1', variantId: '1', name: 'Cap', sku: '', atCarrier: 0, isLow: false, isOut: false };
+    const variant = {
+      id: '1',
+      variantId: '1',
+      name: 'Cap',
+      sku: '',
+      atCarrier: 0,
+      isLow: false,
+      isOut: false,
+      isRemoved: false,
+    };
     return { storeId, variants: [variant] };
   };
 
@@ -189,7 +198,7 @@ describe('what a member can change on a row', () => {
 
 describe('the item of an open dialog', () => {
   const item = (id: string, onHand: number): StockVariantView => ({
-    ...{ id, variantId: id, name: 'Cap', sku: '', onHand, atCarrier: 0, isLow: false, isOut: false },
+    ...{ id, variantId: id, name: 'Cap', sku: '', onHand, atCarrier: 0, isLow: false, isOut: false, isRemoved: false },
   });
 
   it('is the one the list shows now, or the one it was opened with once the list has none', () => {

@@ -1112,6 +1112,10 @@ msgid "inventory.code-pack-not-counted-named"
 msgstr "A pack has no stock of its own. Count the products in it: {products}."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-option-removed"
+msgstr "This option was removed from its product. You can only take its units out."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-not-enough-on-shelf"
 msgstr "There are not that many units on the shelf."
 

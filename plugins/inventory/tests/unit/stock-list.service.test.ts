@@ -22,7 +22,7 @@ const reachOf = (
 const rowOf = (variantId: string, productId: string, more: Partial<StockRow> = {}): StockRow => ({
   ...{ id: `9${variantId}`, variantId, productId, storeId: '5', title: `P${productId}`, name: `V${variantId}` },
   ...{ sku: '', onHand: 5, allocated: 2, damagedQty: 1, lowQuantity: 4, unitCost: 900, isLow: true, isOut: false },
-  shelfCounts: 0,
+  ...{ shelfCounts: 0, isRemoved: false },
   ...more,
 });
 
@@ -51,7 +51,7 @@ const listing = (
         return Promise.resolve([...new Set(rows.map(({ productId }) => productId))].slice(0, limit));
       },
       ofProducts: (_scope, _filter, ids) => Promise.resolve(rows.filter(({ productId }) => ids.includes(productId))),
-      ofStore: () => Promise.resolve(rows),
+      onSaleIn: () => Promise.resolve(rows),
       standingOf: () => Promise.resolve({ lowCount: 0, outCount: 0 }),
     },
   });
@@ -59,6 +59,14 @@ const listing = (
 };
 
 describe('a page of the stock list', () => {
+  it('has a removed option that still holds units, none of them for sale', async () => {
+    const { service } = listing([rowOf('43', '9', { isRemoved: true, isLow: false })]);
+
+    const { items } = await service.page(SCOPE, reachOf(['5'], ['5']), { limit: 1 });
+
+    expect(items[0]?.variants).toEqual([expect.objectContaining({ isRemoved: true, onHand: 5, sellable: 0 })]);
+  });
+
   it('puts the variants inside their product and says whether more products follow', async () => {
     const { service } = listing([rowOf('43', '9'), rowOf('44', '9'), rowOf('41', '8')], { '44': 3 });
 

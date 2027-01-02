@@ -1,6 +1,7 @@
 export const INVENTORY_ERROR_CODES = {
   INVALID_INPUT: 'inventory.invalid-input',
   ITEM_NOT_FOUND: 'inventory.item-not-found',
+  OPTION_REMOVED: 'inventory.option-removed',
   ENTRY_NOT_FOUND: 'inventory.entry-not-found',
   STORE_STOCK_FORBIDDEN: 'inventory.store-stock-forbidden',
   EVERY_STORE_NEEDED: 'inventory.every-store-needed',

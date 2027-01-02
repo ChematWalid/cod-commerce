@@ -21,6 +21,10 @@ export interface StockVariant {
   readonly sku: string;
 }
 
+export interface KeptVariant extends StockVariant {
+  readonly isRemoved: boolean;
+}
+
 export interface StockItem {
   readonly id: string;
   readonly variantId: string;
@@ -38,9 +42,10 @@ export interface StockLevels {
 /** The variant a SKU names in a store, compared as catalog does. */
 export type SkuHolder = { readonly kind: 'one'; readonly variantId: string } | { readonly kind: 'none' | 'several' };
 
-/** A store's own products; ids of any other store are left out. */
+/** A store's own products; ids of any other store are left out. `variantsOf` has the live ones only, `keptVariantsOf` the removed ones too. */
 export interface StockProducts {
   variantsOf(caller: StockCaller, variantIds: readonly string[]): Promise<ReadonlyMap<string, StockVariant>>;
+  keptVariantsOf(caller: StockCaller, variantIds: readonly string[]): Promise<ReadonlyMap<string, KeptVariant>>;
   ofSkus(caller: StockCaller, skus: readonly string[]): Promise<ReadonlyMap<string, SkuHolder>>;
   productsInPack(caller: StockCaller, packProductId: string): Promise<readonly PackedProduct[]>;
   lockIfThere(caller: StockCaller, productId: string): Promise<void>;

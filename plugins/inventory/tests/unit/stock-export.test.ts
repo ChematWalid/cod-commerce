@@ -10,7 +10,7 @@ import { CALLER } from '../fakes/stock-world';
 const rowOf = (variantId: string): StockRow => ({
   ...{ id: `9${variantId}`, variantId, productId: '8', storeId: '5', title: 'P8', name: `V${variantId}`, sku: '' },
   ...{ onHand: 5, allocated: 0, damagedQty: 0, lowQuantity: null, unitCost: 900, shelfCounts: 0 },
-  ...{ isLow: false, isOut: false },
+  ...{ isLow: false, isOut: false, isRemoved: false },
 });
 
 describe('a stock export', () => {
@@ -27,7 +27,7 @@ describe('a stock export', () => {
     let written: readonly (readonly (string | number | null)[])[] = [];
     let recordedCount = 0;
     const { isCut } = await new ExportStockService({
-      rows: { ofStore: (_scope, _storeId, limit) => Promise.resolve(variantIds.slice(0, limit).map(rowOf)) },
+      rows: { onSaleIn: (_scope, _storeId, limit) => Promise.resolve(variantIds.slice(0, limit).map(rowOf)) },
       files: {
         write: (_format, _header, rows) => {
           written = rows;

@@ -1112,6 +1112,10 @@ msgid "inventory.code-pack-not-counted-named"
 msgstr "ليس للباقة مخزون خاص بها. عدّ المنتجات التي بداخلها: {products}."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-option-removed"
+msgstr "أُزيل هذا الخيار من منتجه. يمكنك فقط إخراج وحداته."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-not-enough-on-shelf"
 msgstr "لا يوجد هذا العدد من الوحدات على الرف."
 

@@ -19,6 +19,7 @@ import type {
 } from '../../domain/ports/stock-desk.port';
 import { wholeCounts } from './bucket-counts';
 import { countBasisAmong, type RememberedParcel } from './count-books';
+import { freshItem } from './fresh-item';
 import { LocationRows, MAIN_LOCATION } from './location-rows';
 import { shipmentsAmong } from './open-shipments';
 import { RequestKeys } from './request-keys';
@@ -50,6 +51,7 @@ export class StockWorld {
   readonly openShipments: OpenShipment[] = [];
   readonly leftMeanwhile: OpenShipment[] = [];
   private readonly variants = new Map<string, StockVariant>();
+  private readonly removed = new Set<string>();
   private readonly packs = new Map<string, readonly string[]>();
   readonly ports: StockDeskPorts = this.portsOfDesk();
   readonly parcels = new Map<string, RememberedParcel>();
@@ -74,7 +76,7 @@ export class StockWorld {
   }
 
   remove(variantId: string): void {
-    this.variants.delete(variantId);
+    this.removed.add(variantId);
   }
 
   pack(variantId: string, productIds: readonly string[]): string {
@@ -124,6 +126,10 @@ export class StockWorld {
     request = this.requests.fresh(),
   ): Promise<void> {
     return this.adjusting.adjust(CALLER, itemId, { isAlreadyPaid: false, ...body }, request);
+  }
+
+  edit(itemId: string, price: number): Promise<void> {
+    return this.counting.edit(CALLER, itemId, { price, quantity: 0 });
   }
 
   stop(itemId: string): Promise<void> {
@@ -178,6 +184,7 @@ export class StockWorld {
     return {
       products: productsAmong({
         variants: this.variants,
+        removed: this.removed,
         packs: this.packs,
         onLock: (productId) => {
           this.calls.push(`product ${productId}`);
@@ -213,15 +220,7 @@ export class StockWorld {
           Promise.resolve([...this.items.values()].filter(({ variantId }) => ids.includes(variantId))),
         startCounting: (_caller, { variantId }) => {
           const before = [...this.items.values()].find((item) => item.variantId === variantId);
-          const fresh = {
-            id: `9${variantId}`,
-            variantId,
-            damagedQty: 0,
-            shelfCounts: 0,
-            lowQuantity: null,
-            unitCost: null,
-          };
-          const item = before ?? fresh;
+          const item = before ?? freshItem(variantId);
           this.items.set(item.id, item);
           return Promise.resolve(item);
         },

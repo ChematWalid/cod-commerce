@@ -1,7 +1,12 @@
 import { ACTIVITY_ACTIONS, type AdjustStockBody } from '@cod/shared';
-import { assertReceivedIfPaid, assertShelfHolds, movementsOfAdjustment } from '../domain/adjustment';
+import {
+  assertReceivedIfPaid,
+  assertShelfHolds,
+  assertTakesUnitsOnly,
+  movementsOfAdjustment,
+} from '../domain/adjustment';
 import type { StockCaller, StockDeskPorts, StockRequest } from '../domain/ports/stock-desk.port';
-import { lockCountedItem } from './counted-item';
+import { lockCountedItem, lockKeptItem } from './counted-item';
 import { assertNoOpenShipment } from './open-shipments';
 import { isRepeated } from './repeated-request';
 import type { StockItemWriter } from './stock-item-writer';
@@ -15,8 +20,9 @@ export class AdjustStockService {
   async adjust(caller: StockCaller, itemId: string, adjustment: AdjustStockBody, request: StockRequest): Promise<void> {
     assertReceivedIfPaid(adjustment);
     if (await isRepeated(this.ports, caller, request)) return;
-    const counted = await lockCountedItem(this.ports, caller, itemId);
+    const counted = await lockKeptItem(this.ports, caller, itemId);
     const { variant } = counted;
+    if (variant.isRemoved) assertTakesUnitsOnly(adjustment);
     const { note = null, isAlreadyPaid, shipments: answers } = adjustment;
     const { id: locationId } = await this.ports.places.openAt(caller, adjustment.locationId);
     const units = await this.ports.places.unitsAt(caller, [variant.variantId], locationId);

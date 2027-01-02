@@ -60,7 +60,7 @@ export interface StockPlaceView {
   readonly quantity: number;
 }
 
-/** `places` is said of a store with two open locations, to a member with `inventory.locations.view`. */
+/** `places` is said of a store with two open locations, to a member with `inventory.locations.view`. `isRemoved`: the option is gone from its product and still holds units. */
 export interface StockVariantView extends StockItemView {
   readonly places?: readonly StockPlaceView[];
   readonly name: string;
@@ -68,6 +68,7 @@ export interface StockVariantView extends StockItemView {
   readonly atCarrier: number;
   readonly isLow: boolean;
   readonly isOut: boolean;
+  readonly isRemoved: boolean;
 }
 
 /** A product with those of its counted variants that match the query. */

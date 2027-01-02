@@ -6,7 +6,7 @@ import type { PageWindow, StockFilter, StockRow, StockRows, StockStanding } from
 import { InventoryItemEntity } from './inventory-item.entity';
 import { nameSql } from './names.sql';
 import { contextOf } from './scope-context';
-import { COUNTED_VARIANT, IS_DAMAGED, IS_LOW, IS_OUT } from './stock-rules.sql';
+import { COUNTED_VARIANT, IS_DAMAGED, IS_LOW, IS_OUT, IS_REMOVED, ON_SALE, STOCK_LEVEL } from './stock-rules.sql';
 
 type StoredIds = Record<'variantId' | 'productId', number>;
 type RawStockRow = Omit<StockRow, keyof StoredIds> & StoredIds;
@@ -58,8 +58,13 @@ export class StockRowsQuery implements StockRows {
     return this.rowsOf(scope, matching);
   }
 
-  ofStore(scope: TenantScope, storeId: string, limit: number): Promise<readonly StockRow[]> {
-    return this.rowsOf(scope, this.matching(scope, { storeIds: [storeId] }).limit(limit));
+  onSaleIn(scope: TenantScope, storeId: string, limit: number): Promise<readonly StockRow[]> {
+    return this.rowsOf(
+      scope,
+      this.matching(scope, { storeIds: [storeId] })
+        .andWhere(ON_SALE)
+        .limit(limit),
+    );
   }
 
   async standingOf(scope: TenantScope, storeIds: readonly string[]): Promise<StockStanding> {
@@ -85,6 +90,7 @@ export class StockRowsQuery implements StockRows {
       .addSelect('level.stockAllocated', 'allocated')
       .addSelect(`(${IS_LOW})`, 'isLow')
       .addSelect(`(${IS_OUT})`, 'isOut')
+      .addSelect(`(${IS_REMOVED})`, 'isRemoved')
       .addSelect(nameSql('product_translation', 'variant."productId"'), 'title')
       .addSelect(nameSql('product_variant_translation', 'item."variantId"'), 'name')
       .setParameter('language', contextOf(scope).channel.defaultLanguageCode)
@@ -96,8 +102,8 @@ export class StockRowsQuery implements StockRows {
 
   private matching(scope: TenantScope, { storeIds, status, variantIds, search }: StockFilter): Matching {
     const matching = tenantQuery(scope, this.items, 'item')
+      .innerJoin('stock_level', 'level', STOCK_LEVEL)
       .innerJoin('product_variant', 'variant', COUNTED_VARIANT)
-      .innerJoin('stock_level', 'level', 'level."productVariantId" = item."variantId"')
       .andWhere('item.storeId = ANY(:storeIds)', { storeIds: [...storeIds] });
     if (status !== undefined) matching.andWhere(STATUS_SQL[status]);
     if (variantIds !== undefined)

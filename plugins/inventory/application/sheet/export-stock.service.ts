@@ -13,7 +13,7 @@ import type { SheetActivityLog, SheetFile, SheetFiles } from '../../domain/ports
 import type { SheetRights } from '../../domain/sheet-verdict';
 
 export interface ExportPorts {
-  readonly rows: Pick<StockRows, 'ofStore'>;
+  readonly rows: Pick<StockRows, 'onSaleIn'>;
   readonly files: Pick<SheetFiles, 'write'>;
   readonly activity: SheetActivityLog;
   readonly places: Pick<StockPlaces, 'openLocations' | 'atPlace'>;
@@ -48,7 +48,7 @@ export class ExportStockService {
     const locations = await this.locationsNamed(caller, rights);
     const isPlaced = locations.length > 0;
     const variantsMax = Math.floor(STOCK_EXPORT_MAX / (isPlaced ? locations.length : 1));
-    const found = await this.ports.rows.ofStore(caller.scope, caller.storeId, variantsMax + 1);
+    const found = await this.ports.rows.onSaleIn(caller.scope, caller.storeId, variantsMax + 1);
     const rows = found.slice(0, variantsMax);
     const lines = isPlaced ? await this.linesAt(caller, rows, locations) : rows;
     const columns = STOCK_SHEET_COLUMNS.filter(

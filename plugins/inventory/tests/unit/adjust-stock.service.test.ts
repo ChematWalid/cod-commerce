@@ -7,6 +7,7 @@ import {
   StockTotalTooLargeError,
 } from '../../domain/errors';
 import { LocationClosedError, LocationNotFoundError } from '../../domain/locations/errors';
+import { OptionRemovedError } from '../../domain/option-errors';
 import { damagedAfter } from '../../domain/movement';
 import { StockWorld } from '../fakes/stock-world';
 
@@ -66,6 +67,38 @@ describe('adjusting stock', () => {
       ['damaged', 'damaged', 'out', 1],
     ]);
     expect([world.shelf.get(variantId)?.onHand, world.itemOf(variantId).damagedQty]).toEqual([3, 2]);
+  });
+
+  describe('of an option that was removed from its product', () => {
+    beforeEach(() => {
+      world.remove(variantId);
+    });
+
+    it('takes its units off the shelf, and damaged ones by way of the shelf', async () => {
+      await world.adjust(itemId, { delta: -3, reason: 'damaged' });
+      await world.adjust(itemId, { delta: 3, reason: 'damaged' });
+      await world.adjust(itemId, { delta: -5, reason: 'theft_or_loss' });
+
+      expect([world.shelf.get(variantId)?.onHand, world.itemOf(variantId).damagedQty]).toEqual([0, 0]);
+    });
+
+    it.each(['received', 'correction', 'stock_count', 'theft_or_loss', 'promotion_or_gift'] as const)(
+      'brings none in as "%s"',
+      async (reason) => {
+        await expect(world.adjust(itemId, { delta: 1, reason })).rejects.toBeInstanceOf(OptionRemovedError);
+
+        expect(world.movements).toEqual([]);
+      },
+    );
+
+    it('takes no added stock and keeps counting, but takes another buy price', async () => {
+      await expect(world.addTo(itemId, { quantity: 1 })).rejects.toBeInstanceOf(OptionRemovedError);
+      await expect(world.stop(itemId)).rejects.toBeInstanceOf(OptionRemovedError);
+
+      await world.edit(itemId, 1000);
+
+      expect([world.shelf.get(variantId)?.onHand, world.itemOf(variantId).unitCost]).toEqual([5, 1000]);
+    });
   });
 
   it('takes no more than the shelf holds, but adds to a shelf below zero', async () => {

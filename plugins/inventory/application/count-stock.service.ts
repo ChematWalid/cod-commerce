@@ -1,7 +1,7 @@
 import { type AddStockBatchBody, compareLockIds, FEATURE_KEYS, requireFeature } from '@cod/shared';
 import { type PackedProduct, PackNotCountedError, StockItemNotFoundError } from '../domain/errors';
 import type { StockCaller, StockDeskPorts, StockRequest, StockVariant } from '../domain/ports/stock-desk.port';
-import { lockCountedItem } from './counted-item';
+import { lockCountedItem, lockKeptItem } from './counted-item';
 import { assertNoOpenShipment } from './open-shipments';
 import { isRepeated } from './repeated-request';
 import type { GoodsReceived, StockItemWriter } from './stock-item-writer';
@@ -51,7 +51,7 @@ export class CountStockService {
   }
 
   async edit(caller: StockCaller, itemId: string, goods: GoodsReceived): Promise<void> {
-    await this.writer.write(caller, await lockCountedItem(this.ports, caller, itemId), goods);
+    await this.writer.write(caller, await lockKeptItem(this.ports, caller, itemId), goods);
   }
 
   async start(caller: StockCaller, variant: StockVariant, goods: GoodsReceived): Promise<void> {

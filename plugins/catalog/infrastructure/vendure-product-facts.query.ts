@@ -147,13 +147,16 @@ WHERE p."deletedAt" IS NULL AND n."name" IS NOT NULL AND n."value" IS NOT NULL
 GROUP BY n."name", n."value"
 ORDER BY min(g."id"), min(o."id")`;
 
-const STOCK_VARIANTS_SQL = `
+const KEPT_VARIANTS_SQL = `
 SELECT v."id"::text AS "variantId", v."productId"::text AS "productId", p."customFieldsType" AS "productType",
-  v."sku" AS "sku", COALESCE(${nameOf('product_variant_translation', 'v."id"')}, '') AS "name"
+  v."sku" AS "sku", COALESCE(${nameOf('product_variant_translation', 'v."id"')}, '') AS "name",
+  (v."deletedAt" IS NOT NULL OR p."deletedAt" IS NOT NULL) AS "isRemoved"
 FROM "product_variant" v
 JOIN "product_variant_channels_channel" vc ON vc."productVariantId" = v."id" AND vc."channelId" = $1
-JOIN "product" p ON p."id" = v."productId" AND p."deletedAt" IS NULL
-WHERE v."id" = ANY($3::int[]) AND v."deletedAt" IS NULL`;
+JOIN "product" p ON p."id" = v."productId"
+WHERE v."id" = ANY($3::int[])`;
+
+const STOCK_VARIANTS_SQL = `${KEPT_VARIANTS_SQL} AND v."deletedAt" IS NULL AND p."deletedAt" IS NULL`;
 
 export interface StockVariantRow {
   readonly variantId: string;
@@ -161,6 +164,7 @@ export interface StockVariantRow {
   readonly productType: ProductType;
   readonly sku: string;
   readonly name: string;
+  readonly isRemoved: boolean;
 }
 
 interface ProductRow {
@@ -235,6 +239,10 @@ export class VendureProductFactsQuery {
 
   stockVariants(ctx: RequestContext, ids: readonly CoreId[]): Promise<readonly StockVariantRow[]> {
     return this.run<StockVariantRow>(ctx, STOCK_VARIANTS_SQL, [this.language(ctx), [...ids]]);
+  }
+
+  keptVariants(ctx: RequestContext, ids: readonly CoreId[]): Promise<readonly StockVariantRow[]> {
+    return this.run<StockVariantRow>(ctx, KEPT_VARIANTS_SQL, [this.language(ctx), [...ids]]);
   }
 
   names(

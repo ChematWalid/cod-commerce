@@ -54,11 +54,13 @@ interface UnitsElsewhere {
 
 const variantViewOf = (row: StockRow, reach: StockReach, { atCarrier, doubts }: UnitsElsewhere): StockVariantView => ({
   ...stockItemViewOf(row, row, { levels: true, prices: reach.pricedStoreIds.has(row.storeId) }),
+  ...(row.isRemoved ? { sellable: 0 } : {}),
   name: row.name,
   sku: row.sku,
   atCarrier: atCarrier.get(row.variantId) ?? 0,
   isLow: row.isLow,
   isOut: row.isOut,
+  isRemoved: row.isRemoved,
   ...inDoubtOf(doubts.get(row.variantId)),
 });
 
