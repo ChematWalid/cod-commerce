@@ -46,14 +46,13 @@ export function hostResolutionProviders(options: () => HostResolutionOptions): P
     },
     {
       provide: HostInvalidationSubscriber,
-      useFactory: (local: HostCachePort, shared: HostCachePort) =>
+      useFactory: (local: HostCachePort) =>
         new HostInvalidationSubscriber(
           connect(options().redisUrl, { maxRetriesPerRequest: null }),
           local,
           options().cacheNamespace,
-          shared,
         ),
-      inject: [HOST_LOCAL_CACHE, HOST_SHARED_CACHE],
+      inject: [HOST_LOCAL_CACHE],
     },
     {
       provide: ResolveHostService,
