@@ -33,9 +33,9 @@ export class OffersResolver {
     return withOffersErrors(() => this.actions.codes(ctx, offerId));
   }
 
-  /** The offer's orders, delivered revenue and discount given (offers.view, D2514). */
+  /** The offer's orders, delivered revenue and discount given (analytics.view, D2514). */
   @Query()
-  @requirePermission(OFFER_PERMISSIONS.view)
+  @requirePermission(OFFER_PERMISSIONS.viewFigures)
   offerStats(@Ctx() ctx: RequestContext, @Args('id') id: unknown): Promise<OfferPerformance> {
     return withOffersErrors(() => this.actions.stats(ctx, id));
   }
