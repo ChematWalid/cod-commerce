@@ -1,4 +1,5 @@
 import type { LedgerType, TenantScope, WalletCurrency } from '@cod/shared';
+import type { CorrectedAmount } from './correction-signals.port';
 import type { FinanceChange } from './finance-activity.port';
 
 export interface StandingAmount {
@@ -17,6 +18,7 @@ export interface NewCorrection {
 }
 
 export interface BookedAmounts {
+  readonly kind: CorrectedAmount;
   readonly ledgerType: LedgerType;
   readonly change: FinanceChange;
   lockStanding(tx: TenantScope, id: string): Promise<StandingAmount>;

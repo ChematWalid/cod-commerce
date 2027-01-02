@@ -39,6 +39,8 @@ const slowFilesThenRest = (
 
 const PERMISSIONS = 'tests/integration/permissions.int.test.ts';
 const ISOLATION_SWEEP = 'tests/integration/isolation-sweep.int.test.ts';
+const PROFIT_SIZE = 'tests/integration/profit-size.int.test.ts';
+const PROFIT_SUMS = 'tests/integration/profit-views-sums.int.test.ts';
 
 const OWN_PARTS: readonly MatrixPart[] = [
   ...shardedSuite('server-e2e', '@cod/server', 3),
@@ -72,7 +74,7 @@ const OWN_PARTS: readonly MatrixPart[] = [
   ...shardedSuite('returns', '@cod/plugin-returns', 3),
   ...shardedSuite('inventory', '@cod/plugin-inventory', 6),
   ...shardedSuite('finance', '@cod/plugin-finance', 5),
-  ...wholeSuite('profit', '@cod/plugin-profit'),
+  ...slowFilesThenRest('profit', '@cod/plugin-profit', [PROFIT_SIZE, PROFIT_SUMS], 2),
   ...wholeSuite('carrier-yalidine', '@cod/plugin-carrier-yalidine'),
   ...wholeSuite('carrier-ecotrack', '@cod/plugin-carrier-ecotrack'),
   ...suitesOneAtATime('carriers-a', ['@cod/plugin-carrier-zr', '@cod/plugin-carrier-maystro']),

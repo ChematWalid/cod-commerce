@@ -2799,6 +2799,9 @@ importers:
       '@cod/plugin-order-ops':
         specifier: workspace:*
         version: link:../order-ops
+      '@cod/plugin-rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
       '@cod/plugin-rbac':
         specifier: workspace:*
         version: link:../rbac

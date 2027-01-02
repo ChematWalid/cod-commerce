@@ -2,6 +2,7 @@ import { CatalogPlugin, ProductNamesReader } from '@cod/plugin-catalog';
 import { ExpenseNames, FinancePlugin, FixedCosts, OwedRefunds, StoresAdapter } from '@cod/plugin-finance';
 import { RestI18nMiddleware } from '@cod/plugin-finance/desk';
 import { CodOrderRefundsReader, OrderIntakePlugin } from '@cod/plugin-order-intake';
+import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
@@ -38,7 +39,7 @@ const VIEWS = [ProductProfitsService, WilayaProfitsService, AdProfitsService] as
 
 /** What a business earned in a range of days, over REST. */
 @VendurePlugin({
-  imports: [PluginCommonModule, TenancyPlugin, CatalogPlugin, OrderIntakePlugin, FinancePlugin],
+  imports: [PluginCommonModule, TenancyPlugin, RateLimitPlugin, CatalogPlugin, OrderIntakePlugin, FinancePlugin],
   providers: [
     ProfitRepository,
     OtelProfitSignals,

@@ -19,10 +19,22 @@ export const PROFIT_CHANGE_KINDS = [
   'order-expense-changed',
   'expense-redefined',
   'salary-changed',
+  'some-cost-changed',
   'ad-spend-changed',
   'rate-changed',
 ] as const;
 export type ProfitChangeKind = (typeof PROFIT_CHANGE_KINDS)[number];
+
+/** The changes of costs, salaries among them, that read {@link SOME_COST_CHANGED} to who may not see costs. */
+export const COST_CHANGE_KINDS = [
+  'expense-changed',
+  'order-expense-changed',
+  'expense-redefined',
+  'salary-changed',
+] as const satisfies readonly ProfitChangeKind[];
+
+/** What tells that a cost changed, and neither which one nor that it is a salary. */
+export const SOME_COST_CHANGED: ProfitChangeKind = 'some-cost-changed';
 
 /** The SQL of each column of a change; `at` is the instant whose day changed, and `recordedAt` when that was told. */
 export interface ProfitChangeColumns {
@@ -69,16 +81,21 @@ export const orderChangesSql = (
   range: Pick<ProfitParameters, 'from' | 'before'>,
   { kind, causes, processedReturns }: OrderChanges,
 ): string => {
-  const [at, recordedAt] = ['moved.at', 'cause."recordedAt"'];
-  return `
-  ${profitChangeSql({ kind, storeId: 'cause."storeId"', codOrderId: 'cause."codOrderId"', at, recordedAt })}
+  const movedAt = (at: string, moves: string): string => {
+    const changed = { at, recordedAt: 'cause."recordedAt"' };
+    return `
+  ${profitChangeSql({ kind, storeId: 'cause."storeId"', codOrderId: 'cause."codOrderId"', ...changed })}
   FROM (${causes}) cause
-  CROSS JOIN LATERAL (
-    SELECT unnest(cause.days) AS at
-    UNION
-    SELECT processed."processedAt" FROM (${processedReturns}) processed
-    WHERE cause."movesReturns" AND processed."storeId" = cause."storeId"
-      AND processed."codOrderId" = cause."codOrderId"
-  ) moved
-  WHERE ${changedSinceSql(range, { at, recordedAt })}`;
+  ${moves} AND ${changedSinceSql(range, changed)}`;
+  };
+  const moved = [
+    movedAt('moved.at', 'CROSS JOIN LATERAL unnest(cause.days) AS moved (at) WHERE TRUE'),
+    movedAt(
+      'processed."processedAt"',
+      `JOIN (${processedReturns}) processed ON processed."storeId" = cause."storeId"
+    AND processed."codOrderId" = cause."codOrderId"
+  WHERE cause."movesReturns"`,
+    ),
+  ].join('\n  UNION');
+  return `(${moved})`;
 };

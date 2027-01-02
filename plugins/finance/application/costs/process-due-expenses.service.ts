@@ -17,13 +17,17 @@ export interface DueExpenseRunPorts {
   readonly transactions: BusinessTransactions;
   readonly businesses: ActiveBusinesses;
   readonly due: Pick<BookDueExpenses, 'book'>;
-  readonly signals: Pick<ExpenseSignals, 'failed'>;
+  readonly signals: Pick<ExpenseSignals, 'failed' | 'traced'>;
 }
 
 export class ProcessDueExpensesService {
   constructor(private readonly ports: DueExpenseRunPorts) {}
 
-  async run(now: Date): Promise<{ readonly days: number }> {
+  run(now: Date): Promise<{ readonly days: number }> {
+    return this.ports.signals.traced(() => this.bookAll(now));
+  }
+
+  private async bookAll(now: Date): Promise<{ readonly days: number }> {
     const today = todayOf(now);
     let days = 0;
     await attemptEach(this.dueBy(today), {

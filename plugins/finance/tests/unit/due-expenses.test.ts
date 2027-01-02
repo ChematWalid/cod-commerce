@@ -38,6 +38,11 @@ function dailyRun(perPage = 2) {
   const failures: [string, unknown][] = [];
   const broken = new Set<string>();
   const business = { isActive: true };
+  const spans: string[] = [];
+  const traced = <T>(run: () => Promise<T>): Promise<T> => {
+    spans.push('daily booking');
+    return run();
+  };
   const due = new BookDueExpenses(world.ports);
   const service = new ProcessDueExpensesService({
     pages: {
@@ -54,9 +59,9 @@ function dailyRun(perPage = 2) {
     due: {
       book: (tx, id, today) => (broken.has(id) ? Promise.reject(new TypeError('odd')) : due.book(tx, id, today)),
     },
-    signals: { failed: ({ id }, error) => failures.push([id, error]) },
+    signals: { failed: ({ id }, error) => failures.push([id, error]), traced },
   });
-  return { ...world, service, failures, broken, business };
+  return { ...world, service, failures, broken, business, spans };
 }
 
 afterEach(() => {
@@ -65,13 +70,14 @@ afterEach(() => {
 
 describe('the daily booking of costs', () => {
   it('books every cost that is due, page by page, and finds nothing a second time', async () => {
-    const { add, service, charges, booked } = dailyRun();
+    const { add, service, charges, booked, spans } = dailyRun();
     for (let count = 0; count < 5; count += 1) await add();
     await add({ startsOn: '2027-01-16' });
 
     expect([await service.run(NOW), await service.run(NOW)]).toEqual([{ days: 5 }, { days: 0 }]);
     expect(charges).toHaveLength(5);
     expect(booked.map(({ days }) => days)).toEqual([1, 1, 1, 1, 1]);
+    expect(spans).toHaveLength(2);
   });
 
   it('makes up every day it missed', async () => {

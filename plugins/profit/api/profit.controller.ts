@@ -2,10 +2,12 @@ import {
   FinanceDesk,
   FinanceGate,
   FinanceRestErrorFilter,
+  memberOf,
   nextCursorOf,
   parsed,
   windowOf,
 } from '@cod/plugin-finance/desk';
+import { MemberThrottle, RateLimitedFilter } from '@cod/plugin-rate-limit';
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type Pnl,
@@ -23,11 +25,13 @@ import type { ReportSight } from '../application/report-ports';
 import { PROFIT_KEYS as K } from './permissions';
 
 @Controller()
-@UseFilters(FinanceRestErrorFilter)
+@UseFilters(FinanceRestErrorFilter, RateLimitedFilter)
 export class ProfitController {
+  // eslint-disable-next-line max-params -- wiring: one argument per injected service
   constructor(
     private readonly gate: FinanceGate,
     private readonly desk: FinanceDesk,
+    private readonly throttle: MemberThrottle,
     private readonly reports: ProfitReportService,
     private readonly changes: ProfitChangesService,
   ) {}
@@ -59,8 +63,8 @@ export class ProfitController {
   }
 
   private async sightOf(ctx: RequestContext): Promise<ReportSight> {
-    await this.gate.require(ctx, K.viewProfit);
-    const { holds } = await this.gate.requireAny(ctx, [K.viewProfit, K.viewExpenses, K.viewRefunds]);
+    const { holds } = await this.gate.requireAsking(ctx, [K.viewProfit], [K.viewExpenses, K.viewRefunds]);
+    await this.throttle.spend('finance-profit-actor', memberOf(ctx));
     return { seesExpenses: holds(K.viewExpenses), seesRefunds: holds(K.viewRefunds) };
   }
 }

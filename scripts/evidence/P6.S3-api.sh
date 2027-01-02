@@ -5,6 +5,8 @@
 . scripts/evidence/P6.S3-dues.sh
 # shellcheck source=P6.S3-cash.sh
 . scripts/evidence/P6.S3-cash.sh
+# shellcheck source=lib/p6-transcripts.sh
+. scripts/evidence/lib/p6-transcripts.sh
 # shellcheck source=P6.S3-stock.sh
 . scripts/evidence/P6.S3-stock.sh
 
@@ -23,13 +25,9 @@ FINANCE_KEYS='finance.wallets.view finance.carrier-cash.view finance.refunds.vie
 HELD_BY_COURIER=(paid paid_too waiting waiting_too older back refunded overpaid reviewed swapped_first)
 CAME_BACK=(billed returned)
 LOST=(lost_expected lost_received lost_found lost_given_back)
-PROBES=()
 
-transcript_of() { printf '%s/api/%s.md' "$out" "$1"; }
-
-describe_routes() {
-  local name route text
-  while IFS='|' read -r name route text; do begin "$(transcript_of "$name")" "$route" "$text"; done <<'ROUTES'
+describe_finance() {
+  describe_routes <<'ROUTES'
 wallets|GET /finance/wallets|The wallets of the business. Any permission that names a wallet opens it; the balances need `finance.wallets.view` and `inventory.buy-prices`.
 wallet-create|POST /finance/wallets|Adds a wallet. Needs `finance.wallets.manage`.
 wallet-change|PATCH /finance/wallets/:id|Renames, archives or brings back a wallet. Needs `finance.wallets.manage`.
@@ -57,23 +55,6 @@ outlook|GET /finance/outlook|What falls due against the cash. Needs `finance.wal
 settings|GET /finance/settings|The return fee counted when an account names none. Needs `finance.carrier-cash.view`.
 settings-change|PUT /finance/settings|Changes that fee. Needs `finance.settings.edit` and `finance.carrier-cash.view`.
 ROUTES
-}
-
-once_body() { vars "{$1,idempotencyKey:'$(new_key)'}"; }
-
-shown() { step "$(transcript_of "$1")" "${@:2}"; }
-
-probe() { PROBES+=("$1|$2|$3|$4|${5:-}"); }
-
-probed() {
-  local title=$1 wanted=$2 entry file method path body code check
-  for entry in "${PROBES[@]}"; do
-    IFS='|' read -r file method path body code <<<"$entry"
-    [[ "$wanted" == 403 || -n "$code" ]] || continue
-    check=''
-    [[ "$wanted" == 403 ]] || check="b.code==='$code'"
-    shown "$file" "$title" "$method" "$path" "$body" "$wanted" "$check"
-  done
 }
 
 refused_everywhere() {
@@ -253,7 +234,7 @@ every_wallet() {
 remember_keys() {
   local key
   while read -r key; do remember HELD_KEY "$key"; done < <(command grep -hoE '"heldKey": "[0-9a-f]{64}[^"]*"' "$out"/api/*.md | command cut -d'"' -f4 | LC_ALL=C sort -u)
-  while read -r key; do remember IDEMPOTENCY_KEY "$key"; done < <(command grep -hoE '"idempotencyKey": "[^"]+"' "$out"/api/*.md | command cut -d'"' -f4 | LC_ALL=C sort -u)
+  remember_idempotency_keys
 }
 
 finance_api() {
@@ -261,7 +242,7 @@ finance_api() {
   YESTERDAY=$(TZ=Africa/Algiers date -d yesterday +%F)
   TOMORROW=$(TZ=Africa/Algiers date -d tomorrow +%F)
   CHARGES_TAKEN=1000
-  describe_routes
+  describe_finance
   wallets_api
   settings_api
   money_orders

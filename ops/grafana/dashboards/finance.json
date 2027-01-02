@@ -31,7 +31,7 @@
   ],
   "uid": "cod-finance",
   "title": "Finance",
-  "description": "Money entries of the wallets, carrier payouts, refunds and lost parcels, and the events finance hears. Product studies saved, copied and deleted.",
+  "description": "Money entries of the wallets, carrier payouts, refunds and lost parcels, and the events finance hears. Costs booked and corrected, and the views of the profit report. Product studies saved, copied and deleted.",
   "tags": ["cod", "ops"],
   "timezone": "utc",
   "editable": true,
@@ -425,6 +425,240 @@
           "range": true
         }
       ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Costs booked per day by outcome",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (schedule, outcome) (increase(finance_expenses_booked_total[1d]))",
+          "legendFormat": "{{schedule}} {{outcome}}",
+          "range": true
+        }
+      ],
+      "description": "Booked counts days of costs, failed counts costs of a run. The daily booking runs at 05:00 UTC."
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Corrections per day by kind",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (kind) (increase(finance_corrections_total[1d]))",
+          "legendFormat": "{{kind}}",
+          "range": true
+        }
+      ],
+      "description": "Booked costs, salaries and ad spend put right, and exchange rates changed for a past day."
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Profit views per hour by outcome",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (view, outcome) (increase(profit_reports_total[1h]))",
+          "legendFormat": "{{view}} {{outcome}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Profit view duration p50 and p95",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, view) (rate(profit_report_duration_seconds_bucket[6h])))",
+          "legendFormat": "{{view}} p50",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, view) (rate(profit_report_duration_seconds_bucket[6h])))",
+          "legendFormat": "{{view}} p95",
+          "range": true
+        }
+      ],
+      "description": "The target is 3 s. Over six hours, as the alert ProfitReportSlow."
     }
   ]
 }

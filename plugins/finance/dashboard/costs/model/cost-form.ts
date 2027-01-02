@@ -1,4 +1,4 @@
-import { daysAfter, dueDaysOf, EXPENSE_BACKDATE_DAYS_MAX, HOME_CURRENCY, isPerOrder, type Schedule } from '@cod/shared';
+import { daysAfter, dueDaysOf, COST_BACKDATE_DAYS_MAX, HOME_CURRENCY, isPerOrder, type Schedule } from '@cod/shared';
 import { typedAmountOf } from '../../model/amount';
 import { type CostFor, FOR_THE_BUSINESS, scopeBodyOf } from './cost-for';
 
@@ -34,10 +34,10 @@ export const emptyCostOn = (today: string): CostForm => ({
 });
 
 export const earliestStartOf = (schedule: Schedule, today: string, mayChangePast: boolean): string =>
-  isPerOrder(schedule) && !mayChangePast ? today : daysAfter(today, -EXPENSE_BACKDATE_DAYS_MAX);
+  isPerOrder(schedule) && !mayChangePast ? today : daysAfter(today, -COST_BACKDATE_DAYS_MAX);
 
 export function paymentsBookedNow({ schedule, startsOn }: CostForm, today: string): number {
-  const isCountable = startsOn >= daysAfter(today, -EXPENSE_BACKDATE_DAYS_MAX);
+  const isCountable = startsOn >= daysAfter(today, -COST_BACKDATE_DAYS_MAX);
   return isCountable ? dueDaysOf(schedule, startsOn, null, today).length : 0;
 }
 

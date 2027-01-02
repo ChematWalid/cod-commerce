@@ -7,7 +7,11 @@ import type { ProductAds } from '../../domain/ports/ad-spends.port';
 export class ProductAdsAdapter implements ProductAds {
   constructor(private readonly ads: ProductAdIdsReader) {}
 
-  async of(scope: TenantScope, productId: string): Promise<readonly AdOfProductView[]> {
-    return (await this.ads.of(scope, productId)).map(({ adId, campaign }) => ({ adId, campaign }));
+  isOf(scope: TenantScope, productId: string, adId: string): Promise<boolean> {
+    return this.ads.isOf(scope, productId, adId);
+  }
+
+  async of(scope: TenantScope, productId: string, limit: number): Promise<readonly AdOfProductView[]> {
+    return (await this.ads.of(scope, productId, limit)).map(({ adId, campaign }) => ({ adId, campaign }));
   }
 }

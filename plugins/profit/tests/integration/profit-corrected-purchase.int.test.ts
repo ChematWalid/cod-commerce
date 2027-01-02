@@ -35,7 +35,7 @@ const sold = given([order([line(A, 2_000), line(B, 1_000)], { costs: { [A]: 400,
 const read = async (rows: GivenRows) => {
   const [changes] = await overRows(kit.sql)<{ changes: number }>(
     CHANGE_COUNT_SQL,
-    [BUSINESS, FROM, BEFORE, null],
+    [BUSINESS, FROM, BEFORE, null, true],
     rows,
   );
   return {
