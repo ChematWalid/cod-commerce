@@ -1,7 +1,6 @@
 import { Logger } from '@vendure/core';
-import type { Redis, RedisOptions } from 'ioredis';
+import type { Redis } from 'ioredis';
 import {
-  HOST_CACHE_COMMAND_TIMEOUT_MS,
   HOST_CACHE_DEFAULT_NAMESPACE,
   HOST_CACHE_LOG_INTERVAL_MS,
   HOST_CACHE_TTL_SECONDS,
@@ -13,17 +12,6 @@ import { isStoreResolution, type StoreResolution } from '../domain/store-resolut
 import { faultLine } from './error-class';
 
 const LOG_CONTEXT = 'ValkeyHostCache';
-
-/**
- * Fail fast: without the offline queue a command made during an outage is refused at once instead of waiting for
- * a reconnect, and the timeout covers a Valkey that accepts commands but does not answer. Needs an eager
- * connection: with `lazyConnect` the first command would be refused.
- */
-export const HOST_CACHE_REDIS_OPTIONS: RedisOptions = {
-  enableOfflineQueue: false,
-  commandTimeout: HOST_CACHE_COMMAND_TIMEOUT_MS,
-  maxRetriesPerRequest: 1,
-};
 
 /**
  * The tier every process shares. A failed read or write only costs a database read, so both are logged and the

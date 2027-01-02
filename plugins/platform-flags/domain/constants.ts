@@ -10,9 +10,6 @@ export const FLAG_REDELETE_DELAY_MS = 500;
 /** A Valkey command that takes longer is treated as a Valkey fault and the database answers instead. */
 export const FLAG_VALKEY_COMMAND_TIMEOUT_MS = 250;
 
-/** Valkey faults are logged at most this often. */
-export const FLAG_VALKEY_ERROR_LOG_INTERVAL_MS = 30_000;
-
 /** Suffixes of the Valkey names; the prefix is `APP_ENV`. */
 export const FLAG_SNAPSHOT_KEY_SUFFIX = 'flags:snapshot';
 export const FLAG_INVALIDATE_CHANNEL_SUFFIX = 'flags:invalidate';

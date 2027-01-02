@@ -1,15 +1,17 @@
+import { failFastRedis } from '@cod/shared/valkey';
 import type { Provider } from '@nestjs/common';
 import { Logger } from '@vendure/core';
-import { Redis, type RedisOptions } from 'ioredis';
+import { Redis } from 'ioredis';
 import { ResolveHostService } from '../application/resolve-host.service';
 import { HOST_LOCAL_CACHE, HOST_SHARED_CACHE, STORE_HOST_INVALIDATOR } from '../application/tokens';
+import { HOST_CACHE_COMMAND_TIMEOUT_MS } from '../domain/constants';
 import type { HostCachePort } from '../domain/ports/host-cache.port';
 import { HostInvalidationSubscriber } from './host-invalidation.subscriber';
 import { HostInvalidator } from './host-invalidator';
 import { LruHostCache } from './lru';
 import { PlatformStoreLookup } from './platform-store-lookup';
 import { OtelTenancySignals } from './tenancy.signals';
-import { HOST_CACHE_REDIS_OPTIONS, ValkeyHostCache } from './valkey-host-cache';
+import { ValkeyHostCache } from './valkey-host-cache';
 import { faultLine } from './error-class';
 
 const LOG_CONTEXT = 'HostResolution';
@@ -22,8 +24,10 @@ export interface HostResolutionOptions {
   readonly cacheNamespace?: string;
 }
 
-function connect(redisUrl: string, options: RedisOptions): Redis {
-  const redis = new Redis(redisUrl, options);
+const hostCacheRedis = (redisUrl: string): Redis =>
+  failFastRedis(redisUrl, { name: 'tenancy-host-cache', timeoutMs: HOST_CACHE_COMMAND_TIMEOUT_MS });
+
+function loggingFaults(redis: Redis): Redis {
   redis.on('error', (error: Error) => {
     Logger.warn(faultLine('tenancy.valkey.host_cache.error', error), LOG_CONTEXT);
   });
@@ -42,13 +46,13 @@ export function hostResolutionProviders(options: () => HostResolutionOptions): P
     {
       provide: HOST_SHARED_CACHE,
       useFactory: () =>
-        new ValkeyHostCache(connect(options().redisUrl, HOST_CACHE_REDIS_OPTIONS), options().cacheNamespace),
+        new ValkeyHostCache(loggingFaults(hostCacheRedis(options().redisUrl)), options().cacheNamespace),
     },
     {
       provide: HostInvalidationSubscriber,
       useFactory: (local: HostCachePort) =>
         new HostInvalidationSubscriber(
-          connect(options().redisUrl, { maxRetriesPerRequest: null }),
+          loggingFaults(new Redis(options().redisUrl, { maxRetriesPerRequest: null })),
           local,
           options().cacheNamespace,
         ),

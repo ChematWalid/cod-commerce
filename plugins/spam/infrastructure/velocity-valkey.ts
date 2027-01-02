@@ -1,6 +1,7 @@
+import { failFastRedis } from '@cod/shared/valkey';
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { Logger } from '@vendure/core';
-import { Redis } from 'ioredis';
+import type { Redis } from 'ioredis';
 import { VELOCITY_VALKEY_TIMEOUT_MS } from '../domain/constants';
 import { SPAM_OPTIONS, type SpamPluginOptions } from './plugin-options';
 
@@ -36,21 +37,13 @@ export const VELOCITY_VALKEY: unique symbol = Symbol('VelocityValkey');
 const FIXED_COMMANDS_PER_SET = 4;
 const ZCOUNT_OFFSET = 3;
 
-/**
- * Velocity's own ioredis client (D4503, the visitor buffer's pattern): no offline queue, no retries and a short
- * command timeout, so an outage fails a submit's lookup at once instead of queueing it.
- */
+/** Velocity's own client (D4503): an outage fails a submit's lookup at once instead of queueing it. */
 @Injectable()
 export class IoredisVelocityValkey implements VelocityValkey, OnApplicationShutdown {
   private readonly redis: Redis;
 
   constructor(@Inject(SPAM_OPTIONS) options: SpamPluginOptions) {
-    this.redis = new Redis(options.redisUrl, {
-      enableOfflineQueue: false,
-      maxRetriesPerRequest: 0,
-      commandTimeout: VELOCITY_VALKEY_TIMEOUT_MS,
-      connectionName: 'spam-velocity',
-    });
+    this.redis = failFastRedis(options.redisUrl, { name: 'spam-velocity', timeoutMs: VELOCITY_VALKEY_TIMEOUT_MS });
     this.redis.on('error', (error: Error) => {
       Logger.debug(`The spam velocity Valkey connection failed (${error.name})`, 'SpamVelocity');
     });

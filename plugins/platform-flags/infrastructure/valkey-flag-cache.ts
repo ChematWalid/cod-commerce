@@ -1,10 +1,10 @@
-import { Redis } from 'ioredis';
+import { failFastRedis, OutageLog, readyWithin } from '@cod/shared/valkey';
+import type { Redis } from 'ioredis';
 import type { FlagClock, FlagLogger } from '../application/ports';
 import {
   FLAG_INVALIDATE_CHANNEL_SUFFIX,
   FLAG_SNAPSHOT_KEY_SUFFIX,
   FLAG_VALKEY_COMMAND_TIMEOUT_MS,
-  FLAG_VALKEY_ERROR_LOG_INTERVAL_MS,
   FLAG_VALKEY_TTL_SECONDS,
 } from '../domain/constants';
 import type { FlagCachePort } from '../domain/ports/flag-cache.port';
@@ -17,16 +17,6 @@ export interface ValkeyFlagCacheOptions {
   readonly appEnv: string;
   readonly clock: FlagClock;
   readonly logger: FlagLogger;
-}
-
-/** A client that fails fast (no offline queue, 250 ms command timeout) instead of holding a request on a dead Valkey. */
-function connect(redisUrl: string, connectionName: string, withTimeout: boolean): Redis {
-  return new Redis(redisUrl, {
-    enableOfflineQueue: false,
-    maxRetriesPerRequest: 0,
-    connectionName,
-    ...(withTimeout ? { commandTimeout: FLAG_VALKEY_COMMAND_TIMEOUT_MS } : {}),
-  });
 }
 
 /**
@@ -42,16 +32,24 @@ export class ValkeyFlagCache implements FlagCachePort {
   private readonly key: string;
   private readonly channel: string;
   private readonly listeners: (() => void)[] = [];
-  private lastLoggedAtMs = Number.NEGATIVE_INFINITY;
+  private readonly outage: OutageLog;
 
-  constructor(private readonly options: ValkeyFlagCacheOptions) {
+  constructor(options: ValkeyFlagCacheOptions) {
+    this.outage = new OutageLog({
+      consequence: 'Valkey unavailable for feature flags, the database answers instead',
+      logger: options.logger,
+      now: () => options.clock.now(),
+    });
     this.key = `${options.appEnv}:${FLAG_SNAPSHOT_KEY_SUFFIX}`;
     this.channel = `${options.appEnv}:${FLAG_INVALIDATE_CHANNEL_SUFFIX}`;
-    this.commands = connect(options.redisUrl, 'platform-flags', true);
-    this.subscriber = connect(options.redisUrl, 'platform-flags-subscriber', false);
+    this.commands = failFastRedis(options.redisUrl, {
+      name: 'platform-flags',
+      timeoutMs: FLAG_VALKEY_COMMAND_TIMEOUT_MS,
+    });
+    this.subscriber = failFastRedis(options.redisUrl, { name: 'platform-flags-subscriber' });
     for (const client of [this.commands, this.subscriber]) {
       client.on('error', (error: Error) => {
-        this.report(error);
+        this.outage.report(error);
       });
     }
     this.subscriber.on('message', () => {
@@ -67,7 +65,7 @@ export class ValkeyFlagCache implements FlagCachePort {
       const raw = await this.commands.get(this.key);
       return raw === null ? undefined : (JSON.parse(raw) as FlagSnapshot);
     } catch (error: unknown) {
-      this.report(error);
+      this.outage.report(error);
       return undefined;
     }
   }
@@ -77,7 +75,7 @@ export class ValkeyFlagCache implements FlagCachePort {
       await this.commands.set(this.key, JSON.stringify(snapshot), 'EX', FLAG_VALKEY_TTL_SECONDS);
       return true;
     } catch (error: unknown) {
-      this.report(error);
+      this.outage.report(error);
       return false;
     }
   }
@@ -88,7 +86,7 @@ export class ValkeyFlagCache implements FlagCachePort {
       await this.commands.publish(this.channel, 'invalidate');
       return true;
     } catch (error: unknown) {
-      this.report(error);
+      this.outage.report(error);
       return false;
     }
   }
@@ -105,24 +103,14 @@ export class ValkeyFlagCache implements FlagCachePort {
         this.notify();
       },
       (error: unknown) => {
-        this.report(error);
+        this.outage.report(error);
       },
     );
   }
 
   /** Resolves when the command client is connected, or after `timeoutMs`, whichever is first. */
   async whenReady(timeoutMs: number): Promise<void> {
-    const ready = (client: Redis): Promise<void> =>
-      client.status === 'ready'
-        ? Promise.resolve()
-        : new Promise<void>((resolve) => {
-            const timer = setTimeout(resolve, timeoutMs);
-            client.once('ready', () => {
-              clearTimeout(timer);
-              resolve();
-            });
-          });
-    await Promise.all([ready(this.commands), ready(this.subscriber)]);
+    await Promise.all([this.commands, this.subscriber].map((client) => readyWithin(client, timeoutMs)));
   }
 
   async close(): Promise<void> {
@@ -138,13 +126,5 @@ export class ValkeyFlagCache implements FlagCachePort {
 
   private notify(): void {
     for (const listener of this.listeners) listener();
-  }
-
-  private report(error: unknown): void {
-    const nowMs = this.options.clock.now();
-    if (nowMs - this.lastLoggedAtMs < FLAG_VALKEY_ERROR_LOG_INTERVAL_MS) return;
-    this.lastLoggedAtMs = nowMs;
-    const reason = error instanceof Error ? error.message : 'unknown error';
-    this.options.logger.error(`Valkey unavailable for feature flags, the database answers instead: ${reason}`);
   }
 }

@@ -1,5 +1,5 @@
+import { HUNG_SOCKET_TIMEOUTS } from '@cod/shared/valkey';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { VALKEY_HUNG_SOCKET_TIMEOUTS } from '../../domain/constants';
 import { connectFixture, releaseFixture, type ValkeyFixture } from '../fakes/valkey-fixture';
 
 /** What ioredis rejects a command with when `commandTimeout` passes. */
@@ -41,7 +41,7 @@ describe('PlatformValkey', () => {
     );
 
     // Act
-    for (let attempt = 0; attempt < VALKEY_HUNG_SOCKET_TIMEOUTS; attempt += 1) {
+    for (let attempt = 0; attempt < HUNG_SOCKET_TIMEOUTS; attempt += 1) {
       await fixture.valkey.runCleanup(timedOut);
     }
     await reconnected;
@@ -53,7 +53,7 @@ describe('PlatformValkey', () => {
 
   it('counts timeouts afresh after a command succeeds', async () => {
     // Act
-    for (let attempt = 1; attempt < VALKEY_HUNG_SOCKET_TIMEOUTS; attempt += 1) {
+    for (let attempt = 1; attempt < HUNG_SOCKET_TIMEOUTS; attempt += 1) {
       await fixture.valkey.runCleanup(timedOut);
     }
     await fixture.valkey.runCleanup((redis) => redis.ping());

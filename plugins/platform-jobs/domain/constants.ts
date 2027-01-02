@@ -39,14 +39,6 @@ export const BREAKER_RECORD_TTL_MS = 86_400_000;
 
 /** How long a Valkey command of the semaphore or the breaker may take before it is given up (D31, D103). */
 export const VALKEY_COMMAND_TIMEOUT_MS = 250;
-/** After a Valkey failure it is not asked again for this long, so an outage does not add a timeout to every job. */
-export const VALKEY_OUTAGE_RETRY_MS = 2_000;
-/** The most often the same Valkey outage is logged. */
-export const VALKEY_ERROR_LOG_INTERVAL_MS = 30_000;
-/** Command timeouts in a row after which the Valkey socket is presumed hung and replaced. */
-export const VALKEY_HUNG_SOCKET_TIMEOUTS = 5;
-/** How long boot waits for the first Valkey connection before carrying on without one. */
-export const VALKEY_STARTUP_WAIT_MS = 1_000;
 
 /** A continuation job id ends in `-r{n}`: the n-th re-queue of a job a busy semaphore turned away (D103). */
 export const CONTINUATION_SUFFIX = /^(?<base>.+)-r(?<count>\d+)$/;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HUNG_SOCKET_TIMEOUTS, OUTAGE_RETRY_MS, ValkeyRateLimiter } from '../../infrastructure/valkey-rate-limiter';
+import { HUNG_SOCKET_TIMEOUTS, OUTAGE_RETRY_MS } from '@cod/shared/valkey';
+import { ValkeyRateLimiter } from '../../infrastructure/valkey-rate-limiter';
 import { ManualClock } from '../fakes/manual-clock';
 import { ScriptedRedis } from '../fakes/scripted-redis';
 
