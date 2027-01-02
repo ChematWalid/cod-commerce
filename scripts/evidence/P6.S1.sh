@@ -198,6 +198,7 @@ Missing units, \`screens/missing-<screen>-{ar,en}-{desktop,mobile}.png\`, deskto
 | \`list\`, \`by-carrier\` | The units per delivery company and every row, then the rows of one company |
 | \`written-off\` | What was written off |
 | \`dialog\`, \`dialog-asks\` | Settling units, and the same saved without saying what happened |
+| \`dialog-location\` | Found units put in another location than the one the parcel left from |
 | \`changed\` | The refusal after a colleague settled one unit meanwhile: the new count, with the number and the note as typed |
 | \`empty\` | A business with nothing missing |
 | \`view-only\` | The list for a member who may only see it: no price and no way to settle |
