@@ -1,15 +1,18 @@
 import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { EmptyState } from '@vendure/dashboard';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { MOVEMENTS_PAGE_TEST_ID, STOCK_KEYS } from '../constants';
 import { usePageStep } from '../hooks/use-page-step';
 import { type SearchState, useMovementsSearch } from '../hooks/use-search-state';
 import { useLocationFilter } from '../hooks/use-locations';
 import { useStockStores } from '../hooks/use-stock-stores';
+import type { CorrectableEntry } from '../model/correct-entry-form';
 import { isNarrowed, movementsParamsOf, type MovementsSearch, NO_FILTERS } from '../model/movements-search';
 import { useMovements } from '../queries';
+import { CorrectEntryDialog } from './correct-entry-dialog';
 import { LoadError, LoadingRows, NoMatch, Pages } from './list-states';
+import type { Correcting } from './movement-cells';
 import { MovementsFilters } from './movements-filters';
 import { MovementsList } from './movements-list';
 
@@ -18,6 +21,7 @@ const NOTHING_HELD: ReadonlySet<string> = new Set();
 interface MovementsBodyProps extends SearchState<MovementsSearch> {
   readonly page: ReturnType<typeof useMovements>;
   readonly storeNameOf: (storeId: string) => string | null;
+  readonly correcting: Correcting;
 }
 
 function NoMovement({ search, change }: SearchState<MovementsSearch>): ReactNode {
@@ -36,7 +40,7 @@ function NoMovement({ search, change }: SearchState<MovementsSearch>): ReactNode
   );
 }
 
-function MovementsBody({ page, search, change, storeNameOf }: MovementsBodyProps): ReactNode {
+function MovementsBody({ page, search, change, storeNameOf, correcting }: MovementsBodyProps): ReactNode {
   const step = usePageStep(page, { search, change });
   const retry = () => void page.refetch();
   if (page.isError && page.data === undefined) return <LoadError error={page.error} onRetry={retry} />;
@@ -47,9 +51,34 @@ function MovementsBody({ page, search, change, storeNameOf }: MovementsBodyProps
   return (
     <div aria-busy={page.isFetching} className="grid grid-cols-1 gap-4">
       {page.isError && <LoadError error={page.error} onRetry={retry} />}
-      <MovementsList entries={items} storeNameOf={storeNameOf} />
+      <MovementsList entries={items} storeNameOf={storeNameOf} correcting={correcting} />
       <Pages pageInfo={pageInfo} isBusy={page.isFetching} onPage={change} />
     </div>
+  );
+}
+
+interface CorrectableMovementsProps extends Omit<MovementsBodyProps, 'correcting'> {
+  readonly scope: StoreScope | null;
+  readonly held: ReadonlySet<string>;
+}
+
+function CorrectableMovements({ scope, held, ...body }: CorrectableMovementsProps): ReactNode {
+  const [opened, setOpened] = useState<CorrectableEntry | null>(null);
+  const listed = body.page.data?.items.find(({ id }) => id === opened?.id);
+  return (
+    <>
+      <MovementsBody {...body} correcting={{ activeStoreId: scope?.storeId, held, onCorrect: setOpened }} />
+      {opened !== null && (
+        <CorrectEntryDialog
+          scope={scope}
+          entry={opened}
+          standing={listed?.arrivedUnits ?? opened.arrivedUnits}
+          onClose={() => {
+            setOpened(null);
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -70,7 +99,7 @@ export function MovementsScreen({ scope }: { readonly scope: StoreScope | null }
         mayPick={held.has(STOCK_KEYS.viewProducts)}
         itemName={page.isPlaceholderData ? undefined : page.data?.items[0]?.itemName}
       />
-      <MovementsBody {...state} page={page} storeNameOf={stores.nameOf} />
+      <CorrectableMovements {...state} scope={scope} held={held} page={page} storeNameOf={stores.nameOf} />
     </div>
   );
 }

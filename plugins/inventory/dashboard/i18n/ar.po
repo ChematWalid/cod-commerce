@@ -856,6 +856,54 @@ msgid "inventory.bucket-carrier"
 msgstr "لدى شركة التوصيل"
 
 #. js-lingui-explicit-id
+msgid "inventory.correct-units"
+msgstr "تصحيح عدد الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.action-on"
+msgstr "{action}: {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.correct-units-of"
+msgstr "تصحيح عدد وحدات {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-came"
+msgstr "كم وحدة وصلت فعلًا؟"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-recorded-now"
+msgstr "المسجّل الآن: {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.correct-units-hint"
+msgstr "يتغير المخزون والمحفظة بالفرق، بسعر هذا الإدخال. إن عُدّ المخزون بعده أو لم يعد يُعدّ، يتغير المال فقط. والسلع المدفوعة من قبل أو التي بلا سعر لا تغيّر أي محفظة."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-came-invalid"
+msgstr "اكتب عدد الوحدات التي وصلت، بالأرقام فقط. اكتب 0 إن لم يصل شيء."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-came-same"
+msgstr "هذا العدد مسجّل من قبل."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-corrected"
+msgstr "صُحّح عدد الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-fewer-came"
+msgstr "وصل أقل بـ {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-more-came"
+msgstr "وصل أكثر بـ {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-came"
+msgstr "صُحّح: وصل {count}"
+
+#. js-lingui-explicit-id
 msgid "inventory.entry-left-as-it-was"
 msgstr "بقي المخزون كما هو"
 

@@ -5,6 +5,8 @@
 . scripts/evidence/P6.S3-dues.sh
 # shellcheck source=P6.S3-cash.sh
 . scripts/evidence/P6.S3-cash.sh
+# shellcheck source=P6.S3-stock.sh
+. scripts/evidence/P6.S3-stock.sh
 
 COURIER_NAME='Test courier'
 STARTING_CASH=500000
@@ -273,6 +275,7 @@ finance_api() {
   collections_api
   opening_api
   overview_api
+  stock_entries_api
   refused_everywhere
   limits_api
 }
@@ -280,6 +283,6 @@ finance_api() {
 finance_facts() {
   local key entries=''
   for key in "${!IDS[@]}"; do entries+="\"$key\":{\"id\":\"${IDS[$key]}\",\"number\":\"${NUMBERS[$key]}\"},"; done
-  printf '{"channelToken":"%s","otherChannelToken":"%s","owner":"%s","otherOwner":"%s","member":"%s","collector":"%s","courier":"%s","courierName":"%s","yesterday":"%s","product":"Synthetic cap","returnId":"%s","orders":{%s}}' \
-    "$demo" "$second" "$OWNER" "$SECOND_OWNER" "$CLERK" "$COLLECTOR" "$courier" "$COURIER_NAME" "$YESTERDAY" "$back_return" "${entries%,}" >"$work/facts.json"
+  printf '{"channelToken":"%s","otherChannelToken":"%s","owner":"%s","otherOwner":"%s","member":"%s","collector":"%s","courier":"%s","courierName":"%s","yesterday":"%s","product":"Synthetic cap","corrected":"%s","toCorrect":"%s","returnId":"%s","orders":{%s}}' \
+    "$demo" "$second" "$OWNER" "$SECOND_OWNER" "$CLERK" "$COLLECTOR" "$courier" "$COURIER_NAME" "$YESTERDAY" "$hoodie" "$beanie" "$back_return" "${entries%,}" >"$work/facts.json"
 }

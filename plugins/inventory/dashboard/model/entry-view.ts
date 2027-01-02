@@ -66,6 +66,15 @@ export function changeOf({ kind, quantity, price, previousPrice }: StockEntryVie
   return quantity === null ? inWords('inventory.entry-units-unknown') : { kind: 'units', quantity };
 }
 
+export function correctionWordsOf({ quantity, arrivedUnits, correctedUnits }: StockEntryView): Words | null {
+  if (correctedUnits !== undefined) {
+    const id = correctedUnits < 0 ? 'inventory.entry-fewer-came' : 'inventory.entry-more-came';
+    return { id, values: { count: Math.abs(correctedUnits) } };
+  }
+  if (arrivedUnits === undefined || arrivedUnits === quantity) return null;
+  return { id: 'inventory.entry-came', values: { count: arrivedUnits } };
+}
+
 export const authorOf = ({ member }: Pick<StockEntryView, 'member'>): string | Words => {
   if (member === null) return { id: 'inventory.by-system' };
   return member.name ?? { id: 'inventory.by-outsider' };

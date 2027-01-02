@@ -1,13 +1,18 @@
-import { OrderLink } from '@cod/plugin-merchant-shell/shell-api';
+import { OrderLink, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateName, type StockEntryView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { authorOf, BUCKET_LABEL_IDS, changeOf, reasonLabelIdOf, signOf } from '../model/entry-view';
+import { type CorrectableEntry, type CorrectionReach, isCorrectable } from '../model/correct-entry-form';
+import { authorOf, BUCKET_LABEL_IDS, changeOf, correctionWordsOf, reasonLabelIdOf, signOf } from '../model/entry-view';
 import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
 
 export interface EntryProps {
   readonly entry: StockEntryView;
+}
+
+export interface Correcting extends CorrectionReach {
+  readonly onCorrect: (entry: CorrectableEntry) => void;
 }
 
 export function When({ entry }: EntryProps): ReactNode {
@@ -79,11 +84,35 @@ function EntryLocation({ entry }: EntryProps): ReactNode {
   );
 }
 
-export function EntryReason({ entry }: EntryProps): ReactNode {
+function CorrectAction({ entry, correcting }: EntryProps & { readonly correcting: Correcting }): ReactNode {
   const { i18n } = useLingui();
+  if (!isCorrectable(entry, correcting)) return null;
+  const action = i18n._('inventory.correct-units');
+  return (
+    <TapButton
+      variant="outline"
+      className="h-auto max-w-full whitespace-normal"
+      aria-label={i18n._('inventory.action-on', { action, name: isolateName(entry.itemName) })}
+      onClick={() => {
+        correcting.onCorrect(entry);
+      }}
+    >
+      {action}
+    </TapButton>
+  );
+}
+
+export function EntryReason({ entry, correcting }: EntryProps & { readonly correcting: Correcting }): ReactNode {
+  const { i18n } = useLingui();
+  const correction = correctionWordsOf(entry);
   return (
     <div className="grid justify-items-start gap-1">
       <span>{i18n._(reasonLabelIdOf(entry))}</span>
+      {correction !== null && (
+        <span className="text-muted-foreground text-sm">
+          <Said words={correction} />
+        </span>
+      )}
       {entry.isAlreadyPaid === true && (
         <span className="text-muted-foreground text-sm">{i18n._('inventory.already-paid')}</span>
       )}
@@ -94,6 +123,7 @@ export function EntryReason({ entry }: EntryProps): ReactNode {
       )}
       <EntryLocation entry={entry} />
       <OrderLink order={entry.order} />
+      <CorrectAction entry={entry} correcting={correcting} />
     </div>
   );
 }
