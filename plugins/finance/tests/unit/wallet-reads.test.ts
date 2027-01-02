@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { WalletDeskPorts } from '../../application/wallets/wallet-desk-ports';
 import { LedgerListService } from '../../application/wallets/ledger-list.service';
 import { WalletViews } from '../../application/wallets/wallet-views.service';
-import { LedgerWalletMissingError } from '../../domain/errors';
+import { LedgerGroupMissingError, LedgerWalletMissingError } from '../../domain/errors';
 import type { LedgerFilter } from '../../domain/ports/ledger-reads.port';
 import { totalsByCurrency } from '../../domain/wallets/totals';
 import { CALLER, walletWorld } from '../fakes/wallet-world';
@@ -112,5 +112,35 @@ describe('the ledger list', () => {
 
   it('refuses a wallet the business does not have, among others it has', async () => {
     await expect(page({ walletIds: [dzd, '1'] })).rejects.toMatchObject({ code: C.WALLET_NOT_FOUND });
+  });
+
+  it('tells when the purchase was booked that a row corrects, also from another page, and on no other row', async () => {
+    const { ports, add } = walletWorld();
+    const entry = { walletId: add(), currency: 'DZD' } as const;
+    const [bought, corrected] = [new Date('2026-12-27T23:30:00Z'), new Date('2027-01-02T09:00:00Z')];
+    const groupId = await ports.ledger.postToOpenWallet(scope, {
+      ...entry,
+      type: 'stock-purchase',
+      amount: -4_000,
+      occurredAt: bought,
+    });
+    await ports.ledger.postToOpenWallet(scope, { ...entry, type: 'undo', amount: 5, occurredAt: bought, groupId });
+    const correction = { ...entry, type: 'stock-purchase-correction', amount: 3_600, occurredAt: corrected } as const;
+    await ports.ledger.postToOpenWallet(scope, { ...correction, groupId });
+    const told = async (limit: number) =>
+      (await new LedgerListService(ports).page(scope, {}, { limit }, true)).rows.map((row) => row.correctsPurchaseOf);
+
+    expect(await told(1)).toEqual([bought.toISOString()]);
+    expect(await told(3)).toEqual([bought.toISOString(), undefined, undefined]);
+  });
+
+  it('fails on a correction whose purchase is not in the ledger, rather than show it correcting nothing', async () => {
+    const { ports, add } = walletWorld();
+    const correction = { type: 'stock-purchase-correction', amount: 3_600, currency: 'DZD', groupId: '1' } as const;
+    await ports.ledger.postToOpenWallet(scope, { ...correction, walletId: add(), occurredAt: new Date(0) });
+
+    const listed = new LedgerListService(ports).page(scope, {}, { limit: 10 }, true);
+
+    await expect(listed).rejects.toBeInstanceOf(LedgerGroupMissingError);
   });
 });

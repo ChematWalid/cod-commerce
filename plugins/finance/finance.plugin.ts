@@ -15,6 +15,7 @@ import { ChargesController } from './api/charges/charges.controller';
 import { CollectionPreviewController } from './api/collections/collection-preview.controller';
 import { CollectionsController } from './api/collections/collections.controller';
 import { AdSpendController } from './api/costs/ad-spend.controller';
+import { CostProductsController } from './api/costs/cost-products.controller';
 import { ExchangeRatesController } from './api/costs/exchange-rates.controller';
 import { ExpenseEntriesController } from './api/costs/expense-entries.controller';
 import { ExpensesController } from './api/costs/expenses.controller';
@@ -79,6 +80,7 @@ const CONTROLLERS = [
   CompensationsController,
   OutlookController,
   FinanceSettingsController,
+  CostProductsController,
   ExpensesController,
   FixedCostsController,
   ExpenseEntriesController,

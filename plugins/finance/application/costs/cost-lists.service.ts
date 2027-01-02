@@ -2,6 +2,7 @@ import {
   type AdOfProductView,
   type AdSpendView,
   type CorrectionView,
+  daysAfter,
   dzdOf,
   type ExchangeRateView,
   type ExpenseEntryView,
@@ -14,14 +15,20 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import { todayOf } from '../../domain/costs/business-day';
-import { RateMissingError } from '../../domain/costs/cost-errors';
+import { ExpenseNotFoundError, RateMissingError } from '../../domain/costs/cost-errors';
 import { type Correction, standingAmountOf } from '../../domain/costs/correction';
 import { isEnded } from '../../domain/costs/expense';
 import { wholeMonthsOf } from '../../domain/costs/salaries';
 import { newestOf, type Page, pageOf, type PagePosition, type PageWindow } from '../../domain/page';
 import type { ListedAdSpend } from '../../domain/ports/ad-spends.port';
 import type { ListedExchangeRate } from '../../domain/ports/exchange-rates.port';
-import type { BookedDays, ListedExpense, ListedExpenseEntry } from '../../domain/ports/expenses.port';
+import type {
+  BookedDays,
+  BookedFilter,
+  ListedExpense,
+  ListedExpenseEntry,
+  ListedExpenses,
+} from '../../domain/ports/expenses.port';
 import type { ListedSalary, SalariesOfMonth } from '../../domain/ports/salaries.port';
 import type { CostPorts } from './cost-ports';
 
@@ -30,11 +37,13 @@ const correctionView = ({ createdAt, ...correction }: Correction): CorrectionVie
   createdAt: createdAt.toISOString(),
 });
 
-const expenseView = (expense: ListedExpense, today: string): ExpenseView => {
+type ProductNamed = (productId: string | null) => string | null;
+
+const expenseView = (expense: ListedExpense, today: string, productNamed: ProductNamed): ExpenseView => {
   const { id, schedule, category, name, storeId, productId, walletId } = expense;
   const { startsOn, nextDueOn, endsOn, amount, amounts } = expense;
   return {
-    ...{ id, schedule, category, name, storeId, productId, walletId },
+    ...{ id, schedule, category, name, storeId, productId, productName: productNamed(productId), walletId },
     ...{ startsOn, nextDueOn, endsOn, isEnded: isEnded(expense, today), amount, amounts },
   };
 };
@@ -45,18 +54,22 @@ const withCorrections = (bookedAmount: number, corrections: readonly Correction[
   corrections: corrections.map(correctionView),
 });
 
-const costView = (entry: ListedExpenseEntry): ExpenseEntryView => {
-  const { id, expenseId, name, category, storeId, productId, walletId, dueOn, corrections } = entry;
+const costView = (entry: ListedExpenseEntry, productNamed: ProductNamed): ExpenseEntryView => {
+  const { id, expenseId, name, category, storeId, productId, walletId, dueOn, actorId, corrections } = entry;
   return {
-    ...{ kind: 'cost', id, expenseId, name, category, storeId, productId, walletId, dueOn },
+    ...{ kind: 'cost', id, expenseId, name, category, walletId, dueOn, actorId },
+    ...{ storeId, productId, productName: productNamed(productId) },
     ...withCorrections(entry.amount, corrections),
   };
 };
 
-const entryView = (entry: ListedExpenseEntry | SalariesOfMonth): ExpenseEntryView | SalariesOfMonthView =>
+const entryView = (
+  entry: ListedExpenseEntry | SalariesOfMonth,
+  productNamed: ProductNamed,
+): ExpenseEntryView | SalariesOfMonthView =>
   'month' in entry
     ? { kind: 'salaries', category: 'salaries', month: entry.month, amount: entry.amount }
-    : costView(entry);
+    : costView(entry, productNamed);
 
 const salaryView = (salary: ListedSalary, names: ReadonlyMap<string, string>): SalaryPaymentRowView => {
   const { id, memberId, paidOn, amount, corrections } = salary;
@@ -69,11 +82,12 @@ function dzdAt(amount: number, { currency, dzdPer100 }: ListedAdSpend): number {
   return dzdOf(amount, dzdPer100);
 }
 
-const adSpendView = (spend: ListedAdSpend): AdSpendView => {
+const adSpendView = (spend: ListedAdSpend, productNamed: ProductNamed): AdSpendView => {
   const { id, platform, currency, spentOn, storeId, productId, adId, walletId, note, actorId, corrections } = spend;
   const amount = standingAmountOf(spend.amount, corrections);
   return {
-    ...{ id, platform, currency, spentOn, storeId, productId, adId, walletId, note, actorId },
+    ...{ id, platform, currency, spentOn, storeId, productId, productName: productNamed(productId) },
+    ...{ adId, walletId, note, actorId },
     ...{ bookedAmount: spend.amount, amount, dzd: dzdAt(amount, spend), corrections: corrections.map(correctionView) },
   };
 };
@@ -89,51 +103,54 @@ const rateView = ({
   ...{ id, currency, dzdPer100, validFrom, actorId, createdAt: createdAt.toISOString() },
 });
 
-async function viewedPage<Row extends PagePosition, View>(
+const readPage = async <Row extends PagePosition>(
   { after, limit }: PageWindow,
   read: (window: PageWindow) => Promise<readonly Row[]>,
-  view: (row: Row) => View,
-): Promise<Page<View>> {
-  const { rows, next } = pageOf(await read({ after, limit: limit + 1 }), limit);
-  return { rows: rows.map(view), next };
+): Promise<Page<Row>> => pageOf(await read({ after, limit: limit + 1 }), limit);
+
+export interface AskedCosts extends Pick<ListedExpenses, 'isWithoutWallet'> {
+  readonly dueWithin?: number;
+}
+
+export interface BookedPage extends Page<ExpenseEntryView | SalariesOfMonthView> {
+  readonly costName: string | null;
 }
 
 export class CostListsService {
   constructor(
     private readonly ports: Pick<
       CostPorts,
-      'expenses' | 'entries' | 'salaries' | 'memberNames' | 'adSpends' | 'rates' | 'ads' | 'products'
+      'expenses' | 'entries' | 'salaries' | 'memberNames' | 'adSpends' | 'rates' | 'ads' | 'products' | 'productNames'
     >,
   ) {}
 
-  expenses(scope: TenantScope, page: PageWindow): Promise<Page<ExpenseView>> {
+  async expenses(
+    scope: TenantScope,
+    { isWithoutWallet, dueWithin }: AskedCosts,
+    page: PageWindow,
+  ): Promise<Page<ExpenseView>> {
     const today = todayOf(new Date());
-    return viewedPage(
-      page,
-      (window) => this.ports.expenses.latestFirst(scope, today, window),
-      (expense) => expenseView(expense, today),
-    );
+    const dueBy = dueWithin === undefined ? undefined : daysAfter(today, dueWithin);
+    const listed = { today, isWithoutWallet, dueBy };
+    const { rows, next } = await readPage(page, (window) => this.ports.expenses.latestFirst(scope, listed, window));
+    const productNamed = await this.productsNamed(scope, rows);
+    return { rows: rows.map((expense) => expenseView(expense, today, productNamed)), next };
   }
 
-  entries(
-    scope: TenantScope,
-    days: BookedDays,
-    page: PageWindow,
-  ): Promise<Page<ExpenseEntryView | SalariesOfMonthView>> {
-    const { entries, salaries } = this.ports;
-    const read = async (window: PageWindow) => {
-      const costs = await entries.latestFirst(scope, days, window);
-      return newestOf([...costs, ...(await salaries.byMonth(scope, wholeMonthsOf(days)))], window);
-    };
-    return viewedPage(page, read, entryView);
+  async entries(scope: TenantScope, asked: BookedFilter, page: PageWindow): Promise<BookedPage> {
+    const costName = await this.costNamed(scope, asked.expenseId);
+    const { rows, next } = await readPage(page, (window) => this.booked(scope, asked, window));
+    const productNamed = await this.productsNamed(
+      scope,
+      rows.flatMap((row) => ('month' in row ? [] : [row])),
+    );
+    return { rows: rows.map((row) => entryView(row, productNamed)), next, costName };
   }
 
   async salaries(scope: TenantScope, month: string, page: PageWindow): Promise<Page<SalaryPaymentRowView>> {
     const { first: from, last: to } = monthOf(month);
-    const { rows, next } = await viewedPage(
-      page,
-      (window) => this.ports.salaries.latestFirst(scope, { from, to }, window),
-      (salary) => salary,
+    const { rows, next } = await readPage(page, (window) =>
+      this.ports.salaries.latestFirst(scope, { from, to }, window),
     );
     const names = await this.ports.memberNames.of(
       scope,
@@ -142,8 +159,10 @@ export class CostListsService {
     return { rows: rows.map((salary) => salaryView(salary, names)), next };
   }
 
-  adSpends(scope: TenantScope, days: BookedDays, page: PageWindow): Promise<Page<AdSpendView>> {
-    return viewedPage(page, (window) => this.ports.adSpends.latestFirst(scope, days, window), adSpendView);
+  async adSpends(scope: TenantScope, days: BookedDays, page: PageWindow): Promise<Page<AdSpendView>> {
+    const { rows, next } = await readPage(page, (window) => this.ports.adSpends.latestFirst(scope, days, window));
+    const productNamed = await this.productsNamed(scope, rows);
+    return { rows: rows.map((spend) => adSpendView(spend, productNamed)), next };
   }
 
   async adsOf(scope: TenantScope, productId: string): Promise<readonly AdOfProductView[]> {
@@ -151,7 +170,30 @@ export class CostListsService {
     return this.ports.ads.of(scope, productId);
   }
 
-  rates(scope: TenantScope, page: PageWindow): Promise<Page<ExchangeRateView>> {
-    return viewedPage(page, (window) => this.ports.rates.latestFirst(scope, window), rateView);
+  async rates(scope: TenantScope, page: PageWindow): Promise<Page<ExchangeRateView>> {
+    const { rows, next } = await readPage(page, (window) => this.ports.rates.latestFirst(scope, window));
+    return { rows: rows.map(rateView), next };
+  }
+
+  private async booked(scope: TenantScope, { expenseId, ...days }: BookedFilter, window: PageWindow) {
+    const costs = await this.ports.entries.latestFirst(scope, { expenseId, ...days }, window);
+    const salaries = expenseId === undefined ? await this.ports.salaries.byMonth(scope, wholeMonthsOf(days)) : [];
+    return newestOf([...costs, ...salaries], window);
+  }
+
+  private async costNamed(scope: TenantScope, expenseId: string | undefined): Promise<string | null> {
+    if (expenseId === undefined) return null;
+    const name = (await this.ports.expenses.namesOf(scope, [expenseId])).get(expenseId);
+    if (name === undefined) throw new ExpenseNotFoundError();
+    return name;
+  }
+
+  private async productsNamed(
+    scope: TenantScope,
+    rows: readonly { readonly productId: string | null }[],
+  ): Promise<ProductNamed> {
+    const ids = new Set(rows.flatMap(({ productId }) => (productId === null ? [] : [productId])));
+    const names = await this.ports.productNames.of(scope, [...ids]);
+    return (productId) => (productId === null ? null : (names.get(productId) ?? null));
   }
 }

@@ -41,7 +41,8 @@ export const WALLET_TRANSACTION_SCHEMA: PartitionedTableSchema = {
   END;
   $$;
   CREATE TRIGGER "wallet_transaction_append_only" BEFORE UPDATE OR DELETE ON "wallet_transaction"
-    FOR EACH ROW EXECUTE FUNCTION wallet_transaction_append_only()`,
+    FOR EACH ROW EXECUTE FUNCTION wallet_transaction_append_only();
+  CREATE INDEX "IDX_wallet_transaction_stock_purchase" ON "wallet_transaction" ("businessId", "id") INCLUDE ("occurredAt") WHERE "type" = 'stock-purchase'`,
 };
 
 /** Ties each entry to a wallet of its own business and currency; run it once both tables exist. */

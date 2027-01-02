@@ -12,6 +12,7 @@ import {
 } from './lib/dashboard-shots.mjs';
 import { digitsOf } from './lib/p3-s4-browser.mjs';
 import { openRoleEditor, shootRoleKeys } from './lib/role-editor-shots.mjs';
+import { stockEntryWalks } from './P6.S3-stock-screens.mjs';
 
 const [base, outDir, factsFile, tag] = process.argv.slice(2);
 if (!base || !outDir || !factsFile || !tag)
@@ -263,6 +264,7 @@ const OWNER_WALKS = {
   refundsOverpaid: refundsWith('overpaid', 'overpaid', 'refunds-overpaid'),
   refundsToReview: refundsWith('to-review', 'reviewed', 'refunds-to-review'),
   ...{ refundGivenElsewhere, lostReceived, lostFound, returnLink, exchangeLink, goodsAlreadyPaid, roleEditor },
+  ...stockEntryWalks({ open, openTab, snap, t, facts }),
 };
 
 const browser = await chromium.launch();

@@ -25,6 +25,7 @@ export const FINANCE_ROUTES = {
   outlook: '/finance/outlook',
   settings: '/finance/settings',
   fixedCosts: '/finance/health/fixed-costs',
+  costProducts: '/finance/cost-products',
   expenses: '/expenses',
   expense: '/expenses/:id',
   expenseStop: '/expenses/:id/stop',

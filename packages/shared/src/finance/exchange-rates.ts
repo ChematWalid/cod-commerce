@@ -3,6 +3,7 @@ import { PLATFORM_CURRENCY_CODE } from '../platform/platform-defaults';
 import { type WalletCurrency, walletCurrencySchema } from './currencies';
 import { once, pageFields } from './fields';
 import { DZD_PER_100_MAX } from './limits';
+import type { MemberNamesView } from './members';
 
 const PARTS_PER_RATE = 10_000n;
 const HALF = 5_000n;
@@ -38,4 +39,5 @@ export interface ExchangeRatesView {
   /** The latest day first; of two for one day the newer counts, and comes first. */
   readonly rows: readonly ExchangeRateView[];
   readonly nextCursor: string | null;
+  readonly members: MemberNamesView;
 }

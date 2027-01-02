@@ -5,6 +5,8 @@ import { isPerOrder, type Schedule, SCHEDULES } from './due-days';
 import categories from './expense-categories.json';
 import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
 import { EXPENSE_NAME_MAX } from './limits';
+import type { MemberNamesView } from './members';
+import { outlookWindowSchema } from './outlook-window';
 
 export type ExpenseCategory = keyof typeof categories;
 
@@ -63,12 +65,24 @@ export const expenseStopBodySchema = z.strictObject({ endsOn: z.iso.date(), ...o
 /** `amount` is what a booked cost or ad spend really was, 0 to cancel it. */
 export const bookedCorrectionBodySchema = z.strictObject({ amount: amountOrNoneSchema, note: noteSchema, ...once });
 
-export const expensesQuerySchema = z.strictObject(pageFields);
+/** `wallet` `none` keeps the costs a wallet could pay and none does; `dueWithin` those due in that many days. */
+export const expensesQuerySchema = z.strictObject({
+  wallet: z.literal('none').optional(),
+  dueWithin: outlookWindowSchema.optional(),
+  ...pageFields,
+});
+
+const bookedDays = { from: z.iso.date().optional(), to: z.iso.date().optional() };
+const areInOrder = ({ from, to }: { readonly from?: string; readonly to?: string }): boolean =>
+  from === undefined || to === undefined || from <= to;
 
 /** A list of what was booked from the day `from` to the day `to`, both in it. */
-export const bookedDaysQuerySchema = z
-  .strictObject({ from: z.iso.date().optional(), to: z.iso.date().optional(), ...pageFields })
-  .refine(({ from, to }) => from === undefined || to === undefined || from <= to);
+export const bookedDaysQuerySchema = z.strictObject({ ...bookedDays, ...pageFields }).refine(areInOrder);
+
+/** {@link bookedDaysQuerySchema}; `expenseId` keeps to what was booked for that cost. */
+export const expenseEntriesQuerySchema = z
+  .strictObject({ ...bookedDays, expenseId: idSchema.optional(), ...pageFields })
+  .refine(areInOrder);
 
 const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/);
 
@@ -87,6 +101,8 @@ export interface ExpenseView {
   readonly name: string;
   readonly storeId: string | null;
   readonly productId: string | null;
+  /** Its name, also once deleted; null for no product. */
+  readonly productName: string | null;
   readonly walletId: string | null;
   readonly startsOn: string;
   readonly nextDueOn: string | null;
@@ -120,8 +136,12 @@ export interface ExpenseEntryView {
   readonly category: ExpenseCategory;
   readonly storeId: string | null;
   readonly productId: string | null;
+  /** Its name, also once deleted; null for no product. */
+  readonly productName: string | null;
   readonly walletId: string | null;
   readonly dueOn: string;
+  /** Who added the cost; it books its payments by itself. */
+  readonly actorId: string | null;
   readonly bookedAmount: number;
   /** `bookedAmount` with its corrections, whole DZD. */
   readonly amount: number;
@@ -139,6 +159,9 @@ export interface SalariesOfMonthView {
 export interface ExpenseEntriesView {
   readonly rows: readonly (ExpenseEntryView | SalariesOfMonthView)[];
   readonly nextCursor: string | null;
+  /** The name of the cost the list keeps to; null when it keeps to none. */
+  readonly costName: string | null;
+  readonly members: MemberNamesView;
 }
 
 export interface SalaryPaymentRowView {
@@ -156,4 +179,6 @@ export interface SalaryPaymentRowView {
 export interface SalariesView {
   readonly rows: readonly SalaryPaymentRowView[];
   readonly nextCursor: string | null;
+  /** Who corrected them. */
+  readonly members: MemberNamesView;
 }

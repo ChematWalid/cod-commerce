@@ -77,6 +77,8 @@ export interface HistoryEntry extends Movement {
   readonly itemSku: string | null;
   readonly unitCost: number | null;
   readonly previousUnitCost: number | null;
+  readonly shelfCounts: number | null;
+  readonly correctedUnits: number | null;
   readonly isAlreadyPaid: boolean;
   readonly note: string | null;
   readonly actorId: number | null;

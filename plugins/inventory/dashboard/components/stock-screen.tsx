@@ -1,4 +1,4 @@
-import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import { keepFocusIn, type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { STOCK_KEYS, STOCK_PAGE_TEST_ID } from '../constants';
 import { type SearchState, useStockSearch } from '../hooks/use-search-state';
@@ -37,7 +37,7 @@ function useRowActions(props: ScreenProps & { readonly stores: StockStores }, pa
   const close = (): void => {
     setDialog(null);
     requestAnimationFrame(() => {
-      if (document.activeElement === document.body) page.current?.focus();
+      keepFocusIn(page.current);
     });
   };
   return { actions, dialog, close };

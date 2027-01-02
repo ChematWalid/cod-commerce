@@ -8,42 +8,6 @@ msgid "finance.title"
 msgstr "المحافظ"
 
 #. js-lingui-explicit-id
-msgid "finance.loading"
-msgstr "جارٍ التحميل"
-
-#. js-lingui-explicit-id
-msgid "finance.retry"
-msgstr "إعادة المحاولة"
-
-#. js-lingui-explicit-id
-msgid "finance.show-more"
-msgstr "عرض المزيد"
-
-#. js-lingui-explicit-id
-msgid "finance.error-generic"
-msgstr "حدث خطأ ما. أعد المحاولة."
-
-#. js-lingui-explicit-id
-msgid "finance.error-offline"
-msgstr "لا يوجد اتصال. تحقق من الإنترنت ثم أعد المحاولة."
-
-#. js-lingui-explicit-id
-msgid "finance.error-no-answer"
-msgstr "تأخر الخادم في الرد. تحقق مما إذا تم الحفظ قبل أن تعيد المحاولة."
-
-#. js-lingui-explicit-id
-msgid "finance.error-store-switched"
-msgstr "انتقلت إلى متجر آخر. أعد تحميل الصفحة ثم حاول من جديد."
-
-#. js-lingui-explicit-id
-msgid "finance.error-too-many"
-msgstr "طلبات كثيرة. انتظر قليلًا ثم أعد المحاولة."
-
-#. js-lingui-explicit-id
-msgid "finance.error-forbidden"
-msgstr "تحتاج إلى هذه الصلاحية في كل متاجر النشاط لرؤية هذا أو القيام به. اطلبها من المالك."
-
-#. js-lingui-explicit-id
 msgid "finance.money-now"
 msgstr "أموالك الآن"
 
@@ -428,10 +392,6 @@ msgid "finance.archived-wallets"
 msgstr "المحافظ المؤرشفة"
 
 #. js-lingui-explicit-id
-msgid "finance.action-on"
-msgstr "{action}: {name}"
-
-#. js-lingui-explicit-id
 msgid "finance.overdrawn"
 msgstr "خرج منها أكثر مما دخل، وغالبًا لأن المال الذي بدأت به لم يُسجَّل. سجّل ما لديك فعلًا."
 
@@ -506,6 +466,14 @@ msgstr "إلى"
 #. js-lingui-explicit-id
 msgid "finance.type-stock-purchase"
 msgstr "شراء مخزون"
+
+#. js-lingui-explicit-id
+msgid "finance.type-stock-purchase-correction"
+msgstr "تصحيح إدخال مخزون"
+
+#. js-lingui-explicit-id
+msgid "finance.corrects-purchase-of"
+msgstr "يصحّح شراء يوم {date}"
 
 #. js-lingui-explicit-id
 msgid "finance.type-carrier-payout"
@@ -1724,8 +1692,8 @@ msgid "finance.whole-business"
 msgstr "النشاط كله"
 
 #. js-lingui-explicit-id
-msgid "finance.for-product-of"
-msgstr "منتج واحد من {name}"
+msgid "finance.a-product"
+msgstr "منتج"
 
 #. js-lingui-explicit-id
 msgid "finance.a-store"
@@ -1974,3 +1942,35 @@ msgstr "1 {currency} = {rate} د.ج"
 #. js-lingui-explicit-id
 msgid "finance.rates-empty"
 msgstr "لا يوجد سعر صرف بعد. تحتاج إليه فقط للإعلانات المدفوعة بالدولار أو اليورو."
+
+#. js-lingui-explicit-id
+msgid "finance.with-or-without-wallet"
+msgstr "بمحفظة أو بدونها"
+
+#. js-lingui-explicit-id
+msgid "finance.due-within"
+msgstr "تُستحق خلال"
+
+#. js-lingui-explicit-id
+msgid "finance.any-time"
+msgstr "أي وقت"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history"
+msgstr "السجل"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-of"
+msgstr "سجل {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-empty"
+msgstr "لم يُسجَّل شيء لهذه التكلفة بعد."
+
+#. js-lingui-explicit-id
+msgid "finance.all-costs"
+msgstr "العودة إلى كل التكاليف"
+
+#. js-lingui-explicit-id
+msgid "finance.see-these-costs"
+msgstr "عرض هذه التكاليف"

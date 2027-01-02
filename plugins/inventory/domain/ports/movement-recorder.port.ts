@@ -23,6 +23,13 @@ export interface MovementLinks {
   readonly transferId?: string;
 }
 
+export interface CorrectedEntry {
+  readonly movementId: string;
+  readonly recordedAt: Date;
+  readonly units: number;
+  readonly isAlreadyPaid: boolean;
+}
+
 export interface MovementDraft extends Movement {
   readonly item: ItemRef;
   readonly unitCost: number | null;
@@ -30,6 +37,7 @@ export interface MovementDraft extends Movement {
   readonly isAlreadyPaid?: boolean;
   readonly note?: string | null;
   readonly links: MovementLinks;
+  readonly corrects?: CorrectedEntry;
   readonly actorId: number | null;
   readonly recordedAt?: Date;
   readonly countedShipments?: readonly CountedShipment[];
@@ -42,6 +50,7 @@ export interface CountReach {
 
 export interface RecordedMovement extends MovementDraft {
   readonly isAlreadyPaid: boolean;
+  readonly shelfCounts?: number | null;
   readonly id: string;
   readonly productId: string;
   readonly recordedAt: Date;
@@ -135,7 +144,7 @@ export interface MovementRecorderPorts {
   readonly basis: CountBooks;
   readonly shelf: Shelf;
   readonly places: PlacedShelf;
-  readonly items: Omit<StockItems, 'countsOf' | 'countDatesOf'>;
+  readonly items: Omit<StockItems, 'countDatesOf'>;
   readonly storefront: StorefrontNews;
   readonly journal: MovementJournal;
   readonly events: MovementEvents;

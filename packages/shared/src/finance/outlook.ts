@@ -1,13 +1,8 @@
 import { z } from 'zod';
 import type { ExpenseCategory } from './costs';
-import windows from './outlook-windows.json';
+import { outlookWindowSchema } from './outlook-window';
 
-/** How many days ahead the forecast may look. */
-export const OUTLOOK_WINDOWS: readonly number[] = windows;
-
-export const outlookQuerySchema = z.strictObject({
-  days: z.coerce.number().refine((days) => OUTLOOK_WINDOWS.includes(days)),
-});
+export const outlookQuerySchema = z.strictObject({ days: outlookWindowSchema });
 
 export interface DueExpenseView {
   /** Null for the salaries of the team, which their category names. */

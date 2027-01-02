@@ -71,12 +71,16 @@ export class StockActivityAdapter
   private async publish({ scope, storeId, actorId }: StockCaller, entry: ActivityEntry): Promise<void> {
     const ctx = contextOf(scope);
     await this.events.publish(
-      new ActivityRecordEvent(ctx, {
-        ...entry,
-        storeId: toStoreId(storeId),
-        actorAdministratorId: actorId,
-        ...requestOrigin(ctx, this.ips),
-      }),
+      new ActivityRecordEvent(
+        ctx,
+        {
+          ...entry,
+          storeId: toStoreId(storeId),
+          actorAdministratorId: actorId,
+          ...requestOrigin(ctx, this.ips),
+        },
+        { businessId: scope.businessId },
+      ),
     );
   }
 }

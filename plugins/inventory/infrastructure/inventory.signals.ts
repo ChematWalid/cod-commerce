@@ -39,7 +39,8 @@ export class InventorySignals implements MovementEvents, OnApplicationBootstrap 
     await this.events.publish(new MovementCommittedEvent(contextOf(scope), scope.businessId, movement));
   }
 
-  private tell(businessId: string, { id, item, links, reason, bucket, direction, quantity }: JournalledMovement): void {
+  private tell(businessId: string, movement: JournalledMovement): void {
+    const { id, item, links, reason, bucket, direction, quantity, corrects } = movement;
     quietly(() => {
       this.movements ??= metrics.getMeter(INVENTORY_METER_NAME).createCounter(INVENTORY_METRICS.stockMovements, {
         description: 'Stock movements, by item, reason and direction',
@@ -48,7 +49,9 @@ export class InventorySignals implements MovementEvents, OnApplicationBootstrap 
     });
     const { storeId } = item;
     const moved = 'packagingId' in item ? { packagingId: item.packagingId } : { variantId: item.variantId };
-    const facts = { businessId, storeId, ...moved, movementId: id, ...links, reason, bucket, direction, quantity };
+    const correction = { correctsMovementId: corrects?.movementId, correctedUnits: corrects?.units };
+    const change = { ...links, reason, bucket, direction, quantity, ...correction };
+    const facts = { businessId, storeId, ...moved, movementId: id, ...change };
     Logger.info(JSON.stringify({ event: 'inventory.movement', ...facts }), LOG_CONTEXT);
   }
 }

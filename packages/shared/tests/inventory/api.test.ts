@@ -3,6 +3,7 @@ import {
   addStockBatchBodySchema,
   addStockBodySchema,
   adjustStockBodySchema,
+  correctEntryBodySchema,
   editStockItemBodySchema,
   MANUAL_STOCK_REASONS,
   STOCK_BATCH_MAX,
@@ -49,6 +50,25 @@ describe('the body that adds stock', () => {
 
   it('takes at least one unit for an item that is counted already', () => {
     expect([1, 0].map((quantity) => takes(addStockBodySchema, { quantity }))).toEqual([true, false]);
+  });
+});
+
+describe('the body that corrects a stock entry', () => {
+  const recordedAt = '2027-01-01T09:00:00.000Z';
+
+  it.each([0, 10, STOCK_QUANTITY_MAX])('takes the %d units that really came', (units) => {
+    expect(takes(correctEntryBodySchema, { recordedAt, units })).toBe(true);
+  });
+
+  it.each([
+    ['fewer units than none', { recordedAt, units: -1 }],
+    ['part of a unit', { recordedAt, units: 1.5 }],
+    ['more units than a stock row holds', { recordedAt, units: STOCK_QUANTITY_MAX + 1 }],
+    ['no time of the entry', { units: 10 }],
+    ['a day for a time', { recordedAt: '2027-01-01', units: 10 }],
+    ['a price', { recordedAt, units: 10, price: 400 }],
+  ])('refuses %s', (_case, body) => {
+    expect(takes(correctEntryBodySchema, body)).toBe(false);
   });
 });
 

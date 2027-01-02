@@ -7,6 +7,7 @@ export interface KeyClaim {
 
 export interface FinanceKeys {
   claim(tx: TenantScope, key: string, bodyHash?: string): Promise<KeyClaim>;
+  resultOf(tx: TenantScope, key: string): Promise<string | null>;
   settle(tx: TenantScope, key: string, resultId: string): Promise<void>;
 }
 

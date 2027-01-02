@@ -60,6 +60,7 @@ describe('what a stock movement may touch', () => {
     ['missing_damaged', ['damaged in']],
     ['missing_written_off', ['carrier in', 'carrier out']],
     ['transfer', ['shelf in', 'shelf out']],
+    ['entry_corrected', ['shelf in', 'shelf out', 'shelf none']],
   ])('%s: %j', (reason, expected) => {
     expect(allowedFor(reason)).toEqual(expected);
   });
@@ -102,6 +103,13 @@ describe('what a stock movement changes', () => {
     expect(others.map((reason) => shelfChangeOf({ reason, bucket: 'shelf', direction: 'in', quantity: 1 }))).toEqual(
       others.map(() => 1),
     );
+  });
+
+  it('leaves a count alone with a corrected entry only when that moves no unit', () => {
+    const corrected = { reason: 'entry_corrected', bucket: 'shelf' } as const;
+
+    expect(leavesCountsAlone({ ...corrected, direction: 'none', quantity: 0 })).toBe(true);
+    expect(leavesCountsAlone({ ...corrected, direction: 'out', quantity: 90 })).toBe(false);
   });
 
   it('never takes the damaged units below zero', () => {

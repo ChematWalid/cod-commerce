@@ -9,6 +9,7 @@ import {
   type ExpensesView,
   type ExpenseView,
   type PostedView,
+  type ProductSettingsInput,
 } from '@cod/shared';
 import type { BusinessFixture, StoreFixture, StoreRestAnswer } from '@cod/testing';
 import { expect } from 'vitest';
@@ -28,6 +29,15 @@ export const idOf = (answer: StoreRestAnswer, status = 201): string => {
   const { id } = answer.body as PostedView;
   if (id === null) throw new Error('nothing was written');
   return id;
+};
+
+export const DELIVERY_SETTINGS: ProductSettingsInput = {
+  nameInDelivery: 'Parcel',
+  isFragile: false,
+  allowParcelOpening: true,
+  allowOutOfStockOrders: true,
+  soldOut: false,
+  quantityRules: { enabled: false, min: 1, step: 1 },
 };
 
 export function costsKit(kit: ReturnType<typeof financeApiKit>) {
@@ -58,13 +68,19 @@ export function costsKit(kit: ReturnType<typeof financeApiKit>) {
     if (found === undefined) throw new Error(text);
     return found;
   };
-  const productIn = async (business: BusinessFixture, store: StoreFixture): Promise<string> => {
+  const productIn = async (
+    business: BusinessFixture,
+    store: StoreFixture,
+    product: { readonly title?: string; readonly status?: string; readonly settings?: ProductSettingsInput } = {},
+  ): Promise<string> => {
     await kit.store().asOwner(business, store);
-    const input = { title: `Product of ${store.id}`, price: 1_000, status: 'active' };
+    const input = { title: `Product of ${store.id}`, price: 1_000, status: 'active', ...product };
     const made = await kit
       .store()
       .gql<{ createCatalogProduct: { product: { id: string } } }>(CREATE_PRODUCT, { input });
     return made.createCatalogProduct.product.id.replace(/^T_/, '');
   };
-  return { rent, add, expenseOf, bookedOf, entryIdOf, spendOf, productIn };
+  const deleteProduct = (productId: string): Promise<unknown> =>
+    kit.sql('UPDATE product SET "deletedAt" = now() WHERE id = $1', [productId]);
+  return { rent, add, expenseOf, bookedOf, entryIdOf, spendOf, productIn, deleteProduct };
 }

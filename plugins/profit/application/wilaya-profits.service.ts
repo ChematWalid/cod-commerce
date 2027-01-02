@@ -2,7 +2,7 @@ import { deliveryRateOf, type TenantScope, type WilayaProfitsView, type WilayaPr
 import { perDeliveredOf } from '../domain/pnl';
 import { type Ranked, rankedBy } from '../domain/ranking';
 import { profitBeforeAdsOf, splitOf, type ViewFigures } from '../domain/view-figures';
-import { requireOwnProduct } from './own-product';
+import { nameOfOwnProduct } from './own-product';
 import { ownRangeOf } from './report-range';
 import type { ViewPorts, ViewSight } from './view-ports';
 
@@ -23,7 +23,7 @@ export class WilayaProfitsService {
   ): Promise<WilayaProfitsView> {
     return this.ports.signals.measured('wilayas', scope, async () => {
       const range = await ownRangeOf(this.ports.stores, scope, asked);
-      await requireOwnProduct(this.ports.names, scope, productId);
+      const productName = await nameOfOwnProduct(this.ports.names, scope, productId);
       const { inside, outside } = splitOf(await this.ports.views.ofWilayas(scope, range, productId));
       const viewOf = (row: Ranked) => ({
         wilayaCode: row.key ?? '',
@@ -33,8 +33,11 @@ export class WilayaProfitsService {
         ...(seesBuyPrices && moneyOf(row)),
       });
       return {
+        productName,
         rows: rankedBy(sort, inside).map(viewOf),
-        ...(seesBuyPrices && { withoutOrder: profitBeforeAdsOf(outside) }),
+        ...(seesBuyPrices && {
+          withoutOrder: { profit: profitBeforeAdsOf(outside), incomplete: outside.isIncomplete },
+        }),
       };
     });
   }

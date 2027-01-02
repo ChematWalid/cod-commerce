@@ -16,6 +16,7 @@ const LOG_CONTEXT = 'InventoryApi';
 export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, HttpStatus>([
   [C.INVALID_INPUT, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ITEM_NOT_FOUND, HttpStatus.NOT_FOUND],
+  [C.ENTRY_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.STORE_STOCK_FORBIDDEN, HttpStatus.FORBIDDEN],
   [C.EVERY_STORE_NEEDED, HttpStatus.FORBIDDEN],
   [C.PACK_NOT_COUNTED, HttpStatus.UNPROCESSABLE_ENTITY],

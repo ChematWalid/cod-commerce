@@ -84,6 +84,10 @@ export function walletWorld() {
       postCorrection: (_tx, entry) => Promise.resolve().then(() => post(entry, correctable)),
       walletOfGroup: (_scope, group) =>
         Promise.resolve(entries.find(({ groupId }) => groupId === group)?.walletId ?? ''),
+      walletOfEntry: (_scope, entryId, at) =>
+        Promise.resolve(
+          entries.find(({ id, occurredAt }) => id === entryId && occurredAt.getTime() === at.getTime())?.walletId ?? '',
+        ),
       balances: (_scope, ids = [...wallets.keys()]) =>
         Promise.resolve(new Map(ids.filter((id) => amountsOf(id).length > 0).map((id) => [id, sumsOf(id)]))),
     },
@@ -94,11 +98,19 @@ export function walletWorld() {
             .filter((entry) => matches(filter, entry))
             .reverse()
             .slice(0, limit)
-            .map(({ id, occurredAt, walletId, type, amount, currency }) => ({
+            .map(({ id, occurredAt, walletId, type, amount, currency, groupId = null }) => ({
               ...{ id, occurredAt, walletId, type, amount, currency },
-              ...{ groupId: null, storeId: null, codOrderId: null, carrierAccountId: null },
+              ...{ groupId, storeId: null, codOrderId: null, carrierAccountId: null },
               ...{ itemName: null, quantity: null, actorId: null, note: null },
             })),
+        ),
+      purchaseTimes: (_scope, ids) =>
+        Promise.resolve(
+          new Map(
+            entries
+              .filter(({ id, type }) => type === 'stock-purchase' && ids.includes(id))
+              .map(({ id, occurredAt }) => [id, occurredAt]),
+          ),
         ),
       salaryDays: (_scope, { walletIds }) => {
         const days = new Map<string, SalaryDay>();
@@ -124,6 +136,7 @@ export function walletWorld() {
         }
         return Promise.resolve({ isNew: claimed === undefined, resultId: claimed?.resultId ?? null });
       },
+      resultOf: (_tx, key) => Promise.resolve(claims.get(key)?.resultId ?? null),
       settle: (_tx, key, resultId) => {
         claims.set(key, { bodyHash: claims.get(key)?.bodyHash ?? null, resultId });
         return Promise.resolve();

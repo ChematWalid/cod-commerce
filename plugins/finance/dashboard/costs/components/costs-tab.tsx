@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { BookedList } from './booked-list';
 import { CostDialog } from './cost-dialog';
+import { CostHistory } from './cost-history';
 import { CostList } from './cost-list';
 import type { CostsTabProps } from './tab-props';
 
@@ -18,10 +19,11 @@ export function CostsTabContent(props: CostsTabProps): ReactNode {
       {i18n._('finance.add-cost')}
     </TapButton>
   );
+  if (access.seesCosts && search.cost !== undefined) return <CostHistory {...props} costId={search.cost} />;
   return (
     <>
       <Section titleId="finance.tab-costs" actions={add}>
-        {access.seesCosts && <CostList scope={scope} access={access} />}
+        {access.seesCosts && <CostList {...props} />}
       </Section>
       {access.seesCosts && <BookedList {...props} />}
       {access.addsCosts && search.add === 'cost' && (

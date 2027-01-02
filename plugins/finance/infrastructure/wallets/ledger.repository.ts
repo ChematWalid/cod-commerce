@@ -7,6 +7,7 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import type { FindOptionsWhere } from 'typeorm';
 import { LedgerGroupMissingError, WalletNotFoundError } from '../../domain/errors';
 import type { Ledger } from '../../domain/ports/ledger.port';
 import { WALLETS, type Wallets } from '../../domain/ports/wallets.port';
@@ -47,8 +48,16 @@ export class LedgerRepository implements Ledger {
     return id;
   }
 
-  async walletOfGroup(scope: TenantScope, groupId: string, occurredAt: Date): Promise<string> {
-    const entry = await this.entries.findOne(scope, { groupId, occurredAt });
+  walletOfGroup(scope: TenantScope, groupId: string, occurredAt: Date): Promise<string> {
+    return this.walletWhere(scope, { groupId, occurredAt });
+  }
+
+  walletOfEntry(scope: TenantScope, id: string, occurredAt: Date): Promise<string> {
+    return this.walletWhere(scope, { id, occurredAt });
+  }
+
+  private async walletWhere(scope: TenantScope, where: FindOptionsWhere<WalletTransactionEntity>): Promise<string> {
+    const entry = await this.entries.findOne(scope, where);
     if (entry === null) throw new LedgerGroupMissingError();
     return entry.walletId;
   }

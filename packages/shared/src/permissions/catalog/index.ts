@@ -28,6 +28,10 @@ export type PermissionDefinitionEntry = PermissionDefinition<PermissionKey>;
 /** The permissions, grouped by area in display order. */
 export const PERMISSION_CATALOG: readonly PermissionDefinitionEntry[] = DECLARED;
 
+/** What a permission is called, in the language of the reader. */
+export const permissionNameOf = (key: PermissionKey, language: string): string =>
+  DECLARED.find((entry) => entry.key === key)?.label[language.startsWith('ar') ? 'ar' : 'en'] ?? key;
+
 const KEY_SET: ReadonlySet<string> = new Set(DECLARED.map((entry) => entry.key));
 
 /** True when `value` is a catalog key. */

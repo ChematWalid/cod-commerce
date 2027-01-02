@@ -1,13 +1,14 @@
-/* global process, console */
+/* global process */
 import { mkdirSync, readFileSync } from 'node:fs';
-import { byTestId, chromium, loaded, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
+import { fail } from './lib/p3-s4-browser.mjs';
+import { byTestId, loaded, poCatalogue, shoot, visible, walkScreens } from './lib/dashboard-shots.mjs';
 
 const [base, outDir, factsFile, tag] = process.argv.slice(2);
 if (!base || !outDir || !factsFile || !tag)
   throw new Error('usage: P6.S4-costs-screens.mjs <dashboard-url> <out-dir> <facts.json> <ar|en>-<desktop|mobile>');
 mkdirSync(outDir, { recursive: true });
 const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
-const [lang, vp] = tag.split('-');
+const [lang] = tag.split('-');
 const t = poCatalogue(lang, ['finance']);
 const RENT_LABEL = { ar: 'الإيجار', en: 'Rent' };
 
@@ -42,6 +43,40 @@ const emptyTab = (address, textId, name) =>
     await visible(page.getByText(t(textId), { exact: true })).waitFor();
     await snap(page, name);
   };
+
+async function withoutWallet(page) {
+  await open(page, `/finance/wallets?days=30`);
+  await visible(page.getByRole('link', { name: t('finance.see-these-costs') })).click();
+  await rowOf(page, 'finance-cost', 'Studio insurance').waitFor();
+  if (await rowOf(page, 'finance-cost', 'Shop rent').count()) fail('a cost with a wallet is among those without one');
+  await snap(page, 'costs-without-wallet');
+}
+
+async function history(page) {
+  await openTab(page, 'costs');
+  await rowOf(page, 'finance-cost', 'Shop rent')
+    .getByRole('button', { name: /Shop rent/ })
+    .click();
+  await page.getByRole('menuitem', { name: t('finance.cost-history'), exact: true }).click();
+  await page.getByRole('heading', { name: /Shop rent/ }).waitFor();
+  await rowOf(page, 'finance-cost-entry', 'Shop rent').waitFor();
+  await snap(page, 'costs-history');
+}
+
+async function pickProduct(page) {
+  await openTab(page, 'costs&add=cost');
+  await button(dialogOf(page), 'finance.choose-product').click();
+  await dialogOf(page)
+    .getByRole('searchbox', { name: t('finance.search-product') })
+    .fill('sandals');
+  await dialogOf(page)
+    .getByRole('button', { name: /Synthetic scarf/ })
+    .waitFor({ state: 'detached' });
+  await dialogOf(page)
+    .getByRole('button', { name: /Synthetic sandals/ })
+    .waitFor();
+  await snap(page, 'costs-pick-product');
+}
 
 async function addCost(page) {
   await openTab(page, 'costs&add=cost');
@@ -91,44 +126,30 @@ async function noPermission(page) {
   await snap(page, 'costs-no-permission');
 }
 
-const WALKS = [
+await walkScreens(
   [
-    facts.owner,
-    facts.channelToken,
-    {
-      costs: tabWith('costs', 'finance-cost-entry', 'costs-tab'),
-      ...{ addCost, correctCost, salaryMonth },
-      adSpend: tabWith('ad-spend', 'finance-ad-spend', 'costs-ad-spend'),
-      rateNeeded,
-      rates: tabWith('rates', 'finance-rate', 'costs-rates'),
-      addRate,
-    },
+    [
+      facts.owner,
+      facts.channelToken,
+      {
+        costs: tabWith('costs', 'finance-cost-entry', 'costs-tab'),
+        ...{ withoutWallet, history, pickProduct, addCost, correctCost, salaryMonth },
+        adSpend: tabWith('ad-spend', 'finance-ad-spend', 'costs-ad-spend'),
+        rateNeeded,
+        rates: tabWith('rates', 'finance-rate', 'costs-rates'),
+        addRate,
+      },
+    ],
+    [
+      facts.otherOwner,
+      facts.otherChannelToken,
+      {
+        costsEmpty: emptyTab('costs', 'finance.costs-empty', 'costs-empty'),
+        adSpendEmpty: emptyTab('ad-spend', 'finance.ad-spend-empty', 'costs-ad-spend-empty'),
+        ratesEmpty: emptyTab('rates', 'finance.rates-empty', 'costs-rates-empty'),
+      },
+    ],
+    [facts.member, facts.channelToken, { noPermission }],
   ],
-  [
-    facts.otherOwner,
-    facts.otherChannelToken,
-    {
-      costsEmpty: emptyTab('costs', 'finance.costs-empty', 'costs-empty'),
-      adSpendEmpty: emptyTab('ad-spend', 'finance.ad-spend-empty', 'costs-ad-spend-empty'),
-      ratesEmpty: emptyTab('rates', 'finance.rates-empty', 'costs-rates-empty'),
-    },
-  ],
-  [facts.member, facts.channelToken, { noPermission }],
-];
-
-const browser = await chromium.launch();
-let failed = false;
-for (const [email, channelToken, walks] of WALKS) {
-  const { page, context } = await signedIn(browser, { base, lang, vp, email, channelToken });
-  for (const [name, walk] of Object.entries(walks)) {
-    try {
-      await walk(page);
-    } catch (error) {
-      failed = true;
-      console.error(`EVIDENCE FINDING: ${tag} ${name}: ${error.message.split('\n').slice(0, 4).join(' ')}`);
-    }
-  }
-  await context.close();
-}
-await browser.close();
-if (failed) process.exit(1);
+  { base, tag },
+);

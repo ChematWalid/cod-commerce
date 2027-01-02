@@ -47,6 +47,7 @@ export function detailsOf(body: unknown): RefusalDetails {
 const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.INVALID_INPUT]: 'inventory.code-invalid-input',
   [C.ITEM_NOT_FOUND]: 'inventory.code-item-not-found',
+  [C.ENTRY_NOT_FOUND]: 'inventory.code-entry-not-found',
   [C.STORE_STOCK_FORBIDDEN]: 'inventory.code-store-stock-forbidden',
   [C.EVERY_STORE_NEEDED]: 'inventory.code-every-store-needed',
   [C.PACK_NOT_COUNTED]: 'inventory.code-pack-not-counted',

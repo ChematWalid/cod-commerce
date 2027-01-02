@@ -896,6 +896,54 @@ msgid "inventory.bucket-carrier"
 msgstr "With the carrier"
 
 #. js-lingui-explicit-id
+msgid "inventory.correct-units"
+msgstr "Correct the units"
+
+#. js-lingui-explicit-id
+msgid "inventory.correct-units-of"
+msgstr "Correct the units of {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-came"
+msgstr "How many units really came?"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-recorded-now"
+msgstr "Recorded now: {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.correct-units-hint"
+msgstr "The stock and the wallet change by the difference, at the price of this entry. If the stock was counted since, or is no longer counted, only the money changes. Goods already paid for, or without a price, change no wallet."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-came-invalid"
+msgstr "Enter how many units came, with digits only. Enter 0 if none came."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-came-same"
+msgstr "This number is already recorded."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-corrected"
+msgstr "Units corrected"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-fewer-came"
+msgstr "{count} fewer came"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-more-came"
+msgstr "{count} more came"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-came"
+msgstr "Corrected: {count} came"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-shelf-unchanged"
+msgstr "Stock left as it was"
+
+#. js-lingui-explicit-id
 msgid "inventory.entry-counted-since"
 msgstr "Not changed: the stock was counted after this"
 
@@ -1038,6 +1086,10 @@ msgstr "You don’t have the permission for this. Ask your team’s admin."
 #. js-lingui-explicit-id
 msgid "inventory.code-invalid-input"
 msgstr "Some of the details are not valid. Check them and try again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-entry-not-found"
+msgstr "This entry can’t be corrected. Reload the page."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-item-not-found"
@@ -1218,6 +1270,10 @@ msgstr "This store has as many locations as it can have. Rename or reopen one yo
 #. js-lingui-explicit-id
 msgid "inventory.reason-transfer"
 msgstr "Transfer between locations"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-entry-corrected"
+msgstr "Stock entry corrected"
 
 #. js-lingui-explicit-id
 msgid "inventory.reason-found-after-count"

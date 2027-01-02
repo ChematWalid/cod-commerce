@@ -8,42 +8,6 @@ msgid "finance.title"
 msgstr "Wallets"
 
 #. js-lingui-explicit-id
-msgid "finance.loading"
-msgstr "Loading"
-
-#. js-lingui-explicit-id
-msgid "finance.retry"
-msgstr "Try again"
-
-#. js-lingui-explicit-id
-msgid "finance.show-more"
-msgstr "Show more"
-
-#. js-lingui-explicit-id
-msgid "finance.error-generic"
-msgstr "Something went wrong. Try again."
-
-#. js-lingui-explicit-id
-msgid "finance.error-offline"
-msgstr "No connection. Check your internet and try again."
-
-#. js-lingui-explicit-id
-msgid "finance.error-no-answer"
-msgstr "The server took too long to answer. Check whether it was saved before you try again."
-
-#. js-lingui-explicit-id
-msgid "finance.error-store-switched"
-msgstr "You switched to another store. Reload the page and try again."
-
-#. js-lingui-explicit-id
-msgid "finance.error-too-many"
-msgstr "Too many requests. Wait a moment and try again."
-
-#. js-lingui-explicit-id
-msgid "finance.error-forbidden"
-msgstr "You need this permission on every store of the business to see or do this. Ask the owner."
-
-#. js-lingui-explicit-id
 msgid "finance.money-now"
 msgstr "Your money right now"
 
@@ -428,10 +392,6 @@ msgid "finance.archived-wallets"
 msgstr "Archived wallets"
 
 #. js-lingui-explicit-id
-msgid "finance.action-on"
-msgstr "{action}: {name}"
-
-#. js-lingui-explicit-id
 msgid "finance.overdrawn"
 msgstr "More went out than came in, usually because your starting cash was never recorded. Record what you actually have."
 
@@ -506,6 +466,14 @@ msgstr "To"
 #. js-lingui-explicit-id
 msgid "finance.type-stock-purchase"
 msgstr "Stock bought"
+
+#. js-lingui-explicit-id
+msgid "finance.type-stock-purchase-correction"
+msgstr "Stock entry corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.corrects-purchase-of"
+msgstr "Corrects the purchase of {date}"
 
 #. js-lingui-explicit-id
 msgid "finance.type-carrier-payout"
@@ -1724,8 +1692,8 @@ msgid "finance.whole-business"
 msgstr "The whole business"
 
 #. js-lingui-explicit-id
-msgid "finance.for-product-of"
-msgstr "one product of {name}"
+msgid "finance.a-product"
+msgstr "a product"
 
 #. js-lingui-explicit-id
 msgid "finance.a-store"
@@ -1974,3 +1942,35 @@ msgstr "1 {currency} = {rate} DA"
 #. js-lingui-explicit-id
 msgid "finance.rates-empty"
 msgstr "No exchange rate yet. You need one only for ads paid in dollars or euros."
+
+#. js-lingui-explicit-id
+msgid "finance.with-or-without-wallet"
+msgstr "With or without a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.due-within"
+msgstr "Due within"
+
+#. js-lingui-explicit-id
+msgid "finance.any-time"
+msgstr "Any time"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history"
+msgstr "History"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-of"
+msgstr "History of {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-empty"
+msgstr "Nothing was recorded for this cost yet."
+
+#. js-lingui-explicit-id
+msgid "finance.all-costs"
+msgstr "Back to all costs"
+
+#. js-lingui-explicit-id
+msgid "finance.see-these-costs"
+msgstr "See these costs"

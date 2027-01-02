@@ -61,6 +61,7 @@ const VIEWS = [ProductProfitsService, WilayaProfitsService, AdProfitsService] as
     })),
   ],
   controllers: [ProfitController, ProductsController],
+  dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })
 export class ProfitPlugin implements NestModule {
