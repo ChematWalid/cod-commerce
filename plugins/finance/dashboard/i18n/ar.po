@@ -1468,6 +1468,10 @@ msgid "finance.code-product-not-found"
 msgstr "لم نجد هذا المنتج."
 
 #. js-lingui-explicit-id
+msgid "finance.code-range-too-large"
+msgstr "في هذه المدة طلبات أكثر مما يمكن حسابه دفعة واحدة. اختر مدة أقصر."
+
+#. js-lingui-explicit-id
 msgid "finance.code-product-of-another-store"
 msgstr "هذا المنتج ليس في المتجر الذي اخترته. اختر متجره أو منتجًا آخر."
 

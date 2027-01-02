@@ -517,7 +517,7 @@ msgstr "تغيير تنبيه انخفاض المخزون"
 
 #. js-lingui-explicit-id
 msgid "inventory.order-costs.filled"
-msgstr "ضبط سعر الشراء لطلبات سابقة"
+msgstr "أُضيف سعر شراء ناقص"
 
 #. js-lingui-explicit-id
 msgid "inventory.buy-price.changed"

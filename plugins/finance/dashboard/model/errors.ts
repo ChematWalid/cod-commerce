@@ -76,6 +76,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.CORRECTION_ABOVE_ENTRY]: 'finance.code-correction-above-entry',
   [C.STORE_NOT_FOUND]: 'finance.code-store-not-found',
   [C.PRODUCT_NOT_FOUND]: 'finance.code-product-not-found',
+  [C.RANGE_TOO_LARGE]: 'finance.code-range-too-large',
   [C.PRODUCT_OF_ANOTHER_STORE]: 'finance.code-product-of-another-store',
   [C.EXPENSE_NOT_FOUND]: 'finance.code-expense-not-found',
   [C.EXPENSE_ENTRY_NOT_FOUND]: 'finance.code-expense-entry-not-found',

@@ -35,12 +35,20 @@ describe('the words of the profit report', () => {
     expect([...en.keys()].filter((id) => valuesOf(en.get(id)) !== valuesOf(ar.get(id)))).toEqual([]);
   });
 
+  it.each([
+    ['en', /too many orders.*Choose a shorter one/],
+    ['ar', /طلبات أكثر.*اختر مدة أقصر/],
+  ])('advise a shorter period when one holds too many orders, in %s', (language, advice) => {
+    expect(wordsIn(language).get('profit.range-too-large')).toMatch(advice);
+  });
+
   it('say why a report does not open, and offer to try again only where that can help', () => {
     const errors = [
       new TypeError('Failed to fetch'),
       new ProfitApiError(403, undefined),
       new ProfitApiError(422, FINANCE_ERROR_CODES.INVALID_INPUT),
       new ProfitApiError(404, FINANCE_ERROR_CODES.STORE_NOT_FOUND),
+      new ProfitApiError(422, FINANCE_ERROR_CODES.RANGE_TOO_LARGE),
       new ProfitApiError(500, undefined),
     ];
 
@@ -49,6 +57,7 @@ describe('the words of the profit report', () => {
       [FAILURE_TEXT_IDS.forbidden, false],
       ['profit.days-invalid', false],
       ['profit.store-not-found', false],
+      ['profit.range-too-large', false],
       [FAILURE_TEXT_IDS.unknown, true],
     ]);
   });

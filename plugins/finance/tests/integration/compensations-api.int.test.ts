@@ -1,18 +1,19 @@
 import { type CompensationView, FINANCE_ERROR_CODES as C, type PostedView } from '@cod/shared';
-import type { BusinessFixture } from '@cod/testing';
 import { describe, expect, it } from 'vitest';
 import { collectionsKit, refusalOf } from './collections-kit';
 import { compensationListKit, lostParcelsKit, PAID_DAY } from './compensations-kit';
 import { LOST } from './held-orders-kit';
 import { BUY_PRICES } from './refusals-kit';
 import { refundsKit } from './refunds-kit';
+import { sentGoodsKit } from './sent-goods-kit';
 
 const kit = collectionsKit(965);
-const { a, b, chargesOf, correctFee, enter, enterCompensation, entriesOf, made, newCarrier, newId, order, sql } = kit;
+const { a, b, chargesOf, correctFee, enter, enterCompensation, entriesOf, made, newCarrier, order, sql } = kit;
 const { store } = kit;
 const { compensationWith } = lostParcelsKit(kit);
 const { dueWith } = refundsKit(kit);
 const { listOf, listed } = compensationListKit(kit);
+const { sentFor } = sentGoodsKit(kit);
 
 const RECEIVED = [
   { kind: 'amount', amount: 4_000 },
@@ -32,29 +33,6 @@ const entered = async (id: string, body: Readonly<Record<string, unknown>>): Pro
   expect(answer.status, answer.text).toBe(201);
   return answer.body as PostedView;
 };
-
-async function sentFor(
-  business: BusinessFixture,
-  codOrderId: string,
-  goods: readonly (readonly [number, number | null])[],
-) {
-  const [{ id: storeId }] = business.stores;
-  for (const [outQty, unitCost] of goods) {
-    const [variantId, isCounted] = [newId(), unitCost !== null];
-    await sql(`INSERT INTO product_variant (id, sku, "trackInventory") VALUES ($1, 'SEEDED', 'FALSE')`, [variantId]);
-    await sql('INSERT INTO inventory_item ("businessId", "storeId", id, "variantId") VALUES ($1, $2, $3, $4)', [
-      ...[business.businessId, storeId, newId(), variantId],
-    ]);
-    await sql(
-      `INSERT INTO goods_out ("businessId", "storeId", id, "codOrderId", "variantId", "outQty", "unitCost", "isCounted",
-         "countedVariantId") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [
-        ...[business.businessId, storeId, newId(), codOrderId, variantId, outQty, unitCost, isCounted],
-        isCounted ? variantId : null,
-      ],
-    );
-  }
-}
 
 describe('the money of a compensation', () => {
   it('comes into the chosen wallet and leaves it, on the day given, tied to order, parcel and carrier', async () => {

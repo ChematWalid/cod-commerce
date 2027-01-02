@@ -28,7 +28,7 @@ export class ProfitChangesService {
   constructor(private readonly ports: ChangePorts) {}
 
   list(scope: TenantScope, query: ProfitRangeQuery, window: ChangeWindow, sight: ChangeSight): Promise<ListedChanges> {
-    return this.ports.signals.measured('changes', scope, async () => {
+    return this.ports.runs.run('changes', scope, async () => {
       const { changes, orders, expenses, stores } = this.ports;
       const range = await ownRangeOf(stores, scope, query);
       if (!isOver(range)) return { rows: [], next: null };

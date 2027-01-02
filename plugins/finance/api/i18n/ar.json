@@ -48,6 +48,7 @@
     "finance-correction-above-entry": "لا يمكن خصم أكثر مما بقي في هذه الحركة.",
     "finance-store-not-found": "لم نجد هذا المتجر.",
     "finance-product-not-found": "لم نجد هذا المنتج.",
+    "finance-range-too-large": "في هذه المدة طلبات أكثر مما يمكن حسابه دفعة واحدة. اختر مدة أقصر.",
     "finance-product-of-another-store": "هذا المنتج ليس في المتجر الذي اخترته. اختر متجره أو منتجًا آخر.",
     "finance-expense-not-found": "لم نجد هذا المصروف.",
     "finance-expense-entry-not-found": "لم نجد هذا المبلغ ضمن المصاريف المسجّلة.",

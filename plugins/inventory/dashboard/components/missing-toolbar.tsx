@@ -4,9 +4,8 @@ import { useLingui } from '@lingui/react';
 import { Tabs, TabsList, TabsTrigger } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { SearchState } from '../hooks/use-search-state';
-import type { StockStores } from '../hooks/use-stock-stores';
 import { kindOf, type MissingSearch } from '../model/missing-search';
-import { StoreField } from './store-field';
+import { StoreField, type StoreFieldProps } from './store-field';
 
 const KIND_LABEL_IDS: Readonly<Record<MissingKind, string>> = {
   missing: 'inventory.kind-missing',
@@ -37,14 +36,16 @@ function KindTabs({ search, change }: SearchState<MissingSearch>): ReactNode {
 
 export function MissingToolbar({
   stores,
+  storeCount,
   ...state
-}: SearchState<MissingSearch> & { readonly stores: StockStores }): ReactNode {
+}: SearchState<MissingSearch> & Pick<StoreFieldProps, 'stores' | 'storeCount'>): ReactNode {
   return (
     <div className="grid grid-cols-1 gap-3">
       <KindTabs {...state} />
       <ListToolbar>
         <StoreField
           stores={stores}
+          storeCount={storeCount}
           onChange={(choice) => {
             state.change({ stores: choice });
           }}

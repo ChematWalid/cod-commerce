@@ -30,12 +30,17 @@ describe('the address of the missing page', () => {
     expect(parseMissingSearch({ kind: 'lost', carrier: 'Yalidine', stores: 'some' })).toEqual({});
   });
 
+  it('asks for every store without naming one, so that archived ones are in it too', () => {
+    expect(missingParamsOf({ stores: 'all' }, '1')['storeIds']).toBeUndefined();
+    expect(missingParamsOf({}, '1')['storeIds']).toBe('1');
+  });
+
   it('asks for what is missing unless the link says written off', () => {
     expect([kindOf({}), kindOf({ kind: 'written-off' })]).toEqual(['missing', 'written-off']);
-    expect(missingParamsOf({ stores: 'all', before: 'c' }, '1,2')).toEqual({
+    expect(missingParamsOf({ before: 'c' }, '1')).toEqual({
       kind: 'missing',
       before: 'c',
-      storeIds: '1,2',
+      storeIds: '1',
     });
   });
 
@@ -76,16 +81,24 @@ describe('the missing units', () => {
 });
 
 describe('what a member can do with a row', () => {
-  const reach = { activeStoreId: '1', settlesHere: true, settleStoreIds: new Set(['1', '2']) };
+  const reach = { activeStoreId: '1', settleStoreIds: new Set(['1', '2']) };
+  const offerIn = (storeId: string, change: Partial<MissingUnitsView> = {}, stores = reach) =>
+    settleOfferOf({ storeId, isStoreArchived: false, maySettle: true, ...change }, stores);
 
   it('settles in the open store, and opens another one only where they may settle', () => {
-    expect(['1', '2', '3'].map((storeId) => settleOfferOf({ storeId }, reach))).toEqual(['settle', 'switch', null]);
+    expect(['1', '2', '3'].map((storeId) => offerIn(storeId))).toEqual(['settle', 'switch', null]);
+  });
+
+  it('settles in an archived store, which nobody can open, only where they may', () => {
+    const archived = { isStoreArchived: true };
+
+    expect([offerIn('3', archived), offerIn('3', { ...archived, maySettle: false })]).toEqual(['settle', null]);
   });
 
   it('is nothing for a member who may only look, in any store', () => {
-    const looking = { ...reach, settlesHere: false, settleStoreIds: new Set<string>() };
+    const looking = { ...reach, settleStoreIds: new Set<string>() };
 
-    expect(['1', '2'].map((storeId) => settleOfferOf({ storeId }, looking))).toEqual([null, null]);
+    expect(['1', '2'].map((storeId) => offerIn(storeId, { maySettle: false }, looking))).toEqual([null, null]);
   });
 });
 

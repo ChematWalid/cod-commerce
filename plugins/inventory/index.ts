@@ -14,6 +14,7 @@ export { stockLostSql } from './infrastructure/profit/stock-lost.sql';
 export { packagingCostSql } from './infrastructure/packaging/packaging-cost.sql';
 export { StockItemLookup } from './infrastructure/stock-item.lookup';
 export {
+  BUY_PRICES_PAGE_TEST_ID as INVENTORY_BUY_PRICES_PAGE_TEST_ID,
   MISSING_PAGE_TEST_ID as INVENTORY_MISSING_PAGE_TEST_ID,
   MOVEMENTS_PAGE_TEST_ID as INVENTORY_MOVEMENTS_PAGE_TEST_ID,
   PACKAGING_PAGE_TEST_ID as INVENTORY_PACKAGING_PAGE_TEST_ID,

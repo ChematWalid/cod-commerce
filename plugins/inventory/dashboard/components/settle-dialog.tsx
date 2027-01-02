@@ -92,8 +92,9 @@ function useSettlement({ scope, from, opened, now, onClose }: SettleDialogProps)
   const open = units === undefined ? null : { from, units };
   const submit = (): void => {
     setIsAsked(true);
-    const body = open && settleBodyOf(form, open);
-    if (body === null) return;
+    const settlement = open && settleBodyOf(form, open);
+    if (settlement === null) return;
+    const body = { ...settlement, storeId: opened.storeId };
     setSeen(body.seen);
     save({ path: routeOf(INVENTORY_ROUTES.settleMissing, opened.id), body, idempotencyKey: keyOf(body) });
   };

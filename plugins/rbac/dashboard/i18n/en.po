@@ -517,7 +517,7 @@ msgstr "Low-stock alert changed"
 
 #. js-lingui-explicit-id
 msgid "inventory.order-costs.filled"
-msgstr "Buy price set on past orders"
+msgstr "Missing buy price added"
 
 #. js-lingui-explicit-id
 msgid "inventory.buy-price.changed"

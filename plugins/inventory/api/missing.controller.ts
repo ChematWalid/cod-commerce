@@ -36,7 +36,7 @@ export class MissingController {
   @requirePermission(K.viewMissing)
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<MissingUnitsPage> {
     const { storeIds, after, before, limit, ...asked } = parsed(missingUnitsQuerySchema, query);
-    const reach = await this.reaches.listing(ctx, storeIds, K.viewMissing);
+    const reach = await this.reaches.past(ctx, storeIds, { view: K.viewMissing, change: K.settleMissing });
     const scope = new RequestTenantScope(ctx, tenantOf(ctx).businessId);
     return this.missing.page(scope, reach, asked, { after, before, limit });
   }
@@ -55,7 +55,11 @@ export class MissingController {
     const settlement = parsed(settleMissingBodySchema, body);
     this.desk.assertMaySet(ctx, [settlement]);
     const request = stockRequestOf(key, `settle-missing:${id}`, settlement);
-    const left = await this.desk.run(ctx, (caller) => this.settling.settle(caller, id, settlement, request));
+    const keys = [K.viewMissing, K.settleMissing, ...(settlement.locationId === undefined ? [] : [K.viewLocations])];
+    const storeId = await this.reaches.changedStore(ctx, settlement.storeId, keys);
+    const left = await this.desk.run(ctx, (caller) =>
+      this.settling.settle({ ...caller, storeId }, id, settlement, request),
+    );
     return { id, missing: left.missingQty, writtenOff: left.writtenOffQty };
   }
 }
