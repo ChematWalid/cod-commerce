@@ -1,6 +1,9 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
+  BUSINESS_TIME_ZONE,
+  daysAfter,
+  dayStartIn,
   fillOrderCostsBodySchema,
   IDEMPOTENCY_KEY_HEADER,
   INVENTORY_ROUTES as R,
@@ -11,12 +14,23 @@ import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Post, Query, UseF
 import { Ctx, type RequestContext } from '@vendure/core';
 import { FillOrderCostsService } from '../application/fill-order-costs.service';
 import { MissingCostsListService } from '../application/missing-costs-list.service';
+import type { CostRange } from '../domain/ports/order-costs.port';
 import { InventoryRestErrorFilter } from './error-mapping';
 import { parsed } from './parsed-body';
 import { INVENTORY_KEYS as K } from './permissions';
 import { StockDesk } from './stock-desk';
 import { StockReaches } from './stock-reaches';
 import { stockRequestOf } from './stock-request';
+
+interface AskedDays {
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+}
+
+function rangeOf({ from, to }: AskedDays): CostRange | undefined {
+  if (from === undefined || to === undefined) return undefined;
+  return { from: dayStartIn(from, BUSINESS_TIME_ZONE), before: dayStartIn(daysAfter(to, 1), BUSINESS_TIME_ZONE) };
+}
 
 @Controller()
 @RequireJson()
@@ -32,15 +46,15 @@ export class OrderCostsController {
   @Get(R.missingOrderCosts)
   @requirePermission(K.viewPrices)
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<MissingCostsPage> {
-    const { storeIds: named, ...window } = parsed(missingCostsQuerySchema, query);
-    const { storeIds } = await this.reaches.listing(ctx, named, K.viewPrices);
-    return this.missing.page(new RequestTenantScope(ctx, tenantOf(ctx).businessId), storeIds, window);
+    const { storeIds: named, from, to, ...window } = parsed(missingCostsQuerySchema, query);
+    const sight = { ...(await this.reaches.pricing(ctx, named)), range: rangeOf({ from, to }) };
+    return this.missing.page(new RequestTenantScope(ctx, tenantOf(ctx).businessId), sight, window);
   }
 
   @Post(R.fillOrderCosts)
   @HttpCode(HttpStatus.NO_CONTENT)
   @requirePermission(K.editPrices)
-  fill(
+  async fill(
     @Ctx() ctx: RequestContext,
     @Headers(IDEMPOTENCY_KEY_HEADER) key: unknown,
     @Body() body: unknown,
@@ -48,6 +62,10 @@ export class OrderCostsController {
     this.desk.assertHolds(ctx, K.viewPrices);
     const costs = parsed(fillOrderCostsBodySchema, body);
     const request = stockRequestOf(key, 'fill-order-costs', costs);
-    return this.desk.run(ctx, (caller) => this.filling.fill(caller, costs, request));
+    const { storeId } = costs;
+    if (storeId !== undefined) await this.reaches.assertFills(ctx, storeId);
+    await this.desk.run(ctx, (caller) =>
+      this.filling.fill({ ...caller, storeId: storeId ?? caller.storeId }, costs, request),
+    );
   }
 }

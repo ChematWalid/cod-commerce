@@ -12,8 +12,10 @@ import type { StockDeskPorts } from '../domain/ports/stock-desk.port';
 import { CatalogStockProducts } from './catalog-stock-products';
 import { CatalogStorefrontNews } from './catalog-storefront-news';
 import { InventoryItemRepository } from './inventory-item.repository';
+import { FillableGoods, FillablePackaging } from './missing-costs/fillable-costs';
 import { MissingCostsRepository } from './missing-costs.repository';
 import { OpenShipmentsQuery } from './open-shipments.query';
+import { PackagingCostsRepository } from './packaging/packaging-costs.repository';
 import { StockActivityAdapter } from './stock-activity.adapter';
 import { StockRequestKeyRepository } from './stock-request-key.repository';
 import { VendureShelf } from './vendure-shelf';
@@ -40,6 +42,9 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   StockRequestKeyRepository,
   VisibleOrdersAdapter,
   MissingCostsRepository,
+  PackagingCostsRepository,
+  FillableGoods,
+  FillablePackaging,
   {
     provide: STOCK_DESK_PORTS,
     useFactory: (
@@ -89,13 +94,14 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   },
   {
     provide: MissingCostsListService,
-    useFactory: (costs: MissingCostsRepository) => new MissingCostsListService(costs),
-    inject: [MissingCostsRepository],
+    useFactory: (goods: MissingCostsRepository, packaging: PackagingCostsRepository) =>
+      new MissingCostsListService(goods, packaging),
+    inject: [MissingCostsRepository, PackagingCostsRepository],
   },
   {
     provide: FillOrderCostsService,
-    useFactory: ({ requests, shelf, activity }: StockDeskPorts, costs: MissingCostsRepository) =>
-      new FillOrderCostsService({ requests, shelf, activity, costs, now: () => new Date() }),
-    inject: [STOCK_DESK_PORTS, MissingCostsRepository],
+    useFactory: ({ requests }: StockDeskPorts, goods: FillableGoods, packaging: FillablePackaging) =>
+      new FillOrderCostsService({ requests, goods, packaging, now: () => new Date() }),
+    inject: [STOCK_DESK_PORTS, FillableGoods, FillablePackaging],
   },
 ];

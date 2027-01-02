@@ -143,13 +143,22 @@ const fillingCosts = ({ soldVariantId: variantId }: InventoryRows) => ({
   ...keyed(),
 });
 
+const fillingBoxCosts = ({ packagingId }: InventoryRows) => ({
+  path: R.fillOrderCosts,
+  body: { packagingId, unitCost: 40, seen: 1 },
+  ...keyed(),
+});
+
 const ORDER_COSTS_SWEEP: readonly Route[] = [
   ofStore(R.missingOrderCosts),
   {
     method: 'POST',
     route: R.fillOrderCosts,
     call: fillingCosts,
-    foreign: [{ label: 'their sold goods', call: (_own, theirs) => fillingCosts(theirs), refusal: NO_SOLD_GOODS }],
+    foreign: [
+      { label: 'their sold goods', call: (_own, theirs) => fillingCosts(theirs), refusal: NO_SOLD_GOODS },
+      { label: 'their packaging', call: (_own, theirs) => fillingBoxCosts(theirs), refusal: NO_SOLD_GOODS },
+    ],
     secondStoreMember: NO_SOLD_GOODS,
   },
 ];

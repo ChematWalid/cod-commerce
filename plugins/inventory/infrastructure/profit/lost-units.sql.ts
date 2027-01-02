@@ -12,7 +12,8 @@ const HELD_BY_PARCEL_SQL = `
       UNION ALL
       SELECT dispatched."variantId", dispatched."outQty", dispatched."isCounted", dispatched."unitCost"
       FROM goods_out dispatched
-      WHERE ${ofOrder('dispatched')} AND parcel."fulfilmentId" IS NULL AND dispatched."outQty" > 0`;
+      WHERE ${ofOrder('dispatched')} AND dispatched."outQty" > 0 AND (parcel."fulfilmentId" IS NULL
+        OR NOT EXISTS (SELECT 1 FROM goods_move move WHERE ${ofOrder('move')} AND move.units > 0))`;
 
 const BROUGHT_BACK_SQL = `
       SELECT COALESCE(SUM(goods."restockedQty" + goods."damagedQty" + goods."writtenOffQty"), 0) AS units

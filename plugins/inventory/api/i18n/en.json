@@ -40,8 +40,8 @@
     "inventory-missing-not-found": "These missing units were not found. Their return may have been undone. Reload the page.",
     "inventory-missing-changed": "The number of missing units has changed. Check it and try again.",
     "inventory-missing-parcel-lost": "This parcel is marked as lost, so its units cannot be settled here. If they turned up, open the order and correct how the parcel ended.",
-    "inventory-order-costs-not-found": "No order of this store sold this product.",
-    "inventory-order-costs-changed": "The number of orders without a buy price has changed. Check it and try again.",
+    "inventory-order-costs-not-found": "This store never sold, used or lost this.",
+    "inventory-order-costs-changed": "What lacks a buy price has changed. Check it and try again.",
     "inventory-conflict": "This stock is being changed by someone else. Try again."
   }
 }

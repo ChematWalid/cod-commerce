@@ -27,7 +27,7 @@ export const quotedListSql = (values: readonly string[]): string => values.map((
 /** How an amount that names no product is shared over those of its order: by the worth of the `accepted` or the `ordered` units, of those that arrived with its `returned` goods, or of those of its original an exchange `replaced` (D6408, D6437). */
 export type ProfitSplit = 'accepted' | 'ordered' | 'returned' | 'replaced';
 
-/** The SQL of each column of a profit row; `amount` is above 0 where it adds to profit, `productId` and `adId` what it belongs to as a whole, `detail` the cost category or ad platform, and `isUnknown` where a price is missing. */
+/** The SQL of each column of a profit row; `amount` is above 0 where it adds to profit, `productId` and `adId` what it belongs to as a whole, `packagingId` the packaging that was used or lost, `detail` the cost category or ad platform, and `isUnknown` where a price is missing. */
 export interface ProfitRowColumns {
   readonly line: ProfitLineKey;
   readonly storeId: string;
@@ -37,6 +37,7 @@ export interface ProfitRowColumns {
   readonly itemId?: string;
   readonly returnId?: string;
   readonly productId?: string;
+  readonly packagingId?: string;
   readonly adId?: string;
   readonly splitBy?: ProfitSplit;
   readonly detail?: string;
@@ -63,13 +64,14 @@ export const profitRowSql = ({
   itemId = 'NULL',
   returnId = 'NULL',
   productId = 'NULL',
+  packagingId = 'NULL',
   adId = 'NULL',
   splitBy,
   detail = 'NULL',
   isUnknown = 'FALSE',
 }: ProfitRowColumns): string => `SELECT (${storeId})::bigint AS "storeId", (${codOrderId})::bigint AS "codOrderId",
     (${itemId})::bigint AS "itemId", (${returnId})::bigint AS "returnId",
-    (${productId})::bigint AS "productId", (${adId})::text AS "adId", '${line}'::text AS line,
+    (${productId})::bigint AS "productId", (${packagingId})::bigint AS "packagingId", (${adId})::text AS "adId", '${line}'::text AS line,
     (${day})::text AS day, (${amount})::bigint AS amount,
     ${splitBy === undefined ? 'NULL' : `'${splitBy}'`}::text AS "splitBy", (${detail})::text AS detail,
     (${isUnknown}) AS "isUnknown"`;

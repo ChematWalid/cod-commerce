@@ -46,6 +46,9 @@ export class InventoryMovementEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   previousUnitCost!: number | null;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  costFilledAt!: Date | null;
+
   @Column({ type: 'text', nullable: true })
   note!: string | null;
 

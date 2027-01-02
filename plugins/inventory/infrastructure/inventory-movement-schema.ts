@@ -28,6 +28,7 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     "reason" text NOT NULL,
     "unitCost" integer,
     "previousUnitCost" integer,
+    "costFilledAt" TIMESTAMP WITH TIME ZONE,
     "note" text,
     "actorId" integer,
     "codOrderId" bigint,

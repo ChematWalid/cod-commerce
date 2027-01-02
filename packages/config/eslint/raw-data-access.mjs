@@ -177,9 +177,11 @@ export const RAW_DATA_ACCESS_FILES = [
   // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
   // fulfilment rows they reference; counts and prices only (D6112).
   '**/plugins/inventory/infrastructure/inventory-totals.reader.ts',
-  // One statement bound to the scope's business and store, for a variant whose stock is locked: the buy price of the
-  // `goods_move` and `goods_out` rows that have none (D6435).
+  // Bound to the scope's business and stores: what was sold or lost on the shelf without a buy price, and, for a variant
+  // whose stock is locked, that price on the `goods_move`, `goods_out` and `inventory_movement` rows without one (D6435).
   '**/plugins/inventory/infrastructure/missing-costs.repository.ts',
+  // The same for packaging, its row locked: `packaging_use` and `inventory_movement` rows without a buy price (D6446).
+  '**/plugins/inventory/infrastructure/packaging/packaging-costs.repository.ts',
   // One read bound to the scope's business, of the orders asked for: the units their lost parcels held, from `goods_move`,
   // `goods_out`, `goods_back`, `return_record` and `parcel`; ids, units and prices only (D6439).
   '**/plugins/inventory/infrastructure/order-costs.reader.ts',

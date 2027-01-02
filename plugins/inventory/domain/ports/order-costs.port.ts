@@ -1,22 +1,46 @@
-import type { FillOrderCostsBody, MissingCostView, TenantScope } from '@cod/shared';
-import type { StoreScope } from './stock-desk.port';
+import type { MissingCostView, MissingPackagingCostView, TenantScope } from '@cod/shared';
+import type { StockCaller, StoreScope } from './stock-desk.port';
 import type { PageWindow } from './stock-reads.port';
 
-export interface SoldVariant {
+/** What lacks a price of one variant or packaging, by the name it has now. */
+export interface CostGap {
   readonly name: string;
-  readonly ordersWithoutCost: number;
+  readonly missing: number;
 }
 
-export interface FilledCosts extends Pick<FillOrderCostsBody, 'variantId' | 'unitCost'> {
+export interface FilledCosts {
+  readonly id: string;
+  readonly unitCost: number;
   readonly filledAt: Date;
 }
 
-export interface MissingCosts {
-  newestFirst(
-    scope: TenantScope,
-    storeIds: readonly string[],
-    window: PageWindow<string>,
-  ): Promise<readonly MissingCostView[]>;
-  soldIn(store: StoreScope, variantId: string): Promise<SoldVariant | null>;
+/** Goods or packaging whose missing prices can be filled in; `find` answers null for what the store never sold or lost. */
+export interface FillableCosts {
+  lock(caller: StockCaller, id: string): Promise<unknown>;
+  find(store: StoreScope, id: string): Promise<CostGap | null>;
   fill(store: StoreScope, costs: FilledCosts): Promise<void>;
+  tell(caller: StockCaller, filled: { readonly id: string; readonly name: string }): Promise<void>;
+}
+
+/** The instants of the report whose gaps are asked for; every gap without it. */
+export interface CostRange {
+  readonly from: Date;
+  readonly before: Date;
+}
+
+export interface CostReach {
+  readonly storeIds: readonly string[];
+  readonly range: CostRange | undefined;
+}
+
+type WithoutRights<View> = Omit<View, 'storeName' | 'mayFill'>;
+export type MissingCost = WithoutRights<MissingCostView>;
+export type MissingPackagingCost = WithoutRights<MissingPackagingCostView>;
+
+export interface MissingCosts {
+  newestFirst(scope: TenantScope, reach: CostReach, window: PageWindow<string>): Promise<readonly MissingCost[]>;
+}
+
+export interface MissingPackagingCosts {
+  all(scope: TenantScope, reach: CostReach): Promise<readonly MissingPackagingCost[]>;
 }

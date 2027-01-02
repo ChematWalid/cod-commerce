@@ -1,5 +1,7 @@
 import { changedSinceSql, profitChangeSql, type ProfitParameters } from '@cod/shared';
+import { usedForGoodSql } from '../packaging/packaging-cost.sql';
 import { costedUnitsSql } from './costed-units.sql';
+import { IS_STOCK_LOST } from './stock-lost.sql';
 
 const PROCESSED_AT = 'returned."processedAt"';
 const OF_RETURN = { storeId: 'returned."storeId"', codOrderId: 'returned."codOrderId"', at: PROCESSED_AT } as const;
@@ -20,23 +22,36 @@ const settledSql = (parameters: ProfitParameters): string => `
   WHERE settled."businessId" = ${parameters.business}
     AND ${changedSinceSql(parameters, { at: PROCESSED_AT, recordedAt: 'settled."settledAt"' })}`;
 
-const FILLED = {
-  storeId: 'filled."storeId"',
-  codOrderId: 'filled."codOrderId"',
-  at: 'filled.at',
-  recordedAt: 'filled."costFilledAt"',
-} as const;
+const filledInSql = (table: 'goods_move' | 'goods_out', parameters: ProfitParameters): string => `
+    SELECT costed."storeId", costed."codOrderId", costed.at, priced."costFilledAt"
+    FROM (${costedUnitsSql(parameters)}) costed
+    JOIN ${table} priced ON priced."businessId" = ${parameters.business} AND priced."storeId" = costed."storeId"
+      AND priced."codOrderId" = costed."codOrderId" AND priced."variantId" = costed."variantId"
+    WHERE priced."costFilledAt" >= ${parameters.before}`;
 
 const filledSql = (parameters: ProfitParameters): string => `
-  ${profitChangeSql({ kind: 'cost-filled', ...FILLED })}
-  FROM (
-    SELECT DISTINCT costed."storeId", costed."codOrderId", costed.at, move."costFilledAt"
-    FROM (${costedUnitsSql(parameters)}) costed
-    JOIN goods_move move ON move."businessId" = ${parameters.business} AND move."storeId" = costed."storeId"
-      AND move."codOrderId" = costed."codOrderId" AND move."variantId" = costed."variantId"
-    WHERE move."costFilledAt" >= ${parameters.before}
+  ${profitChangeSql({
+    kind: 'cost-filled',
+    ...{ storeId: 'filled."storeId"', codOrderId: 'filled."codOrderId"' },
+    ...{ at: 'filled.at', recordedAt: 'filled."costFilledAt"' },
+  })}
+  FROM (${filledInSql('goods_move', parameters)}
+    UNION${filledInSql('goods_out', parameters)}
   ) filled`;
 
-/** What changed the cost of goods between two instants after that range ended: returns undone, missing units settled, buy prices filled in (D6438). */
+const LOST_AT = { at: 'movement."recordedAt"', recordedAt: 'movement."costFilledAt"' } as const;
+const filledOnShelfSql = (parameters: ProfitParameters): string => `
+  ${profitChangeSql({ kind: 'cost-filled', storeId: 'movement."storeId"', ...LOST_AT })}
+  FROM inventory_movement movement
+  WHERE movement."businessId" = ${parameters.business} AND ${IS_STOCK_LOST} AND ${changedSinceSql(parameters, LOST_AT)}`;
+
+const USED_AT = { at: 'gone.at', recordedAt: 'used."costFilledAt"' } as const;
+const filledPackagingSql = (parameters: ProfitParameters): string => `
+  ${profitChangeSql({ kind: 'cost-filled', storeId: 'used."storeId"', codOrderId: 'used."codOrderId"', ...USED_AT })}
+  ${usedForGoodSql(parameters)} AND used."costFilledAt" >= ${parameters.before}`;
+
+/** What changed the cost of goods and packaging between two instants after that range ended: returns undone, missing units settled, buy prices filled in (D6438). */
 export const stockChangesSql = (parameters: ProfitParameters): string =>
-  [reversedSql(parameters), settledSql(parameters), filledSql(parameters)].join('\n  UNION ALL');
+  [reversedSql, settledSql, filledSql, filledOnShelfSql, filledPackagingSql]
+    .map((changesSql) => changesSql(parameters))
+    .join('\n  UNION ALL');
