@@ -35,6 +35,7 @@ export function guardInternalPrefixes(config: RuntimeVendureConfig): RuntimeVend
   configuration: guardInternalPrefixes,
   compatibility: '^3.8.0',
 })
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Vendure plugins are classes configured through a static init()
 export class PlatformInternalAuthPlugin {
   static options: PlatformInternalAuthOptions | undefined;
 

@@ -13,11 +13,9 @@ export class LeaseValkey {
   eval(
     script: string,
     _keyCount: number,
-    lease: string,
-    usedUntil: string,
-    owner: string,
-    ...values: readonly number[]
+    ...sent: [lease: string, usedUntil: string, owner: string, ...values: number[]]
   ): Promise<number> {
+    const [lease, usedUntil, owner, ...values] = sent;
     if (script.includes("'NX'")) return Promise.resolve(this.acquire(lease, usedUntil, owner, values));
     if (this.get(lease) !== owner) return Promise.resolve(0);
     if (script.includes("'del'")) return Promise.resolve(this.release(lease, usedUntil, values));
