@@ -1,4 +1,4 @@
-import { type CountedSinceView, inOrderLockOrder, type ParcelState, type TenantScope } from '@cod/shared';
+import { type CountedSinceView, inOrderLockOrder, type ParcelState, type TenantScope, type UnitsBackOutcome } from '@cod/shared';
 import { isLiveParcel, type ParcelRecord } from '../domain/parcel';
 import type {
   DispatchAnnouncer,
@@ -7,7 +7,7 @@ import type {
   ParcelStore,
   ShippedOrder,
 } from '../domain/ports/dispatch-job.port';
-import type { DispatchOrigins, FoundParcelUnits, UnitsBackOutcome } from '../domain/ports/dispatch-origins.port';
+import type { DispatchOrigins, FoundParcelUnits } from '../domain/ports/dispatch-origins.port';
 import type { GoodsSaid } from '../domain/ports/doubt.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import { holdingUnitsOf, isSettled } from '../domain/unanswered';

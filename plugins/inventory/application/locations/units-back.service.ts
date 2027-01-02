@@ -1,5 +1,4 @@
-import type { UnitsBackOutcome } from '@cod/plugin-carriers';
-import type { CountedSinceView, TenantScope, WasBackAtCount } from '@cod/shared';
+import type { CountedSinceView, TenantScope, UnitsBackOutcome, WasBackAtCount } from '@cod/shared';
 import { costOfSale, unitsCountedOut, unitsLeftOut, unitsSentWith } from '../../domain/locations/found-units';
 import { unitsIn } from '../../domain/locations/placed-units';
 import { lastCountedAt } from '../../domain/locations/shelf-counts';

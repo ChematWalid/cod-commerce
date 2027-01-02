@@ -4,6 +4,7 @@ import type {
   ReroutedUnits,
   TenantScope,
   UnitsAtLocation,
+  UnitsBackOutcome,
   WasBackAtCount,
 } from '@cod/shared';
 import type { ParcelRecord } from '../parcel';
@@ -50,15 +51,6 @@ export interface GoneParcelUnits extends FoundParcelUnits {
 export interface BackParcelUnits extends GoneParcelUnits {
   readonly wereBackAtCount: readonly WasBackAtCount[];
 }
-
-export interface ProductBack {
-  readonly name: string;
-  readonly wasBack: boolean;
-}
-
-export type UnitsBackOutcome =
-  | { readonly kind: 'settled'; readonly products: readonly ProductBack[] }
-  | { readonly kind: 'countedSince'; readonly products: readonly CountedSinceView[] };
 
 /** The stock locations parcels leave from; every call joins the scope's transaction. */
 export interface DispatchOrigins {

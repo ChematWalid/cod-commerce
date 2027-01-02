@@ -1,5 +1,5 @@
-import type { CountedSinceView, DispatchOriginView, ReroutedUnits, TenantScope } from '@cod/shared';
-import type { DispatchOrigins, OriginsFound, UnitsBackOutcome } from '../domain/ports/dispatch-origins.port';
+import type { CountedSinceView, DispatchOriginView, ReroutedUnits, TenantScope, UnitsBackOutcome } from '@cod/shared';
+import type { DispatchOrigins, OriginsFound } from '../domain/ports/dispatch-origins.port';
 import type { StockOrder } from '../domain/ports/stock-availability.port';
 
 export interface DispatchOriginsRegistrar {

@@ -6,6 +6,7 @@ import {
   FOUND_PARCEL_ORDERS,
   type FoundParcelOrdersPort,
   ORDER_TIMELINE_WRITER,
+  type OrderTimelineEntry,
   type OrderTimelineWriter,
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
@@ -28,7 +29,7 @@ import { ParcelSteps } from '../application/parcel-steps';
 import { RegisteredReturnedGoods } from '../application/returned-goods-registry';
 import { SentVersion } from '../application/sent-version';
 import { SettleDoubtService } from '../application/settle-doubt.service';
-import type { AnswerSaid, DoubtJournal, FollowJournal, HandledByHand, ShortItems } from '../domain/ports/doubt.port';
+import type { AnswerSaid, DoubtJournal, FollowJournal, ShortItems } from '../domain/ports/doubt.port';
 import { CarrierAccountRepository } from './carrier-account.repository';
 import { carrierSignals } from './carriers.signals';
 import { OutboxDispatchAnnouncer } from './dispatch-announcer';
@@ -63,12 +64,13 @@ function entryOf(said: AnswerSaid): JournalEntry {
   return said.areGoodsBack ? GOODS_BACK : GOODS_GONE;
 }
 
-function byHandFactsOf(
-  said: AnswerSaid,
-): Pick<Partial<HandledByHand>, 'atLastCount'> & { readonly byHandNote?: string } {
+function byHandFactsOf(said: AnswerSaid): OrderTimelineEntry['payload'] {
   if (said.answer !== 'handledByHand') return {};
-  const { note, atLastCount } = said;
-  return { ...(note === null ? {} : { byHandNote: note }), ...(atLastCount.length === 0 ? {} : { atLastCount }) };
+  const atLastCount = said.atLastCount.map(({ name, wasBack }) => ({ name, wasBack }));
+  return {
+    ...(said.note === null ? {} : { byHandNote: said.note }),
+    ...(atLastCount.length === 0 ? {} : { atLastCount }),
+  };
 }
 
 const memberOf =

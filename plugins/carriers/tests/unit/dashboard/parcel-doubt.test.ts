@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { FINANCE_KEYS_OF, type ParcelDoubtView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
@@ -136,7 +137,7 @@ describe('dealing with a parcel by hand', () => {
 
   it.each(['ar', 'en'])('names the button of the wallets page as that page does (%s)', (language) => {
     const textOf = (plugin: string, id: string): string => {
-      const path = new URL(`../../../../${plugin}/dashboard/i18n/${language}.po`, import.meta.url);
+      const path = resolve(__dirname, `../../../../${plugin}/dashboard/i18n/${language}.po`);
       return new RegExp(`msgid "${id}"\\nmsgstr "(.*)"`).exec(readFileSync(path, 'utf8'))?.[1] ?? '';
     };
     const button = textOf('finance', 'finance.add-cash');

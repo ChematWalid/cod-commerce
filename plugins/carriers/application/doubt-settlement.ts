@@ -1,9 +1,8 @@
-import type { TenantScope } from '@cod/shared';
+import type { TenantScope, UnitsBackOutcome } from '@cod/shared';
 import { type NeverSentBy, OUTDATED_DETAIL } from '../domain/constants';
 import { isLiveParcel, type ParcelPatch, type ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, ShippedOrder } from '../domain/ports/dispatch-job.port';
 import type { FollowJournal, GoodsSaid, UnitsAsSent } from '../domain/ports/doubt.port';
-import type { UnitsBackOutcome } from '../domain/ports/dispatch-origins.port';
 import type { MadeOrder } from '../domain/ports/found-parcel-orders.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { holdingUnitsOf, unconfirmedOf } from '../domain/unanswered';

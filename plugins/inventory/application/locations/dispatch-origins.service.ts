@@ -1,4 +1,3 @@
-import type { UnitsBackOutcome } from '@cod/plugin-carriers';
 import {
   type CountedSinceView,
   type DispatchOriginView,
@@ -6,6 +5,7 @@ import {
   type ReroutedUnits,
   type TenantScope,
   type UnitsAtLocation,
+  type UnitsBackOutcome,
   unitsPerVariant,
 } from '@cod/shared';
 import { netPerPlace, type PlacedStock, reroutedIn, variantsLackedAt } from '../../domain/locations/placed-units';

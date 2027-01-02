@@ -1,6 +1,5 @@
-import type { DoubtAnswer, TenantScope, WasBackAtCount } from '@cod/shared';
+import type { DoubtAnswer, TenantScope, WasBackAtCount, ProductBack } from '@cod/shared';
 import type { ParcelRecord } from '../parcel';
-import type { ProductBack } from './dispatch-origins.port';
 
 export type OrderOfParcel = Pick<ParcelRecord, 'codOrderId' | 'storeId'>;
 

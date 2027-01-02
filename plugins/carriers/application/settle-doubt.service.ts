@@ -132,7 +132,7 @@ export class SettleDoubtService<Ctx> {
   private async handledByHand(
     scope: TenantScope,
     codOrderId: string,
-    { parcelId, answer, areGoodsBack, wereBackAtCount = [], note = null }: ByHand,
+    { parcelId, answer, areGoodsBack, wereBackAtCount = [], note }: ByHand,
   ): Promise<Settled> {
     const parcel = await this.parcelOf(scope, codOrderId, parcelId);
     const actorId = await this.ports.memberOf(scope);
@@ -140,7 +140,10 @@ export class SettleDoubtService<Ctx> {
     if (settled === null) throw await this.answeredAlready(scope, parcelId);
     if (settled === 'notByHand') throw new OrderCarrierRefusalError(C.PARCEL_NOT_BY_HAND);
     if (settled.kind === 'countedSince') throw new ParcelCountedSinceError(settled.products);
-    await this.ports.journal.answered(scope, parcel, { answer, areGoodsBack, note, atLastCount: settled.products });
+    await this.ports.journal.answered(scope, parcel, {
+      ...{ answer, areGoodsBack, note: note ?? null },
+      atLastCount: settled.products,
+    });
     return { ...NOTHING_MORE, outcome: 'handledByHand', end: await this.endOf(scope, parcel, 'handled_by_hand') };
   }
 

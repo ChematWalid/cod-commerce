@@ -116,6 +116,17 @@ export interface CountedSinceView {
   readonly countedAt: string;
 }
 
+/** A product of a parcel whose goods came back, and whether its last count had them already. */
+export interface ProductBack {
+  readonly name: string;
+  readonly wasBack: boolean;
+}
+
+/** What putting a parcel's goods back on the shelf did, or the counts that must be answered for first. */
+export type UnitsBackOutcome =
+  | { readonly kind: 'settled'; readonly products: readonly ProductBack[] }
+  | { readonly kind: 'countedSince'; readonly products: readonly CountedSinceView[] };
+
 /** A parcel the carrier never confirmed: nobody knows whether it has it, or it was found and the order does not follow it. */
 export interface ParcelDoubtView {
   readonly parcelId: string;
