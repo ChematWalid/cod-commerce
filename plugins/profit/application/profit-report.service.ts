@@ -1,5 +1,5 @@
 import type { Pnl, ProfitHealthItem, ProfitHealthView, ProfitRangeQuery, TenantScope } from '@cod/shared';
-import { checklistOf, unpricedProductsIn } from '../domain/checklist';
+import { checklistOf, unpricedIn } from '../domain/checklist';
 import { pnlOf } from '../domain/pnl';
 import type { ReportRow } from '../domain/report-facts';
 import type { ReportPorts, ReportRange, ReportSight } from './report-ports';
@@ -45,7 +45,7 @@ export class ProfitReportService {
   ): Promise<readonly ProfitHealthItem[]> {
     const { reads, refunds, fixedCosts } = this.ports;
     return checklistOf({
-      'buy-prices': unpricedProductsIn(rows),
+      'buy-prices': unpricedIn(rows),
       'fixed-costs': Number(await fixedCosts.areUntold(scope)),
       'missing-units': await reads.missingUnits(scope, range),
       'refunds-owed': seesRefunds ? await refunds.owedCount(scope, range) : 0,

@@ -14,7 +14,7 @@ import {
   wholePercentOf,
   wholeQuotientOf,
 } from '@cod/shared';
-import { unpricedProductsIn } from './checklist';
+import { isAnyUnpriced } from './checklist';
 import type { OrderCounts, ReportRow } from './report-facts';
 import { seriesOf, sumOf } from './series';
 
@@ -78,7 +78,7 @@ export function pnlOf({ days, isOneStore, rows, orders, seesExpenses, ...told }:
     netProfit: figureOf(net, collected),
     sharedElsewhere: isOneStore ? sumOf(rows.filter(({ isShared }) => isShared)) : null,
     ...{ missingCount: told.missingCount, changedSince: told.changedSince },
-    perDelivered: perDeliveredOf(net, delivered, unpricedProductsIn(counted) > 0),
+    perDelivered: perDeliveredOf(net, delivered, isAnyUnpriced(counted)),
     adCostPerDelivered: delivered === 0 ? null : wholeQuotientOf(0 - amountIn(['ads']), delivered),
     deliveryRate: deliveryRateOf({ delivered, cameBack }),
     confirmationRate: confirmationRateOf({ confirmed, all: placed }),

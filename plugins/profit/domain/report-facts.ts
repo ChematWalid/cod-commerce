@@ -7,6 +7,7 @@ export interface ReportRow {
   readonly isShared: boolean;
   readonly amount: number;
   readonly unpricedProductIds: readonly (string | null)[];
+  readonly unpricedPackagingIds: readonly string[];
 }
 
 export interface OrderCounts {
