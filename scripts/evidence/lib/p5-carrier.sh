@@ -28,11 +28,11 @@ $mounts  worker:
     volumes:
 $mounts  carrier:
     image: $APP_IMAGE
-    entrypoint: ['node', '/stub.mjs', '8790', '/geo-seed.json', '/wilayas.json']
+    entrypoint: ['node', '/stub.mjs', '8790', '/geo-seed.json', '/wilaya-data.json']
     volumes:
       - $PWD/scripts/evidence/$stub:/stub.mjs:ro
       - $PWD/plugins/geo/infrastructure/seed/geo-seed.json:/geo-seed.json:ro
-      - $PWD/packages/shared/src/wilayas/wilayas.json:/wilayas.json:ro
+      - $PWD/packages/shared/src/wilayas/wilaya-data.json:/wilaya-data.json:ro
 YAML
   export COMPOSE_FILE="$PWD/docker-compose.yml:$work/carrier.yml"
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import wilayaData from './wilayas.json';
+import wilayaData from './wilaya-data.json';
 
 /** A two-digit wilaya code. */
 export type WilayaCode = keyof typeof wilayaData;
@@ -10,7 +10,7 @@ z.record(
   z.strictObject({ ar: nameSchema, fr: nameSchema, spellings: z.array(nameSchema) }),
 ).parse(wilayaData);
 
-/** The codes of `wilayas.json`, in order. A wilaya is added there; one that exists is never removed (D6989). */
+/** The codes of `wilaya-data.json`, in order. A wilaya is added there; one that exists is never removed (D6989). */
 export const WILAYA_CODES: readonly WilayaCode[] = (Object.keys(wilayaData) as WilayaCode[]).sort();
 
 /** How many wilayas there are. */

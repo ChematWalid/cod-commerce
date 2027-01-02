@@ -7,7 +7,7 @@
 // Maystro answers 401 to any other token than `synthetic-maystro-token`.
 // `GET /__counts` tells how often each route was asked, with every id written as {id}.
 //
-//   node P5.S6-carrier-stub.mjs <port> <geo-seed.json> <wilayas.json>
+//   node P5.S6-carrier-stub.mjs <port> <geo-seed.json> <wilaya-data.json>
 /* global process, URL, Buffer */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';

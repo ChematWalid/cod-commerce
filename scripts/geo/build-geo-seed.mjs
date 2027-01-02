@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds plugins/geo/infrastructure/seed/geo-seed.json and packages/shared/src/wilayas/wilayas.json from the public dzCode.io "leblad" commune list (MIT).
+// Builds plugins/geo/infrastructure/seed/geo-seed.json and packages/shared/src/wilayas/wilaya-data.json from the public dzCode.io "leblad" commune list (MIT).
 // The source still has the 48-wilaya layout: this script moves the communes of the 10 wilayas created in 2019 and of
 // the 11 wilayas created by law 26-06 of 4 April 2026 (JO 25/2026, numbered by decree 26-206, JO 40/2026) to their own
 // province, keeps each commune's ONS code, and patches the six El Bayadh communes the source lacks.
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'plugins/geo/infrastructure/seed/geo-seed.json');
-const WILAYAS_OUT = join(ROOT, 'packages/shared/src/wilayas/wilayas.json');
+const WILAYAS_OUT = join(ROOT, 'packages/shared/src/wilayas/wilaya-data.json');
 
 /** The 69 wilayas (law 26-06): official French name, Arabic name, extra aliases buyers type. */
 const PROVINCES = [

@@ -4,7 +4,7 @@
 // kept in part, as the carrier says it; any other has no history yet.
 // A create for a buyer whose first name is Mounir gets a 504, which says nothing about the parcel.
 //
-//   node P5.S7-carrier-stub.mjs <port> <geo-seed.json> <wilayas.json>
+//   node P5.S7-carrier-stub.mjs <port> <geo-seed.json> <wilaya-data.json>
 /* global process, URL, Buffer */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';

@@ -7,7 +7,7 @@
 //   evidence-slow      429 with Retry-After to every fee table
 //   evidence-noprices  empty fee tables
 //
-//   node P5.S4-carrier-stub.mjs <port> <geo-seed.json> <wilayas.json>
+//   node P5.S4-carrier-stub.mjs <port> <geo-seed.json> <wilaya-data.json>
 /* global process, URL, Buffer */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
