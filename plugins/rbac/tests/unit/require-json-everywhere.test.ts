@@ -144,7 +144,7 @@ describe('the JSON guard of a server with RbacPlugin (D6363)', () => {
     expect(handled).toEqual(['signed']);
   });
 
-  it('answers and logs a refusal once on a controller that still has its own guard', async () => {
+  it('answers and logs a refusal on a controller that still has its own guard', async () => {
     const status = await statusOf('POST', '/decorated', ['Content-Type', 'text/plain']);
 
     expect(status).toBe(415);

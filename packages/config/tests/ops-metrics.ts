@@ -227,7 +227,6 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'auth', name: 'auth_email_deliveries_total', unit: '', kind: 'counter' },
   { source: 'auth', name: 'turnstile_verifications_total', unit: '', kind: 'counter' },
   { source: 'rate-limit', name: 'rate_limit_failopen_total', unit: '', kind: 'counter' },
-  // The CSRF guard's refusals on the platform meter (plugins/rbac/domain/constants.ts, D4981).
   { source: 'tenancy', name: 'api_json_required_refused_total', unit: '', kind: 'counter' },
   // Quoting (#552): token checks (shared constant), offers, the fee table and the public cart quote.
   { source: 'quote-token', name: 'quote_token_verifications_total', unit: '', kind: 'counter' },
