@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { COST_HISTORY_TEST_ID } from '../../constants';
 import { keepFocusOnPage } from '../../focus';
-import { EVERY_RECORD } from '../model/costs-search';
+import { allCostsOf } from '../model/costs-search';
 import { BookedEntries, useBooked } from './booked-list';
 import type { CostsTabProps } from './tab-props';
 
@@ -24,7 +24,7 @@ export function CostHistory(props: CostsTabProps & { readonly costId: string }):
       hint={null}
       step={costId}
       onBack={() => {
-        change(EVERY_RECORD);
+        change(allCostsOf(search));
         keepFocusOnPage();
       }}
     >

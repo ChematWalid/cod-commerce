@@ -14,11 +14,11 @@ import {
   withoutProduct,
 } from '../../dashboard/costs/model/cost-for';
 import {
+  allCostsOf,
   areCostsNarrowed,
   costParamsOf,
   entryParamsOf,
   EVERY_COST,
-  EVERY_RECORD,
   historyOf,
   parseCostsSearch,
   withCostsChange,
@@ -42,15 +42,24 @@ describe('the costs the forecast leaves out', () => {
 describe('the history of one cost', () => {
   const COST = '9007199254740993';
 
-  it('is every day of that cost, and the way back leaves the filters of the list', () => {
-    const listed = { tab: 'costs', wallet: 'none', from: '2027-01-01' } as const;
+  const listed = { tab: 'costs', wallet: 'none', from: '2027-01-01', to: '2027-01-31' } as const;
+  const history = parseCostsSearch({ ...withCostsChange(listed, historyOf(listed, COST)) });
 
-    const history = withCostsChange(listed, historyOf(COST));
-
-    expect(parseCostsSearch({ ...history })).toEqual({ tab: 'costs', wallet: 'none', cost: COST });
+  it('is every day of that cost, whatever days the list shows', () => {
     expect(entryParamsOf(history)).toEqual({ expenseId: COST });
     expect(expenseEntriesQuerySchema.safeParse(entryParamsOf(history)).success).toBe(true);
-    expect(parseCostsSearch({ ...withCostsChange(history, EVERY_RECORD) })).toEqual({ tab: 'costs', wallet: 'none' });
+  });
+
+  it('gives the list its filters and days back, whatever days were picked in it', () => {
+    const narrowed = withCostsChange(history, { from: '2026-12-01', to: undefined });
+
+    for (const left of [history, narrowed]) {
+      expect(parseCostsSearch({ ...withCostsChange(left, allCostsOf(left)) })).toEqual(listed);
+    }
+  });
+
+  it('changes nothing of a list it was not opened from', () => {
+    expect(withCostsChange(listed, allCostsOf(listed))).toEqual(listed);
   });
 });
 

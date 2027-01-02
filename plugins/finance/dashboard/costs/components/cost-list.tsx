@@ -130,7 +130,7 @@ export function CostList({ scope, access, search, change }: CostsTabProps): Reac
   const wallets = useWalletNames(scope, access);
   const { openEntry, dialog } = useEntryDialog(scope);
   const showHistory = (costId: string): void => {
-    change(historyOf(costId));
+    change(historyOf(search, costId));
   };
   const menu = (cost: ExpenseView): ReactNode => (
     <CostMenu cost={cost} access={access} onOpen={openEntry} onHistory={showHistory} />
