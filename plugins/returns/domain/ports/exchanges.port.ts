@@ -88,6 +88,10 @@ export interface ExchangeLinks {
       readonly isCurrent: boolean;
     },
   ): Promise<void>;
+  makeCurrent(
+    scope: TenantScope,
+    exchange: { readonly originalId: string; readonly exchangeId: string },
+  ): Promise<void>;
 }
 
 /** How a request to place an exchange ended. */
