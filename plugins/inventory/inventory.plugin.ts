@@ -18,6 +18,7 @@ import { InventoryTranslations } from './api/inventory-translations';
 import { LocationsController } from './api/locations/locations.controller';
 import { TransfersController } from './api/locations/transfers.controller';
 import { MissingController } from './api/missing.controller';
+import { PackagingController } from './api/packaging/packaging.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { StockDesk } from './api/stock-desk';
 import { StockReaches } from './api/stock-reaches';
@@ -33,6 +34,7 @@ import { FULFILMENT_PLACES_PROVIDERS } from './infrastructure/locations/fulfilme
 import { LOCATION_PROVIDERS } from './infrastructure/locations/location.providers';
 import { MISSING_UNITS_PROVIDERS } from './infrastructure/missing-units.providers';
 import { MOVEMENT_RECORDER_PROVIDERS } from './infrastructure/movement-recorder.providers';
+import { PACKAGING_PROVIDERS } from './infrastructure/packaging/packaging.providers';
 import { INVENTORY_READERS, ORDER_STOCK_PROVIDERS } from './infrastructure/order-stock.providers';
 import { RETURN_STOCK_PROVIDERS } from './infrastructure/return-stock.providers';
 import { SoldOutWatcher } from './infrastructure/sold-out.watcher';
@@ -74,6 +76,7 @@ import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
     ...FULFILMENT_PLACES_PROVIDERS,
     ...CORRECTED_STOCK_PROVIDERS,
     ...MISSING_UNITS_PROVIDERS,
+    ...PACKAGING_PROVIDERS,
     SoldOutWatcher,
     HoldFiguresReader,
   ],
@@ -85,6 +88,7 @@ import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
     StockReadsController,
     StockSheetsController,
     MissingController,
+    PackagingController,
   ],
   compatibility: '^3.8.0',
   configuration: configureHoldCheck,
@@ -101,6 +105,7 @@ export class InventoryPlugin implements NestModule {
         StockReadsController,
         StockSheetsController,
         MissingController,
+        PackagingController,
       );
   }
 }

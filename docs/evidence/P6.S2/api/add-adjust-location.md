@@ -9,7 +9,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 0a623a13-1131-4fba-b771-4180eb4c7ac6
+Idempotency-Key: 405fcbd0-514e-4af4-b32a-631b47a5efd6
 
 {
   "inventories": [
@@ -18,22 +18,22 @@ Idempotency-Key: 0a623a13-1131-4fba-b771-4180eb4c7ac6
       "quantity": 2
     }
   ],
-  "locationId": "263626029178818560"
+  "locationId": "264925159498977280"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"8c-svBwdzHfJIASPWofdulV8wZstKM"
-date: Tue, 29 Dec 2026 11:18:16 GMT
+etag: W/"8c-6l1QxT7LuiK9//iBxdOwWXev2D0"
+date: Sat, 02 Jan 2027 01:22:02 GMT
 
 {
   "items": [
     {
-      "id": "263626028071522304",
+      "id": "264925158647533568",
       "variantId": "73",
-      "onHand": 20,
+      "onHand": 19,
       "allocated": 0,
-      "sellable": 20,
+      "sellable": 19,
       "damaged": 0,
       "lowQuantity": null,
       "price": null
@@ -45,29 +45,29 @@ date: Tue, 29 Dec 2026 11:18:16 GMT
 ### One damaged at the depot
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263626028071522304
+POST http://127.0.0.1:23100/inventory/adjust/264925158647533568
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 5d9d2edf-127b-4ba2-b62f-0b643c85a4ce
+Idempotency-Key: 8dbefe18-6c70-4b01-9e7b-b2b16647a39d
 
 {
   "delta": -1,
   "reason": "damaged",
-  "locationId": "263626029178818560"
+  "locationId": "264925159498977280"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"80-UPwpt3awv3YPH6no/DxRrO0kyMQ"
-date: Tue, 29 Dec 2026 11:18:16 GMT
+etag: W/"80-DtQlEppcv/Svo2ohplb3corn1XM"
+date: Sat, 02 Jan 2027 01:22:02 GMT
 
 {
-  "id": "263626028071522304",
+  "id": "264925158647533568",
   "variantId": "73",
-  "onHand": 19,
+  "onHand": 18,
   "allocated": 0,
-  "sellable": 19,
+  "sellable": 18,
   "damaged": 1,
   "lowQuantity": null,
   "price": null
@@ -81,7 +81,7 @@ POST http://127.0.0.1:23100/inventory/batch
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: b5ae95eb-3632-4cec-b4ca-8d353ebedada
+Idempotency-Key: d21eaec9-795f-417f-bbc1-792013d5ea65
 
 {
   "inventories": [
@@ -90,18 +90,18 @@ Idempotency-Key: b5ae95eb-3632-4cec-b4ca-8d353ebedada
       "quantity": 2
     }
   ],
-  "locationId": "263626029178818560"
+  "locationId": "264925159498977280"
 }
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7a-t7bOJHO+bJmKAJSQzCdTKvcMp8s"
-date: Tue, 29 Dec 2026 11:18:17 GMT
+etag: W/"7a-zqMpPIbv1q6ELcMV1qLKLx9m6Ns"
+date: Sat, 02 Jan 2027 01:22:02 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:18:17.135Z",
+  "timestamp": "2027-01-02T01:22:02.783Z",
   "path": "/inventory/batch"
 }
 ```
@@ -109,50 +109,50 @@ date: Tue, 29 Dec 2026 11:18:17 GMT
 ### The same for an adjustment: 403
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263626028071522304
+POST http://127.0.0.1:23100/inventory/adjust/264925158647533568
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 434171ce-7522-42b5-a045-cf82acf06898
+Idempotency-Key: 950a2e92-1d6d-433d-bde9-f0bdf0b7561a
 
 {
   "delta": -1,
   "reason": "damaged",
-  "locationId": "263626029178818560"
+  "locationId": "264925159498977280"
 }
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"8e-mPT6o+kxzdCG5buxDAvw/K43GGo"
-date: Tue, 29 Dec 2026 11:18:17 GMT
+etag: W/"8e-Aik3Zg1350klKTrnn3HWspY3/oI"
+date: Sat, 02 Jan 2027 01:22:02 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:18:17.176Z",
-  "path": "/inventory/adjust/263626028071522304"
+  "timestamp": "2027-01-02T01:22:02.819Z",
+  "path": "/inventory/adjust/264925158647533568"
 }
 ```
 
 ### Another business: 404
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/263626028071522304
+POST http://127.0.0.1:23100/inventory/adjust/264925158647533568
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 5a7e3da2-2084-4b49-8d21-673d6cbf46cd
+Idempotency-Key: 943cf8b1-ab32-488c-b1a3-02dea4068041
 
 {
   "delta": -1,
   "reason": "damaged",
-  "locationId": "263626029178818560"
+  "locationId": "264925159498977280"
 }
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"6b-gQ2rUf+WPo0NbDvBGU2VssavLkg"
-date: Tue, 29 Dec 2026 11:18:17 GMT
+date: Sat, 02 Jan 2027 01:22:02 GMT
 
 {
   "statusCode": 404,

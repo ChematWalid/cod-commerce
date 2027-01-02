@@ -53,7 +53,7 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "Stock movements by reason",
+      "title": "Stock movements by item and reason",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -97,8 +97,8 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum by (reason) (increase(stock_movements_total[5m]))",
-          "legendFormat": "{{reason}}",
+          "expr": "sum by (item, reason) (increase(stock_movements_total[5m]))",
+          "legendFormat": "{{item}} {{reason}}",
           "range": true
         }
       ]
@@ -755,6 +755,59 @@
           },
           "expr": "sum by (outcome) (increase(parcel_ends_from_history_total[1h]))",
           "legendFormat": "{{outcome}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Packaging that became low",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 56
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(packaging_low_total[1h]))",
+          "legendFormat": "packagings",
           "range": true
         }
       ]

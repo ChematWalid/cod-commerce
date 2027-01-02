@@ -11,6 +11,7 @@ export interface LockedOrderRow {
   readonly names: ReadonlyMap<string, string | null>;
   readonly lostEndId: string | null;
   readonly place: GoodsPlace;
+  readonly hasReachedBuyer: boolean;
 }
 
 export interface OrderStockLocks {

@@ -11,6 +11,7 @@ const SENT: HistoryEntry = {
   storeId: '5',
   productId: '8',
   variantId: '41',
+  packagingId: null,
   itemName: 'Shirt',
   itemSku: 'S-1',
   reason: 'order_dispatched',
@@ -53,7 +54,15 @@ const pageOf = (
     locations: { ofStore: () => Promise.resolve(locations) },
     visibleOrders: { among: () => Promise.resolve(new Set(visible)) },
     members: { namesOf: () => Promise.resolve(new Map([[3, 'Amina B']])) },
-  }).page(SCOPE, { storeIds: ['5'], pricedStoreIds: new Set(priced), placedStoreIds: new Set(placed) }, {}, { limit });
+  }).page(
+    SCOPE,
+    {
+      ...{ storeIds: ['5'], pricedStoreIds: new Set(priced), placedStoreIds: new Set(placed) },
+      packagingStoreIds: new Set(),
+    },
+    {},
+    { limit },
+  );
 
 describe('what an entry of the stock history says', () => {
   it.each([

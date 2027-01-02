@@ -17,7 +17,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"a-MwpHAYZM0gPZfMddXL4bcZ8Pn54"
-date: Tue, 29 Dec 2026 11:18:19 GMT
+date: Sat, 02 Jan 2027 01:22:04 GMT
 
 {
   "left": 0
@@ -33,13 +33,13 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "toLocationId": "263626029178818560"
+  "toLocationId": "264925159498977280"
 }
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"68-qgtw7MXCsiZTWfrsP8eMNFhmKK0"
-date: Tue, 29 Dec 2026 11:18:19 GMT
+date: Sat, 02 Jan 2027 01:22:04 GMT
 
 {
   "statusCode": 404,
@@ -57,18 +57,18 @@ vendure-token: [REDACTED]
 Content-Type: application/json
 
 {
-  "toLocationId": "263626029178818560"
+  "toLocationId": "264925159498977280"
 }
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"8a-7lgXlTLXJR8WcnwZEEv1dHycnUs"
-date: Tue, 29 Dec 2026 11:18:20 GMT
+etag: W/"8a-kWBXIxBLerVIwkoK0DfwnCgYn8s"
+date: Sat, 02 Jan 2027 01:22:05 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:18:20.002Z",
+  "timestamp": "2027-01-02T01:22:05.163Z",
   "path": "/inventory/locations/consolidate"
 }
 ```

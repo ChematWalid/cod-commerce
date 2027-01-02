@@ -51,7 +51,6 @@ function poCatalogue(lang) {
   return (id) => entries.get(id) ?? fail(`no ${lang} message ${id}`);
 }
 /** The literal text before the first placeholder of a message, trimmed. */
-const stemOf = (text) => text.split('{')[0].trim();
 
 const byTestId = (page, id) => page.locator(`[data-testid="${id}"]`);
 const visible = (locator) => locator.filter({ visible: true }).first();
@@ -263,7 +262,7 @@ async function dispatchShots(page, T, lang, tag) {
   await shoot(page, `dash-dispatch-dialog-${tag}`, lang);
   await dialog.getByRole('button', { name: T('carriers.dispatch-submit'), exact: true }).click();
   await page
-    .getByText(stemOf(T('carriers.dispatch-toast')))
+    .getByText(/Successfully dispatched|تم إرسال/)
     .first()
     .waitFor();
   await dialog.getByText(T('carriers.reason-not-confirmed'), { exact: true }).waitFor();
@@ -317,7 +316,7 @@ async function missingAndNoneShots(page, T, lang, tag) {
     proved('dispatch dialog: an order it cannot read is named by its number and the reason');
     await dialog.getByRole('button', { name: T('carriers.dispatch-submit'), exact: true }).click();
     await page
-      .getByText(stemOf(T('carriers.dispatch-toast-none')))
+      .getByText(/was dispatched|لم يُرسل/)
       .first()
       .waitFor();
     await dialog.getByText(T('carriers.reason-not-confirmed'), { exact: true }).waitFor();

@@ -20,6 +20,7 @@ import type {
 import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
 import type { ShelfPlacer } from './locations/shelf-placer.service';
+import type { PackagingFollower } from './packaging/packaging-follower.service';
 import { claimRequest } from './repeated-request';
 
 export interface SettleMissingPorts extends CountedPorts {
@@ -33,13 +34,14 @@ export interface SettleMissingPorts extends CountedPorts {
   readonly events: MissingEvents;
   readonly activity: StockActivityLog;
   readonly settlement: Pick<GoodsSettlement, 'settle'>;
+  readonly packaging: Pick<PackagingFollower, 'follow'>;
   readonly now: () => Date;
 }
 
 interface LockedMissing {
   readonly goods: MissingGoods;
   readonly item: ItemRef;
-  readonly place: LockedOrderRow['place'];
+  readonly standing: Omit<LockedOrderRow, 'names' | 'lostEndId'>;
 }
 
 interface Settled extends LockedMissing {
@@ -61,7 +63,7 @@ export class SettleMissingService {
     const named = await this.found(caller, id);
     if (isRepeated) return named;
     const locked = await this.locked(caller, named);
-    if (locked.place === 'lost') throw new MissingParcelLostError();
+    if (locked.standing.place === 'lost') throw new MissingParcelLostError();
     if (openUnitsOf(locked.goods, body.from) !== body.seen) throw new MissingUnitsChangedError();
     return this.apply(caller, { ...locked, settlementId, body });
   }
@@ -76,7 +78,7 @@ export class SettleMissingService {
     const { locks } = this.ports;
     const { scope, storeId } = caller;
     const { variantId } = named;
-    let row: LockedOrderRow = { names: new Map(), lostEndId: null, place: 'away' };
+    let row: LockedOrderRow = { names: new Map(), lostEndId: null, place: 'away', hasReachedBuyer: false };
     let sku = '';
     await inOrderLockOrder({
       orderRows: async () => {
@@ -87,14 +89,14 @@ export class SettleMissingService {
         sku = (await locks.stock(scope, [variantId])).get(variantId) ?? '';
       },
     });
-    const { names, place } = row;
+    const { names, ...standing } = row;
     const item = { storeId, variantId, name: names.get(variantId) ?? sku, sku };
-    return { goods: await this.found(caller, named.id), item, place };
+    return { goods: await this.found(caller, named.id), item, standing };
   }
 
   private async apply(caller: StockCaller, settled: Settled): Promise<MissingGoods> {
     const { scope, actorId } = caller;
-    const { goods, item, place, body } = settled;
+    const { goods, item, standing, body } = settled;
     const counts = await countsNow(this.ports, scope, item);
     const sent = (await this.ports.goods.outOf(scope, goods)).get(goods.variantId);
     const parts = await this.partsOf(caller, body, goods.parcelId ?? sent?.parcelId ?? null);
@@ -106,7 +108,8 @@ export class SettleMissingService {
     await this.moveStock(caller, settled, { settlement, parts, unitCost: sent?.unitCost ?? null });
     await this.ports.events.settled(scope, goods, settlement);
     await this.tell(caller, settled);
-    await this.ports.settlement.settle(scope, goods, place);
+    await this.ports.settlement.settle(scope, goods, standing.place);
+    await this.ports.packaging.follow(scope, goods, standing);
     return after;
   }
 

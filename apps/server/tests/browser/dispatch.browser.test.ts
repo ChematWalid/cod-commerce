@@ -82,7 +82,7 @@ describe('dispatch', () => {
 
     await dialog.getByRole('button', { name: 'Dispatch', exact: true }).click();
 
-    await page.getByText('Successfully dispatched 2 out of 3 order(s)').first().waitFor();
+    await page.getByText('Successfully dispatched 2 out of 3 orders').first().waitFor();
     await expect.poll(() => dialog.getByRole('status').innerText()).toContain('Dispatched 2 of 3');
     await expect.poll(() => dialog.innerText()).toContain('The order is not confirmed.');
     await dialog.getByRole('button', { name: 'Close' }).first().click();
@@ -99,7 +99,7 @@ describe('dispatch', () => {
     const dialog = page.getByRole('dialog');
     await expect.poll(() => dialog.getByRole('combobox').innerText()).toContain(ACCOUNT);
     await dialog.getByRole('button', { name: 'Dispatch', exact: true }).click();
-    await page.getByText('Successfully dispatched 1 out of 1 order(s)').first().waitFor();
+    await page.getByText('Successfully dispatched 1 out of 1 order').first().waitFor();
     await dialog.getByRole('button', { name: 'Close' }).first().click();
 
     // The Dispatch button goes with the dispatch: focus lands on the page, not nowhere.

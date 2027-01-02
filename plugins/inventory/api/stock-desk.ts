@@ -40,6 +40,10 @@ export class StockDesk {
     if (setsLowLevel && !holds(ctx, K.editLowStock)) throw new ForbiddenError();
   }
 
+  holds(ctx: RequestContext, key: PermissionKey): boolean {
+    return holds(ctx, key);
+  }
+
   assertHolds(ctx: RequestContext, key: PermissionKey): void {
     if (!holds(ctx, key)) throw new ForbiddenError();
   }
