@@ -62,18 +62,11 @@ describe('an old option in the cart of a buyer', { timeout: TEST_TIMEOUT_MS }, (
     const answer = await ordering(idOf('S'), () => save(productId, { optionGroups: sizes('M') }));
 
     expect(answer.status, JSON.stringify(answer.body)).toBe(409);
-    expect(await orderedOf(idOf('S'))).toEqual([]);
-  });
-
-  it('is named as not available to the buyer whose cart still holds it', async () => {
-    const { productId, idOf } = await stock.productOf('Named in the cart', { optionGroups: sizes('S', 'M') });
-    const variantId = idOf('S');
-
-    const answer = await changedBeforeTheOrder(variantId, () => save(productId, { optionGroups: sizes('M') }));
-
     expect(quoteOf(answer)).toMatchObject({
       ...{ available: false, quoteToken: null },
-      lineProblems: [{ variantId, reason: 'not-available' }],
+      lineProblems: [{ variantId: idOf('S'), reason: 'not-available' }],
     });
+    expect(await orderedOf(idOf('S'))).toEqual([]);
+    expect(await kit.levelOf(idOf('S'))).toEqual({ onHand: 0, allocated: 0 });
   });
 });
