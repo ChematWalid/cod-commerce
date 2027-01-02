@@ -34,7 +34,7 @@ export function useCollectionForm(scope: StoreScope | null, carrier: CarrierCash
   const isReady = isWorkedOut && wallet.isChosen;
   const record = (): void => {
     if (!isReady || preview === undefined) return;
-    const body = collectionBodyOf(draft, preview, { walletId: wallet.walletId, note: form.note });
+    const body = collectionBodyOf(draft, preview, { ...form, walletId: wallet.walletId });
     saving.save({ path: FINANCE_ROUTES.collections, body });
   };
   const change = (patch: Partial<CollectionForm>): void => {

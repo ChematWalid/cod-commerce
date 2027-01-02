@@ -11,6 +11,7 @@ import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 @Check('CHK_carrier_collection_opening', 'NOT "isOpeningBalance" OR ("walletId" IS NULL AND "difference" = 0)')
 @Check('CHK_carrier_collection_undone', '("undoneAt" IS NULL) = ("undoNote" IS NULL)')
 @Index('carrier_collection_scope', ['businessId', 'id'], { unique: true })
+@Index('carrier_collection_day', ['businessId', 'occurredAt'])
 @Index('carrier_collection_opening_once', ['businessId', 'carrierAccountId'], {
   unique: true,
   where: '"isOpeningBalance" AND "undoneAt" IS NULL',
@@ -57,6 +58,9 @@ export class CarrierCollectionEntity extends TenantEntity {
 
   @Column({ type: 'integer', nullable: true })
   actorId!: number | null;
+
+  @Column({ type: 'timestamptz' })
+  occurredAt!: Date;
 
   @Column({ type: 'timestamptz' })
   createdAt!: Date;

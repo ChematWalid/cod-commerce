@@ -1,5 +1,5 @@
 import { useSay } from '@cod/plugin-merchant-shell/shell-api';
-import { isolateLtr, separatorOf, type WalletCurrency } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, isolateLtr, separatorOf, type WalletCurrency } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import { useCallback } from 'react';
@@ -19,7 +19,10 @@ export function useWords() {
     (error: unknown): string => say(givenElsewhereWordsOf(error, money) ?? errorWordsOf(error)),
     [say, money],
   );
-  const day = useCallback((at: string): string => formatDate(at, { dateStyle: 'medium' }), [formatDate]);
+  const day = useCallback(
+    (at: string): string => formatDate(at, { dateStyle: 'medium', timeZone: BUSINESS_TIME_ZONE }),
+    [formatDate],
+  );
   const list = useCallback((names: readonly string[]): string => names.join(separatorOf(i18n.locale)), [i18n]);
   return { say, sayError, money, day, list, language: i18n.locale };
 }

@@ -12,6 +12,9 @@ export async function statementsOf(migration: MigrationInterface): Promise<reado
   return statements;
 }
 
+export const withoutConcurrently = (statements: readonly string[]): readonly string[] =>
+  statements.map((sql) => sql.replace('INDEX CONCURRENTLY', 'INDEX'));
+
 const tableOf = (target: unknown, tables: readonly string[]): string | undefined => {
   const registered = Reflect.getMetadata('entities', FinancePlugin) as EntityClass[];
   const name = registered.some((entity) => entity === target)

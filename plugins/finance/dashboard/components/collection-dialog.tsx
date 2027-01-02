@@ -6,6 +6,8 @@ import { DIALOG_TEST_ID } from '../constants';
 import { type CollectionState, useCollectionForm } from '../hooks/use-collection-form';
 import { useWords } from '../hooks/use-words';
 import { HOME_CURRENCY } from '../model/amount';
+import { receivedAtOf } from '../model/collection-form';
+import { Day } from './atoms';
 import { CollectionOptions } from './collection-options';
 import { CollectionReasons } from './collection-reasons';
 import { CollectionSummary, HeldChanged, WorkingOut } from './collection-summary';
@@ -29,6 +31,11 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
       <HeldChanged held={figures.changed} />
       <WorkingOut isShown={collection.isWorkingOut} />
       <CollectionSummary preview={preview} />
+      {form.receivedOn !== '' && (
+        <p role="status" className="text-sm">
+          {i18n._('finance.received-on')} <Day at={receivedAtOf(form.receivedOn)} />
+        </p>
+      )}
       <AmountField
         labelId="finance.amount-received"
         hint={i18n._('finance.amount-received-hint')}

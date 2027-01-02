@@ -896,6 +896,9 @@ msgid "finance.still-unexplained"
 msgstr "بقي دون تفسير:"
 
 #. js-lingui-explicit-id
+msgid "finance.received-on"
+msgstr "يوم الاستلام"
+
 msgid "finance.more-options"
 msgstr "خيارات أخرى"
 

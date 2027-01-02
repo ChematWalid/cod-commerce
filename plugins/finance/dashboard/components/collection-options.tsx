@@ -1,5 +1,7 @@
+import { DateField } from '@cod/plugin-merchant-shell/shell-api';
+import { BUSINESS_TIME_ZONE, dayOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { HomeWallet } from '../hooks/use-home-wallet';
 import { HOME_CURRENCY, signOf } from '../model/amount';
 import { isOrderLeftOut } from '../model/collection-form';
@@ -50,6 +52,7 @@ function OrdersInIt({ form, held, onChange }: Pick<CollectionPartProps, 'form' |
 export function CollectionOptions(props: CollectionOptionsProps): ReactNode {
   const { i18n } = useLingui();
   const { form, wallet, onChange } = props;
+  const [today] = useState(() => dayOf(new Date(), BUSINESS_TIME_ZONE));
   return (
     <details>
       <summary className="flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">
@@ -63,6 +66,14 @@ export function CollectionOptions(props: CollectionOptionsProps): ReactNode {
           chosen={wallet.chosen}
           onChange={(walletId) => {
             onChange({ walletId });
+          }}
+        />
+        <DateField
+          label={i18n._('finance.received-on')}
+          value={form.receivedOn === '' ? today : form.receivedOn}
+          max={today}
+          onChange={(day = today) => {
+            onChange({ receivedOn: day === today ? '' : day });
           }}
         />
         <ChargesField {...props} />

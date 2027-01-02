@@ -68,7 +68,7 @@ describe('your money right now', () => {
     const { id: older } = await record(other);
     const first = saved.get(older);
     if (first === undefined) throw new Error('nothing was collected');
-    saved.set(older, { ...first, createdAt: new Date('2026-12-01T10:00:00Z') });
+    saved.set(older, { ...first, occurredAt: new Date('2026-12-01T10:00:00Z') });
 
     expect(await view()).toMatchObject({ lastCollection: { id: newer } });
   });

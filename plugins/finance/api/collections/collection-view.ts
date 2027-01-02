@@ -10,6 +10,7 @@ export const collectionView = ({ lines, ...collection }: Collection): Collection
   differenceCategory: differenceKindOf(lines),
   startDate: isoOf(collection.startDate),
   endDate: isoOf(collection.endDate),
+  occurredAt: collection.occurredAt.toISOString(),
   createdAt: collection.createdAt.toISOString(),
   undoneAt: isoOf(collection.undoneAt),
 });

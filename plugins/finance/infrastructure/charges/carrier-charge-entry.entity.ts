@@ -16,6 +16,7 @@ import { FinanceDueEntryEntity } from '../dues/finance-due-entry.entity';
   'CHK_carrier_charge_entry_due_entry',
   `"kind" NOT IN ('compensation-returned', 'compensation-correction') OR "dueEntryId" IS NOT NULL`,
 )
+@Index('carrier_charge_entry_day', ['businessId', 'occurredAt'])
 @Index('carrier_charge_entry_about', ['businessId', 'aboutEntryId'])
 @Index('carrier_charge_entry_undo_once', ['businessId', 'aboutEntryId'], { unique: true, where: `"kind" = 'undo'` })
 @Index('carrier_charge_entry_reversal_once', ['businessId', 'aboutEntryId'], {

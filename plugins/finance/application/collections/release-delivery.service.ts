@@ -34,12 +34,12 @@ export class ReleaseDeliveryService {
 
   private async oweBack(
     tx: TenantScope,
-    { carrierAccountId, createdAt }: Collection,
+    { carrierAccountId, occurredAt }: Collection,
     { id: coverageId, storeId, amount }: StandingCoverage,
     { codOrderId, parcelId }: VoidDelivery,
   ): Promise<void> {
     await this.ports.charges.append(tx, {
-      ...{ carrierAccountId, kind: 'payout-owed-back', amount, occurredAt: createdAt },
+      ...{ carrierAccountId, kind: 'payout-owed-back', amount, occurredAt },
       ...{ storeId, codOrderId, parcelId, coverageId },
     });
   }

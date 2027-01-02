@@ -82,7 +82,11 @@ describe('a collection as it is typed', () => {
 describe('a collection as it is saved', () => {
   it('takes the cash of the unpaid parcels from the server, and is a body the server reads', () => {
     const asked = draft({ amount: '4000', isUnpaid: { '11': true }, reasons: { other: '100' } }, 'minus');
-    const body = collectionBodyOf(asked, { unpaidAmount: 2_000 }, { walletId: null, note: ' at the desk ' });
+    const body = collectionBodyOf(
+      asked,
+      { unpaidAmount: 2_000 },
+      { walletId: null, note: ' at the desk ', receivedOn: '' },
+    );
 
     expect(body).toMatchObject({
       ...{ amount: 4_000, walletId: null, note: 'at the desk' },
@@ -93,6 +97,19 @@ describe('a collection as it is saved', () => {
     });
     expect(collectionPreviewBodySchema.safeParse(asked).success).toBe(true);
     expect(collectionBodySchema.safeParse({ ...body, idempotencyKey: crypto.randomUUID() }).success).toBe(true);
+  });
+});
+
+describe('the day a collection was received', () => {
+  const saved = (receivedOn: string) =>
+    collectionBodyOf(draft(), { unpaidAmount: 0 }, { walletId: '7', note: '', receivedOn });
+
+  it('is left to the server for today, and starts that day otherwise', () => {
+    expect(saved('')).not.toHaveProperty('occurredAt');
+    expect(saved('2026-01-31')).toMatchObject({ occurredAt: '2026-01-30T23:00:00.000Z' });
+    expect(
+      collectionBodySchema.safeParse({ ...saved('2026-01-31'), idempotencyKey: crypto.randomUUID() }).success,
+    ).toBe(true);
   });
 });
 

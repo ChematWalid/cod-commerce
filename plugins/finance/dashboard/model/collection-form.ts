@@ -1,9 +1,11 @@
 import {
+  BUSINESS_TIME_ZONE,
   COLLECTION_DIFFERENCE_CATEGORIES,
   COLLECTION_DIFFERENCES,
   type CarrierHeldOrderView,
   type CollectionDifferenceCategory,
   type CollectionPreviewView,
+  dayStartIn,
   NAMES_ITS_ORDERS,
 } from '@cod/shared';
 import { HOME_CURRENCY, signOf, typedAmountOf } from './amount';
@@ -15,13 +17,14 @@ export interface CollectionForm {
   readonly amount: string;
   readonly charges: string;
   readonly note: string;
+  readonly receivedOn: string;
   readonly reasons: Partial<Readonly<Record<TypedReason, string>>>;
   readonly isLeftOut: Readonly<Record<string, boolean>>;
   readonly isUnpaid: Readonly<Record<string, boolean>>;
 }
 
 export const EMPTY_COLLECTION: CollectionForm = {
-  ...{ walletId: '', amount: '', charges: '', note: '' },
+  ...{ walletId: '', amount: '', charges: '', note: '', receivedOn: '' },
   ...{ reasons: {}, isLeftOut: {}, isUnpaid: {} },
 };
 
@@ -116,16 +119,19 @@ export function directionOf(preview: Pick<CollectionPreviewView, 'difference'> |
   return sign === 'none' ? null : sign;
 }
 
+export const receivedAtOf = (day: string): string => dayStartIn(day, BUSINESS_TIME_ZONE).toISOString();
+
 export function collectionBodyOf(
   { unpaidOrderIds, differences, ...draft }: CollectionDraft,
   { unpaidAmount }: Pick<CollectionPreviewView, 'unpaidAmount'>,
-  { walletId, note }: { readonly walletId: string | null; readonly note: string },
+  { walletId, note, receivedOn }: Pick<CollectionForm, 'note' | 'receivedOn'> & { readonly walletId: string | null },
 ) {
   const missing = { category: NAMES_ITS_ORDERS, amount: -unpaidAmount, orderIds: unpaidOrderIds };
   const written = note.trim();
   return {
     ...{ ...draft, walletId },
     differences: [...differences, ...(unpaidOrderIds.length === 0 ? [] : [missing])],
+    ...(receivedOn === '' ? {} : { occurredAt: receivedAtOf(receivedOn) }),
     ...(written === '' ? {} : { note: written }),
   };
 }

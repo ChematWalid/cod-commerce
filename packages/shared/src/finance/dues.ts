@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import methods from './due-methods.json';
-import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
+import { amountOrNoneSchema, amountSchema, noteSchema, occurredAtSchema, once, pageFields } from './fields';
 import type { MemberNamesView } from './members';
 
 export const DUE_KINDS = ['buyer-refund', 'carrier-compensation'] as const;
@@ -36,7 +36,7 @@ export const duePaymentBodySchema = z.strictObject({
   amount: amountSchema,
   walletId: idSchema,
   method: z.enum(DUE_METHODS),
-  occurredAt: z.iso.datetime({ offset: true }),
+  occurredAt: occurredAtSchema,
   note: noteSchema.optional(),
   ...once,
 });
