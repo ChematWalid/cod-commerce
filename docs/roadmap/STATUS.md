@@ -1,4 +1,4 @@
-# Where we stopped: onboarding for the next agent (2027-01, P6 complete, #773 and #774 next, then P7)
+# Where we stopped: onboarding for the next agent (2027-01, P6 merged, #812, #950, #773 and #774 next, then P7)
 
 Read this first, then `CLAUDE.md` (session rules, mandatory) and `docs/roadmap/CONTRIBUTING.md`.
 
@@ -74,7 +74,7 @@ This is a multi-store cash-on-delivery commerce SaaS for Algeria, built on **Ven
 | **P6.S5** Product study simulator: `plugins/simulator` and its screen | #38 | see the handoff | #771, #780, #781 | **merged** into `phase/P6` (squash, ADR 0018); handoff `handoff/P6.S5.md`; evidence `docs/evidence/P6.S5/`; decisions `P6-decisions.md` § P6.S5 |
 | **P6.S6** Partly accepted parcels: units kept, cash taken, refused units back in a return of their own | #651 | see the handoff | #837, #844 | **merged** into `phase/P6` (squash, ADR 0018); handoff `handoff/P6.S6.md`; evidence `docs/evidence/P6.S6/`; decisions `P6-decisions.md` § P6.S6 |
 | **P6.S7** Packs use the stock of their products | #772 | see the handoff | #789, #835 | **merged** into `phase/P6` (squash, ADR 0018); handoff `handoff/P6.S7.md`; evidence `docs/evidence/P6.S7/`; decisions `P6-decisions.md` § P6.S7 |
-| **P6 phase → `main`** | — | `phase/P6` | see `gh pr list --base main` | audits of the whole phase on 2027-01-02: security and permissions; `/ponytail-audit` with money, stock and load; observability and open issues; then every later merge. Must-fix items fixed in #938, #941 and #929. Every acceptance box of the brief was checked against its test the same day |
+| **P6 phase → `main`** | — | `phase/P6` | #947 | **merged** (squash 5f9d4d99); tag `phase-P6-final`. Audits of the whole phase on 2027-01-02: security and permissions; `/ponytail-audit` with money, stock and load; observability and open issues; then every later merge. Must-fix items fixed in #938, #941 and #929. Every acceptance box of the brief was checked against its test the same day |
 
 **Merge order:** P0.S2a (#71–#77) and the P0.S2b split (#84) are merged. **P0.S2b runs as six sequential parts** (`P0-setup.md` split table); each part branches from `main` after the previous one merges.
 
@@ -124,12 +124,14 @@ This is a multi-store cash-on-delivery commerce SaaS for Algeria, built on **Ven
 ## What to do next
 1. Check PR state: `gh pr list --state all --limit 10`.
 2. Branch from an up-to-date `main` (all earlier PRs are merged).
-3. **P6 is complete** (inventory and finance): P6.S1-S7. Handoffs `handoff/P6.S1.md` to `handoff/P6.S7.md`, decisions `P6-decisions.md`. Earlier: P5 (phase PR #767, tag `phase-P5-final`); its criteria still open are unticked in `P5-delivery.md`, each with its reason.
-4. **Before P7, two steps the user asked for**, in this order or together:
+3. **P6 is merged** (inventory and finance): P6.S1-S7, phase PR #947, tag `phase-P6-final`. Handoffs `handoff/P6.S1.md` to `handoff/P6.S7.md`, decisions `P6-decisions.md`. Earlier: P5 (phase PR #767, tag `phase-P5-final`); its criteria still open are unticked in `P5-delivery.md`, each with its reason.
+4. **Before P7**, a fix and then the three steps the user asked for:
+   - **#812, first:** the offers table shows 0 orders, 0 revenue and 0 discount for every offer. Nothing registers on `OFFER_PERFORMANCE_SOURCE_REGISTRAR` since P3 (D2514).
+   - **#950:** every issue that says "after P2" or "after P3" is solved and tested, in one PR or a few grouped by relation, and every other open issue without a place gets one.
    - **#773:** an audit of the whole repo for taped solutions (symptoms patched instead of causes, things identified by display name, limits raised, statuses nobody can resolve) and for behaviour written more than once; the copies found so far are listed in the issue.
    - **#774:** the old code comments go, and a lint rule keeps them out (CLAUDE.md §3a).
    Then **P7** (create `phase/P7` from `main`, ADR 0018; load the skills CLAUDE.md §3b requires; read the P6 handoffs first). Commissions, calculation and payout, are P7.S1; see also #828. **After P8, and before P9 starts, talk with the user** about P9 and about launching without it. #313 (real staging deploy, accounts) and #304 (multi-country data) stay deferred.
-   **Needed before the launch (P10), found in P6:** #907 (a count can include packed units), #926 (profit views above about 35,000 orders in a period), #910, #833, #740, #790, #813, #919, #922, #932, #939, #888, and backups (#368). For #920, run the nightly `parcel-end-backfill` once before the launch.
+   **Needed before the launch (P10), found in P6:** #907 (a count can include packed units), #926 (profit views above about 35,000 orders in a period), #910, #833, #740, #790, #813, #919, #922, #932, #939, #888, #948 (the add-on after an order), #832, #861, #791, and backups (#368). For #920, run the nightly `parcel-end-backfill` once before the launch.
 5. **Before any real carrier is switched on.** Yalidine, Ecotrack, ZR Express, Maystro and Elogistia are experimental, off by default (`experimental-carriers.enabled`) and only tested against simulated carriers. For each, with a real account, go through "Before turning the flag on" in its handoff and its `API-SOURCE.md`. What matters most:
    - **All:** the finished rollout first (`P5.S1.md`, deploy notes); what a create, a refusal and a cancel really answer, so that no second parcel is made.
    - **Yalidine** (`P5.S4.md`): hosts, limits, webhook signature and subscription check, labels, exchange fields.

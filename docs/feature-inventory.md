@@ -256,7 +256,9 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Carrier collection with expected vs received and difference category | C | Finance |
 | [x] | P&L "at most" with missing-cost warnings; working money (carriers + road + stock) | C | Finance |
 | [ ] | Product types incl. Pack (bundle pricing/variant/weight modes); AI image clean-up; product store-page template | S | Products |
-| [x] | Offer engine: 7 kinds (quantity, free delivery, product discount, discount codes, buy X get Y, order discount, add-on pre/post order) with audience, channels, schedule, usage limits, combination rules, live Arabic preview, draft/publish, performance stats | C | Offers |
+| [x] | Offer engine: 7 kinds (quantity, free delivery, product discount, discount codes, buy X get Y, order discount, add-on in the order form) with audience, channels, schedule, usage limits, combination rules, live Arabic preview, draft/publish | C | Offers |
+| [ ] | Offer performance stats: orders, revenue and discount per offer (the columns are there, nothing feeds them: #812) | C | Offers |
+| [ ] | Add-on after the order, until it is confirmed (built, not connected: #948) | C | Offers |
 | [x] | Collections with automatic conditions (All/Any; tag, brand, price, on sale, title, option values) | C | Products |
 | [ ] | Landing pages: per product or chosen variants; block editor (image, text, video incl. TikTok/YouTube, button to form/WhatsApp, spacer, benefits, reviews, before/after, FAQ, countdown, trust strip, custom code); order-form block config (fields, custom questions, delivery display, summary, sticky button, language/direction, after-order thank-you/WhatsApp/link); AI generation (20 credits) | C | Store |
 | [ ] | A/B test wizard: product → competing pages → traffic split → winner metric (conversion, AOV, confirmation rate, delivery rate) | S | Store |
