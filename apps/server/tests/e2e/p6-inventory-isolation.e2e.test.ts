@@ -1,5 +1,6 @@
 import { seedInventory } from '../isolation/cases/inventory';
-import { INVENTORY_SWEEP, type InventoryRows, UNKNOWN_INVENTORY_ROWS } from '../isolation/inventory-operations';
+import { INVENTORY_SWEEP } from '../isolation/inventory-operations';
+import { type InventoryRows, UNKNOWN_INVENTORY_ROWS } from '../isolation/inventory-rows';
 import { describeP5Sweep } from './support/p5-sweep-suite';
 import { E2E_PORTS } from './support/ports';
 
