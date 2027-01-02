@@ -1,14 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
-import {
-  INVENTORY_MOVEMENT_SCHEMA,
-  InventoryPlugin,
-  MOVEMENT_PLACES_ADD_UP_SQL,
-  STORE_FIRST_LOCATION_SQL,
-} from '@cod/plugin-inventory';
-import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
-import { ReturnsPlugin } from '@cod/plugin-returns';
-import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
 import {
   IDEMPOTENCY_KEY_HEADER,
   INVENTORY_ROUTES,
@@ -16,92 +6,31 @@ import {
   type SettleMissingBody,
   TRACKING_ROUTES,
 } from '@cod/shared';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { type ConfirmedOrder, dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
+import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
 import { consumerKit } from '../../../returns/tests/integration/consumer-kit';
 import { processKit } from '../../../returns/tests/integration/process-kit';
 import { returnsKit } from '../../../returns/tests/integration/returns-kit';
-import {
-  CARRIER_CHARGE_GUARDS_SQL,
-  FINANCE_DUE_GUARDS_SQL,
-  FinancePlugin,
-  WALLET_TRANSACTION_SCHEMA,
-  WALLET_TRANSACTION_WALLET_FK_SQL,
-} from '../../index';
-import {
-  FINANCE_REFUND_DUE_CONSUMER,
-  REFUND_TOPICS,
-  RefundDueConsumer,
-} from '../../infrastructure/dues/refund-due.consumer';
-import { refundsKit } from './refunds-kit';
+import { REFUND_TOPICS } from '../../infrastructure/dues/refund-due.consumer';
+import { refundEventsKit, refundEventsSuite } from './refund-events-kit';
 
-type PublishedEvent = Pick<OutboxDelivery, 'outboxId' | 'storeId' | 'topic' | 'aggregateId' | 'payload'> & {
-  readonly createdAt: Date;
-};
-
-const suite = dispatchSuite(894, {
-  after: [TrackingPlugin, ReturnsPlugin, CatalogPacksPlugin, InventoryPlugin, FinancePlugin],
-  partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA, WALLET_TRANSACTION_SCHEMA],
-  statementsBeforeStores: [
-    WALLET_TRANSACTION_WALLET_FK_SQL,
-    ...CARRIER_CHARGE_GUARDS_SQL,
-    ...FINANCE_DUE_GUARDS_SQL,
-    ...STORE_FIRST_LOCATION_SQL,
-    ...MOVEMENT_PLACES_ADD_UP_SQL,
-  ],
-});
+const suite = refundEventsSuite(894);
 const dispatching = dispatchKit(suite, orderEditKit(suite));
 const { api } = dispatching;
 const buyers = orderProcessKit(suite);
 const returns = returnsKit(suite, dispatching);
 const { processReturn, goodsOf } = processKit(dispatching);
 consumerKit(suite, dispatching);
-const { proposalsOf } = refundsKit({
-  app: () => suite.app,
-  newId: randomUUID,
-  sql: (statement, parameters) => api().sql(statement, [...(parameters ?? [])]),
-  inTransaction: (_businessId, work) => returns.inTransaction(work),
-});
+const { deliver, proposedFor } = refundEventsKit(suite, returns);
 
 const SETTLED: OutboxTopic = 'return.missing_settled';
 const [ONE_UNIT, BOTH_UNITS] = ['2500', '5000'];
 
 describe('the refund of a buyer whose missing unit is settled', { timeout: TEST_TIMEOUT_MS }, () => {
-  let handle: RefundDueConsumer['handle'];
-
-  beforeAll(async () => {
-    const consumer = suite.app.get(RefundDueConsumer);
-    handle = consumer.handle.bind(consumer);
-    vi.spyOn(consumer, 'handle').mockResolvedValue();
-    await api().asOwner(suite.fixtures.a);
-  });
-
-  const publishedOf = ({ codOrderId }: ConfirmedOrder, topics: readonly OutboxTopic[]): Promise<PublishedEvent[]> =>
-    api().sql<PublishedEvent>(
-      `SELECT id::text AS "outboxId", "createdAt", "storeId"::text AS "storeId", topic,
-         "aggregateId"::text AS "aggregateId", payload
-       FROM outbox_event WHERE payload->>'codOrderId' = $1 AND topic = ANY($2) ORDER BY "createdAt", id`,
-      [codOrderId, [...topics]],
-    );
-  const deliver = async (order: ConfirmedOrder, topics: readonly OutboxTopic[]): Promise<number> => {
-    const events = await publishedOf(order, topics);
-    for (const { createdAt, ...event } of events) {
-      const delivery: OutboxDelivery = {
-        ...{ ...event, createdAt: createdAt.toISOString(), businessId: suite.fixtures.a.businessId, attempt: 1 },
-        ...{
-          consumer: FINANCE_REFUND_DUE_CONSUMER,
-          idempotencyKey: `${event.outboxId}:${FINANCE_REFUND_DUE_CONSUMER}`,
-        },
-      };
-      await returns.inTransaction((tx) => handle(delivery, tx));
-    }
-    return events.length;
-  };
-  const proposedFor = async ({ codOrderId }: ConfirmedOrder) =>
-    (await proposalsOf([codOrderId])).map(({ returnId, amounts }) => ({ returnId, amounts }));
+  beforeAll(() => api().asOwner(suite.fixtures.a));
 
   const post = async (path: string, body: object, key: string = randomUUID()): Promise<Record<string, unknown>> => {
     const answer = await api().rest('POST', path, body, { [IDEMPOTENCY_KEY_HEADER]: key });

@@ -1,7 +1,5 @@
-import { ParcelTakeoverService } from '@cod/plugin-carriers';
-import { DISPATCH_ROUTES } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import { packGoodsKit, packLine } from '../../../order-intake/tests/integration/pack-goods-kit';
@@ -11,7 +9,8 @@ import { FoundExchangeService } from '../../application/found-exchange.service';
 import { ReturnRefunds } from '../../index';
 import { acceptanceKit } from './acceptance-kit';
 import { consumerKit } from './consumer-kit';
-import { exchangeKit, type NewLines, refusalOf } from './exchange-kit';
+import { exchangeKit, refusalOf } from './exchange-kit';
+import { type Exchanged, foundExchangeKit, type FoundExchangeParcel, type FoundOrder } from './found-exchange-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
 
 const suite = returnsSuite(473);
@@ -24,47 +23,18 @@ const kit = {
   ...exchangeKit(suite, orders, dispatching, returns),
 };
 
-type Exchanged = Awaited<ReturnType<typeof kit.confirmedExchange>>;
-type Found = Exchanged & { readonly found: ConfirmedOrder & { readonly parcelId: string } };
+const { check, foundOrdersOf, foundAfter, heardTwice } = foundExchangeKit(suite, dispatching, kit);
 
 const acceptance = acceptanceKit(dispatching);
 const goods = packGoodsKit(suite);
 
-const check = () => suite.app.get(ParcelTakeoverService).runDue();
 const provenNone = (parcelId: string) =>
   kit.api().sql(`UPDATE parcel SET "neverSentBy" = 'carrier' WHERE id = $1`, [parcelId]);
-const foundOrdersOf = ({ codOrderId }: ConfirmedOrder) =>
-  kit.api().sql<Found['found']>(
-    `SELECT made.id::text AS "codOrderId", made."orderId"::text AS "orderId", made."storeId"::text AS "storeId",
-       parcel.id::text AS "parcelId"
-     FROM cod_order made JOIN parcel ON parcel."codOrderId" = made.id WHERE made."foundParcelOfOrderId" = $1`,
-    [codOrderId],
-  );
 const cancelled = ({ exchange }: Exchanged) => kit.cancelAsStaff(exchange);
 
-const foundAfter = async (meanwhile: (made: Exchanged) => Promise<unknown>, lines?: NewLines): Promise<Found> => {
-  const made = await kit.confirmedExchange(lines);
-  const { parcelId } = await unconfirmed(true, made.exchange);
-  await saidNeverSent(parcelId);
-  await meanwhile(made);
-  await check();
-  const path = pathOf(DISPATCH_ROUTES.settleDoubt, made.exchange.codOrderId);
-  const answer = await kit.api().rest('POST', path, { parcelId, answer: 'carrierHasIt' });
-  expect([answer.status, answer.body['outcome']], answer.text).toEqual([200, 'ownOrder']);
-  const [found, ...more] = await foundOrdersOf(made.exchange);
-  if (found === undefined) throw new Error('No order was made for the found parcel');
-  expect(more).toEqual([]);
-  return { ...made, found };
-};
-const heardTwice = async ({ parcelId, codOrderId }: Found['found'], end: 'returned' | 'delivered') => {
-  for (let time = 0; time < 2; time += 1) {
-    await kit.hear(parcelId, end);
-    await kit.consume(codOrderId);
-  }
-};
 const exchangeOf = async ({ codOrderId }: ConfirmedOrder) =>
   (await kit.detailOf(codOrderId))['exchange'] as Record<string, unknown>;
-const standingCreditsOf = (made: Found) =>
+const standingCreditsOf = (made: FoundExchangeParcel) =>
   kit.inTransaction(async (scope) => {
     const refunds = suite.app.get(ReturnRefunds);
     const standing: string[] = [];
@@ -206,8 +176,8 @@ describe('a found exchange parcel gets an exchange order of the same first order
   });
 
   it.each([
-    ['lost', ({ parcelId }: Found['found']) => kit.markLost(parcelId)],
-    ['refused at the door', (found: Found['found']) => heardTwice(found, 'returned')],
+    ['lost', ({ parcelId }: FoundOrder) => kit.markLost(parcelId)],
+    ['refused at the door', (found: FoundOrder) => heardTwice(found, 'returned')],
   ])('owes nothing once it is %s, and the first order can be exchanged again', async (_end, ended) => {
     const made = await foundAfter(cancelled);
 
