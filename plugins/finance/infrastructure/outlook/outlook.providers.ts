@@ -7,11 +7,8 @@ import { DUE_EXPENSES, type DueExpenses } from '../../domain/ports/due-expenses.
 import { HeldCashAdapter } from '../collections/held-cash.adapter';
 import { StockValueAdapter } from './stock-value.adapter';
 
-const nothingDue: DueExpenses = { between: () => Promise.resolve([]) };
-
 export const OUTLOOK_PROVIDERS: Provider[] = [
   StockValueAdapter,
-  { provide: DUE_EXPENSES, useValue: nothingDue },
   {
     provide: OutlookService,
     useFactory: (expenses: DueExpenses, wallets: WalletViews) => new OutlookService({ expenses, wallets }),

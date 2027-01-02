@@ -1,14 +1,23 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, type TenantScope, type WalletCurrency } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { SelectQueryBuilder } from 'typeorm';
 import type { PageWindow } from '../../domain/page';
-import type { LedgerFilter, LedgerReads, LedgerRow } from '../../domain/ports/ledger-reads.port';
+import type {
+  LedgerFilter,
+  LedgerReads,
+  LedgerRow,
+  SalaryDay,
+  SalaryDaysFilter,
+} from '../../domain/ports/ledger-reads.port';
+import { SALARY_TYPES } from '../../domain/wallets/ledger-types';
 import type { WalletFlow } from '../../domain/wallets/totals';
 import { newestFirst } from '../newest-first';
 import { WalletTransactionEntity } from './wallet-transaction.entity';
 
 const DIRECTION_SQL = { in: 'entry.amount > 0', out: 'entry.amount < 0' } as const;
+
+const DAY_SQL = `to_char(entry.occurredAt AT TIME ZONE CAST(:zone AS text), 'YYYY-MM-DD')`;
 
 const rowOf = (entry: WalletTransactionEntity): LedgerRow => ({
   id: entry.id,
@@ -37,6 +46,20 @@ export class LedgerListQuery implements LedgerReads {
 
   async newestFirst(scope: TenantScope, filter: LedgerFilter, window: PageWindow): Promise<readonly LedgerRow[]> {
     return (await newestFirst(this.matching(scope, filter), window).getMany()).map(rowOf);
+  }
+
+  async salaryDays(scope: TenantScope, { walletIds, from, before }: SalaryDaysFilter): Promise<readonly SalaryDay[]> {
+    const days = await this.matching(scope, { walletIds, from, before, types: SALARY_TYPES })
+      .select('entry.walletId', 'walletId')
+      .addSelect('entry.currency', 'currency')
+      .addSelect(DAY_SQL, 'day')
+      .addSelect('SUM(entry.amount)', 'amount')
+      .setParameter('zone', BUSINESS_TIME_ZONE)
+      .groupBy('entry.walletId')
+      .addGroupBy('entry.currency')
+      .addGroupBy(DAY_SQL)
+      .getRawMany<{ walletId: string; currency: WalletCurrency; day: string; amount: string }>();
+    return days.map(({ amount, ...day }) => ({ ...day, amount: BigInt(amount) }));
   }
 
   async flows(scope: TenantScope, filter: LedgerFilter): Promise<readonly WalletFlow[]> {

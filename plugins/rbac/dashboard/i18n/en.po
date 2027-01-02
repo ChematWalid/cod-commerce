@@ -264,6 +264,22 @@ msgid "rbac.target-finance-settings"
 msgstr "Finance settings"
 
 #. js-lingui-explicit-id
+msgid "rbac.target-expense"
+msgstr "Cost"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-expense-entry"
+msgstr "Booked amount of a cost"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-ad-spend"
+msgstr "Ad spend"
+
+#. js-lingui-explicit-id
+msgid "rbac.target-exchange-rate"
+msgstr "Exchange rate"
+
+#. js-lingui-explicit-id
 msgid "rbac.actor-system"
 msgstr "System"
 
@@ -638,6 +654,38 @@ msgstr "Entry of a compensation corrected"
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"
 msgstr "Default return fee changed"
+
+#. js-lingui-explicit-id
+msgid "finance.expense.added"
+msgstr "Cost added"
+
+#. js-lingui-explicit-id
+msgid "finance.expense.changed"
+msgstr "Cost changed"
+
+#. js-lingui-explicit-id
+msgid "finance.expense.stopped"
+msgstr "Cost stopped"
+
+#. js-lingui-explicit-id
+msgid "finance.expense.corrected"
+msgstr "Booked amount of a cost corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.salary.corrected"
+msgstr "Salary payment corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend.recorded"
+msgstr "Ad spend recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend.corrected"
+msgstr "Ad spend corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.exchange-rate.set"
+msgstr "Exchange rate set"
 
 #. js-lingui-explicit-id
 msgid "rbac.role-not-found"

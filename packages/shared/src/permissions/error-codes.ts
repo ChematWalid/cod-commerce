@@ -126,6 +126,14 @@ export const ACTIVITY_ACTIONS = {
   COMPENSATION_KEPT: 'finance.compensation.kept',
   COMPENSATION_CORRECTED: 'finance.compensation.corrected',
   RETURN_FEE_CHANGED: 'finance.return-fee.changed',
+  EXPENSE_ADDED: 'finance.expense.added',
+  EXPENSE_CHANGED: 'finance.expense.changed',
+  EXPENSE_STOPPED: 'finance.expense.stopped',
+  EXPENSE_CORRECTED: 'finance.expense.corrected',
+  SALARY_CORRECTED: 'finance.salary.corrected',
+  AD_SPEND_RECORDED: 'finance.ad-spend.recorded',
+  AD_SPEND_CORRECTED: 'finance.ad-spend.corrected',
+  EXCHANGE_RATE_SET: 'finance.exchange-rate.set',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -164,6 +172,10 @@ export const ACTIVITY_ENTITY_TYPES = {
   REFUND_ENTRY: 'refund-entry',
   COMPENSATION_ENTRY: 'compensation-entry',
   FINANCE_SETTINGS: 'finance-settings',
+  EXPENSE: 'expense',
+  EXPENSE_ENTRY: 'expense-entry',
+  AD_SPEND: 'ad-spend',
+  EXCHANGE_RATE: 'exchange-rate',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */
@@ -177,6 +189,10 @@ const ALL_STORES_ONLY_PREFIXES = [
   'finance.carrier-charge.',
   'finance.carrier-collection.',
   'finance.return-fee.',
+  'finance.expense.',
+  'finance.salary.',
+  'finance.ad-spend.',
+  'finance.exchange-rate.',
 ] as const;
 
 /**

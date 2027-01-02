@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { FINANCE_ERROR_CODES as C, FINANCE_ROUTES as R } from '@cod/shared';
 import { COLLECTION_SWEEP } from './finance-collections-sweep';
 import { COMPENSATION_SWEEP } from './finance-compensations-sweep';
+import { COST_SWEEP } from './finance-costs-sweep';
 import { REFUND_SWEEP } from './finance-refunds-sweep';
 import type { CarrierCall, Refusal, SweptCarrierRoute } from './carriers-sweep';
 import type { FinanceRows } from './finance-rows';
@@ -144,6 +145,7 @@ export const FINANCE_SWEEP: readonly Route[] = [
   ...COLLECTION_SWEEP,
   ...REFUND_SWEEP,
   ...COMPENSATION_SWEEP,
+  ...COST_SWEEP,
   reading(R.moneyMap),
   reading(R.outlook, `${R.outlook}?days=30`),
   reading(R.settings),

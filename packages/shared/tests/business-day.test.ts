@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUSINESS_TIME_ZONE, dateTimeOf, dayOf, dayRangeIn } from '../src/time';
+import { BUSINESS_TIME_ZONE, dateTimeOf, dayOf, dayRangeIn, monthOf } from '../src/time';
 
 describe('local day bounds', () => {
   it("bounds Algiers days at the business's midnight, not UTC's", () => {
@@ -32,5 +32,13 @@ describe('local day bounds', () => {
     // Act / Assert
     expect(dayOf(at, BUSINESS_TIME_ZONE)).toBe('2026-12-22');
     expect(dateTimeOf(at, BUSINESS_TIME_ZONE)).toBe('2026-12-22 00:30');
+  });
+
+  it.each([
+    ['2027-01-15', '2027-01-01', '2027-01-31'],
+    ['2028-02-29', '2028-02-01', '2028-02-29'],
+    ['2026-12-01', '2026-12-01', '2026-12-31'],
+  ])('puts %s in the month from %s to %s', (day, first, last) => {
+    expect(monthOf(day)).toEqual({ first, last });
   });
 });
