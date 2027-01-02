@@ -425,3 +425,16 @@ The full text of D6700 to D6729 and D6745 to D6748 is in `docs/roadmap/plans/P6.
 | D6746 | A pack has no "Low". | The alert level belongs to a counted variant, and a pack is never counted. | A merchant sees "Low" on the product only. |
 | D6747 | The pack's stock setting is null, by two migrations. Sending it is refused, and so is a pack named by id in "Stop orders" or "Resume orders"; "for all" skips packs. | A value dropped in silence looks saved. | Old containers, also after a rollback, cannot list packs. No real store before P10. |
 | D6748 | Accepted: a pack saved while its product's stock moves can show an old badge until the next news of that product. | Closing it needs a lock between saving a pack and ordering, or one that could deadlock. | A buyer learns "sold out" from the quote. |
+
+## Before P7
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D6951 | One address may ask for 3 reset mails a minute for one account, counted before the account's own limit, and a new reset link no longer ends the earlier ones; using one link ends them all (issue 231). | A stranger who knew an owner's email could empty the limit, or void the link the owner had just received. | Many addresses together can still empty the account's limit: a CAPTCHA is in P10.S2. |
+| D6952 | A shopper's reset (Vendure's own) still keeps one link at a time. | Its table has one token column. | A stranger can void a shopper's newest link. No shop offers shopper accounts yet. |
+| D6953 | An id is refused when the clock is outside what an id can hold, its first millisecond included (issue 197). | Outside it, ids repeat or turn negative. | A server with a broken clock refuses to create rows. |
+| D6954 | Each worker number keeps, in Valkey, the time until which its ids are used. A server whose clock is behind that time takes another number (issue 446). | After a restart with the clock set back, the same ids came out again. | A clock that jumped forward and a crash before the next renewal (at most one lease) leave no mark. |
+| D6955 | The outbox sweep reads due events without a lock and checks its time budget before each one (issue 395). | It held row locks while the queue did not answer. | An event can be queued twice; the queue drops the second by its job id. |
+| D6956 | `tenancy` owns the removal of sessions from the cache; `auth` and `rbac` call it. Its failure event is `tenancy.session_cache.evict_failed` (issue 435). | The two copies had drifted. | An alert on the old event name `auth.session.terminate_failed` stays silent; none exists. |
+| D6957 | The guard of the internal routes is a plugin of its own, `platform-internal-auth`, which refuses to start without keys (issue 436). | It lived in the webhooks plugin, so a server without webhooks had open internal routes. | One more plugin to register. |
+| D6958 | `@cod/shared/valkey` holds the Valkey client that fails fast. The three files of `order-intake` move later, by name in the gate test (issue 434). | Another session edits that plugin now. | Until then a fix must be made twice. |
