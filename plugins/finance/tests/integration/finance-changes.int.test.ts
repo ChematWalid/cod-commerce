@@ -131,7 +131,20 @@ describe('what changed the money of a range after it ended', () => {
     expect(await ofMoney(money)).toEqual(changes);
   });
 
-  it.todo('tells of a payout received on 31 January and typed in on 1 February (issue 894)');
+  it('tells January of a payout received on 31 January and typed in on 1 February, and nothing to February (issue 894)', async () => {
+    const [at, createdAt] = ['2027-01-31T09:00:00.000Z', '2027-02-01T09:00:00.000Z'];
+    const given = together(moneyRows({ collections: [{ at, createdAt, differences, covered }] }), costRows({}));
+    const [begins, ends, februaryEnds] = [
+      '2026-12-31T23:00:00.000Z',
+      '2027-01-31T23:00:00.000Z',
+      '2027-02-28T23:00:00.000Z',
+    ];
+
+    expect(await changesIn(given, [begins, ends])).toMatchObject([
+      { kind: 'collection-told-late', day: '2027-01-31', recordedAt: new Date(createdAt) },
+    ]);
+    expect(await changesIn(given, [ends, februaryEnds])).toEqual([]);
+  });
 
   it("holds nothing of another business's with the same ids", async () => {
     const booked = { dueOn: DAY, amount: 20_000, createdAt: LATE };

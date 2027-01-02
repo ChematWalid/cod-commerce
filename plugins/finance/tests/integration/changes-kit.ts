@@ -19,7 +19,8 @@ interface Change {
 }
 
 export function changesKit({ sql }: Pick<FinanceKit, 'sql'>) {
-  const changesIn = (given: GivenRows) => overRows(sql)<Change>(SQL, [BUSINESS, FROM, BEFORE], given);
+  const changesIn = (given: GivenRows, [from, before]: readonly string[] = [FROM, BEFORE]) =>
+    overRows(sql)<Change>(SQL, [BUSINESS, from, before], given);
   const told = async (given: GivenRows): Promise<(string | null)[][]> =>
     (await changesIn(given))
       .map(({ kind, storeId, day, recordedAt, codOrderId, expenseId, adSpendId, rateId }) => {
