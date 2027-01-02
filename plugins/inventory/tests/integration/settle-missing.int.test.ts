@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { toSnowflake } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
@@ -173,7 +174,7 @@ describe('settling the missing units of a return', { timeout: TEST_TIMEOUT_MS },
 
     await kit.whileArchived(first, async () => {
       await stock.asOwnerOf(kit.a(), second);
-      await kit.settled(id, { storeId: first.id });
+      await kit.settled(id, { storeId: toSnowflake(first.id) });
     });
     await stock.asOwnerOf(kit.a());
 
