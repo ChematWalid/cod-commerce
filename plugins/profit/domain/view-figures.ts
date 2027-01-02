@@ -8,6 +8,7 @@ export interface ViewFigures {
   readonly delivered: number;
   readonly cameBack: number;
   readonly placed: number;
+  readonly campaign?: string | null;
 }
 
 export const profitBeforeAdsOf = ({ profit, adCost }: Pick<ViewFigures, 'profit' | 'adCost'>): number =>

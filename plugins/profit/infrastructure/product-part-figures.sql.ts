@@ -5,7 +5,7 @@ import { amountOfSql, orderOfSql, VIEW_FIGURES, type ViewKey } from './view-figu
 
 const PRODUCT = '$5::bigint';
 
-const figuresOfOneProductSql = (amounts: ViewKey, orders: string): string => `
+const figuresOfOneProductSql = (amounts: ViewKey, orders: string, figures = VIEW_FIGURES): string => `
   WITH origin AS MATERIALIZED (${orderOriginsSql(PARAMETERS)}), counted AS (
     ${amountOfSql(amounts)}
     FROM (${allottedAmountsSql(PARAMETERS)}) allotted
@@ -17,12 +17,15 @@ const figuresOfOneProductSql = (amounts: ViewKey, orders: string): string => `
     JOIN origin ON origin."codOrderId" = sale."codOrderId"
     WHERE sale."productId" = ${PRODUCT}
   )
-  ${VIEW_FIGURES}`;
+  ${figures}`;
 
 export const WILAYA_FIGURES_SQL = figuresOfOneProductSql(
   { key: 'origin."wilayaCode"', isOutside: 'origin."codOrderId" IS NULL' },
   'origin."wilayaCode"',
 );
+
+const LATEST_CAMPAIGNS = `SELECT DISTINCT ON (origin."adId") origin."adId", origin.campaign FROM origin
+    WHERE origin."adId" IS NOT NULL ORDER BY origin."adId", origin."firstOrderId" DESC`;
 
 export const AD_FIGURES_SQL = figuresOfOneProductSql(
   {
@@ -30,4 +33,6 @@ export const AD_FIGURES_SQL = figuresOfOneProductSql(
     isOutside: 'allotted."adId" IS NULL AND origin."codOrderId" IS NULL',
   },
   'origin."adId"',
+  `SELECT figures.*, named.campaign FROM (${VIEW_FIGURES}) figures
+  LEFT JOIN (${LATEST_CAMPAIGNS}) named ON named."adId" = figures.key`,
 );

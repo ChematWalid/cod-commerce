@@ -74,7 +74,9 @@ function madeForOf(upTo: UpTo, orders: readonly ViewOrder[]): MadeFor {
   const why = upTo(8);
   if (earlier === undefined || why > 3) return { storeId: ownStore };
   const made = { storeId: earlier.storeId ?? STORE };
-  return why === 3 ? { ...made, foundFor: String(at + 1) } : { ...made, exchangeOf: String(at + 1) };
+  return why === 3
+    ? { ...made, foundFor: String(at + 1), exchangeOf: earlier.exchangeOf }
+    : { ...made, exchangeOf: String(at + 1) };
 }
 
 function orderOf(upTo: UpTo, orders: readonly ViewOrder[]): ViewOrder {

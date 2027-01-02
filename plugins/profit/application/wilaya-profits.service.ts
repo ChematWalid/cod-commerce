@@ -13,7 +13,7 @@ const moneyOf = (row: ViewFigures) => ({
 });
 
 export class WilayaProfitsService {
-  constructor(private readonly ports: Pick<ViewPorts, 'views' | 'names' | 'stores' | 'signals'>) {}
+  constructor(private readonly ports: ViewPorts) {}
 
   list(
     scope: TenantScope,

@@ -46,6 +46,20 @@ describe('what an order earned, shared over its products', () => {
     }
   });
 
+  it('takes a refund by the units that came back and were paid, not by the one refused at the door', async () => {
+    const back: ViewReturn = {
+      ...{ kind: 'after-delivery', went: { [A]: { restocked: 2 }, [B]: { restocked: 1 } } },
+      units: [
+        { line: 1, quantity: 2, refused: 1 },
+        { line: 2, quantity: 1 },
+      ],
+    };
+    const lines = [line(A, 2_000, { quantity: 2, accepted: 1 }), line(B, 1_000)];
+    const dues = [refund(2_000, '1', returnIdOf('1'))];
+
+    expect(profitsIn(await products(given([order(lines, { returns: [back] })], { dues })))).toEqual({ 11: 0, 12: 0 });
+  });
+
   it('takes what a carrier never paid from the products the buyer kept', async () => {
     const lines = [line(A, 2_000), line(B, 1_000, { accepted: 0 })];
     const unpaid = { collections: [{ covered: [{ order: '1', amount: 2_500, isUnpaid: true }] }] };
@@ -79,6 +93,16 @@ describe('what an order earned, shared over its products', () => {
       11: 300,
       13: 1_000,
     });
+  });
+
+  it('takes the loss of a damaged part from the pack it was in, and not from the same thing sold alone', async () => {
+    const lines = [line(A, 1_000, { variantId: '7' }), line(PACK, 1_000, { variantId: '7', isPacked: true })];
+    const returns: ViewReturn[] = [
+      { kind: 'undelivered', units: [{ line: 2, quantity: 1 }], went: { 7: { damaged: 1 } } },
+    ];
+    const rows = await products(given([order(lines, { end: 'returned', costs: { 7: 700 }, returns })]));
+
+    expect(profitsIn(rows)).toEqual({ 11: 0, 13: -700 });
   });
 });
 

@@ -15,7 +15,7 @@ import {
   productProfitsQuerySchema,
   PROFIT_ROUTES as R,
   profitRangeQuerySchema,
-  rankPositionSchema,
+  rankPositionSchemaOf,
   type WilayaProfitsView,
   wilayaProfitsQuerySchema,
 } from '@cod/shared';
@@ -50,9 +50,11 @@ export class ProductsController {
     const sight = await this.sightOf(ctx);
     const { cursor, limit, ...asked } = parsed(productProfitsQuerySchema, query);
     if (asked.sort === 'profit' || asked.view === 'losing' || asked.spread) await this.requireBuyPrices(ctx);
-    const window = { limit, after: cursor === undefined ? undefined : partsOfCursor(rankPositionSchema, cursor) };
-    const { next, ...view } = await this.desk.read(ctx, (scope) => this.products.list(scope, asked, window, sight));
-    return { ...view, nextCursor: next === null ? null : cursorOfParts([next.rank, next.key]) };
+    const after = cursor === undefined ? undefined : partsOfCursor(rankPositionSchemaOf(asked.sort), cursor);
+    const { next, ...view } = await this.desk.read(ctx, (scope) =>
+      this.products.list(scope, asked, { limit, after }, sight),
+    );
+    return { ...view, nextCursor: next === null ? null : cursorOfParts([asked.sort, next.rank, next.key]) };
   }
 
   @Get(R.wilayas)

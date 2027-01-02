@@ -27,10 +27,11 @@ export const wilayaProfitsQuerySchema = z.strictObject({ ...rangeFields, ...sort
 export type ProductProfitsQuery = z.output<typeof productProfitsQuerySchema>;
 export type WilayaProfitsQuery = z.output<typeof wilayaProfitsQuerySchema>;
 
-/** Where a page of ranked rows ended: the rank of its last row, null for one without, and what that row is about. */
-export const rankPositionSchema = z
-  .tuple([z.number().nullable(), z.string().nullable()])
-  .transform(([rank, key]) => ({ rank, key }));
+/** Where a page of rows ranked by `sort` ended: the rank of its last row, null for one without, and what that row is about. */
+export const rankPositionSchemaOf = (sort: ProfitSort) =>
+  z
+    .tuple([z.literal(sort), z.number().nullable(), z.string().nullable()])
+    .transform(([, rank, key]) => ({ rank, key }));
 
 interface Sold {
   readonly delivered: number;

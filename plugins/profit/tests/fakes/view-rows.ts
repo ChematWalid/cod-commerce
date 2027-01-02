@@ -23,6 +23,7 @@ export interface ViewOrder extends Omit<GoodsOrder, 'lines' | 'returns'> {
   readonly delivery?: number;
   readonly wilaya?: string;
   readonly adId?: string;
+  readonly campaign?: string;
   readonly exchangeOf?: string;
   readonly foundFor?: string;
   readonly isSpam?: boolean;
@@ -43,7 +44,7 @@ const orderFactsOf = (order: ViewOrder): object => ({
   ...{ total: totalOf(order), acceptedTotal: acceptedTotalOf(order), discountTotal: 0, ...order.cash },
   ...{ exchangeOfOrderId: order.exchangeOf ?? null, foundParcelOfOrderId: order.foundFor ?? null },
   ...{ wilayaCode: order.wilaya ?? '16', isSpam: order.isSpam ?? false, createdAt: order.placedAt ?? PLACED_AT },
-  attribution: order.adId === undefined ? null : { adId: order.adId },
+  attribution: order.adId === undefined ? null : { adId: order.adId, utmCampaign: order.campaign },
 });
 
 export function viewRows(orders: readonly ViewOrder[], businessId?: string): GivenRows {
