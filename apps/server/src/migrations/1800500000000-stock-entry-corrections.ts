@@ -18,8 +18,8 @@ export class StockEntryCorrections1800500000000 implements MigrationInterface {
   public async down(queryRunner: QueryRunner): Promise<void> {
     await refuseToLose(queryRunner, {
       migration: 'StockEntryCorrections1800500000000',
-      lost: 'which stock entries were corrected, and by how much',
-      when: [`"inventory_movement" WHERE "reason" = 'entry_corrected'`],
+      lost: 'which stock entries were corrected, and what correcting one needs',
+      when: [`"inventory_movement" WHERE "reason" = 'entry_corrected' OR "shelfCounts" IS NOT NULL`],
     });
     await queryRunner.query(`ALTER TABLE "inventory_movement" DROP CONSTRAINT "CHK_inventory_movement_corrects"`);
     await this.allow(queryRunner, REASONS_BEFORE);

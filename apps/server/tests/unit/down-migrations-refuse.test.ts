@@ -127,7 +127,10 @@ const REFUSING: readonly (readonly [MigrationInterface, readonly string[]])[] = 
   [new NeverSentAfterCount1800200000000(), ['"inventory_item" WHERE "restartedAt" > 0']],
   [new CollectionReceivedDay1800250000000(), ['"carrier_collection" WHERE "occurredAt" <> "createdAt"']],
   [new CountedShipments1800400000000(), ['"inventory_movement" WHERE "countedShipments" IS NOT NULL']],
-  [new StockEntryCorrections1800500000000(), [`"inventory_movement" WHERE "reason" = 'entry_corrected'`]],
+  [
+    new StockEntryCorrections1800500000000(),
+    [`"inventory_movement" WHERE "reason" = 'entry_corrected' OR "shelfCounts" IS NOT NULL`],
+  ],
   [new ReturnItemComponent1799500000004(), ['"return_record_item" WHERE "componentId" IS NOT NULL']],
 ];
 
