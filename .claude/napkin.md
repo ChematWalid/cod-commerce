@@ -59,6 +59,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
 4. **[2026-11-29] zsh aliases `sed`, `cut`, `tr`, `grep`, `cat`, `ls`, `du`, `ps` to other tools; `--include=*.ts` globs fail in zsh; zsh never word-splits `$FILES` (eslint got one 38-line "file"); a zsh variable named `path` IS `$PATH` (`read ... path` wipes PATH mid-loop)**
    Do instead: write `command grep`, `command sed -n`, `command cat`, `command ps`, `git grep -l -e … -- <paths>`, pipe file lists through `xargs`, or put the logic in a `bash` script. In a plugin run `pnpm test <path>` (no `--`: with it vitest ignores the path and runs the whole suite), not bare `pnpm exec vitest run` (in distribution it hung 6+ min once; `pnpm test`, which passes `--configLoader runner`, finished in 35 s, 2026-12-20). Never name a variable `path`.
    ESLint over the changed files of several plugins in one call runs out of memory: one call per plugin (2026-12-29).
+   In bash, `${2:+…}` ends at the first closing brace: build JSON in a variable, not inside the expansion (2027-01-02).
    `tr` is aliased to a translator that sends its text to an outside service: always `command tr` (2026-12-24). `timeout 60 command grep` finds nothing, since `command` is a builtin: use `timeout 60 git grep`.
    zsh reads `$SHA:refs/heads/x` as a modifier (`:r`) and pushes nothing: write `"${SHA}:refs/heads/x"` (2026-12-24).
 5. **[2026-11-29] The host default Node is 26; the repo needs 24**
@@ -108,6 +109,9 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
     Vendure owns the table name `customer`: name plugin tables `cod_<thing>`. `pnpm migration:generate` fails at HEAD (`packages/shared` does not load under ts-node): generate through a throwaway vitest test against your own Postgres (2026-12-19).
 10. **[2026-12-29] CI cuts each integration job at 10 minutes; a plugin whose suites outgrow it looks hung**
     Do instead: split it into shards in `.github/workflows/ci.yml` (`--shard=i/n`, as `inventory` in three) before a job passes about 7 minutes. A suite that loads `InventoryPlugin` runs `STORE_FIRST_LOCATION_SQL` after boot (the store trigger lives in a migration, which a synchronized schema skips).
+    Integration worker numbers are unique and at most 1023; inventory uses 451-454, 459, 468-476, 890-899, 930-932 and 979 (2027-01-02). Look for a free one with `git grep` first.
+    A query-speed test needs a table so large that reading it whole costs more than the index (50,000 rows, not 5,000), and prints the plan when it fails (2027-01-02).
+    The carrier kits make each call look an hour old, and after 15 minutes "no such parcel" is proof: an automatic check in a test may settle a parcel before the member does (2027-01-02).
 
 ## User Directives
 
