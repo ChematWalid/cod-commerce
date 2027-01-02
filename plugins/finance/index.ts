@@ -6,6 +6,7 @@ export { StoresAdapter } from './infrastructure/stores.adapter';
 export { CARRIER_CHARGE_GUARDS_SQL } from './infrastructure/charges/carrier-charge-guards';
 export { COST_GUARDS_SQL } from './infrastructure/costs/cost-guards';
 export { costLinesSql } from './infrastructure/profit/cost-lines.sql';
+export { financeChangesSql } from './infrastructure/profit/finance-changes.sql';
 export { financeLinesSql } from './infrastructure/profit/finance-lines.sql';
 export { FINANCE_DUE_GUARDS_SQL } from './infrastructure/dues/finance-due-guards';
 export {
