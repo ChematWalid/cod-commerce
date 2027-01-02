@@ -46,6 +46,10 @@ describe('agreedGoodsOf', () => {
   });
 
   it('says nothing of a line whose product was not recorded', () => {
-    expect(agreedGoodsOf([anItem('7', 1, 2_500, { productId: null })], [])).toEqual({ own: [], merged: [], addons: [] });
+    expect(agreedGoodsOf([anItem('7', 1, 2_500, { productId: null })], [])).toEqual({
+      own: [],
+      merged: [],
+      addons: [],
+    });
   });
 });

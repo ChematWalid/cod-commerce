@@ -125,7 +125,11 @@ interface SummaryCardProps {
 function NoPriceToday(): ReactNode {
   const { i18n } = useLingui();
   return (
-    <p role="status" data-testid={ORDER_FORM_NO_PRICE_TODAY_TEST_ID} className="text-muted-foreground text-sm text-pretty">
+    <p
+      role="status"
+      data-testid={ORDER_FORM_NO_PRICE_TODAY_TEST_ID}
+      className="text-muted-foreground text-sm text-pretty"
+    >
       {i18n._('order-ops.form-no-price-today')}
     </p>
   );

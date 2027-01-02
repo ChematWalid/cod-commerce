@@ -18,9 +18,11 @@ function agreedLinesOf(items: readonly EditItem[]): AgreedLine[] {
 }
 
 const agreedAddonsOf = (items: readonly EditItem[]): AgreedAddon[] =>
-  items.filter(isKnown).flatMap(({ addonOfferId, variantId, productId, unitPrice }) =>
-    addonOfferId === null ? [] : [{ offerId: addonOfferId, variantId, productId, agreedPrice: unitPrice }],
-  );
+  items
+    .filter(isKnown)
+    .flatMap(({ addonOfferId, variantId, productId, unitPrice }) =>
+      addonOfferId === null ? [] : [{ offerId: addonOfferId, variantId, productId, agreedPrice: unitPrice }],
+    );
 
 export const agreedGoodsOf = (own: readonly EditItem[], merged: readonly EditItem[]): AgreedGoods => ({
   own: agreedLinesOf(own),

@@ -154,14 +154,10 @@ describe('editing an order that holds a product no longer sold (issue 809)', () 
     const body = await kit.bodyWith(order, [line(cap)]);
     let editing: ReturnType<typeof orders.edit> | undefined;
 
-    await dispatch.openPaused(
-      suite.fixtures.a,
-      { codOrderId: order.codOrderId, storeId: kit.store().id },
-      async () => {
-        editing = orders.edit(order.codOrderId, { ...body, expectedTotal: CAP_PRICE + DELIVERY });
-        await untilOneWaitsOnALock(suite.app, ORDER_ROW);
-      },
-    );
+    await dispatch.openPaused(suite.fixtures.a, { codOrderId: order.codOrderId, storeId: kit.store().id }, async () => {
+      editing = orders.edit(order.codOrderId, { ...body, expectedTotal: CAP_PRICE + DELIVERY });
+      await untilOneWaitsOnALock(suite.app, ORDER_ROW);
+    });
     const answer = await editing;
 
     expect([answer?.status, answer === undefined ? null : fieldsOf(answer)['code']]).toEqual([

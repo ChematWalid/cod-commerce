@@ -57,11 +57,7 @@ const coreIdsOf = (lines: readonly MergeableLine[], addons: readonly QuoteAddonI
 type Memberships = ReadonlyMap<string, readonly string[]>;
 
 /** The accepted lines in cart order, each in its product's collections; the product always comes from the gate. */
-function pricedLinesOf(
-  lines: readonly MergeableLine[],
-  prices: UnitPrices,
-  memberships: Memberships,
-): PricedLine[] {
+function pricedLinesOf(lines: readonly MergeableLine[], prices: UnitPrices, memberships: Memberships): PricedLine[] {
   return lines.flatMap((line) => {
     const price = prices.get(line.variantId);
     if (price === undefined) return [];

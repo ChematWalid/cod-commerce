@@ -137,9 +137,8 @@ describe('editing an order with offers on a product no longer sold (issue 809)',
       targets: [],
     });
     const usesOf = async () =>
-      (
-        await orders.http().sql<{ n: number }>('SELECT "usageCount" AS n FROM offers_offer WHERE id = $1', [offerId])
-      )[0]?.n;
+      (await orders.http().sql<{ n: number }>('SELECT "usageCount" AS n FROM offers_offer WHERE id = $1', [offerId]))[0]
+        ?.n;
     const { shirt, cap } = await kit.aShirtAndACap('Discounted goods');
     const order = await kit.place([line(shirt), line(cap)]);
     await kit.takeOffSale(shirt, 'disabled');

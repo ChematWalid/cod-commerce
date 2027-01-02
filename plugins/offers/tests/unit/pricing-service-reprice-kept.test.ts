@@ -182,8 +182,7 @@ describe('PricingService.repriceOrder: add-ons of products no longer sold', () =
         ...{ current: cart, next: cart, storedTotal: 3_000, orderUsage: { offerIds: [offer.id], codes: [] } },
         held: {
           ...NOTHING_HELD,
-          addons:
-            agreedPrice === null ? [] : [{ offerId: offer.id, variantId: SHIRT, productId: '5', agreedPrice }],
+          addons: agreedPrice === null ? [] : [{ offerId: offer.id, variantId: SHIRT, productId: '5', agreedPrice }],
         },
       });
     return { repriceWith };

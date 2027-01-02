@@ -1,6 +1,13 @@
 import type { AgreedLine, PackedUnits } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { type HeldUnits, keptLinesOf, lowestAgreedOf, mayKeep, NOTHING_HELD, type UnsoldState } from '../../domain/kept-lines';
+import {
+  type HeldUnits,
+  keptLinesOf,
+  lowestAgreedOf,
+  mayKeep,
+  NOTHING_HELD,
+  type UnsoldState,
+} from '../../domain/kept-lines';
 
 const RED: PackedUnits[] = [{ variantId: '31', quantity: 1 }];
 const BLUE: PackedUnits[] = [{ variantId: '32', quantity: 1 }];
