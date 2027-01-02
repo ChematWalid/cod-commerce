@@ -11,6 +11,7 @@ export * from './money-map';
 export * from './outlook';
 export * from './profit-line-rules';
 export * from './profit-row';
+export * from './profit-share';
 export * from './routes';
 export * from './settings';
 export * from './wallets';

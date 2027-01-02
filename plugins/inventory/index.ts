@@ -5,6 +5,9 @@ export { InventoryTotalsReader } from './infrastructure/inventory-totals.reader'
 export { type OrderCost, OrderCostsReader } from './infrastructure/order-costs.reader';
 export { MOVEMENT_PLACES_ADD_UP_SQL } from './infrastructure/locations/movement-places-add-up';
 export { STORE_FIRST_LOCATION_SQL } from './infrastructure/locations/store-first-location';
+export { goodsCostSql } from './infrastructure/profit/goods-cost.sql';
+export { lostUnitsSql } from './infrastructure/profit/lost-units.sql';
+export { neverFoundSql } from './infrastructure/profit/never-found.sql';
 export { stockLostSql } from './infrastructure/profit/stock-lost.sql';
 export { StockItemLookup } from './infrastructure/stock-item.lookup';
 export {
