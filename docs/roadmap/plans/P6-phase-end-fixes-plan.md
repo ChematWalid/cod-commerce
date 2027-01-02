@@ -36,12 +36,12 @@
 - [ ] Unit tests: the clock edge, the limit against every queue's longest wait, an ended row not counted, a failing row. Integration tests: ends and counts after 24 h; left alone at 23 h, after an attempt by a server that knows it, and for a known consumer; two businesses.
 
 ## Task 3: the JSON guard everywhere (issue 589)
-- [ ] First: `JsonRequiredError`, its answer and its signals move to tenancy; `ServerFaultFilter` and the four catch-all filters (`storefront-api/api/error-mapping.ts`, `quote-error-mapping.ts`, `order-intake/api/intake-error-mapping.ts`, `team/api/public-error-filter.ts`) hand it over. A test per filter: 415 with the code, never 500.
-- [ ] `RequireJsonGuard` as `APP_GUARD` and `JsonRequiredFilter` as `APP_FILTER` in `RbacPlugin`; `@AcceptsOtherBody()` in `@cod/plugin-rbac/guard`, read from the handler only.
-- [ ] `apps/server/tests/unit`: every write route of every controller the built config registers (by Nest's metadata, all roles), with the reviewed list of exceptions. A new exception fails until it is added to the list.
-- [ ] e2e on a real server: each of those routes, sent as `text/plain` and as a form, answers 415: with an owner's session on protected routes (Vendure's own guard is asked first), without one on public routes, signed on `/store`; the webhook, the CSV import and a GraphQL upload still work.
-- [ ] `@cod/plugin-rbac` becomes a normal dependency of `platform-webhooks` (workspace link, lockfile lines by hand).
-- [ ] Clients: every caller of a newly guarded route sends JSON, also for an empty body (dashboard, storefront relay, test kits).
+- [x] First: `JsonRequiredError`, its answer and its signals move to tenancy; `ServerFaultFilter` and the four catch-all filters (`storefront-api/api/error-mapping.ts`, `quote-error-mapping.ts`, `order-intake/api/intake-error-mapping.ts`, `team/api/public-error-filter.ts`) hand it over. A test per filter: 415 with the code, never 500.
+- [x] `RequireJsonGuard` as `APP_GUARD` and `JsonRequiredFilter` as `APP_FILTER` in `RbacPlugin`; `@AcceptsOtherBody()` in `@cod/plugin-rbac/guard`, read from the handler only.
+- [x] `apps/server/tests/unit`: every write route of every controller the built config registers (by Nest's metadata, all roles), with the reviewed list of exceptions. A new exception fails until it is added to the list.
+- [x] e2e on a real server: each of those routes, sent as `text/plain` and as a form, answers 415: with an owner's session on protected routes (Vendure's own guard is asked first), without one on public routes, signed on `/store`; the webhook, the CSV import and a GraphQL upload still work.
+- [x] `@cod/plugin-rbac` becomes a normal dependency of `platform-webhooks` (workspace link, lockfile lines by hand).
+- [x] Clients: every caller of a newly guarded route sends JSON, also for an empty body (dashboard, storefront relay, test kits).
 - [ ] Last, when the other sessions' PRs are merged: take the class decorator `@RequireJson()` off every controller and delete it.
 
 ## Task 4: silent first alerts
@@ -54,10 +54,10 @@
 - [ ] `/(?<!\d)9137(?!\d)/`: the value as a whole number, never digits inside an id. A small test shows that the id `263517743989137408` passes and the value is still caught.
 
 ## Task 6: paying a salary needs the right on every store
-- [ ] `MemberActions.pay` asks `EveryStorePermissions` for `team.salaries.pay` before it reads anything; a refusal looks like every other missing right on that surface.
-- [ ] The server tells the dashboard whether the viewer can really pay, with the same check; the button shows only then. No second copy of the rule in the frontend.
-- [ ] The key's help text (ar, en) says that the salary is paid from a wallet the whole business shares and that the right is needed on every store.
-- [ ] Integration tests over REST and GraphQL: a custom role with the key on one of two stores is refused and nothing is booked; on both it pays; an archived store isn't asked. Unit test of the button. Existing salary tests and sweeps follow.
+- [x] `MemberActions.pay` asks `EveryStorePermissions` for `team.salaries.pay` before it reads anything; a refusal looks like every other missing right on that surface.
+- [x] The server tells the dashboard whether the viewer can really pay, with the same check; the button shows only then. No second copy of the rule in the frontend.
+- [x] The key's help text (ar, en) says that the salary is paid from a wallet the whole business shares and that the right is needed on every store.
+- [x] Integration tests over REST and GraphQL: a custom role with the key on one of two stores is refused and nothing is booked; on both it pays; an archived store isn't asked. Unit test of the button. Existing salary tests and sweeps follow.
 
 ## Task 7: down migrations refuse to lose data
 - [ ] The helper of D6366, used by the three that refuse today and by: 1799100000000-inventory, 1799200000000-finance-wallets, 1799300000000-carrier-charges, 1799350000000-parcel-end-corrections, 1799600000000-stock-locations, 1799610000000-goods-places, 1799800000000-missing-settlements, 1799900000000-returned-without-cash, 1799900000010-kept-everything, 1800000000000-packaging. The guard is the first statement. No `up` changes.
