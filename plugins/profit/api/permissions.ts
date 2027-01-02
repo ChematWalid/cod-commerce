@@ -1,7 +1,5 @@
-import type { PermissionKey } from '@cod/shared';
+import { FINANCE_KEYS_OF } from '@cod/shared';
 
-export const PROFIT_KEYS = {
-  viewProfit: 'finance.profit.view',
-  viewExpenses: 'finance.expenses.view',
-  viewRefunds: 'finance.refunds.view',
-} as const satisfies Record<string, PermissionKey>;
+const { viewProfit, viewExpenses, viewRefunds } = FINANCE_KEYS_OF;
+
+export const PROFIT_KEYS = { viewProfit, viewExpenses, viewRefunds } as const;
