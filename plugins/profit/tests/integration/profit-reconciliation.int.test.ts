@@ -117,7 +117,8 @@ async function collectedFrom(carrierId: string, walletId: string, unpaidOrderId:
     { category: 'delivery-fees', amount: -1_001 },
     { category: 'other', amount: -40 },
   ];
-  made(await kit.collect({ deliveryAgentId: carrierId, walletId, heldKey, amount: RECEIVED, differences }));
+  const note = '40 kept by the carrier without a reason';
+  made(await kit.collect({ deliveryAgentId: carrierId, walletId, heldKey, amount: RECEIVED, differences, note }));
 }
 
 beforeAll(async () => {
