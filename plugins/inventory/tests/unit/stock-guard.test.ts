@@ -54,20 +54,18 @@ describe('the units that keep an option from being removed', () => {
 
     const units = [await guard.unitsOf(CALLER, [variantId], true), await guard.unitsOf(CALLER, [variantId], false)];
 
-    expect(units.map((each) => each.get(variantId))).toEqual([
-      [{ kind: 'on-shelf', count: 40 }],
-      [{ kind: 'on-shelf', count: null }],
-    ]);
+    expect(units.map((each) => each.get(variantId))).toEqual([[{ kind: 'on-shelf', count: 40 }], [{ kind: 'untold' }]]);
     expect([world.calls, blocked]).toEqual([[], []]);
   });
 
-  it('are told without their number to a member who may not see the stock', async () => {
+  it('are only said to be there to a member who may not see the stock, neither how many nor where', async () => {
     const variantId = world.variant('42');
     await world.add({ variantId, quantity: 40, price: 900 });
+    withCarrier.set(variantId, 4);
 
     const units = await guard.unitsInTheWay(CALLER, [variantId], false);
 
-    expect(units.get(variantId)).toEqual([{ kind: 'on-shelf', count: null }]);
+    expect(units.get(variantId)).toEqual([{ kind: 'untold' }]);
   });
 
   it('are none for an option without units, one below 0, and one that is not counted', async () => {

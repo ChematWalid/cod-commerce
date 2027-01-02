@@ -68,7 +68,7 @@ describe('an option that still has units', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(await isLive(variantId)).toBe(false);
   });
 
-  it('has stock without a number for a member who may not see the stock', async () => {
+  it('only has stock, without a number or a place, for a member who may not see the stock', async () => {
     const { productId, variantId } = await counted('Not for your eyes');
     await dispatching.api().asMember(a(), [...MAY_EDIT]);
 
@@ -76,9 +76,7 @@ describe('an option that still has units', { timeout: TEST_TIMEOUT_MS }, () => {
     await stock.asOwnerOf(a());
 
     for (const answer of answers) {
-      expect(saying(answer).inTheWay).toEqual(
-        inTheWay(variantId, 'Not for your eyes - S', [{ kind: 'on-shelf', count: null }]),
-      );
+      expect(saying(answer).inTheWay).toEqual(inTheWay(variantId, 'Not for your eyes - S', [{ kind: 'untold' }]));
     }
   });
 

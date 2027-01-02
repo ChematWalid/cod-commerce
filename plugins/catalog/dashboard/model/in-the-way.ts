@@ -73,10 +73,10 @@ const UNITS_IDS: Readonly<Record<UnitsInTheWayKind, string>> = {
 
 const HAS_STOCK: Words = { id: 'catalog.units-untold' };
 
-export const unitsWordsOf = (units: readonly UnitsInTheWay[]): readonly Words[] => {
-  const told = units.flatMap(({ kind, count }) => (count === null ? [] : [{ id: UNITS_IDS[kind], values: { count } }]));
-  return told.length === 0 && units.length > 0 ? [HAS_STOCK] : told;
-};
+export const unitsWordsOf = (units: readonly UnitsInTheWay[]): readonly Words[] =>
+  units.map((each) =>
+    each.kind === 'untold' ? HAS_STOCK : { id: UNITS_IDS[each.kind], values: { count: each.count } },
+  );
 
 export interface WhereUnitsAre {
   readonly labelId: string;
@@ -98,9 +98,7 @@ const pagesOf = (productName: string): Readonly<Record<UnitsInTheWayKind, readon
 };
 
 export function pagesToOpen(inTheWay: readonly OptionInTheWay[], productName: string): readonly WhereUnitsAre[] {
-  const kinds = new Set(
-    inTheWay.flatMap(({ units }) => units.flatMap(({ kind, count }) => (count === null ? [] : kind))),
-  );
+  const kinds = new Set(inTheWay.flatMap(({ units }) => units.map(({ kind }) => kind)));
   const pages = pagesOf(productName);
   const open = UNITS_IN_THE_WAY_KINDS.filter((kind) => kinds.has(kind)).flatMap((kind) => pages[kind]);
   return open.filter(({ to }, index) => open.findIndex((page) => page.to === to) === index);

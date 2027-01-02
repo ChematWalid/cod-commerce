@@ -1,11 +1,13 @@
 export const UNITS_IN_THE_WAY_KINDS = ['on-shelf', 'damaged', 'held', 'with-carrier'] as const;
 export type UnitsInTheWayKind = (typeof UNITS_IN_THE_WAY_KINDS)[number];
 
-/** `count` is null for a member who may not see the stock. */
-export interface UnitsInTheWay {
+export interface CountedUnitsInTheWay {
   readonly kind: UnitsInTheWayKind;
-  readonly count: number | null;
+  readonly count: number;
 }
+
+/** `untold` is all a member who may not see the stock learns: neither how many units, nor where they are. */
+export type UnitsInTheWay = CountedUnitsInTheWay | { readonly kind: 'untold' };
 
 /** What an old option can become, sent as `newOptions` beside the code. `areCounted`: they start at 0 units. */
 export interface NewOptions {

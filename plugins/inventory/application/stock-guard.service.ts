@@ -1,4 +1,4 @@
-import type { UnitsInTheWay } from '@cod/shared';
+import type { CountedUnitsInTheWay, UnitsInTheWay } from '@cod/shared';
 import type { StockGuardTelemetry } from '../domain/ports/stock-guard-telemetry.port';
 import type { CountedShelf, StockItemBook, StoreScope } from '../domain/ports/stock-desk.port';
 import type { GoodsAtCarriers } from '../domain/ports/stock-reads.port';
@@ -10,14 +10,12 @@ export interface StockGuardPorts {
   readonly signals: StockGuardTelemetry;
 }
 
-type CountedUnits = UnitsInTheWay & { readonly count: number };
+type HeldUnits = ReadonlyMap<string, readonly CountedUnitsInTheWay[]>;
 
-type HeldUnits = ReadonlyMap<string, readonly CountedUnits[]>;
+const UNTOLD: readonly UnitsInTheWay[] = [{ kind: 'untold' }];
 
 const toldTo = (seesUnits: boolean, held: HeldUnits): ReadonlyMap<string, readonly UnitsInTheWay[]> =>
-  seesUnits
-    ? held
-    : new Map([...held].map(([variantId, units]) => [variantId, units.map(({ kind }) => ({ kind, count: null }))]));
+  seesUnits ? held : new Map([...held.keys()].map((variantId) => [variantId, UNTOLD]));
 
 export class StockGuardService {
   constructor(private readonly ports: StockGuardPorts) {}
@@ -59,7 +57,7 @@ export class StockGuardService {
     const withCarrier = await goods.atCarrierOf(store.scope, [store.storeId]);
     return new Map(
       counted
-        .map((variantId): [string, readonly CountedUnits[]] => [
+        .map((variantId): [string, readonly CountedUnitsInTheWay[]] => [
           variantId,
           [
             { kind: 'on-shelf', count: levels.get(variantId)?.onHand ?? 0 } as const,

@@ -18,7 +18,7 @@ const SHIRT: OptionInTheWay = {
     { kind: 'with-carrier', count: 1 },
   ],
 };
-const UNTOLD: OptionInTheWay = { ...SHIRT, units: [{ kind: 'on-shelf', count: null }] };
+const UNTOLD: OptionInTheWay = { ...SHIRT, units: [{ kind: 'untold' }] };
 
 describe('a removal refused for stock', () => {
   it('is read from the answer with its options, and from no other answer', () => {
