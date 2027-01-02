@@ -120,13 +120,13 @@ describe('a buyer who already got money for the order (D6346)', () => {
     };
 
     expect(await refusedIn('en')).toContain('2,000 DA was already given for this order on another refund');
-    expect(await refusedIn('ar')).toContain('سبق إعطاء المشتري 2,000 د.ج');
+    expect(await refusedIn('ar')).toContain('سبق إعطاء الزبون 2,000 د.ج');
     expect(refusalOf(await pay('again', 1))).toEqual([409, C.MORE_THAN_OWED]);
 
     expect(await given()).toBe(2_000);
     expect(await refundNow(refundId)).toMatchObject({ state: 'settled', amount: 2_000, paid: 0, left: 0 });
     expect(await refundNow(await refundOf('a'))).toMatchObject({
-      ...{ state: 'overpaid', left: -2_000, heldElsewhere: 0, countedElsewhere: 2_000 },
+      ...{ state: 'overpaid', left: -2_000, heldElsewhere: 0, leftForOrder: 0 },
     });
     expect(await writtenIn(b())).toEqual(other);
   });
@@ -134,7 +134,7 @@ describe('a buyer who already got money for the order (D6346)', () => {
   it('gets the rest when more comes back: 1 000 of 3 000, and not one dinar more', async () => {
     const { refundOf, pay, paid, given } = await paidThenDeliveredAgain(a(), { again: BOTH });
     expect(await refundNow(await refundOf('again'))).toMatchObject({
-      ...{ state: 'owed', proposed: 3_000, left: 1_000, heldElsewhere: 2_000 },
+      ...{ state: 'owed', proposed: 3_000, left: 1_000, heldElsewhere: 2_000, leftForOrder: 1_000 },
     });
 
     expect(refusalOf(await pay('again', 1_001))).toEqual([409, C.MORE_THAN_OWED]);
@@ -193,11 +193,11 @@ describe('the totals of the refunds', () => {
 
     expect(owed.rows.map(({ left }) => left).sort()).toEqual([1_000, 1_000, 2_500]);
     expect(owed.total).toBe('3500');
-    expect(overpaid.rows.map(({ left, countedElsewhere }) => [left, countedElsewhere]).sort()).toEqual([
+    expect(overpaid.rows.map(({ left, leftForOrder }) => [left, leftForOrder]).sort()).toEqual([
+      [-2_000, -1_000],
+      [-2_000, 0],
       [-2_000, 1_000],
-      [-2_000, 2_000],
-      [-2_000, 2_000],
-      [-500, 500],
+      [-500, 2_500],
     ]);
     expect(overpaid.total).toBe('-1000');
     expect(settled.rows.map(({ heldElsewhere }) => heldElsewhere)).toEqual([2_000, 2_000]);

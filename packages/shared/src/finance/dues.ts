@@ -102,8 +102,8 @@ export interface RefundView {
   readonly left: number;
   /** Given too much on the other refunds of the order and its exchanges; 0 when nothing would be left here anyway. */
   readonly heldElsewhere: number;
-  /** Of what was paid too much here, the part those other refunds take off: only the rest is to get back. */
-  readonly countedElsewhere: number;
+  /** All open refunds of the order and its exchanges together, the same on each; below 0 to get back; null when no other is open. */
+  readonly leftForOrder: number | null;
   readonly entries: readonly DueEntryView[];
 }
 

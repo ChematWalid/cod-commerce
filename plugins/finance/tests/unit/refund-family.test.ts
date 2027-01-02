@@ -25,7 +25,7 @@ function desk() {
     entries.correct(CALLER, refundOf(returnId), { correctsId, amount, note: 'never given' }, newRequest());
   const rows = async () =>
     (await new DueListService(world.ports).refunds(CALLER.scope, 'owed', { limit: 20 })).rows.map((row) => [
-      ...[row.returnId, row.state, row.left, row.heldElsewhere, row.countedElsewhere],
+      ...[row.returnId, row.state, row.left, row.heldElsewhere, row.leftForOrder],
     ]);
   const given = () => -world.wallets.balanceOf(walletId);
   return { ...world, hear, pay, correct, rows, given };
@@ -51,7 +51,7 @@ describe('the refunds of one order, its returns and its exchanges (D6346)', () =
 
     expect(given()).toBe(2_000n);
     expect(await rows()).toEqual([
-      ['1', 'overpaid', -2_000, 0, 2_000],
+      ['1', 'overpaid', -2_000, 0, 0],
       ['2', 'settled', 0, 2_000, 0],
     ]);
   });

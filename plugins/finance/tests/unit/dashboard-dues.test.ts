@@ -26,7 +26,7 @@ import { FinanceApiError, givenElsewhereWordsOf, refundNowOf } from '../../dashb
 
 const REFUND: RefundView = {
   ...{ id: '5', storeId: '1', codOrderId: '70', orderNumber: '1070', returnId: '3', dueAt: '2026-12-01T10:00:00.000Z' },
-  ...{ heldElsewhere: 0, countedElsewhere: 0 },
+  ...{ heldElsewhere: 0, leftForOrder: null },
   ...{ state: 'owed', proposed: 3_000, ceiling: null, toReview: false, amount: 3_000, paid: 1_000, left: 2_000 },
   entries: [],
 };
@@ -67,15 +67,15 @@ describe('a refund in the dialogs', () => {
     expect(givenElsewhereWordsOf(new TypeError('offline'), String)).toBeUndefined();
   });
 
-  it('says why less is to pay, and how much of what was paid too much another refund counts', () => {
+  it('says why less is to pay, and what is left for the whole order once it has several refunds', () => {
     const words = (change: Partial<RefundView>) => elsewhereWordsOf({ ...REFUND, ...change }, String);
 
     expect(words({})).toBeUndefined();
-    expect(words({ left: 0, heldElsewhere: 2_000 })).toEqual({
-      ...{ id: 'finance.held-elsewhere', values: { amount: '2000' } },
+    expect(words({ left: 0, heldElsewhere: 2_000, leftForOrder: -500 })).toEqual({
+      ...{ id: 'finance.held-elsewhere', values: { amount: '2000', rest: '0' } },
     });
-    expect(words({ left: -2_000, countedElsewhere: 500 })).toEqual({
-      ...{ id: 'finance.counted-elsewhere', values: { amount: '500', rest: '1500' } },
+    expect(words({ left: -2_000, leftForOrder: -1_500 })).toEqual({
+      ...{ id: 'finance.get-back-for-order', values: { rest: '1500' } },
     });
   });
 

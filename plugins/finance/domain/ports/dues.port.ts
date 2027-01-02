@@ -8,7 +8,7 @@ export interface RefundsFound {
   readonly entries: readonly DueEntry[];
 }
 
-export type AddedUpState = Exclude<RefundState, 'to-review'>;
+export type AddedUpState = Exclude<RefundState, 'settled' | 'to-review'>;
 
 export interface CompensationsFound {
   readonly compensations: readonly Compensation[];
