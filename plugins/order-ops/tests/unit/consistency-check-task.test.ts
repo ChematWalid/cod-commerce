@@ -1,8 +1,10 @@
+import { type MeterProvider, metrics } from '@opentelemetry/api';
 import type { Injector } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ConsistencyCheckReader } from '../../infrastructure/consistency-check.reader';
 import { consistencyCheckTask } from '../../infrastructure/consistency-check.task';
 import { PackUnitsReader } from '../../infrastructure/pack-units.reader';
+import { OrderOpsPlugin } from '../../order-ops.plugin';
 
 const run = async (packs: Partial<PackUnitsReader>) => {
   const recordSuccess = vi.fn(() => Promise.resolve());
@@ -15,6 +17,18 @@ const run = async (packs: Partial<PackUnitsReader>) => {
   const answer: unknown = await consistencyCheckTask.options.execute({ injector } as never).catch(() => 'failed');
   return { answer, heartbeats: recordSuccess.mock.calls.length };
 };
+
+describe('the count of drifted orders', () => {
+  it('starts at 0 with the process, so that what the first check finds shows as an increase', () => {
+    const added: unknown[] = [];
+    const createCounter = (name: string) => ({ add: (value: number) => added.push([name, value]) });
+    metrics.setGlobalMeterProvider({ getMeter: () => ({ createCounter }) } as unknown as MeterProvider);
+
+    new OrderOpsPlugin().onApplicationBootstrap();
+
+    expect(added).toEqual([['order_read_model_drift_total', 0]]);
+  });
+});
 
 describe('the nightly order check', () => {
   it('compares the states and the units in packs, then moves its heartbeat', async () => {

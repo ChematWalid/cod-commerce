@@ -1,5 +1,5 @@
 import { type Counter, metrics } from '@opentelemetry/api';
-import { catchUpTask } from '@cod/plugin-platform-jobs';
+import { catchUpTask, quietly } from '@cod/plugin-platform-jobs';
 import { Logger, type RuntimeVendureConfig, type ScheduledTask } from '@vendure/core';
 import {
   CONSISTENCY_CHECK_BATCH_SIZE,
@@ -20,11 +20,18 @@ let counter: Counter | undefined;
 
 /** Counts drifted orders on the platform meter; a no-op until an SDK is registered. Taken on first use. */
 function countDrift(drifted: number): void {
-  counter ??= metrics.getMeter(CONSISTENCY_METER_NAME).createCounter(CONSISTENCY_DRIFT_METRIC, {
-    description: 'Orders whose cod_order.status differs from the Vendure order state',
+  quietly(() => {
+    counter ??= metrics.getMeter(CONSISTENCY_METER_NAME).createCounter(CONSISTENCY_DRIFT_METRIC, {
+      description: 'Orders whose cod_order.status differs from the Vendure order state',
+    });
+    counter.add(drifted);
   });
-  counter.add(drifted);
 }
+
+/** Starts the count at 0: `increase()` misses what the first check after a start finds otherwise. */
+export const startDriftCount = (): void => {
+  countDrift(0);
+};
 
 /**
  * Scans every `cod_order` joined to its Vendure order in keyset pages, warns once per drifted order (ids and the two

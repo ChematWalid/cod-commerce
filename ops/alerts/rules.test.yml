@@ -169,7 +169,7 @@ tests:
               summary: Visitor page views are dropped because Valkey is above half its maxmemory
               description: Analytics and live counts are incomplete. Find what holds Valkey's memory (spool, queues, cache) before it reaches 80 %.
 
-  - name: Order read model drift notifies after a nightly run that found some
+  - name: Order read model drift notifies at the first run that found some, since the count starts at 0 with the worker
     interval: 1h
     input_series:
       - series: 'order_read_model_drift_total{job="cod/cod-worker"}'
@@ -203,6 +203,25 @@ tests:
               severity: notify
             exp_annotations:
               summary: The nightly order check has not succeeded for 26 hours
+              description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
+
+  - name: A nightly order check that never succeeded notifies once its first night is over
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="outbox-sweeper"}'
+        values: '30x1620'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: OrderCheckNeverRan
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: OrderCheckNeverRan
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: order-read-model-consistency
+            exp_annotations:
+              summary: The nightly order check has never succeeded
               description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
 
   - name: PackUnitsMismatch notifies while the last nightly check found an order, also after a restart
@@ -2689,6 +2708,46 @@ tests:
       - eval_time: 90m
         alertname: ParcelOrderNotReopened
         exp_alerts: []
+
+  - name: The nightly recording of parcel ends stalls after a missed run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="parcel-end-backfill"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ParcelEndBackfillStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: ParcelEndBackfillStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The nightly recording of parcel ends has not succeeded for 26 hours
+              description: Parcels that ended under an older version may have no recorded end. See docs/ops/runbook.md "Tracking".
+      - eval_time: 25m
+        alertname: ParcelEndBackfillNeverRan
+        exp_alerts: []
+
+  - name: A recording of parcel ends that never succeeded notifies once its first night is over
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="outbox-sweeper"}'
+        values: '30x1620'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: ParcelEndBackfillNeverRan
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: ParcelEndBackfillNeverRan
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: parcel-end-backfill
+            exp_annotations:
+              summary: The nightly recording of parcel ends has never succeeded
+              description: Parcels that ended under an older version may have no recorded end. See docs/ops/runbook.md "Tracking".
 
   - name: ParcelLabelsFailing notifies when a job runs out of tries
     interval: 1m

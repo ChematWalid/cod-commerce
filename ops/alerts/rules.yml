@@ -348,6 +348,14 @@ groups:
         annotations:
           summary: The nightly order check has not succeeded for 26 hours
           description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
+      - alert: OrderCheckNeverRan
+        expr: absent(scheduler_task_last_success_age_seconds{task="order-read-model-consistency"})
+        for: 26h
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly order check has never succeeded
+          description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
       - alert: PackUnitsMismatch
         expr: max(last_over_time(order_pack_units_mismatch_orders[26h])) > 0
         labels:
@@ -884,6 +892,22 @@ groups:
         annotations:
           summary: An order did not follow its corrected parcel
           description: The parcel is on its way again, its order still ended. See docs/ops/runbook.md "Tracking".
+      - alert: ParcelEndBackfillStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="parcel-end-backfill"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly recording of parcel ends has not succeeded for 26 hours
+          description: Parcels that ended under an older version may have no recorded end. See docs/ops/runbook.md "Tracking".
+      - alert: ParcelEndBackfillNeverRan
+        expr: absent(scheduler_task_last_success_age_seconds{task="parcel-end-backfill"})
+        for: 26h
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly recording of parcel ends has never succeeded
+          description: Parcels that ended under an older version may have no recorded end. See docs/ops/runbook.md "Tracking".
       - alert: ParcelLabelsFailing
         expr: sum(increase(parcel_labels_total{outcome="failed"}[30m])) > 2
         for: 5m
