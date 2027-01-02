@@ -15,7 +15,7 @@ interface Step {
   run?: string;
   if?: string;
   env?: Record<string, string>;
-  with?: Record<string, string>;
+  with?: Record<string, string | number>;
 }
 interface Job {
   if?: string;
@@ -207,6 +207,14 @@ describe('scripts/ops/deploy-staging.sh', () => {
 
     expect(order.every((position) => position >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('looks for an older commit after it knows the running version and before it deploys, in automatic runs only', () => {
+    const check = firstLine('scripts/ops/is-older-commit.sh "$VERSION" "$previous"');
+
+    expect(check).toBeGreaterThan(firstLine('previous=$(running_version)'));
+    expect(check).toBeLessThan(lines.indexOf('deploy_version'));
+    expect(lines[check]).toContain('"${STARTED_BY_AN_IMAGE_RUN:-}" == true');
   });
 
   it('rolls back to the recorded version when the deploy, the smoke or the warm-up fails', () => {

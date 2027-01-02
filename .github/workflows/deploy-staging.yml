@@ -97,6 +97,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.VERSION }}
+          fetch-depth: 0
           persist-credentials: false
         timeout-minutes: 1
         continue-on-error: true
@@ -107,6 +108,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.VERSION }}
+          fetch-depth: 0
           persist-credentials: false
         timeout-minutes: 1
         env: *checkout-trace
@@ -127,6 +129,7 @@ jobs:
       # The only step that sees the Kamal secrets; the script hands them to Kamal alone (TOOL_ENV), never to k6.
       - name: Deploy, smoke and warm up (rolls back on failure)
         env:
+          STARTED_BY_AN_IMAGE_RUN: ${{ github.event_name == 'workflow_run' }}
           KAMAL_REGISTRY_USERNAME: ${{ vars.KAMAL_REGISTRY_USERNAME }}
           STAGING_HOST: ${{ vars.STAGING_HOST }}
           STAGING_BASE_DOMAIN: ${{ vars.STAGING_BASE_DOMAIN }}

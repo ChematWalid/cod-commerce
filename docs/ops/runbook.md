@@ -248,7 +248,8 @@ Measured locally by `scripts/ops/chaos-local.sh` (results and caveats: `docs/ops
   is ready again within about 10 s, without a restart.
 - **Worker down**: nothing is lost (outbox events stay `pending` in Postgres), but nothing downstream runs: no
   projection updates, no revalidation, no notifications. The `outbox_pending` and queue gauges come from the worker
-  itself, so they disappear with it and `OutboxLag` cannot fire: the signal is `WorkerAbsent` (about 11 minutes).
+  itself, so they disappear with it and `OutboxLag` cannot fire: the signals are `ReadyzDown` (the worker's `/readyz`, after
+  2 minutes) and `WorkerAbsent` (about 11 minutes).
   Start it; the backlog drains within seconds.
 - **Postgres connections lost** (restart, `pg_terminate_backend`): PgBouncer reconnects to Postgres on the next query;
   locally the apps saw no failed request. A **PgBouncer** restart drops the apps' own pool connections and is not

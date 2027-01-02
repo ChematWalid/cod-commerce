@@ -107,6 +107,10 @@ warm_up() {
 cp .kamal/secrets.example "$SECRETS_FILE"
 previous=$(running_version)
 echo "deploy-staging: running ${previous:-nothing}, deploying $VERSION"
+if [[ "${STARTED_BY_AN_IMAGE_RUN:-}" == true && -n "$previous" ]] && scripts/ops/is-older-commit.sh "$VERSION" "$previous"; then
+  echo "::notice title=staging deploy skipped::$VERSION is older than $previous, which is running; start the workflow by hand to go back"
+  exit 0
+fi
 deploy_version
 open_tunnel || roll_back "the ssh tunnel"
 smoke || roll_back "the smoke"
