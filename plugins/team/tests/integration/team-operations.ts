@@ -120,6 +120,7 @@ export const TEAM_MEMBERS = gql`
         inactive
       }
       total
+      canPaySalaries
     }
   }
 `;
@@ -152,6 +153,7 @@ export interface MemberPageAnswer {
   readonly items: readonly MemberDetailsAnswer[];
   readonly counts: Readonly<Record<'all' | 'active' | 'pending' | 'inactive', number>>;
   readonly total: number;
+  readonly canPaySalaries: boolean;
 }
 
 export const UPDATE_TEAM_MEMBER = gql`
