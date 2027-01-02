@@ -8,7 +8,7 @@ type EntityClass = abstract new (...args: never[]) => object;
 const registered = Reflect.getMetadata('entities', FinancePlugin) as EntityClass[];
 
 describe('the finance tables', () => {
-  it('are the ten the plugin registers', () => {
+  it('are the ones the plugin registers', () => {
     const { tables } = getMetadataArgsStorage();
 
     expect(registered.map((entity) => tables.find(({ target }) => target === entity)?.name)).toEqual([
@@ -22,6 +22,12 @@ describe('the finance tables', () => {
       'carrier_collection_order',
       'finance_due',
       'finance_due_entry',
+      'expense',
+      'expense_amount',
+      'expense_change',
+      'expense_entry',
+      'ad_spend',
+      'exchange_rate',
     ]);
   });
 

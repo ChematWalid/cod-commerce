@@ -28,6 +28,10 @@ const ENTITY_MESSAGE_IDS: Readonly<Record<ActivityEntityType, string>> = {
   [ACTIVITY_ENTITY_TYPES.REFUND_ENTRY]: 'rbac.target-refund-entry',
   [ACTIVITY_ENTITY_TYPES.COMPENSATION_ENTRY]: 'rbac.target-compensation-entry',
   [ACTIVITY_ENTITY_TYPES.FINANCE_SETTINGS]: 'rbac.target-finance-settings',
+  [ACTIVITY_ENTITY_TYPES.EXPENSE]: 'rbac.target-expense',
+  [ACTIVITY_ENTITY_TYPES.EXPENSE_ENTRY]: 'rbac.target-expense-entry',
+  [ACTIVITY_ENTITY_TYPES.AD_SPEND]: 'rbac.target-ad-spend',
+  [ACTIVITY_ENTITY_TYPES.EXCHANGE_RATE]: 'rbac.target-exchange-rate',
 };
 
 function isKnownEntityType(entityType: string): entityType is ActivityEntityType {

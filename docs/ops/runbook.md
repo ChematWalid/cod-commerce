@@ -43,6 +43,7 @@ Rules that hold for every procedure:
 | `StockEventsFailing` | [Stock](#stock) |
 | `FinanceEventsFailing` | [Finance](#finance) |
 | `InventoryHoldMismatch`, `InventoryHoldCheckStalled`, `InventoryHoldCheckNeverRan` | [Stock counts differ](#stock-counts-differ) |
+| `FinanceExpensesFailing`, `FinanceExpensesStalled`, `FinanceExpensesNeverRan` | [Costs that fall due](#costs-that-fall-due) |
 | Vendure's admin refuses an order, payment or stock change | [Vendure's own order and stock operations](#vendures-own-order-and-stock-operations) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
@@ -503,7 +504,7 @@ storefront or dashboard deploy. The nightly check of the units in packs is [`Pac
 ## Finance
 
 Signals of `plugins/finance` (P6.S3): dashboard "Finance" (`ops/grafana/dashboards/finance.json`), alert in `cod-delivery`.
-Finance hears what happens elsewhere through five outbox consumers on the `order-effects` queue:
+Finance hears what happens elsewhere through six outbox consumers on the `order-effects` queue:
 
 | Consumer | `source` | What is missing when its event is lost |
 |---|---|---|
@@ -512,6 +513,7 @@ Finance hears what happens elsewhere through five outbox consumers on the `order
 | `finance-refund-due` | `refund-due` | A refund to a buyer is not on the list, or shows an old amount |
 | `finance-lost-parcel` | `lost-parcel` | A lost parcel has no compensation to ask for, or one found again still has |
 | `finance-end-corrected` | `end-corrected` | A delivery or return that was wrong still counts: cash the carrier paid, or its return fee |
+| `finance-salary-paid` | `salary-paid` | A salary that was paid is neither a cost nor taken out of the default wallet |
 
 `finance_events_total{source,outcome}` counts every attempt: `failed` includes attempts that succeed later, so the alert
 reads the outbox's own count of deliveries given up. `finance_ledger_entries_total{type}`, `finance_collections_total{outcome}`
@@ -519,7 +521,8 @@ and `finance_due_entries_total{kind,entry}` count entries after their commit.
 `carrier_collection_duration_seconds{step}` times a payout from its start to its commit, without repeated or refused
 requests. Spans `finance.collection.record`, `finance.collection.opening-balance`, `finance.collection.undo`.
 
-Logs, with ids and amounts only: `finance.event.failed`, `finance.ledger_entry`, `finance.wallet.overdrawn`,
+Logs, with ids and amounts only: `finance.event.failed`, `finance.ledger_entry` (a salary or its correction without the
+amount), `finance.salary.handled` (business, payment and outcome, never the amount), `finance.wallet.overdrawn`,
 `finance.collection.recorded`, `.opening-balance`, `.undone`, `.held-changed` (the carrier's cash changed while the dialog
 was open; the merchant sees the new figures) and `.parcel-end-unknown`, `finance.due.opened`, `finance.due.entry_recorded`,
 `finance.delivery.released`, `finance.return_fee.reversed`, `finance.charge.corrected` (ids only).
@@ -557,6 +560,19 @@ HAVING sum(CASE m.type WHEN 'RELEASE' THEN -m.quantity ELSE m.quantity END)
 
 A line of a finished order in the answer is the one that kept its hold. When every line is of an open order and right,
 `stockAllocated` itself was changed without a movement.
+
+## Costs that fall due
+
+The task `expenses-process-due` (05:00 UTC, 06:00 in Algiers, D6413) books every cost whose `expense."nextDueOn"` has
+come: one `expense_entry` a due day and, for a cost paid from a wallet, one `wallet_transaction` on that day. Each cost
+has a transaction of its own, so one that fails stops no other. A missed day is made up by the next run, and no run books
+a day twice. A suspended business is passed over, which is no failure; its days are made up once it is active again.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `FinanceExpensesFailing` (notify) | A run of the last 26 hours could not book some costs. The others were booked. | `finance.expense.failed` in the worker logs names `businessId`, `expenseId` and the error class. `finance.wallet-archived` or `finance.wallet-not-found`: the wallet of the cost cannot pay, which archiving refuses while a cost uses it, so it is a fault of ours. Fix the cause and let the next run book what is missing, or run the task by hand in the job screen. Never insert an entry by hand. |
+| `FinanceExpensesStalled` (notify) | No run succeeded for 26 hours, also because one cost keeps failing. | `Scheduled task expenses-process-due failed: finance.expenses-not-booked` in the worker logs: as above. Another error class: often Postgres away. Without that line, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). The next run makes up the missed days. |
+| `FinanceExpensesNeverRan` (notify) | No run has ever succeeded, a day after its first morning. | As above. |
 
 ## Vendure's own order and stock operations
 

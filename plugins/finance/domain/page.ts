@@ -22,3 +22,17 @@ export function pageOf<Row extends PagePosition>(found: readonly Row[], limit: n
   const next = found.length > limit && last !== undefined ? positionOf(last) : null;
   return { rows, next };
 }
+
+const isAfter = (one: PagePosition, other: PagePosition): boolean => {
+  const later = one.occurredAt.getTime() - other.occurredAt.getTime();
+  return later === 0 ? BigInt(one.id) < BigInt(other.id) : later < 0;
+};
+
+export const newestOf = <Row extends PagePosition>(
+  rows: readonly Row[],
+  { after, limit }: PageWindow,
+): readonly Row[] =>
+  rows
+    .filter((row) => after === undefined || isAfter(row, after))
+    .sort((one, other) => (isAfter(one, other) ? 1 : -1))
+    .slice(0, limit);

@@ -1,5 +1,5 @@
 import { type OutboxEventInput, OutboxService } from '@cod/plugin-platform-outbox';
-import { DOMAIN_EVENT_NAMES, type SalaryPaidPayload, type TenantScope } from '@cod/shared';
+import { DOMAIN_EVENT_NAMES, salaryPaidPayloadSchema, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { SalaryPaidPublisherPort } from '../domain/ports/salary-paid-publisher.port';
@@ -11,13 +11,13 @@ export type SalaryPaidOutboxPort = Pick<OutboxService, 'add'>;
 
 /** The `salary.paid` outbox event of one booked payment (D222). */
 export function salaryPaidEvent(payment: SalaryPayment, administratorId: number): OutboxEventInput {
-  const payload: SalaryPaidPayload = {
+  const payload = salaryPaidPayloadSchema.parse({
     memberId: payment.memberId,
     administratorId,
     amount: payment.amount,
     paymentId: payment.id,
     paidAt: payment.paidAt.toISOString(),
-  };
+  });
   return { topic: DOMAIN_EVENT_NAMES.SalaryPaid, aggregateId: payment.id, payload };
 }
 

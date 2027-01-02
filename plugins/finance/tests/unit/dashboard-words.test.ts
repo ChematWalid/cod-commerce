@@ -11,6 +11,7 @@ import {
   SHOWN_CODES,
   unknownEndsOf,
 } from '../../dashboard/model/errors';
+import { categoryLabelOf } from '../../dashboard/model/expense-category';
 
 const DASHBOARD = join(__dirname, '../../dashboard');
 const wordsIn = (language: string): ReadonlyMap<string, string> => {
@@ -45,6 +46,10 @@ describe('the words of the wallets page', () => {
 
     expect([...SHOWN_CODES].sort()).toEqual(Object.values(FINANCE_ERROR_CODES).sort());
     expect(ids).not.toContain('finance.error-generic');
+  });
+
+  it('name a cost without a name by its category', () => {
+    expect([categoryLabelOf('salaries', 'ar'), categoryLabelOf('salaries', 'en')]).toEqual(['الرواتب', 'Salaries']);
   });
 
   it('tell a lost connection, no answer and a missing permission apart', () => {

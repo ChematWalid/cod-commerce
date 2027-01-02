@@ -19,8 +19,6 @@ import { LedgerListQuery } from './ledger-list.query';
 
 const WALLET_DESK_PORTS = Symbol('WalletDeskPorts');
 
-const nothingUses: WalletUses = { isInUse: () => Promise.resolve(false) };
-
 const SERVICES = [
   WalletAdminService,
   RecordMovementService,
@@ -34,7 +32,6 @@ const SERVICES = [
 export const WALLET_DESK_PROVIDERS: Provider[] = [
   FinanceActivityAdapter,
   { provide: LEDGER_READS, useClass: LedgerListQuery },
-  { provide: WALLET_USES, useValue: nothingUses },
   {
     provide: WALLET_DESK_PORTS,
     useFactory: (

@@ -148,6 +148,10 @@ msgid "finance.outlook-empty"
 msgstr "لا شيء مستحق بعد. أضف الإيجار والرواتب لتعرف ما يجب أن يغطيه نقدك."
 
 #. js-lingui-explicit-id
+msgid "finance.outlook-without-wallet"
+msgstr "هناك تكاليف بقيمة {amount} بلا محفظة، وهي غير محسوبة هنا."
+
+#. js-lingui-explicit-id
 msgid "finance.go-to-costs"
 msgstr "الانتقال إلى التكاليف"
 
@@ -550,6 +554,30 @@ msgstr "تعويض عن طرد مفقود"
 #. js-lingui-explicit-id
 msgid "finance.type-carrier-compensation-returned"
 msgstr "تعويض مُعاد"
+
+#. js-lingui-explicit-id
+msgid "finance.type-expense"
+msgstr "دفع تكلفة"
+
+#. js-lingui-explicit-id
+msgid "finance.type-expense-correction"
+msgstr "تصحيح تكلفة"
+
+#. js-lingui-explicit-id
+msgid "finance.type-ad-spend"
+msgstr "إنفاق على الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "finance.type-ad-spend-correction"
+msgstr "تصحيح إنفاق على الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "finance.type-salary"
+msgstr "دفع رواتب"
+
+#. js-lingui-explicit-id
+msgid "finance.type-salary-correction"
+msgstr "تصحيح راتب"
 
 #. js-lingui-explicit-id
 msgid "finance.type-undo"
@@ -1445,6 +1473,58 @@ msgstr "سبق أن أُعيد جزء من هذه الدفعة أو احتُفظ
 #. js-lingui-explicit-id
 msgid "finance.code-correction-above-entry"
 msgstr "لا يمكن خصم أكثر مما بقي في هذه الحركة."
+
+#. js-lingui-explicit-id
+msgid "finance.code-store-not-found"
+msgstr "لم نجد هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "finance.code-product-not-found"
+msgstr "لم نجد هذا المنتج."
+
+#. js-lingui-explicit-id
+msgid "finance.code-product-of-another-store"
+msgstr "هذا المنتج ليس في المتجر الذي اخترته. اختر متجره أو منتجًا آخر."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-not-found"
+msgstr "لم نجد هذا المصروف."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-entry-not-found"
+msgstr "لم نجد هذا المبلغ ضمن المصاريف المسجّلة."
+
+#. js-lingui-explicit-id
+msgid "finance.code-own-salary"
+msgstr "لا يمكنك تصحيح راتبك بنفسك. اطلب ذلك من شخص آخر لديه الصلاحية."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-start-too-old"
+msgstr "يمكن أن يبدأ المصروف قبل سنة واحدة على الأكثر. اختر يومًا أقرب."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-day-out-of-range"
+msgstr "اختر يومًا ضمن مدة هذا المصروف، بعد آخر دفعة سُجّلت له."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-stop-in-past"
+msgstr "اختر اليوم أو يومًا لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-ended"
+msgstr "انتهى هذا المصروف، فلم يبقَ ما يُغيَّر. أضف مصروفًا جديدًا."
+
+#. js-lingui-explicit-id
+msgid "finance.code-ad-spend-not-found"
+msgstr "لم نجد هذا الإنفاق الإعلاني."
+
+#. js-lingui-explicit-id
+msgid "finance.code-ad-not-of-product"
+msgstr "لم يأتِ أي طلب لهذا المنتج من هذا الإعلان. اختر إعلانًا آخر."
+
+#. js-lingui-explicit-id
+msgid "finance.code-rate-missing"
+msgstr "لا يوجد سعر صرف لهذه العملة في ذلك اليوم. حدّد السعر أولًا ثم احفظ من جديد."
 
 #. js-lingui-explicit-id
 msgid "finance.code-idempotency-key-reused"
