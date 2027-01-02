@@ -93,13 +93,13 @@ async function rowMenu(page) {
 }
 
 async function edit(page) {
-  await openAction(page, facts.boxName, 'inventory.edit');
+  await openAction(page, facts.boxName, 'inventory.packaging-edit');
   await offered(page).first().waitFor();
   await snap(page, 'edit');
 }
 
 async function links(page) {
-  await openAction(page, facts.boxName, 'inventory.edit');
+  await openAction(page, facts.boxName, 'inventory.packaging-edit');
   await linkScarf(page);
   await snap(page, 'links');
 }
