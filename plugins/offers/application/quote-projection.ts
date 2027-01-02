@@ -12,6 +12,9 @@ export interface EvaluatedCart {
   readonly buyerOrdersBefore: number | null;
 }
 
+export const hasPriceToday = ({ priced, refusedLines }: EvaluatedCart): boolean =>
+  refusedLines.length === 0 && priced.rejectedAddons.every(({ reason }) => reason !== 'unavailable');
+
 /** The quote without the engine's token parts (`tokenLines`, `tokenDiscounts`, `tokenUses`, `phoneUsed`). */
 export function publicQuoteOf(priced: PricedQuote): Omit<Quote, 'quoteToken' | 'expiresAt'> {
   const { currency, lines, discounts, subtotal, discountTotal, delivery, total, savings, nudge } = priced;

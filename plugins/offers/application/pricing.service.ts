@@ -17,11 +17,11 @@ import type { PricingSignalsPort } from '../domain/ports/pricing-signals.port';
 import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
-import { type ContentsCheck, eachProblemOnce, lineProblemsOf, refusedLinesOf } from './line-problems';
+import { type ContentsCheck, lineProblemsOf, refusedLinesOf } from './line-problems';
 import { type AnsweredCart, packLineAnswersOf } from './pack-line-answers';
 import type { RepriceInput, RepriceResult } from './order-change';
 import { parseOrderUsage, parseStoredTotal } from './order-usage.schema';
-import { type EvaluatedCart, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
+import { type EvaluatedCart, hasPriceToday, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
 import { parseRequest, tokenCartOf } from './quoted-request';
 import type { QuoteSigner } from './quote-signer';
 import { assertOnChannelOf } from './store-channel';
@@ -171,7 +171,7 @@ export class PricingService {
 
   /**
    * The order change priced in the request's active store; writes nothing. `available: false` (no delta, no order
-   * fields) when either cart has a refused variant. @throws {@link NoActiveStoreError}.
+   * fields) when the changed cart has a refused line. @throws {@link NoActiveStoreError}.
    */
   async repriceOrder(ctx: OperationContext, input: RepriceInput): Promise<RepriceResult> {
     return this.reprice(ctx, await this.activeStore(ctx), input);
@@ -202,14 +202,14 @@ export class PricingService {
     });
     this.tellPackLines(scope, { lines: next.lines, packs: after.packs, problems: after.refusedLines }, 'refused');
     const [beforeQuote, afterQuote] = [quoteOfChange(before), quoteOfChange(after)];
-    const lineProblems = eachProblemOnce([...before.refusedLines, ...after.refusedLines]);
+    const { refusedLines: lineProblems } = after;
     if (lineProblems.length > 0) return { available: false, before: beforeQuote, after: afterQuote, lineProblems };
     return {
       available: true,
       before: beforeQuote,
       after: afterQuote,
       delta: afterQuote.total - storedTotal,
-      drift: beforeQuote.total - storedTotal,
+      drift: hasPriceToday(before) ? beforeQuote.total - storedTotal : null,
       orderFields: orderFieldsOf(after),
     };
   }

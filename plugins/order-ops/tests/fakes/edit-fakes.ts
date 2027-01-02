@@ -153,6 +153,7 @@ export class InMemoryEditPorts
   manualDiscount = 0;
   shipping = 600;
   lineProblems: LineProblem[] = [];
+  hasPriceToday = true;
   readonly writes: string[] = [];
   readonly requests: RepriceRequest[] = [];
   readonly saved: { fields: EditedOrderFields; items: readonly NewEditItem[] | null }[] = [];
@@ -205,7 +206,7 @@ export class InMemoryEditPorts
     if (lineProblems.length > 0) return Promise.resolve({ available: false, lineProblems });
     return Promise.resolve({
       available: true,
-      before: this.priced(request.current),
+      before: this.hasPriceToday ? this.priced(request.current) : null,
       after: this.priced(request.next),
       quoteDiscounts: '[]',
       appliedOffers: [{ offerId: '501' }],

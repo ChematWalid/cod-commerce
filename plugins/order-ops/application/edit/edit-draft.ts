@@ -43,7 +43,7 @@ export const storedTotalsOf = (order: EditableOrder, shipping: number): OrderTot
 
 export function previewOf(
   order: EditableOrder,
-  [before, after]: readonly [OrderTotals, OrderTotals],
+  [before, after]: readonly [OrderTotals | null, OrderTotals],
   items: readonly EditItem[],
   fields: readonly string[],
 ): OrderEditPreview {
@@ -51,7 +51,7 @@ export function previewOf(
     before,
     after,
     delta: after.total - order.total,
-    drift: before.total - order.total,
+    drift: before === null ? null : before.total - order.total,
     lines: items.map(({ variantId, quantity, unitPrice, totalPrice, contents }) => ({
       variantId,
       quantity,
@@ -69,6 +69,9 @@ export function unpricedDraft(draft: Omit<EditDraft, 'preview' | 'priced'>): Edi
   const preview = { before: totals, after: totals, delta: 0, drift: 0, lines: [], fields: [...draft.requested] };
   return { ...draft, preview, priced: null };
 }
+
+export const driftSizeOf = ({ priced, preview: { drift } }: EditDraft): number | null =>
+  priced === null || drift === null ? null : Math.abs(drift);
 
 /** The read-model columns of a draft: the engine's offers when it priced, the stored ones otherwise. */
 export function fieldsOf({ order, after, preview, priced, adjustment }: EditDraft): EditedOrderFields {

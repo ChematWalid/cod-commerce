@@ -46,7 +46,7 @@ export class PricingRepricer implements OrderRepricer {
     const { quoteDiscounts, appliedOffers: taken, buyerOrdersBefore: ordersBefore } = change.orderFields;
     return {
       available: true,
-      before: change.before,
+      before: change.drift === null ? null : change.before,
       after: change.after,
       quoteDiscounts,
       appliedOffers: taken,

@@ -59,14 +59,14 @@ describe('order edit signals (issue 507)', () => {
 
   it('counts an edit by outcome and kind, as the upsell switch, with the re-price outcome and drift', async () => {
     // Act
-    const preview = await editsAs({ scope: A, storeIds: ['1'] }).edit(ctx, '1001', anEditInput(2, 5_100));
+    await editsAs({ scope: A, storeIds: ['1'] }).edit(ctx, '1001', anEditInput(2, 5_100));
 
     // Assert
     const { recorded } = recording;
     expect(countsOf(recorded, M.edits)).toEqual([[{ outcome: 'ok', kind: 'items' }, 1]]);
     expect(countsOf(recorded, M.upsellSwitches)).toEqual([[{ outcome: 'ok' }, 1]]);
-    expect(countsOf(recorded, M.reprices)).toEqual([[{ outcome: preview.drift === 0 ? 'same' : 'changed' }, 1]]);
-    expect(countsOf(recorded, M.repriceDrift)).toEqual([[{}, Math.abs(preview.drift)]]);
+    expect(countsOf(recorded, M.reprices)).toEqual([[{ outcome: 'same' }, 1]]);
+    expect(countsOf(recorded, M.repriceDrift)).toEqual([[{}, 0]]);
     expect(countsOf(recorded, M.editDuration)).toHaveLength(1);
   });
 

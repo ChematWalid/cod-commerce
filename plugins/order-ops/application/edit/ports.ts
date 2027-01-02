@@ -96,10 +96,10 @@ export interface RepriceRequest {
   readonly acceptedContents: readonly AcceptedPack[];
 }
 
-/** Both carts fully priced, with what the edited order stores (ADR 0004 order fields). */
+/** The edited cart fully priced, with what the order stores; `before` is null when the stored cart has no price today. */
 export interface PricedEdit {
   readonly available: true;
-  readonly before: Quote;
+  readonly before: Quote | null;
   readonly after: Quote;
   /** JSON of the edited cart's order discounts. */
   readonly quoteDiscounts: string;
@@ -108,7 +108,7 @@ export interface PricedEdit {
   readonly buyerOrdersBefore: number | null;
 }
 
-/** The engine's answer: priced, or what it refused of either cart (D2425), by the lines of the edited one. */
+/** The engine's answer: priced, or what it refused of the edited cart (D2425). */
 export type RepricedEdit =
   | PricedEdit
   | {

@@ -63,7 +63,7 @@ export interface OrderFields {
 }
 
 /**
- * An order change whose carts are both fully priced: the change of the stored total and the new cart's order fields
+ * An order change whose changed cart is fully priced: the change of the stored total and the new cart's order fields
  * (D2427, D2446). Its
  * quotes carry no token (`quoteToken` and `expiresAt` null): they are priced with the order's uses given back, so a
  * token would carry a released limit to a new checkout.
@@ -77,23 +77,20 @@ export interface PricedOrderChange {
   readonly delta: number;
   /**
    * `before.total − storedTotal`: the part of `delta` that comes from prices, offers or fees that moved since the
-   * order was priced, not from the edit (0 when nothing moved).
+   * order was priced, not from the edit (0 when nothing moved); null when the stored cart has no price today.
    */
-  readonly drift: number;
+  readonly drift: number | null;
   readonly orderFields: OrderFields;
 }
 
-/**
- * An order change with a variant the gate refuses in either cart: no delta and no order fields, since both would
- * silently leave the refused line out (D2425: never commit over a partial cart).
- */
+/** An order change whose changed cart has a refused line: no delta and no order fields (D2425). */
 export interface UnpricedOrderChange {
   readonly available: false;
   readonly before: Quote;
   readonly after: Quote;
-  /** The problems of both carts, each once; `line` is an index in the changed cart. */
+  /** The problems of the changed cart; `line` is an index in it. */
   readonly lineProblems: readonly LineProblem[];
 }
 
-/** Both quotes of an order change, priced only when every line of both carts is available (D2425, D2427). */
+/** Both quotes of an order change, priced only when every line of the changed cart is available (D2425, D2427). */
 export type RepriceResult = PricedOrderChange | UnpricedOrderChange;

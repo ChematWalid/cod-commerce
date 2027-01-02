@@ -54,8 +54,3 @@ export async function lineProblemsOf(
   const others = cart.filter((sent) => !isNamedIn(ofLines, sent));
   return [...refusedLines, ...ofLines, ...packStockProblemsOf(others, packs, stockProblems)];
 }
-
-export function eachProblemOnce(problems: readonly LineProblem[]): LineProblem[] {
-  const keyOf = ({ variantId, reason, line }: LineProblem): string => [variantId, reason, line].join(':');
-  return [...new Map(problems.map((problem) => [keyOf(problem), problem])).values()];
-}

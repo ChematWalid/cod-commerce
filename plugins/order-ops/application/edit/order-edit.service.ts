@@ -34,7 +34,7 @@ import {
   type RequestedEdit,
   requestedEditOf,
 } from './edit-request';
-import { codesOf, type EditDraft, engineOf, fieldsOf, type PricedDraft, previewOf, unpricedDraft } from './edit-draft';
+import { codesOf, driftSizeOf, type EditDraft, engineOf, fieldsOf, type PricedDraft, previewOf, unpricedDraft } from './edit-draft';
 import type {
   EditableOrder,
   LinkedOrder,
@@ -138,7 +138,7 @@ export class OrderEditService {
     const loaded = await this.loadOf(caller, id, true, acceptedContents);
     const draft = await this.draftOf(caller, loaded, request);
     seen.kinds = editKindsOf(draft.requested);
-    seen.drift = draft.priced === null ? null : Math.abs(draft.preview.drift);
+    seen.drift = driftSizeOf(draft);
     seen.upsellSwitch = draft.priced !== null && isUpsellSwitch(seen.kinds, draft.before.quantities);
     assertEditable(draft.reach, draft.requested, outOfReachCodeOf(draft.order));
     if (draft.priced !== null) {
@@ -196,7 +196,8 @@ export class OrderEditService {
     if (!repriced.available) {
       throw new EditedCartRefusedError(problemsAsSentOf(repriced.lineProblems, edited, draft.input.lines));
     }
-    const beforeTotals = adjustedTotalsOf(engineOf(repriced.before), storedAdjustment);
+    const { before } = repriced;
+    const beforeTotals = before === null ? null : adjustedTotalsOf(engineOf(before), storedAdjustment);
     const afterTotals = adjustedTotalsOf(engineOf(repriced.after), adjustment);
     const after: EditSnapshot = {
       ...wanted,
