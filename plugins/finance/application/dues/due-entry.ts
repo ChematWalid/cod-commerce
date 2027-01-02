@@ -44,6 +44,7 @@ export interface WalletMove {
   readonly parcelId?: string;
   readonly carrierAccountId?: string;
   readonly note?: string;
+  readonly correctsId?: string;
 }
 
 export function recordDueEntryOrNothing<D extends Due>(
@@ -74,11 +75,10 @@ export async function moveWallet(
   { ledger }: Pick<DuePorts, 'ledger'>,
   { scope, actorId }: FinanceCaller,
   { storeId, codOrderId }: Due,
-  move: WalletMove,
+  { correctsId, ...move }: WalletMove,
 ): Promise<void> {
-  await ledger.postToOpenWallet(scope, {
-    ...{ ...move, currency: PLATFORM_CURRENCY_CODE, storeId, codOrderId, actorId },
-  });
+  const entry = { ...move, currency: PLATFORM_CURRENCY_CODE, storeId, codOrderId, actorId };
+  await (correctsId === undefined ? ledger.postToOpenWallet(scope, entry) : ledger.postCorrection(scope, entry));
 }
 
 export function requireNotInFuture(occurredAt: Date): void {

@@ -81,7 +81,7 @@ export class RecordDueEntryService {
       const id = await this.ports.dues.append(caller.scope, due, {
         ...{ ...corrected, kind: 'correction', correctsId, actorId: caller.actorId },
       });
-      await moveWallet(this.ports, caller, due, { ...corrected, type: LEDGER_TYPE, groupId: id, walletId });
+      await moveWallet(this.ports, caller, due, { ...corrected, type: LEDGER_TYPE, groupId: id, walletId, correctsId });
       return id;
     };
     return this.recorded(caller, refundId, request, { change: 'refund-payment-corrected', write });

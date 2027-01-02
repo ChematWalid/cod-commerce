@@ -6,7 +6,7 @@ import type { LedgerFilter, SalaryDay } from '../../domain/ports/ledger-reads.po
 import type { OverdrawnWallet } from '../../domain/ports/wallet-signals.port';
 import { CAPITAL_TYPES, type LedgerEntry, SALARY_TYPES } from '../../domain/wallets/ledger-types';
 import type { WalletSums } from '../../domain/wallets/totals';
-import { postable, type Wallet } from '../../domain/wallets/wallet';
+import { correctable, postable, type Wallet } from '../../domain/wallets/wallet';
 
 export const BUSINESS: BusinessId = toBusinessId('9');
 export const CALLER: FinanceCaller = { scope: { businessId: BUSINESS }, actorId: 3 };
@@ -43,9 +43,9 @@ export function walletWorld() {
     if (wallet === undefined) throw new Error(`no wallet ${id}`);
     return wallet;
   };
-  const post = (entry: LedgerEntry): string => {
+  const post = (entry: LedgerEntry, checked = postable): string => {
     const id = nextId();
-    entries.push({ ...postable(entry, walletOf(entry.walletId)), id });
+    entries.push({ ...checked(entry, walletOf(entry.walletId)), id });
     return id;
   };
   const amountsOf = (id: string, filter: LedgerFilter = {}): readonly number[] =>
@@ -81,6 +81,7 @@ export function walletWorld() {
     },
     ledger: {
       postToOpenWallet: (_tx, entry) => Promise.resolve().then(() => post(entry)),
+      postCorrection: (_tx, entry) => Promise.resolve().then(() => post(entry, correctable)),
       walletOfGroup: (_scope, group) =>
         Promise.resolve(entries.find(({ groupId }) => groupId === group)?.walletId ?? ''),
       balances: (_scope, ids = [...wallets.keys()]) =>

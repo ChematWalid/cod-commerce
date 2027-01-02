@@ -1,6 +1,6 @@
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { postable, type Wallet } from '../../domain/wallets/wallet';
+import { correctable, postable, type Wallet } from '../../domain/wallets/wallet';
 
 const WALLET: Wallet = { id: '7', name: null, currency: 'DZD', isDefault: true, archivedAt: null };
 const ENTRY = {
@@ -38,9 +38,11 @@ describe('postable', () => {
     );
   });
 
-  it('refuses an archived wallet', () => {
-    const archived = { ...WALLET, isDefault: false, archivedAt: new Date() };
+  it('refuses an archived wallet, and names it only for a correction, whose wallet nobody chose', () => {
+    const archived = { ...WALLET, name: 'Hidden', isDefault: false, archivedAt: new Date() };
+    const refusal = (wallet: object) => expect.objectContaining({ code: C.WALLET_ARCHIVED, details: { wallet } });
 
-    expect(() => postable(ENTRY, archived)).toThrow(expect.objectContaining({ code: C.WALLET_ARCHIVED }));
+    expect(() => postable(ENTRY, archived)).toThrow(refusal({ id: '7' }));
+    expect(() => correctable(ENTRY, archived)).toThrow(refusal({ id: '7', name: 'Hidden' }));
   });
 });
