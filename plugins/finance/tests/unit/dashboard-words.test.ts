@@ -34,6 +34,12 @@ describe('the words of the wallets page', () => {
     expect([...wordsIn(language).keys()].sort()).toEqual([...used].sort());
   });
 
+  it.each(['ar', 'en'])('carry the mark that keeps their id, in %s', (language) => {
+    const po = readFileSync(join(DASHBOARD, `i18n/${language}.po`), 'utf8');
+
+    expect(po.match(/(?<!#\. js-lingui-explicit-id\n)msgid ".+"/g)).toBeNull();
+  });
+
   it('take the same values in both languages', () => {
     const valuesOf = (text = ''): string => [...new Set(text.match(/\{\w+/g))].sort().join();
     const [ar, en] = [wordsIn('ar'), wordsIn('en')];

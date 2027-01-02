@@ -31,7 +31,7 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
       <HeldChanged held={figures.changed} />
       <WorkingOut isShown={collection.isWorkingOut} />
       <CollectionSummary preview={preview} />
-      {form.receivedOn !== '' && (
+      {form.receivedOn !== collection.openedOn && (
         <p role="status" className="text-sm">
           {i18n._('finance.received-on')} <Day at={receivedAtOf(form.receivedOn)} />
         </p>
@@ -48,7 +48,12 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
       />
       <CollectionReasons {...part} preview={preview} />
       {answer.isError && <LoadError error={answer.error} onRetry={() => void answer.refetch()} />}
-      <CollectionOptions {...part} wallet={wallet} openCharges={figures.shown.openCharges} />
+      <CollectionOptions
+        {...part}
+        today={collection.openedOn}
+        wallet={wallet}
+        openCharges={figures.shown.openCharges}
+      />
       <WorkedOutFailure
         worked={collection}
         onLeaveOut={(ids) => {
