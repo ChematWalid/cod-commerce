@@ -1,5 +1,5 @@
 import { Day, NameText, type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
-import { FINANCE_ROUTES, type SalariesView, type SalaryPaymentRowView } from '@cod/shared';
+import { FINANCE_ROUTES, type MemberNamesView, type SalariesView, type SalaryPaymentRowView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
@@ -26,9 +26,12 @@ interface SalariesProps {
   readonly onCorrect: (spec: EntrySpec) => void;
 }
 
-type PaymentProps = Pick<SalariesProps, 'access' | 'onCorrect'> & { readonly payment: SalaryPaymentRowView };
+interface PaymentProps extends Pick<SalariesProps, 'access' | 'onCorrect'> {
+  readonly payment: SalaryPaymentRowView;
+  readonly members: MemberNamesView;
+}
 
-function Payment({ payment, access, onCorrect }: PaymentProps): ReactNode {
+function Payment({ payment, members, access, onCorrect }: PaymentProps): ReactNode {
   const { i18n } = useLingui();
   const { day, list } = useWords();
   const name = payment.name ?? i18n._('finance.unknown-member');
@@ -38,7 +41,7 @@ function Payment({ payment, access, onCorrect }: PaymentProps): ReactNode {
       <span>
         <NameText>{name}</NameText> · <Day at={payment.paidOn} /> · <StandingAmount amount={payment.amount} />
       </span>
-      <Corrections bookedAmount={payment.bookedAmount} corrections={payment.corrections} />
+      <Corrections bookedAmount={payment.bookedAmount} corrections={payment.corrections} members={members} />
       {access.correctsSalaries && (
         <ActionButton
           labelId="finance.correct"
@@ -57,10 +60,10 @@ function PaymentsOfMonth({ scope, month, ...props }: SalariesProps): ReactNode {
   const salaries = usePages<SalariesView>(scope, FINANCE_ROUTES.salaries, { month });
   return (
     <PagedList list={salaries} empty={<NothingHere titleId="finance.salaries-empty" />}>
-      {(rows) => (
+      {(rows, members) => (
         <ul aria-label={i18n._('finance.salary-payments')} className="grid gap-3 text-sm">
           {rows.map((payment) => (
-            <Payment key={payment.id} payment={payment} {...props} />
+            <Payment key={payment.id} payment={payment} members={members} {...props} />
           ))}
         </ul>
       )}

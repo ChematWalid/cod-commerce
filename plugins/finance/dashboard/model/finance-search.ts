@@ -31,7 +31,7 @@ export interface FinanceSearch {
   readonly parcel?: string;
 }
 
-const anId = urlMatching(/^[1-9]\d{0,18}$/);
+export const anId = urlMatching(/^[1-9]\d{0,18}$/);
 
 const READERS: UrlReaders<FinanceSearch> = {
   tab: urlOneOf(FINANCE_TABS),

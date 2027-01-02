@@ -1,10 +1,9 @@
-import { type StoreScope, TapButton, type PickedProduct } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TapButton, type PickedProduct, PanelFrame } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { ADD_TEST_ID, STOCK_KEYS } from '../constants';
 import { AddForm } from './add-form';
 import { ItemName } from './atoms';
-import { PanelFrame } from './panel-frame';
 import { ProductPicker } from './product-picker';
 
 const PICKING = 'pick';
@@ -21,6 +20,7 @@ export function AddPanel({ scope, held, onBack }: AddPanelProps): ReactNode {
   const mayPick = held.has(STOCK_KEYS.viewProducts);
   return (
     <PanelFrame
+      backId="inventory.back"
       testId={ADD_TEST_ID}
       title={i18n._('inventory.add')}
       hint={i18n._(product === null ? 'inventory.add-pick' : 'inventory.add-hint')}

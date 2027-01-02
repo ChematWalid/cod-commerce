@@ -3,6 +3,20 @@ import type { MemberNamesView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 
+interface ByMemberProps {
+  readonly memberId: string;
+  readonly members: MemberNamesView;
+}
+
+export function ByMember({ memberId, members }: ByMemberProps): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <>
+      {i18n._('finance.by')} <NameText>{members[memberId] ?? i18n._('finance.unknown-member')}</NameText>
+    </>
+  );
+}
+
 interface FootnoteProps {
   readonly note: string | null;
   readonly memberId: string | null;
@@ -10,7 +24,6 @@ interface FootnoteProps {
 }
 
 export function Footnote({ note, memberId, members }: FootnoteProps): ReactNode {
-  const { i18n } = useLingui();
   return (
     <>
       {note !== null && (
@@ -20,7 +33,7 @@ export function Footnote({ note, memberId, members }: FootnoteProps): ReactNode 
       )}
       {memberId !== null && (
         <span className="text-muted-foreground text-xs">
-          {i18n._('finance.by')} <NameText>{members[memberId] ?? i18n._('finance.unknown-member')}</NameText>
+          <ByMember memberId={memberId} members={members} />
         </span>
       )}
     </>

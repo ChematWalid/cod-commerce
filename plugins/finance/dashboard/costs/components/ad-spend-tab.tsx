@@ -1,10 +1,11 @@
-import { Day, ListToolbar, Money, NameText, RowList, Section, TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { Day, ListToolbar, Money, RowList, Section, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import {
   type AdSpendsView,
   type AdSpendView,
   FINANCE_ROUTES,
   HOME_CURRENCY,
   isolateLtr,
+  type MemberNamesView,
   platformLabelOf,
   type WalletView,
 } from '@cod/shared';
@@ -12,6 +13,7 @@ import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { ActionButton } from '../../components/action-button';
 import { DayFilters } from '../../components/day-filters';
+import { Footnote } from '../../components/footnote';
 import { useEntryDialog } from '../../hooks/use-entry-dialog';
 import { NothingHere, PagedList } from '../../components/list-states';
 import { AD_SPEND_TEST_ID } from '../../constants';
@@ -31,26 +33,22 @@ interface OfSpend {
   readonly spend: AdSpendView;
 }
 
-function SpentOn({ spend }: OfSpend): ReactNode {
+function SpentOn({ spend, members }: OfSpend & { readonly members: MemberNamesView }): ReactNode {
   const { i18n } = useLingui();
-  const { platform, storeId, productId, adId, note, currency, bookedAmount, corrections } = spend;
+  const { platform, adId, note, actorId, currency, bookedAmount, corrections } = spend;
   return (
     <div className="grid justify-items-start gap-1">
       <span className="font-medium">
         {platformLabelOf(platform, i18n.locale)}
-        <CountsFor storeId={storeId} productId={productId} />
+        <CountsFor {...spend} />
       </span>
       {adId !== null && (
         <span className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
           {i18n._('finance.ad-of', { ad: isolateLtr(adId) })}
         </span>
       )}
-      {note !== null && (
-        <span className="text-muted-foreground text-sm">
-          <NameText>{note}</NameText>
-        </span>
-      )}
-      <Corrections bookedAmount={bookedAmount} currency={currency} corrections={corrections} />
+      <Footnote note={note} memberId={actorId} members={members} />
+      <Corrections bookedAmount={bookedAmount} currency={currency} corrections={corrections} members={members} />
     </div>
   );
 }
@@ -84,12 +82,13 @@ function CorrectSpend({ spend, onCorrect }: OfSpend & { readonly onCorrect: (spe
 
 interface AdSpendRowsProps {
   readonly rows: readonly AdSpendView[];
+  readonly members: MemberNamesView;
   readonly access: CostAccess;
   readonly wallets: readonly WalletView[];
   readonly onCorrect: (spec: EntrySpec) => void;
 }
 
-function AdSpendRows({ rows, access, wallets, onCorrect }: AdSpendRowsProps): ReactNode {
+function AdSpendRows({ rows, members, access, wallets, onCorrect }: AdSpendRowsProps): ReactNode {
   const correct = (spend: AdSpendView): ReactNode => <CorrectSpend spend={spend} onCorrect={onCorrect} />;
   return (
     <RowList
@@ -98,7 +97,7 @@ function AdSpendRows({ rows, access, wallets, onCorrect }: AdSpendRowsProps): Re
       rows={rows}
       {...(access.correctsAdSpend && { actions: correct })}
       columns={[
-        { labelId: 'finance.col-ads', cell: (spend) => <SpentOn spend={spend} /> },
+        { labelId: 'finance.col-ads', cell: (spend) => <SpentOn spend={spend} members={members} /> },
         { labelId: 'finance.day', cell: ({ spentOn }) => <Day at={spentOn} /> },
         { labelId: 'finance.amount', isEnd: true, cell: (spend) => <SpentAmount spend={spend} /> },
         { labelId: 'finance.paid-from', cell: ({ walletId }) => <PaidFrom walletId={walletId} wallets={wallets} /> },
@@ -123,7 +122,9 @@ function AdSpendList({ scope, access, search, change }: CostsTabProps): ReactNod
         <DayFilters search={search} change={change} />
       </ListToolbar>
       <PagedList list={spends} empty={<NothingHere titleId={emptyId} {...(clear && { onClear: clear })} />}>
-        {(rows) => <AdSpendRows rows={rows} access={access} wallets={wallets} onCorrect={openEntry} />}
+        {(rows, members) => (
+          <AdSpendRows rows={rows} members={members} access={access} wallets={wallets} onCorrect={openEntry} />
+        )}
       </PagedList>
       {dialog}
     </>

@@ -1,7 +1,8 @@
 import { type Column, Day, LtrRun, RowList, Section, TapButton } from '@cod/plugin-merchant-shell/shell-api';
-import { type ExchangeRatesView, type ExchangeRateView, FINANCE_ROUTES } from '@cod/shared';
+import { type ExchangeRatesView, type ExchangeRateView, FINANCE_ROUTES, type MemberNamesView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
+import { Footnote } from '../../components/footnote';
 import { NothingHere, PagedList } from '../../components/list-states';
 import { CURRENCY_IDS } from '../../components/money-fields';
 import { RATE_TEST_ID } from '../../constants';
@@ -20,8 +21,16 @@ function RateText({ rate: { currency, dzdPer100 } }: { readonly rate: ExchangeRa
   );
 }
 
-const COLUMNS: readonly [Column<ExchangeRateView>, ...Column<ExchangeRateView>[]] = [
-  { labelId: 'finance.col-rate', cell: (rate) => <RateText rate={rate} /> },
+const columnsWith = (members: MemberNamesView): readonly [Column<ExchangeRateView>, ...Column<ExchangeRateView>[]] => [
+  {
+    labelId: 'finance.col-rate',
+    cell: (rate) => (
+      <div className="grid justify-items-start gap-1">
+        <RateText rate={rate} />
+        <Footnote note={null} memberId={rate.actorId} members={members} />
+      </div>
+    ),
+  },
   { labelId: 'finance.counts-from', cell: ({ validFrom }) => <Day at={validFrom} /> },
 ];
 
@@ -41,7 +50,9 @@ export function RatesTab({ scope, access }: CostsTabProps): ReactNode {
   return (
     <Section titleId="finance.tab-rates" actions={set}>
       <PagedList list={rates} empty={<NothingHere titleId="finance.rates-empty" />}>
-        {(rows) => <RowList labelId="finance.tab-rates" testId={RATE_TEST_ID} rows={rows} columns={COLUMNS} />}
+        {(rows, members) => (
+          <RowList labelId="finance.tab-rates" testId={RATE_TEST_ID} rows={rows} columns={columnsWith(members)} />
+        )}
       </PagedList>
       {isSetting && (
         <RateDialog

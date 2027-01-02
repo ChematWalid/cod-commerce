@@ -36,7 +36,7 @@ export interface ListedExpenses {
   readonly dueBy?: string;
 }
 
-export interface Expenses extends WalletUses, ExpenseNames {
+export interface Expenses extends WalletUses, Pick<ExpenseNames, 'namesOf'> {
   insert(tx: TenantScope, expense: NewExpense & { readonly nextDueOn: string | null } & ByWhom): Promise<string>;
   lock(tx: TenantScope, id: string): Promise<Expense | null>;
   change(tx: TenantScope, id: string, patch: ExpensePatch): Promise<void>;

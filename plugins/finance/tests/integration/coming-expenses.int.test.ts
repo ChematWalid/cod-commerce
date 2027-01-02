@@ -103,8 +103,11 @@ describe('the costs no wallet pays', () => {
     expect(names).not.toContain('Internet');
   });
 
-  it.each([{ wallet: '12' }, { dueWithin: '31' }])('are asked for in no other way: %j', async (query) => {
-    expect((await kit.expenses(query)).status).toBe(422);
+  it.each([
+    ['wallet', '12'],
+    ['dueWithin', '31'],
+  ])('are asked for in no other way: %s %s', async (field, value) => {
+    expect((await kit.expenses({ [field]: value })).status).toBe(422);
   });
 
   it('stay hidden from who may not see expenses', async () => {

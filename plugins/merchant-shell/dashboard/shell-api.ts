@@ -53,7 +53,12 @@ export { PackContents } from './components/pack-contents';
 export { PhoneDetails } from './components/phone-details';
 export { ThumbnailPlaceholder } from './components/thumbnail-placeholder';
 export { ConfirmDeleteDialog } from './components/confirm-delete-dialog';
-export { DEFAULT_STORE_LANGUAGE, STORE_LANGUAGE_OPTIONS, SUBDOMAIN_REASON_MESSAGE_IDS } from './constants';
+export {
+  DEFAULT_STORE_LANGUAGE,
+  PRODUCT_MATCHES_LIMIT,
+  STORE_LANGUAGE_OPTIONS,
+  SUBDOMAIN_REASON_MESSAGE_IDS,
+} from './constants';
 export { usePlatformStaff } from './hooks/use-platform-staff';
 export { MerchantNotFound } from './components/merchant-route-guard';
 export { StoreScopedPage, type StoreScopedPageProps } from './components/store-scoped-page';
@@ -98,7 +103,8 @@ export { DayRangeFields } from './components/day-range-fields';
 export { BusinessPage } from './components/business-page';
 export { useBusinessStores } from './hooks/use-business-stores';
 export { RowMenu } from './components/row-menu';
-export { type PickedProduct, ProductPicker } from './components/product-picker';
+export { PanelFrame } from './components/panel-frame';
+export { type PickedProduct, ProductMatches, ProductPicker, ProductSearch } from './components/product-picker';
 export { LoadError, LoadingRows, Pager } from './components/list-states';
 export { DateField, SelectField } from './components/fields';
 export { Modal } from './components/modal';
