@@ -321,7 +321,7 @@ link and stop without merging.
 - Browser: Order distribution tab vs `dashboard-captures.md` "Team → Order distribution"; screenshot.
 - Multi-tenant: assignment never picks a member of another business; rules and settings are per business (and per store where specified).
 
-**Out of scope:** panel UI on the order page (P4.S3), member invitation and limits UI (P1.S4), team stats report (P7.S1), commissions payout (P6.S4).
+**Out of scope:** panel UI on the order page (P4.S3), member invitation and limits UI (P1.S4), team stats report (P7.S1), commissions, calculation and payout (P7.S1; decided 2026-12-28).
 
 **Kickoff prompt** (paste into a fresh Claude session in the repo)
 ```

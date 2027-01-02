@@ -192,9 +192,6 @@ Decisions taken while building phase P3. Each row gives the decision, why, and t
 
 | # | Decision | Why | Cost if wrong |
 |---|---|---|---|
-<<<<<<< HEAD
-=======
->>>>>>> f4e2db2 (fix(order-intake): dead-letter unholdable spooled holds and refuse dr:0 at pricing)
 | D3500 | P3.S5 is split (mutation protocol, PR #300): **P3.S5a** (#19) builds and verifies locally everything that needs no account; **P3.S5b** (#299) runs the provider trial, spike F (f)/(g) and the go-live with the user's accounts. | Accounts and a one-month trial would otherwise block all of P3.S5; the credential-free work can land now. | One more session row. |
 | D3501 | #137: P3.S5a may edit ops-only source paths: `apps/server/src/main-*.ts`, `apps/server/src/config/**`, `plugins/platform-health/**`, new `plugins/platform-metrics/**`, `apps/storefront/{next.config.ts,instrumentation.ts,app/api/readyz/**}`, `docker-compose.yml`, `.env.example`, `Dockerfile`, `.dockerignore`, `scripts/**`. Of #137's six items, trustProxy and template gating were already done (P1), `/readyz` redaction done (P1.S6, P3.S2) with throttling added here, cache safeguards done in P3.S2, `/api/readyz` and Referrer-Policy (edge rule) done here. | ADR 0013 drain and ADR 0015 metrics cannot be met without source edits. | Paths to narrow later. |
 | D3502 | Object storage stays Garage (repo state since P0.S2b, ADR 0011 evidence), not the MinIO named in the brief. | Garage is what runs and is tested. | Swap in P3.S5b if the provider favours MinIO. |
