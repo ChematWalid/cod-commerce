@@ -1,34 +1,22 @@
-import type { ParcelDoubtView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
-import { BACK, byHandKit, GONE, LOCK_ORDER_SQL } from './by-hand-kit';
+import { BACK, byHandKit, type Counted, GONE, LOCK_ORDER_SQL, said } from './by-hand-kit';
 import { orderStockSuite } from './order-stock-kit';
+import { stockReadsKit } from './stock-reads-kit';
 
 const suite = orderStockSuite(477);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
-const { counting, foundWithADeletedProduct } = byHandKit(suite, dispatching, orders);
-const { kit, found, count, reasonsOf } = counting;
+const { counting, deleted, countedSince, foundWithADeletedProduct } = byHandKit(suite, dispatching, orders);
+const { kit, doubts, stock, count, reasonsOf } = counting;
+const reads = stockReadsKit(dispatching);
 
 type Found = Awaited<ReturnType<typeof foundWithADeletedProduct>>;
-type Counted = ParcelDoubtView['countedSince'];
 
 const PUT_BACK = ['return_restocked', 'in', 2];
 const ASKED_AGAIN = [409, 'carriers.parcel-counted-since'];
-
-const countedSince = async ({ order }: Found): Promise<Counted> =>
-  ((await found.doubtsOf(order)) as unknown as readonly ParcelDoubtView[])[0]?.countedSince ?? [];
-
-const said = (counted: Counted, ...wasBack: readonly boolean[]) => ({
-  ...BACK,
-  wereBackAtCount: wasBack.map((was, index) => ({
-    variantId: counted[index]?.variantId,
-    countedAt: counted[index]?.countedAt,
-    wasBack: was,
-  })),
-});
 
 const historyOf = ({ order }: Found) =>
   kit.sql<{ counted: unknown }>(
@@ -74,6 +62,40 @@ describe('goods that came back from a parcel dealt with by hand', { timeout: TES
     expect(answer.status, answer.text).toBe(200);
     await parcel.expectShelves([10, 10, 10]);
     expect(await reasonsOf(parcel.order)).toEqual([PUT_BACK]);
+  });
+});
+
+describe('goods of a product that left the catalogue', { timeout: TEST_TIMEOUT_MS }, () => {
+  const byCatalogue = async (variantId: string): Promise<void> => {
+    const [row] = await kit.sql<{ productId: number }>('SELECT "productId" FROM product_variant WHERE id = $1', [
+      variantId,
+    ]);
+    const answer = await dispatching.api().rest('DELETE', `/catalog/products/${String(row?.productId)}`);
+    expect(answer.status, answer.text).toBeLessThan(300);
+  };
+
+  it.each([
+    ['its option was removed', deleted],
+    ['the whole product was deleted', byCatalogue],
+  ] as const)('come back as 2 worth 1,800 when %s, and leave by a write-off', async (title, leave) => {
+    const lost = await counting.givenBack(title, 0);
+    await leave(lost.variantId);
+    await doubts.takeOver();
+    const rowsOf = async () => (await reads.listed()).filter(({ variantId }) => variantId === lost.variantId);
+    const [before, hidden] = [(await reads.summary()).onShelf, await rowsOf()];
+    const asked = await countedSince(lost);
+
+    const answer = await doubts.settle(lost.order, { parcelId: lost.parcelId, ...said(asked, false) });
+    const [after, rows] = [(await reads.summary()).onShelf, await rowsOf()];
+    const writtenOff = await stock.adjust(lost.itemId, { delta: -2, reason: 'theft_or_loss' });
+
+    expect([hidden, asked.map(({ variantId }) => variantId)]).toEqual([[], [lost.variantId]]);
+    expect(answer.status, answer.text).toBe(200);
+    expect(rows).toMatchObject([{ isRemoved: true, hasOtherOptions: false, onHand: 2, sellable: 0, price: 900 }]);
+    expect([after.units - before.units, Number(after.value) - Number(before.value)]).toEqual([2, 1_800]);
+    expect(writtenOff.status, writtenOff.text).toBe(200);
+    expect(await rowsOf()).toEqual([]);
+    await kit.expectBooksToAgree(lost.variantId);
   });
 });
 

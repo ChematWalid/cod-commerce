@@ -83,7 +83,7 @@ export class UnitsBack {
     const store: StoreScope = { scope, storeId: parcel.storeId };
     const outs = await parcelOutsOf(placed, store, parcel, read);
     const left: LeftOutProduct[] = [];
-    for (const [variantId, name] of await products.namesOfExisting(store, variantsOf(sent))) {
+    for (const [variantId, name] of await products.namesOf(store, variantsOf(sent))) {
       const goods = { ...goodsOf(outs, variantId), originId: parcel.originId };
       const product = await this.leftOutOf(store, goods, name);
       if (product !== null) left.push({ ...product, sent: sent.filter((move) => move.variantId === variantId) });

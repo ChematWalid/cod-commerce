@@ -57,7 +57,7 @@ export interface StockEntryShipment {
   readonly isCounted: boolean;
 }
 
-/** An entry is of a variant or, with `inventory.packaging.view`, of a packaging. `location` needs `inventory.locations.view` and a store with two locations. `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. `arrivedUnits` is what stands of a stock entry that can be corrected, `correctedUnits` what a correction changed in it. */
+/** An entry is of a variant or, with `inventory.packaging.view`, of a packaging. `location` needs `inventory.locations.view` and a store with two locations. `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. `arrivedUnits` is what stands of a stock entry that can be corrected, `correctedUnits` what a correction changed in it, `otherOption` the option units moved to or came from. */
 export interface StockEntryView {
   readonly id: string;
   readonly recordedAt: string;
@@ -82,6 +82,7 @@ export interface StockEntryView {
   readonly isAlreadyPaid?: boolean;
   readonly arrivedUnits?: number;
   readonly correctedUnits?: number;
+  readonly otherOption?: string;
 }
 
 export interface StockHistoryPage {

@@ -52,7 +52,6 @@ export function parseStoredTotal(raw: unknown): number {
   return parsed.data;
 }
 
-/** What a scoped quote gives back: an existing order's own uses, with its own buyer (the cart is the order's). */
 export function releaseOf({ orderUsage }: { readonly orderUsage?: OrderUsage }): OrderRelease | null {
   if (orderUsage === undefined) return null;
   return { ...parseOrderUsage(orderUsage), ownBuyer: true };

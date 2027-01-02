@@ -34,6 +34,11 @@ async function packOfCountedCaps(store: PackStore, red: number): Promise<SoldPac
   return sold;
 }
 
+async function removeCountedPack(sold: SoldPack): Promise<void> {
+  await setRed(sold, 0);
+  await removePack(sold);
+}
+
 const pickerButton = (page: Page, { locale }: PackStore, label: StorefrontMessageKey): Locator =>
   page.locator('.variant-picker').getByRole('button', { name: formatMessage(locale, label), exact: true });
 
@@ -99,7 +104,7 @@ describe('a pack whose products run out', () => {
         expect(await isAsWideAsTheScreen(page)).toBe(true);
       } finally {
         await page.close();
-        await removePack(sold);
+        await removeCountedPack(sold);
       }
     },
     TEST_MS,
@@ -120,7 +125,7 @@ describe('a pack whose products run out', () => {
         for (const button of orderButtons(page, store)) await expect.poll(() => button.isEnabled()).toBe(true);
       } finally {
         await page.close();
-        await removePack(sold);
+        await removeCountedPack(sold);
       }
     },
     TEST_MS,
@@ -177,7 +182,7 @@ describe('a pack whose products run out', () => {
         expect([await page.inputValue(NAME), await page.inputValue(PHONE)]).toEqual([BUYER.name, BUYER.phone]);
       } finally {
         await page.close();
-        await removePack(sold);
+        await removeCountedPack(sold);
       }
     },
     TEST_MS,

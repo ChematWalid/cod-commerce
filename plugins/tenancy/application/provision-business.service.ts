@@ -77,7 +77,7 @@ export class ProvisionBusinessService {
       businessId: business.id,
     });
     await this.ports.platform.updateBusinessOwner(ctx, business.id, { ownerAdministratorId: administratorId });
-    await this.ports.lifecycle.businessProvisioned(ctx, {
+    await this.ports.lifecycle.businessProvisioned?.(ctx, {
       businessId: toBusinessId(business.id),
       ownerRoleId,
       ownerAdministratorId: administratorId,

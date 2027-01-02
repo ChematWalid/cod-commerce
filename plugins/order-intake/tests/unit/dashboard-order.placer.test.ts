@@ -34,7 +34,7 @@ interface World {
 }
 
 /** A placer over fake pricing, snapshots and placement that log their calls in order. */
-function worldOf(quote: Quote | Error, outcome: PlacementOutcome | Error = PLACED): World {
+function worldOf(quote: Quote | Error | (() => Quote), outcome: PlacementOutcome | Error = PLACED): World {
   const calls: string[] = [];
   const modes: string[] = [];
   const placements: World['placements'] = [];
@@ -44,7 +44,7 @@ function worldOf(quote: Quote | Error, outcome: PlacementOutcome | Error = PLACE
     quote: (_op: unknown, _scope: unknown, _request: unknown, mode: string) => {
       modes.push(mode);
       calls.push('quote');
-      return answer(quote);
+      return answer(typeof quote === 'function' ? quote() : quote);
     },
     verifySignature: () => ({ ok: true, token: OFFER_TOKEN }),
   } as unknown as OffersIntakePricing;
@@ -174,6 +174,19 @@ describe('DashboardOrderPlacer', () => {
 
     // Assert
     await expect(refused).rejects.toMatchObject({ reason });
+  });
+
+  it('names the line that went off sale while the order was placed', async () => {
+    // Arrange
+    const lineProblems = [{ variantId: '7', reason: 'not-available' as const }];
+    const quotes = [aQuote(), aQuote(), aQuote({ available: false, quoteToken: null, lineProblems })];
+    const world = worldOf(() => quotes.shift() ?? aQuote(), new OrderBuildRefusedError('stock', 'refused by the fake'));
+
+    // Act
+    const refused = world.placer.place(ctx, STORE, ORDER);
+
+    // Assert
+    await expect(refused).rejects.toMatchObject({ reason: 'out_of_stock', lineProblems });
   });
 
   it('keeps any other build refusal a fault of the server', async () => {

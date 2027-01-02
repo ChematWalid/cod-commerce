@@ -94,19 +94,19 @@ export interface CatalogueFacts {
   readonly packProductIds: ReadonlySet<string>;
 }
 
-/** The lines of an order and what is packed in them, each named from its variant when the catalogue still has it. */
+/** The lines of an order and what is packed in them, each under the name it was ordered with. */
 export function itemViewsOf(
   items: readonly StoredEditItem[],
   { names, packProductIds }: CatalogueFacts,
 ): OrderDetailItem[] {
-  const nameOf = (variantId: string) => ({
-    name: names.get(variantId)?.name ?? null,
+  const nameOf = ({ variantId, variantName }: Pick<StoredEditItem, 'variantId' | 'variantName'>) => ({
+    name: variantName ?? names.get(variantId)?.name ?? null,
     sku: names.get(variantId)?.sku ?? null,
   });
   return items.map((item) => ({
     variantId: item.variantId,
     productId: item.productId,
-    ...nameOf(item.variantId),
+    ...nameOf(item),
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     lineTotal: item.totalPrice,
@@ -114,7 +114,10 @@ export function itemViewsOf(
     originalUnitPrice: item.originalUnitPrice,
     kind: item.kind ?? 'cart',
     contents: item.contents === null ? null : [...item.contents],
-    components: item.packed.map((packed) => ({ ...packed, ...nameOf(packed.variantId) })),
+    components: item.packed.map(({ variantName, ...packed }) => ({
+      ...packed,
+      ...nameOf({ variantId: packed.variantId, variantName }),
+    })),
     isPack: item.contents !== null || (item.productId !== null && packProductIds.has(item.productId)),
   }));
 }

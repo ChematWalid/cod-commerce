@@ -22,7 +22,7 @@ export interface CodOrderDispatchGoods extends RefusedUnits {
   readonly variantId: string;
   /** Null for a line recorded before its product was kept whose variant the store no longer has. */
   readonly productId: string | null;
-  /** The variant's name today, in the store's language; null when the store no longer has the variant. */
+  /** The variant's name when the line was written; today's on a line from before names were kept. */
   readonly label: string | null;
   readonly quantity: number;
 }
@@ -70,7 +70,8 @@ export type ExchangedOrder = Readonly<Record<'codOrderId' | 'storeId' | 'orderId
 /** What a line does not keep of its variant. */
 export type VariantFacts = Pick<ProductVariant, 'name' | 'productId'>;
 
-export type StoredGoods = Pick<CodOrderItemEntity, 'storeId' | 'variantId' | 'productId' | 'quantity'>;
+export type StoredGoods = Pick<CodOrderItemEntity, 'storeId' | 'variantId' | 'productId' | 'quantity'> &
+  Partial<Pick<CodOrderItemEntity, 'variantName'>>;
 type StoredUnits = StoredGoods & Pick<CodOrderItemEntity, 'acceptedQuantity'>;
 type StoredLine = StoredUnits & Pick<CodOrderItemEntity, 'id'> & { readonly components: readonly StoredUnits[] };
 
@@ -85,7 +86,7 @@ export function namedGoodsOf(goods: StoredGoods, variants: ReadonlyMap<string, V
   return {
     variantId: goods.variantId,
     productId: goods.productId ?? (variant === undefined ? null : String(variant.productId)),
-    label: variant?.name ?? null,
+    label: goods.variantName ?? variant?.name ?? null,
     quantity: goods.quantity,
   };
 }
@@ -135,7 +136,7 @@ const orderOf = (
 
 /**
  * Reads what a dispatch sends to a carrier from `cod_order` and its lines, never from the Vendure order, whose address
- * and note an edit does not rewrite (#509). A line keeps no name, so its label is the catalogue's, read on the channel
+ * and note an edit does not rewrite (#509). A line from before names were kept is named by the catalogue, on the channel
  * of the order's own store: another business's variant is never named.
  */
 @Injectable()

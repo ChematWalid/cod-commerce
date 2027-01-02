@@ -1,6 +1,7 @@
 import { catalogNameKey, type ProductStatus, type ProductType, wholeNumberOf } from '@cod/shared';
 import { type EditorForm, type VariantDraft } from './editor-form';
 import { isPackForm, withoutPackComputed } from './editor-pack';
+import type { Becoming } from './in-the-way';
 import { type OptionDraft, type OptionsDraft, resetsVariants } from './options-draft';
 
 /** The product fields of a create or an update, as the catalog API takes them (`CreateCatalogProductInput`). */
@@ -53,6 +54,7 @@ export type CreateProductInput = ProductFieldsInput & { readonly type: ProductTy
 export type ProductPatchInput = Partial<ProductFieldsInput> & {
   readonly settings?: Partial<SettingsInput>;
   readonly variants?: readonly VariantPatchInput[];
+  readonly becomes?: readonly Becoming[];
 };
 
 /** Free text as the API takes it: an empty field is `null`. */
@@ -156,12 +158,14 @@ const isKept = (row: VariantDraft, options: OptionsDraft): boolean =>
   );
 
 /** The edits of variants the save keeps, each with only its changed fields. */
-function variantPatchesOf(saved: EditorForm, form: EditorForm): VariantPatchInput[] {
-  if (resetsVariants(saved.options, form.options)) return [];
+function variantPatchesOf(saved: EditorForm, form: EditorForm, becomes: readonly Becoming[]): VariantPatchInput[] {
+  const becoming = new Set(becomes.map(({ variantId }) => variantId));
+  const isReset = resetsVariants(saved.options, form.options);
+  const stays = (row: VariantDraft): boolean => becoming.has(row.id) || (!isReset && isKept(row, form.options));
   const before = new Map(saved.variants.map((row) => [row.id, variantFieldsOf(row)]));
   return form.variants.flatMap((row) => {
     const original = before.get(row.id);
-    if (original === undefined || !isKept(row, form.options)) return [];
+    if (original === undefined || !stays(row)) return [];
     const changed = changedEntries(original, variantFieldsOf(row));
     return Object.keys(changed).length === 0 ? [] : [{ id: row.id, ...changed }];
   });
@@ -185,15 +189,16 @@ function changedFieldsOf(saved: EditorForm, form: EditorForm): Partial<ProductFi
  * "Edit a product": the fields, settings and variant edits that differ from what was saved. The type is never sent:
  * a product keeps it (D2227); a pack's save leaves its prices, weight and options to catalog-packs.
  */
-export function patchOf(saved: EditorForm, form: EditorForm): ProductPatchInput {
+export function patchOf(saved: EditorForm, form: EditorForm, becomes: readonly Becoming[] = []): ProductPatchInput {
   const fields = changedFieldsOf(saved, form);
   const settings = changedEntries(settingsOf(saved), settingsOf(form));
-  const edits = variantPatchesOf(saved, form);
+  const edits = variantPatchesOf(saved, form, becomes);
   const variants = isPackForm(saved) ? packVariantPatchesOf(edits) : edits;
   return {
     ...fields,
     ...(Object.keys(settings).length === 0 ? {} : { settings }),
     ...(variants.length === 0 ? {} : { variants }),
+    ...(becomes.length === 0 ? {} : { becomes }),
   };
 }
 

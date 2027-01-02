@@ -1,30 +1,19 @@
-import { randomUUID } from 'node:crypto';
-import {
-  IDEMPOTENCY_KEY_HEADER,
-  IMPORT_CONTENT_TYPE_OF_FORMAT,
-  INVENTORY_ERROR_CODES as C,
-  INVENTORY_ROUTES as R,
-  LOCATION_ROUTES as L,
-  PACKAGING_ROUTES as P,
-} from '@cod/shared';
-import type { Refusal, SweptCarrierRoute } from './carriers-sweep';
+import { IMPORT_CONTENT_TYPE_OF_FORMAT, INVENTORY_ROUTES as R, LOCATION_ROUTES as L } from '@cod/shared';
 import type { InventoryRows } from './inventory-rows';
-
-type Route = SweptCarrierRoute<InventoryRows>;
-
-const NOT_THEIR_STORE: Refusal = { status: 403, code: C.STORE_STOCK_FORBIDDEN };
-const NOTHING: Refusal = { status: 200, empty: true };
-const NO_SHEET: Refusal = { status: 404, code: C.SHEET_NOT_FOUND };
-const NO_ITEM: Refusal = { status: 404, code: C.ITEM_NOT_FOUND };
-const NO_ENTRY: Refusal = { status: 404, code: C.ENTRY_NOT_FOUND };
-const NO_MISSING_UNITS: Refusal = { status: 404, code: C.MISSING_NOT_FOUND };
-const NO_SOLD_GOODS: Refusal = { status: 404, code: C.ORDER_COSTS_NOT_FOUND };
-const NO_LOCATION: Refusal = { status: 404, code: C.LOCATION_NOT_FOUND };
-const NO_PACKAGING: Refusal = { status: 404, code: C.PACKAGING_NOT_FOUND };
-const NO_PACKAGED_PRODUCT: Refusal = { status: 404, code: C.PACKAGING_PRODUCT_NOT_FOUND };
-const NOT_A_FIELD: Refusal = { status: 422, code: C.INVALID_INPUT };
-
-export const keyed = () => ({ headers: { [IDEMPOTENCY_KEY_HEADER]: randomUUID() } });
+import {
+  keyed,
+  NOT_THEIR_STORE,
+  NOTHING,
+  NO_SHEET,
+  NO_ITEM,
+  NO_ENTRY,
+  NO_MISSING_UNITS,
+  NO_SOLD_GOODS,
+  NO_LOCATION,
+  NOT_A_FIELD,
+  type Route,
+} from './inventory-sweep';
+import { PACKAGING_SWEEP } from './packaging-operations';
 
 const naming = (method: Route['method'], route: string, body?: Readonly<Record<string, unknown>>): Route => {
   const sent = body === undefined ? {} : { body, ...keyed() };
@@ -79,6 +68,25 @@ const correcting = ({ entryId, entryRecordedAt: recordedAt }: InventoryRows) => 
   body: { recordedAt, units: 1 },
   ...keyed(),
 });
+
+const movingToOption = ({ optionItemId }: InventoryRows, { otherVariantId }: InventoryRows) => ({
+  path: R.moveToOption.replace(':id', optionItemId),
+  body: { toVariantId: otherVariantId, quantity: 1 },
+  ...keyed(),
+});
+
+const OPTION_SWEEP: readonly Route[] = [
+  {
+    method: 'POST',
+    route: R.moveToOption,
+    call: (own) => movingToOption(own, own),
+    foreign: [
+      { label: 'their item', call: (own, theirs) => movingToOption(theirs, own), refusal: NO_ITEM },
+      { label: 'their option', call: movingToOption, refusal: NO_ITEM },
+    ],
+    secondStoreMember: NO_ITEM,
+  },
+];
 
 const byLocation = (method: Route['method'], route: string, body: Readonly<Record<string, unknown>> = {}): Route => {
   const call = ({ locationId }: InventoryRows) => ({ path: route.replace(':id', locationId), body });
@@ -188,40 +196,14 @@ const LOCATION_SWEEP: readonly Route[] = [
   byLocation('POST', L.reopen),
 ];
 
-const ofPackaging = (method: Route['method'], route: string, body: Readonly<Record<string, unknown>>): Route => {
-  const call = ({ packagingId }: InventoryRows) => ({ path: route.replace(':id', packagingId), body, ...keyed() });
-  return {
-    method,
-    route,
-    call,
-    foreign: [{ label: 'their packaging', call: (_own, theirs) => call(theirs), refusal: NO_PACKAGING }],
-    secondStoreMember: NO_PACKAGING,
-  };
-};
-
-export const packagingFor = (productId: string) => ({
-  name: 'Small box',
-  price: 50,
-  quantity: 5,
-  productIds: [productId],
-});
-const packing = ({ productId }: InventoryRows) => ({ path: P.all, body: packagingFor(productId), ...keyed() });
-
-const PACKAGING_SWEEP: readonly Route[] = [
-  { method: 'GET', route: P.all, call: () => ({ path: P.all }), foreign: [], secondStoreMember: null },
-  {
-    method: 'POST',
-    route: P.all,
-    call: packing,
-    foreign: [{ label: 'their product', call: (_own, theirs) => packing(theirs), refusal: NO_PACKAGED_PRODUCT }],
-    secondStoreMember: NO_PACKAGED_PRODUCT,
-  },
-  ofPackaging('PATCH', P.one, { name: 'Taken over' }),
-  ofPackaging('POST', P.adjust, { delta: 1, reason: 'correction' }),
-];
-
 export const INVENTORY_SWEEP: readonly Route[] = [
-  ofStore(R.list),
+  ofStore(R.list, [
+    {
+      label: 'their product',
+      call: (_own, { productId }) => ({ path: `${R.list}?productId=${productId}` }),
+      refusal: NOTHING,
+    },
+  ]),
   ofStore(R.summary),
   ofStore(R.history, [
     {
@@ -265,6 +247,7 @@ export const INVENTORY_SWEEP: readonly Route[] = [
   naming('GET', R.count),
   naming('PATCH', R.one, { price: 7, lowQuantity: 7 }),
   naming('POST', R.stopCounting, {}),
+  ...OPTION_SWEEP,
   ...LOCATION_SWEEP,
   ...TRANSFER_SWEEP,
   ...MISSING_SWEEP,

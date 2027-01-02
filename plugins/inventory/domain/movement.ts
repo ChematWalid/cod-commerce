@@ -24,6 +24,7 @@ const ALLOWED: Readonly<Record<StockReason, AllowedDirections>> = {
   missing_damaged: { damaged: ['in'] },
   missing_written_off: { carrier: ['in', 'out'] },
   transfer: { shelf: ['in', 'out'] },
+  moved_to_option: { shelf: ['in', 'out'], damaged: ['in', 'out'] },
   entry_corrected: { shelf: ['in', 'out', 'none'] },
   found_after_count: { shelf: ['in'] },
 };

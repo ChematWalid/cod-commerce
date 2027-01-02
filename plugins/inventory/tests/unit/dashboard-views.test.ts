@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { authorOf, changeOf, countedWordsOf, reasonLabelIdOf, signOf } from '../../dashboard/model/entry-view';
 import {
   changeOfferOf,
+  changesOf,
   choiceAmong,
   offersAllStores,
   flagOf,
@@ -88,9 +89,11 @@ describe('the reason of a movement', () => {
   });
 });
 
+const IN_SALE = { isRemoved: false, hasOtherOptions: false } as const;
+
 describe('the stock list', () => {
   const size = (onHand: number, price?: number) => ({
-    ...{ id: '1', variantId: '1', name: 'M', sku: '', isLow: false, isOut: false },
+    ...{ id: '1', variantId: '1', productId: '1', name: 'M', sku: '', isLow: false, isOut: false, ...IN_SALE },
     ...{ onHand, sellable: onHand - 1, atCarrier: 2, damaged: 3, price },
   });
 
@@ -145,7 +148,17 @@ describe('what a member can change on a row', () => {
     heldElsewhere: new Map([['2', new Set(['inventory.stock.view', ...keys])]]),
   });
   const product = (storeId: string) => {
-    const variant = { id: '1', variantId: '1', name: 'Cap', sku: '', atCarrier: 0, isLow: false, isOut: false };
+    const variant = {
+      id: '1',
+      variantId: '1',
+      productId: '1',
+      name: 'Cap',
+      sku: '',
+      atCarrier: 0,
+      isLow: false,
+      isOut: false,
+      ...IN_SALE,
+    };
     return { storeId, variants: [variant] };
   };
 
@@ -155,12 +168,12 @@ describe('what a member can change on a row', () => {
     ['inventory.low-stock.edit'],
     ['inventory.buy-prices', 'inventory.buy-prices.edit'],
   ])('opens another store where the member holds %s', (...keys) => {
-    expect(changeOfferOf('2', {}, reachWith(...keys))).toBe('switch');
+    expect(changeOfferOf('2', IN_SALE, reachWith(...keys))).toBe('switch');
   });
 
   it('opens no other store where the member may only look, or sees prices without changing them', () => {
     const offers = [reachWith(), reachWith('inventory.buy-prices'), reachWith('inventory.stock.add')].map((reach) =>
-      changeOfferOf('2', {}, reach),
+      changeOfferOf('2', IN_SALE, reach),
     );
 
     expect(offers).toEqual([null, null, null]);
@@ -169,13 +182,27 @@ describe('what a member can change on a row', () => {
   it('opens another store to move units only for a row that has locations to move between', () => {
     const reach = reachWith('inventory.stock.transfer');
 
-    expect([changeOfferOf('2', { places: PLACES }, reach), changeOfferOf('2', {}, reach)]).toEqual(['switch', null]);
+    expect([changeOfferOf('2', { ...IN_SALE, places: PLACES }, reach), changeOfferOf('2', IN_SALE, reach)]).toEqual([
+      'switch',
+      null,
+    ]);
   });
 
   it('goes by the keys of the store of the row, not those of the open store', () => {
     const reach = { ...reachWith(), held: new Set(['inventory.stock.adjust']) };
 
-    expect(['1', '2', '3'].map((storeId) => changeOfferOf(storeId, {}, reach))).toEqual(['here', null, null]);
+    expect(['1', '2', '3'].map((storeId) => changeOfferOf(storeId, IN_SALE, reach))).toEqual(['here', null, null]);
+  });
+
+  it('moves units to another option only where the product has one, and never stops counting a removed option', () => {
+    const held = new Set(['inventory.stock.adjust', 'inventory.stock.stop-counting']);
+    const offered = (row: Partial<typeof IN_SALE | Record<keyof typeof IN_SALE, boolean>>) => [
+      ...changesOf(held, { ...IN_SALE, ...row }),
+    ];
+
+    expect(offered({})).toEqual(['adjust', 'stop']);
+    expect(offered({ hasOtherOptions: true })).toEqual(['adjust', 'move-to-option', 'stop']);
+    expect(offered({ hasOtherOptions: true, isRemoved: true })).toEqual(['adjust', 'move-to-option']);
   });
 
   it('gives the list no actions column when every row is of a store where nothing can be changed', () => {
@@ -190,7 +217,18 @@ describe('what a member can change on a row', () => {
 
 describe('the item of an open dialog', () => {
   const item = (id: string, onHand: number): StockVariantView => ({
-    ...{ id, variantId: id, name: 'Cap', sku: '', onHand, atCarrier: 0, isLow: false, isOut: false },
+    ...{
+      id,
+      variantId: id,
+      name: 'Cap',
+      sku: '',
+      onHand,
+      atCarrier: 0,
+      isLow: false,
+      isOut: false,
+      productId: '1',
+      ...IN_SALE,
+    },
   });
 
   it('is the one the list shows now, or the one it was opened with once the list has none', () => {

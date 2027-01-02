@@ -176,6 +176,22 @@ describe('what stands of a stock entry in the history', () => {
   });
 });
 
+describe('units moved to another option, in the history', () => {
+  const moved = { reason: 'moved_to_option', transferId: '901', codOrderId: null, locationId: '1' } as const;
+
+  it('name the other option on each side, and one location without a way between two', async () => {
+    const { items } = await pageOf([
+      entryOf('2', { ...moved, direction: 'in', variantId: '42', itemName: 'Shirt - M' }),
+      entryOf('1', { ...moved, direction: 'out', itemName: 'Shirt' }),
+    ]);
+
+    expect(items.map(({ otherOption, location }) => [otherOption, location])).toEqual([
+      ['Shirt', { name: 'Depot', transfer: null, closed: null }],
+      ['Shirt - M', { name: 'Depot', transfer: null, closed: null }],
+    ]);
+  });
+});
+
 describe('where an entry of the stock history happened', () => {
   const moved = { reason: 'transfer', transferId: '900', codOrderId: null } as const;
   const sides = [

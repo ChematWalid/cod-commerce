@@ -20,6 +20,9 @@
     "catalog-concurrent-update": "This product was changed at the same time. Try again.",
     "catalog-taxonomy-limit": "This store has reached the most brands, tags or highlights it can keep (500 of each).",
     "catalog-sold-out-from-stock": "This product's stock is counted, so its stock decides when it is sold out.",
+    "catalog-option-taken": "Two options can't become one: choose another one, or use “Move to another option” in the stock first.",
+    "catalog-option-has-stock": "This option still has stock. Hide it for now, and remove it once nothing of it is left: in stock, in an order or with the delivery company.",
+    "catalog-product-has-stock": "This product still has stock. Make it a draft for now, and delete it once nothing of it is left: in stock, in an order or with the delivery company.",
     "catalog-internal": "The request could not be completed."
   }
 }

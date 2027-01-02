@@ -77,6 +77,8 @@ export const TENANCY_METER_NAME = 'cod-platform';
 /** Counts storefront calls answered 404 for want of a signed, active store (P4 phase-end S4), by `reason`. */
 export const STORE_REFUSALS_METRIC = 'tenancy_store_refusals_total';
 
+export const ARCHIVES_REFUSED_METRIC = 'tenancy_store_archives_refused_total';
+
 export const JSON_REQUIRED_REFUSED_METRIC = 'api_json_required_refused_total';
 export const JSON_REQUIRED_LOG_INTERVAL_MS = 60_000;
 

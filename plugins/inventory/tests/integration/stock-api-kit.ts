@@ -25,6 +25,12 @@ export interface JournalRow {
   readonly note: string | null;
 }
 
+export interface MadeProduct {
+  readonly productId: string;
+  readonly variantId: string;
+  readonly idOf: (...optionValues: string[]) => string;
+}
+
 export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
   const rest = (
     method: 'GET' | 'POST' | 'PATCH',
@@ -40,6 +46,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     add: (id: string, body: object, key?: string) => once(pathOf(R.add, id), body, key),
     correctEntry: (id: string, body: object, key?: string) => once(pathOf(R.correctEntry, id), body, key),
     adjust: (id: string, body: object, key?: string) => once(pathOf(R.adjust, id), body, key),
+    moveToOption: (id: string, body: object, key?: string) => once(pathOf(R.moveToOption, id), body, key),
     countOf: (id: string, { locationId }: { readonly locationId?: string } = {}) =>
       rest('GET', `${pathOf(R.count, id)}${locationId === undefined ? '' : `?locationId=${locationId}`}`),
     edit: (id: string, body: object) => rest('PATCH', pathOf(R.one, id), body),
@@ -87,11 +94,16 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     return String(answer.body['id']);
   };
 
-  const productOf = async (title: string, more: object = {}): Promise<{ productId: string; variantId: string }> => {
+  const productOf = async (title: string, more: object = {}): Promise<MadeProduct> => {
     const answer = await rest('POST', '/catalog/products', { title, status: 'active', price: 2500, ...more });
     expect(answer.status, answer.text).toBe(201);
-    const product = answer.body['product'] as { id: string; variants: { id: string }[] };
-    return { productId: product.id, variantId: product.variants[0]?.id ?? '' };
+    const product = answer.body['product'] as { id: string; variants: { id: string; optionValues: string[] }[] };
+    const idOf = (...values: string[]): string => {
+      const made = product.variants.find(({ optionValues }) => optionValues.join() === values.join());
+      if (made === undefined) throw new Error(`${title} has no option ${values.join()}`);
+      return made.id;
+    };
+    return { productId: product.id, variantId: product.variants[0]?.id ?? '', idOf };
   };
 
   const journalOf = (variantId: string): Promise<JournalRow[]> =>

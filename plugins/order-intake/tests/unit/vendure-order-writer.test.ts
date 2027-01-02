@@ -1,4 +1,10 @@
-import type { CustomerService, Order, OrderService, ShippingMethodService } from '@vendure/core';
+import {
+  type CustomerService,
+  EntityNotFoundError,
+  type Order,
+  type OrderService,
+  type ShippingMethodService,
+} from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { STOCK_REFUSAL_STEP } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
@@ -23,6 +29,7 @@ const errorResult = (typename: string) => ({ __typename: typename, errorCode: ty
 /** How the fake Vendure answers the two steps these tests refuse. */
 interface VendureAnswers {
   readonly addItemsError?: string;
+  readonly missing?: 'ProductVariant' | 'Order';
   readonly arrangingError?: string;
 }
 
@@ -32,9 +39,11 @@ function fakeOrders(answers: VendureAnswers): OrderService {
   const fake = {
     create: () => Promise.resolve(AN_ORDER),
     addItemsToOrder: () =>
-      Promise.resolve({
-        errorResults: answers.addItemsError === undefined ? [] : [errorResult(answers.addItemsError)],
-      }),
+      answers.missing === undefined
+        ? Promise.resolve({
+            errorResults: answers.addItemsError === undefined ? [] : [errorResult(answers.addItemsError)],
+          })
+        : Promise.reject(new EntityNotFoundError(answers.missing, '31')),
     updateCustomFields: () => Promise.resolve(AN_ORDER),
     addCustomerToOrder: () => Promise.resolve(AN_ORDER),
     setShippingAddress: () => Promise.resolve(AN_ORDER),
@@ -89,6 +98,14 @@ describe('the Vendure order writer refusals (D3434)', () => {
 
     // Assert
     expect(step).toBe(STOCK_REFUSAL_STEP);
+  });
+
+  it('refuses a line whose variant was removed or switched off at the stock step', async () => {
+    expect(await refusedStep(writerWith({ missing: 'ProductVariant' }))).toBe(STOCK_REFUSAL_STEP);
+  });
+
+  it('keeps anything else Vendure does not find a fault of the server', async () => {
+    await expect(build(writerWith({ missing: 'Order' }))).rejects.toBeInstanceOf(EntityNotFoundError);
   });
 
   it('keeps any other line refusal at the addItems step', async () => {

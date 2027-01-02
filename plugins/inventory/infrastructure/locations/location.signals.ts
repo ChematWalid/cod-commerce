@@ -1,10 +1,9 @@
-import { DomainError, quietly } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
-import { type Counter, metrics } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
-import { INVENTORY_METER_NAME, INVENTORY_METRICS, INVENTORY_SPANS } from '../../domain/constants';
+import { INVENTORY_METRICS, INVENTORY_SPANS } from '../../domain/constants';
 import type { LocationTelemetry } from '../../domain/ports/location-telemetry.port';
 import type { LocationActivity, LocationActivityLog } from '../../domain/ports/locations.port';
+import { OutcomeCounter } from '../outcome-counter';
 import { contextOf } from '../scope-context';
 import { traced } from '../traced';
 
@@ -25,7 +24,7 @@ const info = (event: string, facts: object): void => {
 
 @Injectable()
 export class LocationSignals implements LocationTelemetry, OnApplicationBootstrap {
-  private transfers: Counter | undefined;
+  private readonly transfers = new OutcomeCounter(INVENTORY_METRICS.stockTransfers, 'Transfer requests, by outcome');
 
   constructor(private readonly events: EventBus) {}
 
@@ -46,14 +45,8 @@ export class LocationSignals implements LocationTelemetry, OnApplicationBootstra
   }
 
   async transfer(...[body, work]: Parameters<LocationTelemetry['transfer']>): Promise<void> {
-    try {
-      const { businessId, storeId, outcome } = await traced(INVENTORY_SPANS.transfer, work);
-      this.count(outcome);
-      info('inventory.transfer', { businessId, storeId, ...body, outcome });
-    } catch (error: unknown) {
-      this.count(error instanceof DomainError ? 'refused' : 'failed');
-      throw error;
-    }
+    const { businessId, storeId, outcome } = await this.transfers.around(() => traced(INVENTORY_SPANS.transfer, work));
+    info('inventory.transfer', { businessId, storeId, ...body, outcome });
   }
 
   async consolidate(
@@ -63,15 +56,6 @@ export class LocationSignals implements LocationTelemetry, OnApplicationBootstra
     const { businessId, storeId, left } = done;
     info('inventory.consolidate', { businessId, storeId, toLocationId, left });
     return done;
-  }
-
-  private count(outcome: string): void {
-    quietly(() => {
-      this.transfers ??= metrics
-        .getMeter(INVENTORY_METER_NAME)
-        .createCounter(INVENTORY_METRICS.stockTransfers, { description: 'Transfer requests, by outcome' });
-      this.transfers.add(1, { outcome });
-    });
   }
 }
 

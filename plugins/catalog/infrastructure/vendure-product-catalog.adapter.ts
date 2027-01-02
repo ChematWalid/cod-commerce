@@ -111,9 +111,9 @@ export class VendureProductCatalog implements ProductCatalogPort {
     const target = this.targetOf(request, id);
     if (update.matrix !== null) {
       const synced = await this.structure.options.sync(target, record.optionGroups, update.matrix.groups);
-      // Retired variants first, then the options nobody uses, then the new variants: core checks a new variant
-      // against the product's live groups, so a dropped group must be gone before (a product leaving its options).
-      await this.structure.variants.retire(target, update.matrix.plan, record.variants);
+      await this.structure.variants.retire(target, update.matrix.plan);
+      await this.structure.options.detachStale(target, synced);
+      await this.structure.variants.rename(target, update.matrix.plan, synced.groups, record.variants);
       await this.structure.options.removeStale(target, synced);
       await this.structure.variants.createNew(target, update.matrix.plan, synced.groups, update.fields);
     }

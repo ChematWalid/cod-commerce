@@ -27,7 +27,7 @@ import type { LocationBook, LockedPlaces, UnitsMoved } from './location-book.ser
 const TRANSFER = 'transfer' satisfies StockReason;
 
 export interface TransferPorts {
-  readonly products: Pick<StockProducts, 'variantsOf'>;
+  readonly products: Pick<StockProducts, 'keptVariantsOf'>;
   readonly shelf: Pick<CountedShelf, 'lock'>;
   readonly items: Pick<StockItemBook, 'ofVariants'>;
   readonly book: Pick<LocationBook, 'lockPlaces' | 'move'>;
@@ -58,7 +58,7 @@ export class TransferStockService {
     const { id: transferId, isRepeated } = await claimRequest(this.ports, caller, request);
     if (isRepeated) return 'repeated';
     const { variantId, fromLocationId, toLocationId, quantity } = body;
-    const variant = (await this.ports.products.variantsOf(caller, [variantId])).get(variantId);
+    const variant = (await this.ports.products.keptVariantsOf(caller, [variantId])).get(variantId);
     if (variant === undefined) throw new StockItemNotFoundError();
     const counted = (await this.lockCounted(caller, [variantId])).get(variantId);
     if (counted === undefined) throw new StockItemNotFoundError();
@@ -95,10 +95,10 @@ export class TransferStockService {
   private async bringTo(caller: StockCaller, toId: string, variants: readonly CountedVariant[]): Promise<StepTaken> {
     const variantIds = variants.map(({ variantId }) => variantId);
     const counted = await this.lockCounted(caller, variantIds);
-    const live = await this.ports.products.variantsOf(caller, variantIds);
+    const kept = await this.ports.products.keptVariantsOf(caller, variantIds);
     const places = await this.ports.book.lockPlaces(caller, [...counted.keys()]);
     const transfers = variants.flatMap(({ variantId, sku }) => {
-      const item = { storeId: caller.storeId, variantId, name: live.get(variantId)?.name ?? sku, sku };
+      const item = { storeId: caller.storeId, variantId, name: kept.get(variantId)?.name ?? sku, sku };
       const unitCost = counted.get(variantId)?.unitCost ?? null;
       return [...(places.units.get(variantId) ?? [])]
         .filter(([fromId, quantity]) => fromId !== toId && quantity > 0)

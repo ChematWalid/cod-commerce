@@ -28,7 +28,11 @@ import { TaxonomyResolver } from './api/taxonomy.resolver';
 import { CatalogReadService } from './application/catalog-read.service';
 import { PackChoicesService } from './application/pack-choices.service';
 import { DemoCatalogSeedService } from './application/demo-catalog-seed.service';
-import { COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR, ORDER_MANAGER_CHECK_REGISTRAR } from './application/tokens';
+import {
+  COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR,
+  ORDER_MANAGER_CHECK_REGISTRAR,
+  STOCK_GUARD_REGISTRAR,
+} from './application/tokens';
 import {
   CatalogCommandReads,
   CatalogCommandWrites,
@@ -133,6 +137,7 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogReadService,
     DemoCatalogSeedService,
     ORDER_MANAGER_CHECK_REGISTRAR,
+    STOCK_GUARD_REGISTRAR,
     COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR,
   ],
   adminApiExtensions: {

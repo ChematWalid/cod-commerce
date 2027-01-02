@@ -193,6 +193,16 @@ export class DashboardOrderRefusedError extends DomainError {
   }
 }
 
+export class StoreHasOpenOrdersError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.STORE_HAS_OPEN_ORDERS;
+
+  constructor() {
+    super(
+      'This store still has orders that are not delivered, cancelled or returned. Finish or cancel them on the orders page, then archive the store.',
+    );
+  }
+}
+
 /** An edit would change the lines or the price of an order whose goods reached the buyer or came back (P5.S3). */
 export class FixedOrderLinesError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.ORDER_LINES_FIXED;

@@ -33,6 +33,12 @@ export const REFUSED_VENDURE_MUTATIONS = {
   deleteStockLocations: C.VENDURE_STOCK_LOCATION_REFUSED,
   assignStockLocationsToChannel: C.VENDURE_STOCK_LOCATION_REFUSED,
   removeStockLocationsFromChannel: C.VENDURE_STOCK_LOCATION_REFUSED,
+  deleteProduct: C.VENDURE_PRODUCT_REMOVAL_REFUSED,
+  deleteProducts: C.VENDURE_PRODUCT_REMOVAL_REFUSED,
+  deleteProductVariant: C.VENDURE_PRODUCT_REMOVAL_REFUSED,
+  deleteProductVariants: C.VENDURE_PRODUCT_REMOVAL_REFUSED,
+  removeProductsFromChannel: C.VENDURE_PRODUCT_REMOVAL_REFUSED,
+  removeProductVariantsFromChannel: C.VENDURE_PRODUCT_REMOVAL_REFUSED,
 } as const satisfies Readonly<Record<string, string>>;
 
 export const CHANNELS_DELETED_BY: Readonly<Record<string, string>> = { deleteChannel: 'id', deleteChannels: 'ids' };

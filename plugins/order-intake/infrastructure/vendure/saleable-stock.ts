@@ -32,6 +32,11 @@ function demandOf(order: OrderUnits, variants: ReadonlyMap<string, ProductVarian
   });
 }
 
+function firstRemoved(demand: readonly VariantDemand[]): string | null {
+  const removed = demand.find(({ variant }) => variant.deletedAt !== null);
+  return removed === undefined ? null : `variant ${String(removed.variant.id)} was removed`;
+}
+
 /** Checks an order's units against the stock, whose rows it locks until the caller's transaction ends. */
 @Injectable()
 export class SaleableStockCheck {
@@ -42,12 +47,13 @@ export class SaleableStockCheck {
   ) {}
 
   async assertStillSaleable(ctx: RequestContext, order: OrderUnits): Promise<void> {
-    const short = await this.firstShortfall(ctx, order);
-    if (short !== null) throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, short);
+    const demand = await this.lockedDemandOf(ctx, order);
+    const problem = firstRemoved(demand) ?? (await this.firstShortfall(ctx, demand));
+    if (problem !== null) throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, problem);
   }
 
   async isSaleable(ctx: RequestContext, order: OrderUnits): Promise<boolean> {
-    return (await this.firstShortfall(ctx, order)) === null;
+    return (await this.firstShortfall(ctx, await this.lockedDemandOf(ctx, order))) === null;
   }
 
   async shortagesOf(ctx: RequestContext, { order, unheld, variants }: SaleToCheck): Promise<StockShortage[]> {
@@ -78,8 +84,12 @@ export class SaleableStockCheck {
     return this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
   }
 
-  private async firstShortfall(ctx: RequestContext, order: OrderUnits): Promise<string | null> {
-    for (const { variant, quantity } of demandOf(order, await this.lockStockOf(ctx, order))) {
+  private async lockedDemandOf(ctx: RequestContext, order: OrderUnits): Promise<readonly VariantDemand[]> {
+    return demandOf(order, await this.lockStockOf(ctx, order));
+  }
+
+  private async firstShortfall(ctx: RequestContext, demand: readonly VariantDemand[]): Promise<string | null> {
+    for (const { variant, quantity } of demand) {
       const saleable = await this.sellableOf(ctx, variant);
       if (quantity > saleable) return `variant ${String(variant.id)} has ${String(saleable)} left`;
     }

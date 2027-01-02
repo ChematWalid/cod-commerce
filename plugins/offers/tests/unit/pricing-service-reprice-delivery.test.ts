@@ -1,5 +1,6 @@
 import type { AgreedDelivery, QuoteRequestInput } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { NOTHING_HELD } from '../../domain/kept-lines';
 import { UNRESOLVED_SHIPPING } from '../../domain/snapshot';
 import { anActiveOffer, scopeA } from '../support/offer-records';
 import { aRequest, PRODUCT_1_TARGET, setUpPricing } from '../support/pricing-service';
@@ -110,6 +111,54 @@ describe('PricingService.repriceOrder: an address with no delivery price today',
       const typed = await reprice([aRequest(2), aRequest(1)], { current: AGREED_FREE, next: TYPED_FREE }, [offer.id]);
 
       expect([ended, typed]).toMatchObject([{ hasDeliveryPrice: false }, { hasDeliveryPrice: true }]);
+    });
+  });
+});
+
+describe('PricingService.repriceOrder: free delivery reached with a product no longer sold', () => {
+  const SHIRT = { variantId: '99', quantity: 1 };
+  const CAP = { variantId: '12', quantity: 1 };
+  const AGREED_SHIRT = { ...SHIRT, productId: '5', agreedPrice: 3_000, contents: null };
+  const FROM_5000 = { kind: 'free_delivery', config: { threshold: { type: 'amount', min: 5_000 } }, targets: [] };
+
+  const setUp = (offSale: 'disabled' | 'deleted') => {
+    const pricing = setUpPricing();
+    if (offSale === 'disabled') pricing.liveVariants.existing.add(SHIRT.variantId);
+    const offer = anActiveOffer(FROM_5000);
+    pricing.seed(scopeA, offer);
+    const reprice = (current: (typeof SHIRT)[], next: (typeof SHIRT)[], agreed: AgreedDelivery, offerIds: string[]) =>
+      pricing.service.repriceOrder(pricing.stores.contextOf(scopeA), {
+        ...{ current: aRequest(1, { lines: current }), next: aRequest(1, { lines: next }), storedTotal: 6_000 },
+        ...{ orderUsage: { offerIds, codes: [] }, agreedDelivery: same(agreed) },
+        held: { ...NOTHING_HELD, own: [AGREED_SHIRT] },
+      });
+    return { offer, reprice };
+  };
+
+  it.each(['disabled', 'deleted'] as const)('has no price once the other product leaves (%s)', async (offSale) => {
+    const { offer, reprice } = setUp(offSale);
+
+    const ended = await reprice([SHIRT, CAP], [SHIRT], AGREED_FREE, [offer.id]);
+
+    expect(ended).toMatchObject({ available: true, hasDeliveryPrice: false, drift: null });
+  });
+
+  it.each(['disabled', 'deleted'] as const)('has no price once it is taken out itself (%s)', async (offSale) => {
+    const { offer, reprice } = setUp(offSale);
+
+    const ended = await reprice([SHIRT, CAP], [CAP], AGREED_FREE, [offer.id]);
+
+    expect(ended).toMatchObject({ available: true, hasDeliveryPrice: false, drift: null });
+  });
+
+  it.each(['disabled', 'deleted'] as const)('is free once the edit reaches it (%s)', async (offSale) => {
+    const { offer, reprice } = setUp(offSale);
+
+    const reached = await reprice([SHIRT], [SHIRT, CAP], AGREED_500, []);
+
+    expect(reached).toMatchObject({
+      ...{ available: true, hasDeliveryPrice: true, drift: null },
+      after: { total: 6_000, applied: [{ offerId: offer.id, amount: 500 }] },
     });
   });
 });

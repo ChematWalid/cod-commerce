@@ -58,7 +58,6 @@ export function orderFieldsOf({ priced, buyerOrdersBefore }: EvaluatedCart): Ord
   };
 }
 
-/** The engine's pricing of a cart and the quote the buyer gets. */
 export interface PricedCart {
   readonly priced: PricedQuote;
   readonly quote: Quote;

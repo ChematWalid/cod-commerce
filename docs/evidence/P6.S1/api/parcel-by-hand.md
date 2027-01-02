@@ -1,6 +1,6 @@
 # POST /orders/:id/parcel-doubts/settle, dealt with by hand
 
-A carrier has a parcel that no order can follow: its product was deleted. Staff say whether the goods came back. Needs `orders.parcels.settle-doubt`.
+A carrier has a parcel that no order can follow: its product was deleted while it had stock. The catalogue refuses that today, so this run deletes it in the database, as it could be before. Staff say whether the goods came back. Needs `orders.parcels.settle-doubt`.
 
 ### The only answer left
 
@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1a4-31kSvLLyMJuNnK2dSSJ15IsYRTI"
-date: Sat, 02 Jan 2027 10:06:43 GMT
+etag: W/"1a4-Ltb4UZYxM4iRaPuZich/CK/kyHY"
+date: Sat, 02 Jan 2027 14:37:33 GMT
 
 [
   {
@@ -24,13 +24,13 @@ date: Sat, 02 Jan 2027 10:06:43 GMT
     "leadsTo": null,
     "blockedBy": "productDeleted",
     "agent": {
-      "id": "265058041748000768",
+      "id": "265126196579139584",
       "name": "Elogistia Setif",
       "system": "elogistia"
     },
-    "sentAt": "2027-01-02T10:06:01.928Z",
+    "sentAt": "2027-01-02T14:36:51.317Z",
     "foundNumber": "ELO-SYN-FOUND",
-    "neverSentAt": "2027-01-02T10:06:04.231Z",
+    "neverSentAt": "2027-01-02T14:36:53.609Z",
     "isCarrierStillAsked": false,
     "needsTrackingNumber": false,
     "needsCarrierParcelId": false,
@@ -42,21 +42,21 @@ date: Sat, 02 Jan 2027 10:06:43 GMT
 ### Its delivery account can't be deleted yet: 409
 
 ```http
-DELETE http://127.0.0.1:23100/delivery/carriers/265058041748000768
+DELETE http://127.0.0.1:23100/delivery/carriers/265126196579139584
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"f7-z9mHbJ9khwbi9i+jJl7yzy3ynuk"
-date: Sat, 02 Jan 2027 10:06:43 GMT
+etag: W/"f7-GWfGqnn37Ae8Tg/aK0ySC+MCSfc"
+date: Sat, 02 Jan 2027 14:37:33 GMT
 
 {
   "statusCode": 409,
   "code": "carriers.account-has-parcels-in-doubt",
   "message": "1 parcel sent with this account waits for an answer. Answer on the page of its order, then delete the account.",
-  "path": "/delivery/carriers/265058041748000768",
+  "path": "/delivery/carriers/265126196579139584",
   "parcels": 1
 }
 ```
@@ -76,8 +76,8 @@ Content-Type: application/json
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
-etag: W/"9a-lJSikLwi603TLqxTdPhJafbG/pU"
-date: Sat, 02 Jan 2027 10:06:43 GMT
+etag: W/"9a-5lEe2+loATRaUwce2UD4m5ejAfE"
+date: Sat, 02 Jan 2027 14:37:33 GMT
 
 {
   "statusCode": 422,
@@ -104,13 +104,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"99-iDTi2TmV+QIahFx7ekvrWnmzoIM"
-date: Sat, 02 Jan 2027 10:06:44 GMT
+etag: W/"99-iOc6RSFT7uOmk1zGsj/PZXwQ/vY"
+date: Sat, 02 Jan 2027 14:37:34 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-02T10:06:44.305Z",
+  "timestamp": "2027-01-02T14:37:34.724Z",
   "path": "/orders/<ORDER_BYHAND>/parcel-doubts/settle"
 }
 ```
@@ -132,8 +132,8 @@ Content-Type: application/json
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
-etag: W/"8a-DzJQvnd1pUfbze2IwxU1OarYMR0"
-date: Sat, 02 Jan 2027 10:06:44 GMT
+etag: W/"8a-0LeNGhTUoVWOWpVxnSYnI2T238U"
+date: Sat, 02 Jan 2027 14:37:34 GMT
 
 {
   "statusCode": 404,
@@ -159,8 +159,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"e6-0la8sEkabNJiHq+hsyaTHfEr0Ys"
-date: Sat, 02 Jan 2027 10:06:44 GMT
+etag: W/"e6-gJ5w+40rylb30U4SiwkYL9KWLPg"
+date: Sat, 02 Jan 2027 14:37:34 GMT
 
 {
   "statusCode": 409,
@@ -196,7 +196,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"3b-jyBV/yLnN06jioKs/XHfE+CeNPk"
-date: Sat, 02 Jan 2027 10:06:44 GMT
+date: Sat, 02 Jan 2027 14:37:35 GMT
 
 {
   "shortItems": [],
@@ -230,8 +230,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"cf-nVwK58+7J3/l/Cjq5VChXZYSqrU"
-date: Sat, 02 Jan 2027 10:06:44 GMT
+etag: W/"cf-wGyBjbcnpIBuED+s65KQRA6qCgM"
+date: Sat, 02 Jan 2027 14:37:35 GMT
 
 {
   "statusCode": 409,
@@ -252,7 +252,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w"
-date: Sat, 02 Jan 2027 10:06:45 GMT
+date: Sat, 02 Jan 2027 14:37:35 GMT
 
 []
 ```
@@ -260,12 +260,12 @@ date: Sat, 02 Jan 2027 10:06:45 GMT
 ### Its delivery account can be deleted now
 
 ```http
-DELETE http://127.0.0.1:23100/delivery/carriers/265058041748000768
+DELETE http://127.0.0.1:23100/delivery/carriers/265126196579139584
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 HTTP/1.1 204 No Content
-date: Sat, 02 Jan 2027 10:06:45 GMT
+date: Sat, 02 Jan 2027 14:37:35 GMT
 ```
 

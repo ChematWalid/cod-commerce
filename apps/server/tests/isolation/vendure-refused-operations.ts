@@ -43,6 +43,12 @@ const ARGUMENTS: Readonly<Record<Refused, string>> = {
   deleteStockLocations: 'input: [{ id: "1" }]',
   assignStockLocationsToChannel: LOCATION_ON_CHANNEL,
   removeStockLocationsFromChannel: LOCATION_ON_CHANNEL,
+  deleteProduct: 'id: "1"',
+  deleteProducts: 'ids: ["1"]',
+  deleteProductVariant: 'id: "1"',
+  deleteProductVariants: 'ids: ["1"]',
+  removeProductsFromChannel: 'input: { productIds: ["1"], channelId: "1" }',
+  removeProductVariantsFromChannel: 'input: { productVariantIds: ["1"], channelId: "1" }',
 };
 
 const variablesIn = (passed: string): string =>

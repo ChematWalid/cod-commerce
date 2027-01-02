@@ -9,7 +9,15 @@ import {
   correctionWordsOf,
   isCorrectable,
 } from '../model/correct-entry-form';
-import { authorOf, BUCKET_LABEL_IDS, changeOf, countedWordsOf, reasonLabelIdOf, signOf } from '../model/entry-view';
+import {
+  authorOf,
+  BUCKET_LABEL_IDS,
+  changeOf,
+  countedWordsOf,
+  otherOptionIdOf,
+  reasonLabelIdOf,
+  signOf,
+} from '../model/entry-view';
 import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
 
 export interface EntryProps {
@@ -119,6 +127,11 @@ export function EntryReason({ entry, correcting }: EntryProps & { readonly corre
       {correction !== null && (
         <span className="text-muted-foreground text-sm">
           <Said words={correction} />
+        </span>
+      )}
+      {entry.otherOption !== undefined && (
+        <span className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
+          {i18n._(otherOptionIdOf(entry), { option: isolateName(entry.otherOption) })}
         </span>
       )}
       {entry.isAlreadyPaid === true && (

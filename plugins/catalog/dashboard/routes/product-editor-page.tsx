@@ -6,6 +6,8 @@ import { ActionBarItem, Button, Page, PageActionBar, PageTitle } from '@vendure/
 import { type ReactNode, useMemo, useState } from 'react';
 import { EditorBlocks, type EditorBlocksProps } from '../components/editor-blocks';
 import { ResetDialog } from '../components/reset-dialog';
+import { BecomeDialog } from '../components/become-dialog';
+import { StockRefusalDialog } from '../components/stock-refusal-dialog';
 import {
   CREATE_PRODUCTS_KEY,
   EDIT_PRODUCTS_KEY,
@@ -19,6 +21,7 @@ import { useEditorSave } from '../hooks/use-editor-save';
 import { useStoreScope } from '../hooks/use-store-scope';
 import { type EditorForm, type EditorFormErrors, editorFormOf, emptyEditorForm } from '../model/editor-form';
 import { editorLoadViewOf } from '../model/editor-load';
+import { type Becoming, becomeQuestionOf, type StockRefusal } from '../model/in-the-way';
 import { packRefreshOf } from '../model/editor-refresh';
 import { resetsVariants } from '../model/options-draft';
 import { type StoreScope, useHeldPermissions } from '../queries';
@@ -51,6 +54,7 @@ function useEditorState(product: CatalogProductDto | null) {
   const [errors, setErrors] = useState<EditorFormErrors>({});
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const [confirming, setConfirming] = useState(false);
+  const [refusal, setRefusal] = useState<StockRefusal | null>(null);
   const onChange = (change: Partial<EditorForm>): void => {
     setForm((current) => ({ ...current, ...change }));
   };
@@ -60,11 +64,13 @@ function useEditorState(product: CatalogProductDto | null) {
     errors,
     warnings,
     confirming,
+    refusal,
     setForm,
     setSaved,
     setErrors,
     setWarnings,
     setConfirming,
+    setRefusal,
     onChange,
   };
 }
@@ -85,17 +91,19 @@ function useEditorController(props: EditorProps) {
     scope: props.scope,
     saved: state.saved,
     onInvalid: state.setErrors,
+    onStockRefused: state.setRefusal,
     onSaved: (answer) => {
       const next = editorFormOf(answer.product);
       state.setForm(next);
       state.setSaved(next);
       state.setErrors({});
+      state.setRefusal(null);
       state.setWarnings(answer.warnings);
     },
   });
-  const submit = (): void => {
+  const submit = (becomes: readonly Becoming[] = []): void => {
     state.setConfirming(false);
-    save.mutate(state.form);
+    save.mutate({ form: state.form, becomes });
   };
   const askFirst = props.productId !== null && resetsVariants(state.saved.options, state.form.options);
   return {
@@ -109,7 +117,9 @@ function useEditorController(props: EditorProps) {
       ? () => {
           state.setConfirming(true);
         }
-      : submit,
+      : () => {
+          submit();
+        },
   };
 }
 
@@ -155,6 +165,22 @@ function blocksPropsOf(
   };
 }
 
+interface SaveRefusalProps {
+  readonly refusal: StockRefusal;
+  readonly productName: string;
+  readonly editor: EditorController;
+}
+
+function SaveRefusal({ refusal, productName, editor }: SaveRefusalProps): ReactNode {
+  const question = becomeQuestionOf(refusal);
+  const onClose = (): void => {
+    editor.state.setRefusal(null);
+  };
+  if (question === null) return <StockRefusalDialog refusal={refusal} productName={productName} onClose={onClose} />;
+  const asked = { question, productName, pending: editor.pending, onAnswer: editor.submit, onClose };
+  return <BecomeDialog {...asked} />;
+}
+
 function EditorPage(props: EditorProps): ReactNode {
   const { i18n } = useLingui();
   const editor = useEditorController(props);
@@ -174,11 +200,16 @@ function EditorPage(props: EditorProps): ReactNode {
       <EditorBlocks {...blocksPropsOf(props, editor, previews)} />
       <ResetDialog
         open={state.confirming}
-        onConfirm={editor.submit}
+        onConfirm={() => {
+          editor.submit();
+        }}
         onClose={() => {
           state.setConfirming(false);
         }}
       />
+      {state.refusal !== null && (
+        <SaveRefusal refusal={state.refusal} productName={state.saved.title} editor={editor} />
+      )}
     </Page>
   );
 }

@@ -107,6 +107,7 @@ describe('archiving a store with a parcel nobody answered for', { timeout: TEST_
     const { a, b } = suite.fixtures;
     const order = await kit.confirmed(a.stores[1]);
     const accountId = await kit.account('finds');
+    await kit.api().sql(`UPDATE cod_order SET status = 'Cancelled' WHERE id = $1`, [order.codOrderId]);
     const id = await kit.parcel(order, accountId);
     const change = (to: string) => kit.api().sql(`UPDATE parcel SET ${to} WHERE id = $1`, [id]);
 

@@ -1,4 +1,4 @@
-import type { OutboxTopic, StockReason, TrackingStatus } from '@cod/shared';
+import type { OutboxTopic, PermissionKey, StockReason, TrackingStatus } from '@cod/shared';
 
 export const INVENTORY_MOVEMENT_TABLE = 'inventory_movement';
 export const INVENTORY_MOVEMENT_PREMAKE_MONTHS = 3;
@@ -12,13 +12,18 @@ export const CONSOLIDATED_MOVES_AT_ONCE_MAX = 50;
 
 export const INVENTORY_FAILURE_MAX_LENGTH = 200;
 
+export const SEE_STOCK_KEY = 'inventory.stock.view' satisfies PermissionKey;
+
 export const INVENTORY_METER_NAME = 'cod-platform';
 export const INVENTORY_METRICS = {
   stockMovements: 'stock_movements_total',
   stockTransfers: 'stock_transfers_total',
+  optionMoves: 'stock_option_moves_total',
   packagingLow: 'packaging_low_total',
   holdMismatches: 'inventory_hold_mismatch_items',
   soldOutChanged: 'sold_out_changed_total',
+  removalsBlocked: 'inventory_removals_blocked_total',
+  optionsRenamed: 'inventory_options_renamed_total',
   countAnswers: 'inventory_count_answers_total',
   sheetRows: 'stock_sheet_rows_total',
   sheetDuration: 'stock_sheet_duration_seconds',
@@ -26,6 +31,7 @@ export const INVENTORY_METRICS = {
 export const INVENTORY_SPANS = {
   transfer: 'inventory.transfer',
   consolidate: 'inventory.consolidate',
+  moveToOption: 'inventory.move_to_option',
   sync: 'inventory.sync',
   sheet: 'inventory.sheet',
 } as const;

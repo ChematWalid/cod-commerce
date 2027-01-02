@@ -14,6 +14,7 @@ import type { OrderComponentStore } from '../domain/ports/order-goods.port';
 import { CodOrderItemComponentEntity } from './cod-order-item-component.entity';
 import type { CodOrderItemEntity } from './cod-order-item.entity';
 import { toRequestContext } from './request-context';
+import { VariantNamesReader } from './vendure/variant-names.reader';
 
 @Injectable()
 export class CodOrderItemComponentRepository implements OrderComponentStore {
@@ -21,15 +22,23 @@ export class CodOrderItemComponentRepository implements OrderComponentStore {
 
   constructor(
     repositories: TenantRepositoryFactory,
+    private readonly names: VariantNamesReader,
     @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
   ) {
     this.components = repositories.for(CodOrderItemComponentEntity);
   }
 
   async insert(ctx: OperationContext, components: readonly NewCodOrderItemComponent[]): Promise<void> {
+    if (components.length === 0) return;
+    const request = toRequestContext(ctx);
+    const nameOf = await this.names.of(
+      request,
+      components.map(({ variantId }) => variantId),
+    );
     for (const component of components) {
-      const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(component.businessId));
-      await this.components.insert(scope, { ...component, id: this.ids.next() });
+      const scope = new RequestTenantScope(request, toBusinessId(component.businessId));
+      const variantName = nameOf(component.variantId);
+      await this.components.insert(scope, { ...component, variantName, id: this.ids.next() });
     }
   }
 

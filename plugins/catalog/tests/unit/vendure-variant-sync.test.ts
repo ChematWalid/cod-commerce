@@ -61,4 +61,37 @@ describe('VendureVariantSync', () => {
     // Assert
     expect(updated.map((input) => input.id)).toEqual([5, 6, 7]);
   });
+
+  it('shows the variant that becomes the product without options', async () => {
+    const updated: unknown[] = [];
+    const variants = {
+      update: (_ctx: unknown, inputs: unknown[]) => Promise.resolve(updated.push(...inputs)),
+    } as unknown as ProductVariantService;
+    const target = { ctx: {} as RequestContext, productId: toCoreId('9'), language: LanguageCode.ar };
+    const keep = [{ id: '5', name: 'Shirt', optionValues: [], takesNewOptions: true as const }];
+
+    await new VendureVariantSync(variants).rename(target, { keep, create: [], remove: [] }, [], []);
+
+    expect(updated).toMatchObject([{ id: 5, optionIds: [], customFields: { isHidden: false } }]);
+  });
+
+  it('gives a variant that becomes another option its new options, even under the same name', async () => {
+    const updated: unknown[] = [];
+    const variants = {
+      update: (_ctx: unknown, inputs: unknown[]) => Promise.resolve(updated.push(...inputs)),
+    } as unknown as ProductVariantService;
+    const target = { ctx: {} as RequestContext, productId: toCoreId('9'), language: LanguageCode.ar };
+    const keep = [
+      { id: '5', name: 'Red / S', optionValues: ['Red', 'S'], takesNewOptions: true as const },
+      { id: '6', name: 'Same', optionValues: ['Red', 'S'] },
+    ];
+    const current = [
+      { id: toCoreId('5'), name: 'Red / S' },
+      { id: toCoreId('6'), name: 'Same' },
+    ];
+
+    await new VendureVariantSync(variants).rename(target, { keep, create: [], remove: [] }, groups, current as never);
+
+    expect(updated).toEqual([{ id: 5, translations: [{ languageCode: 'ar', name: 'Red / S' }], optionIds: [1, 3] }]);
+  });
 });

@@ -7,7 +7,7 @@ import {
 } from '@cod/plugin-merchant-shell/shell-api';
 import { CATALOG_PAGE_SIZE, CATALOG_PRODUCT_LIST_BLOCK_ID, CATALOG_PRODUCT_LIST_PAGE_ID } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import {
   ActionBarItem,
   Button,
@@ -23,17 +23,12 @@ import { ProductTable } from '../components/product-table';
 import type { TableSelection } from '../components/selection-cells';
 import { SoldOutBar } from '../components/sold-out-bar';
 import type { RowCommand } from '../components/row-actions';
+import { StockRefusalDialog } from '../components/stock-refusal-dialog';
 import { StatusTabs } from '../components/status-tabs';
-import {
-  CREATE_PRODUCT_TEST_ID,
-  NEW_PRODUCT_PATH,
-  PRODUCT_LIST_TEST_ID,
-  PRODUCTS_EMPTY_TEST_ID,
-  productPathOf,
-} from '../constants';
+import { CREATE_PRODUCT_TEST_ID, NEW_PRODUCT_PATH, PRODUCT_LIST_TEST_ID, PRODUCTS_EMPTY_TEST_ID } from '../constants';
 import type { CatalogProductRowDto } from '../dto';
 import { type ListSelectionControl, useListSelection } from '../hooks/use-list-selection';
-import { useProductCommand } from '../hooks/use-product-commands';
+import { useRowCommands } from '../hooks/use-row-commands';
 import { useStoreScope } from '../hooks/use-store-scope';
 import {
   clampPage,
@@ -81,21 +76,6 @@ function useListState() {
   const [state, setState] = useState<ProductListState>(INITIAL_LIST_STATE);
   const deferredSearch = useDeferredValue(state.search);
   return { state, query: listQueryOf({ ...state, search: deferredSearch }), setState };
-}
-
-/** Runs a row action: Edit opens the editor, Set draft runs at once, Delete asks first. */
-function useRowCommands(storeAlias: string, scope: StoreScope | null) {
-  const navigate = useNavigate();
-  const [deleting, setDeleting] = useState<CatalogProductRowDto | null>(null);
-  const command = useProductCommand(scope, () => {
-    setDeleting(null);
-  });
-  const onCommand = (action: RowCommand, product: CatalogProductRowDto): void => {
-    if (action === 'edit') void navigate({ to: storePathFor(productPathOf(product.id), storeAlias) });
-    if (action === 'set-draft') command.mutate({ command: 'set-draft', productId: product.id });
-    if (action === 'delete') setDeleting(product);
-  };
-  return { onCommand, deleting, setDeleting, command };
 }
 
 /** What the table ticks with: the selection, and how much of the page shown it holds. */
@@ -255,6 +235,32 @@ function actionBarItemsOf(held: ReadonlySet<string>, storeAlias: string): ReactN
   ));
 }
 
+function RowDialogs({ rows }: { readonly rows: ReturnType<typeof useRowCommands> }): ReactNode {
+  return (
+    <>
+      <ConfirmDeleteDialog
+        item={rows.deleting}
+        {...DELETE_DIALOG_PROPS}
+        pending={rows.command.isPending}
+        onConfirm={(product) => {
+          rows.command.mutate({ command: 'delete', productId: product.id });
+        }}
+        onClose={() => {
+          rows.setDeleting(null);
+        }}
+      />
+      {rows.refused !== null && (
+        <StockRefusalDialog
+          {...rows.refused}
+          onClose={() => {
+            rows.setRefused(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 /**
  * The store's products (the `products.all` leaf): tabs, search, filters, the table, its row actions and selection
  * (AC4). The page's `entity` hands action-bar items the list's query and the ticked products (D2201).
@@ -284,17 +290,7 @@ export function ProductListPage({ store }: ShellPageProps): ReactNode {
           <ProductList list={list} selection={selection} scope={scope} held={held} onCommand={rows.onCommand} />
         </FullWidthPageBlock>
       </PageLayout>
-      <ConfirmDeleteDialog
-        item={rows.deleting}
-        {...DELETE_DIALOG_PROPS}
-        pending={rows.command.isPending}
-        onConfirm={(product) => {
-          rows.command.mutate({ command: 'delete', productId: product.id });
-        }}
-        onClose={() => {
-          rows.setDeleting(null);
-        }}
-      />
+      <RowDialogs rows={rows} />
     </Page>
   );
 }

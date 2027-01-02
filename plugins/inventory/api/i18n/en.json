@@ -9,6 +9,10 @@
   "error": {
     "inventory-invalid-input": "Some of the details are not valid.",
     "inventory-item-not-found": "This product is not counted in this store.",
+    "inventory-option-removed": "This option was removed from its product. Its units can only be corrected, written off or moved to another option.",
+    "inventory-option-not-counted": "This option isn’t counted yet. Add it to the stock with 0 units first.",
+    "inventory-option-prices-differ": "The two options have different buy prices, and moving would change the value of your stock. Set one buy price for both first; that also changes the value of your stock.",
+    "inventory-option-price-missing": "One of the two options has no buy price. Enter it first, then move the units.",
     "inventory-entry-not-found": "This entry can’t be corrected. Reload the page.",
     "inventory-store-stock-forbidden": "You can’t see the stock of one of these stores. Choose other stores, or ask your team’s admin for access.",
     "inventory-every-store-needed": "Totals of the whole business need access to the stock of every store. Choose the stores you want totals for.",

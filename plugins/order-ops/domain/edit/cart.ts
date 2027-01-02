@@ -36,12 +36,13 @@ export interface PackedShare extends PackedUnits {
   readonly shareTotal: number;
 }
 
-interface Refusable {
+interface StoredFacts {
   readonly refusedQuantity?: number;
+  readonly variantName?: string | null;
 }
 
-export interface StoredEditItem extends EditItem, Refusable {
-  readonly packed: readonly (PackedShare & Refusable)[];
+export interface StoredEditItem extends EditItem, StoredFacts {
+  readonly packed: readonly (PackedShare & StoredFacts)[];
 }
 
 export type NewEditItem = EditItem & { readonly id: string };

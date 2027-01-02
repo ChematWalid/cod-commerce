@@ -63,6 +63,9 @@ function VariantMenu({ item, actions }: Omit<VariantActionsProps, 'storeId'>): R
         >
           {i18n._('inventory.see-movements')}
         </DropdownMenuItem>
+        {changes.has('move-to-option') && (
+          <DialogItem dialog="move-to-option" labelId="inventory.move-to-option" onPick={open} />
+        )}
         {changes.has('transfer') && <DialogItem dialog="transfer" labelId="inventory.transfer" onPick={open} />}
         {changes.has('edit') && <DialogItem dialog="edit" labelId="inventory.edit" onPick={open} />}
         {changes.has('stop') && <DialogItem dialog="stop" labelId="inventory.stop" isDestructive onPick={open} />}

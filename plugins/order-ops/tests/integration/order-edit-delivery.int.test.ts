@@ -109,6 +109,49 @@ describe('editing an order whose delivery has no price today (issue 935)', () =>
     expect(more.after).toMatchObject({ total: SHIRT_PRICE + 2 * CAP_PRICE, shipping: 0 });
     expect(ended).toEqual(UNPRICED);
     expect([answer.status, seen.after.total]).toEqual([200, SHIRT_PRICE + 400]);
-    expect([uses, await kit.usesOf(offerId)]).toEqual([1, 0]);
+    const usesAfter = await kit.usesOf(offerId);
+    await kit.pause(offerId);
+
+    expect([uses, usesAfter]).toEqual([1, 0]);
+  });
+
+  describe.each(['disabled', 'deleted'] as const)('with a product that is %s since', (offSale) => {
+    const freeFrom2000 = (title: string) =>
+      kit.publish({
+        ...{ kind: 'free_delivery', title, targets: [] },
+        config: { threshold: { type: 'amount', min: 2_000 } },
+      });
+
+    it('refuses a change that ends the free delivery, until staff type a price', async () => {
+      const offerId = await freeFrom2000(`Free with a ${offSale} shirt`);
+      const { shirt, cap, order } = await anOrder(`Free, then ${offSale}`);
+      await serves(false, ALGIERS);
+      await kit.takeOffSale(shirt, offSale);
+
+      const refused = [
+        await kit.previewRefusalOf(order, [line(shirt)]),
+        await kit.refusalOf(order, [line(shirt)]),
+        await kit.refusalOf(order, [line(cap)]),
+      ];
+      const typed = { ...(await orders.bodyOf(order.codOrderId, [line(shirt)])), ...FREE, shippingPrice: 400 };
+      const { seen, answer } = await orders.editAtPreview(order.codOrderId, typed);
+      await kit.pause(offerId);
+
+      expect(refused).toEqual([UNPRICED, UNPRICED, UNPRICED]);
+      expect([answer.status, seen.after.total]).toEqual([200, SHIRT_PRICE + 400]);
+    });
+
+    it('makes the delivery free once the change reaches the offer', async () => {
+      const offerId = await freeFrom2000(`Reached with a ${offSale} shirt`);
+      const { shirt, cap } = await kit.aShirtAndACap(`Paid, then ${offSale}`);
+      const order = await kit.place([line(shirt)]);
+      await serves(false, ALGIERS);
+      await kit.takeOffSale(shirt, offSale);
+
+      const reached = await kit.edited(order, [line(shirt), line(cap)]);
+      await kit.pause(offerId);
+
+      expect(reached.after).toMatchObject({ total: SHIRT_PRICE + CAP_PRICE, shipping: 0 });
+    });
   });
 });

@@ -32,7 +32,6 @@ export interface Given {
   readonly isCountedNow?: boolean;
   readonly isDepotOpen?: boolean;
   readonly atDepot?: number;
-  readonly deleted?: readonly string[];
 }
 
 export function foundUnitsWorld({
@@ -42,7 +41,7 @@ export function foundUnitsWorld({
   ...given
 }: Given) {
   const { outs = [outWith('70')], earlier = [moveOf(2), moveOf(-2)], taken = [moveOf(2)] } = given;
-  const { isDepotOpen = true, atDepot = 5, deleted = [] } = given;
+  const { isDepotOpen = true, atDepot = 5 } = given;
   const { book, stored, locations, unitsAt } = new LocationWorld();
   locations.set(MAIN, MAIN_LOCATION);
   locations.set(DEPOT, { ...MAIN_LOCATION, id: DEPOT, isDefault: false, holdsRest: false, isOpen: isDepotOpen });
@@ -82,8 +81,8 @@ export function foundUnitsWorld({
         }),
     },
     products: {
-      namesOfExisting: (_store: unknown, ids: readonly string[]) =>
-        Promise.resolve(new Map(ids.filter((id) => !deleted.includes(id)).map((id) => [id, `Product ${id}`]))),
+      namesOf: (_store: unknown, ids: readonly string[]) =>
+        Promise.resolve(new Map(ids.map((id) => [id, `Product ${id}`]))),
     },
     shelf: { variantOf: () => Promise.resolve({ productId: '3', isCounted: isCountedNow }) },
     movements: { record: (_scope: unknown, draft: MovementDraft) => Promise.resolve(void journal.push(draft)) },

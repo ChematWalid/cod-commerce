@@ -335,6 +335,7 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 | `VisitorFlushStalled` (notify) | `visitor-flush` (every 30 s) has not succeeded for 4 intervals: page views pile up in Valkey and `VisitorWritesShed` follows. | Worker up? Then Postgres and the flush task logs; the buffer is written on the next run. |
 | `StorefrontStoreRefusalsHigh` (notify) | More than one storefront call per second answered the empty 404 of a refused store for 10 min (`tenancy_store_refusals_total`). | After a deploy: the storefront and api disagree on the internal signature key (`kid`) or the store resolution broke, so every store reads 404. Compare the storefront's and api's signing keys, check an archived or renamed store, and the `tenancy.host_cache.*` and `tenancy.host_invalidation.*` log events. A scan from one source is harmless: check the edge firewall logs. |
 | `SnowflakeLeaseLost` (page) | A process found another owner on its worker id lease (`tenancy_snowflake_lease_events_total{event="lost"}`). It takes a new id at once. | Read the `tenancy.snowflake.lease_lost` line and check Valkey (restart, eviction, failover). Restart the process if `lease_failed` lines follow. |
+| `tenancy_store_archives_refused_total{reason}` (no alert) | A store was not archived: open orders, open returns, a parcel without an answer, or the last store. | Nothing to do: the refusal says what to finish. `tenancy.store_archive_refused` names the store. |
 | `HostInvalidationFailing` (notify) | Deleting or publishing a store's cached host failed (`tenancy_host_invalidation_failures_total`). | Check Valkey; `tenancy.host_invalidator.*` lines name the step. It retries for about 30 s, then the entry lives until its TTL (1 day). |
 | `JobFailureRatioHigh` (notify) | The queue's runs fail (`jobs_runs_total`); `queue` names it. | Worker logs for that job; the failed set in the dashboard's Scheduled tasks and jobs view. `exhausted` runs do not retry by themselves unless a reconciler owns the row. |
 | `BreakerOpenLong` (notify) | A provider failed, and failed again at each probe, more than 5 times in 15 min; `breaker` names it. | Check the provider's status and the `jobs.breaker.opened` lines. Nothing to restart: the breaker closes at the first successful probe. |
@@ -492,7 +493,11 @@ the carrier after a count had already left them out, so that they are not taken 
 beside an unconfirmed parcel says whether the parcel's units are in its number (`countedShipments` of its line; 6d-1): `inventory_count_answers_total{outcome}` is `asked` per question shown, `counted`
 or `left_out` per answer saved, and `changed` per count refused because the units came back meanwhile;
 `inventory.count_answered` names the orders. No alert: the member sees the refusal and counts again.
-`stock_sheet_rows_total{outcome}` counts the rows of confirmed
+`inventory_removals_blocked_total{kind}` is an option or a product that was not removed because units of it are
+`on-shelf`, `damaged`, `held` for orders or `with-carrier`; `inventory.removal_blocked` names the variants. No alert: the
+member reads what is left. `inventory_options_renamed_total` counts the old options that became a new one in a save and
+kept their stock; `inventory.kept_under_new_options` names them, and no stock movement is written. `stock_option_moves_total{outcome}` counts the requests to
+move units to another option of their product, `inventory.moved_to_option` names both. `stock_sheet_rows_total{outcome}` counts the rows of confirmed
 sheets, `stock_sheet_duration_seconds{step,outcome}` times each preview and each confirmed part (the proxy gives up after
 30 s), and `inventory.sheet_applied` names the sheet with its counts. `sold_out_changed_total{to}` counts counted variants
 whose units for sale reached 0 (`sold-out`) or came back (`on-sale`), once per transaction, by what it changed from its

@@ -23,6 +23,7 @@ import type {
   VariantRecord,
 } from '../../domain/product';
 import {
+  becomesProductWithoutOptions,
   createsDefaultVariant,
   type MatrixPlan,
   type NewVariant,
@@ -99,7 +100,9 @@ export class InMemoryProductCatalog implements ProductCatalogPort, ProductLookup
       .filter((variant) => !removed.has(variant.id))
       .map((variant) => {
         const planned = plan.keep.find((entry) => entry.id === variant.id);
-        return planned === undefined ? variant : { ...variant, name: planned.name, optionValues: planned.optionValues };
+        if (planned === undefined) return variant;
+        const isHidden = variant.isHidden && !becomesProductWithoutOptions(planned);
+        return { ...variant, name: planned.name, optionValues: planned.optionValues, isHidden };
       });
     return [...kept, ...plan.create.map((created) => this.variantOf(created, fields))];
   }

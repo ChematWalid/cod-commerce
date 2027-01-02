@@ -6,7 +6,7 @@ const [base, outDir, factsFile, tag, group] = process.argv.slice(2);
 const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
 const [lang, vp] = tag.split('-');
 const PHONE = { width: 390, height: 844 };
-const t = poCatalogue(lang, ['carriers', 'order-ops', 'customers']);
+const t = poCatalogue(lang, ['carriers', 'order-ops', 'customers', 'inventory']);
 
 const snap = (page, screen) => shoot(page, `found-order-${screen}-${tag}`, lang, { outDir, idle: false });
 const open = (page, orderId) => page.goto(`${base}/cod-orders/${orderId}`, { waitUntil: 'domcontentloaded' });
@@ -82,9 +82,15 @@ async function byHandHistory(page) {
   await snap(page, 'by-hand-history');
 }
 
+async function byHandRemoved(page) {
+  await page.goto(`${base}/inventory?q=Synthetic%20bookend`, { waitUntil: 'domcontentloaded' });
+  await visible(page.getByText(t('inventory.flag-removed'), { exact: true })).waitFor();
+  await snap(page, 'by-hand-removed');
+}
+
 const RUNS = {
   before: [notice, dialog, byHandNotice, byHandDialog, byHandCounted],
-  after: [first, made, byHandHistory],
+  after: [first, made, byHandHistory, byHandRemoved],
   customer: [customer],
 };
 

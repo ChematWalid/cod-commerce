@@ -118,7 +118,9 @@ describe('the missing units page', () => {
     const cleanup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(cleanup, DASHBOARD_URL);
     if (depotId !== '') await closeDepot(cleanup);
-    await adminApi(cleanup, 'mutation ($id: ID!) { deleteCatalogProduct(id: $id) }', { id: productId });
+    await adminApi(cleanup, 'mutation ($id: ID!) { setCatalogProductStatus(id: $id, status: draft) { id } }', {
+      id: productId,
+    });
     await removeAccountsNamed(cleanup, runId);
     await browser.close();
   });
