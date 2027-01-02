@@ -6,7 +6,7 @@ import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-ki
 import { OpenShipmentsQuery, openShipmentsStatement } from '../../infrastructure/open-shipments.query';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { parcelDoubtKit } from './parcel-doubt-kit';
-import { mostRowsInAStep, planOf } from './plan-kit';
+import { mostRowsInAStep, planOf, stepsOf } from './plan-kit';
 import { stockApiKit } from './stock-api-kit';
 import { stockReadsKit } from './stock-reads-kit';
 
@@ -18,7 +18,8 @@ const stock = stockApiKit(dispatching);
 const reads = stockReadsKit(dispatching);
 const { settle, inDoubt } = parcelDoubtKit(suite, dispatching, kit);
 
-const SOLD_BEFORE = 5_000;
+const SOLD_BEFORE = 50_000;
+const FIRST_COPY = '1000000000';
 const NOT_FINISHED = 20;
 const FEW_ROWS = 200;
 const VIEW_STOCK: PermissionKey = 'inventory.stock.view';
@@ -72,23 +73,26 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
 
   it('are found, for the page and for a count, without reading every sale of a product often sold', async () => {
     const { variantId, order } = await inDoubt('Often sold');
-    const copied = (id: string) => `'id', 1000000000 + n, '${id}', 1000000000 + n`;
+    const copiesOf = (table: string, patch: string, which: string) => `
+      INSERT INTO ${table} SELECT copied.*
+        FROM ${table} one, generate_series(1, ${String(SOLD_BEFORE)}) n,
+          LATERAL jsonb_populate_record(one, jsonb_build_object('id', ${FIRST_COPY} + n, ${patch})) copied
+        WHERE ${which};`;
+    const status = `CASE WHEN n <= ${String(NOT_FINISHED)} THEN 'Confirmed' ELSE 'Delivered' END`;
     await kit.sql(`
       SET LOCAL session_replication_role = replica;
-      INSERT INTO cod_order SELECT copy.*
-        FROM cod_order o, generate_series(1, ${String(SOLD_BEFORE)}) n, LATERAL jsonb_populate_record(o,
-          jsonb_build_object(${copied('orderId')}, 'orderNumber', NULL, 'quoteHash', NULL,
-            'status', CASE WHEN n <= ${String(NOT_FINISHED)} THEN 'Confirmed' ELSE 'Delivered' END)) copy
-        WHERE o.id = ${order.codOrderId};
-      INSERT INTO order_line SELECT (jsonb_populate_record(l, jsonb_build_object(${copied('orderId')}))).*
-        FROM order_line l, generate_series(1, ${String(SOLD_BEFORE)}) n WHERE l."productVariantId" = ${variantId};
-      INSERT INTO order_line_reference SELECT (jsonb_populate_record(r, jsonb_build_object(${copied('orderLineId')},
-        'fulfillmentId', 1000000000 + n))).*
-        FROM order_line_reference r, generate_series(1, ${String(SOLD_BEFORE)}) n
-        WHERE r."orderLineId" IN (SELECT id FROM order_line WHERE "orderId" = ${order.orderId});
-      INSERT INTO fulfillment SELECT (jsonb_populate_record(f, jsonb_build_object('id', 1000000000 + n,
-        'state', 'Delivered'))).*
-        FROM fulfillment f, generate_series(1, ${String(SOLD_BEFORE)}) n WHERE f.id = (SELECT max(id) FROM fulfillment);
+      ${copiesOf(
+        'cod_order',
+        `'orderId', ${FIRST_COPY} + n, 'orderNumber', NULL, 'quoteHash', NULL, 'status', ${status}`,
+        `one.id = ${order.codOrderId}`,
+      )}
+      ${copiesOf(
+        'order_line_reference',
+        `'orderLineId', ${FIRST_COPY} + n, 'fulfillmentId', ${FIRST_COPY} + n`,
+        `one."orderLineId" IN (SELECT id FROM order_line WHERE "orderId" = ${order.orderId})`,
+      )}
+      ${copiesOf('order_line', `'orderId', ${FIRST_COPY} + n`, `one."orderId" = ${order.orderId}`)}
+      ${copiesOf('fulfillment', `'state', 'Delivered'`, 'one.id = (SELECT max(id) FROM fulfillment)')}
       ANALYZE cod_order;
       ANALYZE order_line;
       ANALYZE order_line_reference;
@@ -98,8 +102,8 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     const plan = await planOf(kit.sql, openShipmentsStatement(scope, [kit.storeOf(kit.a()).id], [variantId]));
 
     expect((await listed(variantId))?.inDoubt).toMatchObject([{ units: 2 }]);
-    expect(mostRowsInAStep(plan)).toBeGreaterThan(NOT_FINISHED);
-    expect(mostRowsInAStep(plan)).toBeLessThan(FEW_ROWS);
+    expect(mostRowsInAStep(plan), stepsOf(plan)).toBeGreaterThan(NOT_FINISHED);
+    expect(mostRowsInAStep(plan), stepsOf(plan)).toBeLessThan(FEW_ROWS);
   });
 
   it('are never told to another business', async () => {

@@ -1,4 +1,6 @@
 export interface PlanNode {
+  readonly 'Node Type': string;
+  readonly 'Index Name'?: string;
   readonly 'Relation Name'?: string;
   readonly 'Actual Rows': number;
   readonly 'Actual Loops': number;
@@ -30,3 +32,9 @@ const rowsOf = ({ 'Actual Rows': rows, 'Actual Loops': loops, 'Rows Removed by F
 
 export const mostRowsInAStep = (node: PlanNode): number =>
   Math.max(rowsOf(node), ...(node.Plans ?? []).map(mostRowsInAStep));
+
+export const stepsOf = (node: PlanNode, depth = 0): string => {
+  const { 'Node Type': type, 'Relation Name': table = '', 'Index Name': index = '' } = node;
+  const step = `${'  '.repeat(depth)}${type} ${table} ${index}: ${String(rowsOf(node))} rows`;
+  return [step, ...(node.Plans ?? []).map((child) => stepsOf(child, depth + 1))].join('\n');
+};

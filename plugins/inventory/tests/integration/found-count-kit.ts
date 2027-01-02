@@ -102,7 +102,8 @@ export function foundCountKit(
     return { ...lost, second };
   };
   const neverSent = async ({ order, parcelId }: LostParcel): Promise<void> => {
-    expect((await doubts.settle(order, { parcelId, answer: 'neverSent' })).status).toBe(200);
+    const settled = await doubts.settle(order, { parcelId, answer: 'neverSent' });
+    expect(settled.status, settled.text).toBe(200);
   };
   const saidShipped = async ({ order, parcelId }: LostParcel): Promise<void> => {
     const body = { parcelId, answer: 'carrierHasIt', trackingNumber: `SENT-${parcelId}` };

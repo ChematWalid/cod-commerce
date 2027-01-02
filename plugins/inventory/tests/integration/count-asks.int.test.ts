@@ -29,6 +29,8 @@ const second = async ({ order, ...lost }: LostParcel, isAtCarrier = false): Prom
   ...lost,
   ...(await unconfirmed(isAtCarrier, order, { retryUnanswered: true })),
 });
+const calledJustNow = ({ parcelId }: LostParcel) =>
+  kit.sql('UPDATE parcel SET "callStartedAt" = now() WHERE id = $1', [parcelId]);
 
 describe.each([
   ['a member answers', neverSent, saidShipped, false],
@@ -123,20 +125,25 @@ describe('a count beside more than one parcel of an order', { timeout: TEST_TIME
 });
 
 describe('a count beside an older parcel that left before it', { timeout: TEST_TIMEOUT_MS }, () => {
-  it('gives the older one its units back when the carrier has it, though the newer box was counted: 8', async () => {
-    const older = await tenOnTheShelf('Left before the newer box');
+  it.each([
+    ['still in doubt', 'member'],
+    ['proven by its carrier to be none', 'carrier'],
+  ] as const)('gives the older one its units back when it is found, the newer %s: 8', async (title, by) => {
+    const older = await tenOnTheShelf(`Left before the newer box, ${title}`);
     await neverSent(older);
     await count(older.itemId, -2);
     const newer = await second(older);
     expect(await onShelf(older.variantId)).toBe(6);
     await countTold(older.itemId, 2, true);
     expect(await onShelf(older.variantId)).toBe(6);
+    if (by === 'member') await calledJustNow(newer);
 
     await doubts.takeOver();
     const { body } = await found.makeFor(older.order, older.parcelId);
-    await neverSent(newer);
+    if (by === 'member') await neverSent(newer);
 
     expect(body).toMatchObject({ outcome: 'shipped' });
+    expect(await dispatching.rowOf(newer.parcelId)).toMatchObject({ neverSentBy: by });
     await expectShelf(older, 8);
     expect(await atCarrierOf(older)).toBe(2);
   });
