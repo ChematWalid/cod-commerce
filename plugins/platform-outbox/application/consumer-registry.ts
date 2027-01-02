@@ -1,4 +1,4 @@
-import type { JobAttempt } from '@cod/shared';
+import type { JobAttempt, QueueName } from '@cod/shared';
 import { OUTBOX_CONSUMER_NAME_FORMAT, OUTBOX_CONSUMER_NAME_MAX_LENGTH } from '../domain/constants';
 import { OutboxConsumerInvalidError, OutboxConsumerUnknownError, OutboxRegistryClosedError } from '../domain/errors';
 import type { OutboxConsumer, OutboxDeliveryJobData } from '../domain/outbox-event';
@@ -13,7 +13,7 @@ export type DeliveryDispatch = (data: OutboxDeliveryJobData, job: JobAttempt) =>
  */
 export class OutboxConsumerRegistry {
   private readonly consumers = new Map<string, OutboxConsumer>();
-  private readonly queues = new Set<string>();
+  private readonly queues = new Set<QueueName>();
   private dispatch: DeliveryDispatch | undefined;
   private closed = false;
 
@@ -40,6 +40,11 @@ export class OutboxConsumerRegistry {
   /** The registered consumer names. */
   names(): string[] {
     return [...this.consumers.keys()];
+  }
+
+  /** The queues those consumers run on. */
+  queueNames(): QueueName[] {
+    return [...this.queues];
   }
 
   /** The consumers whose topics include `topic`, in registration order. */

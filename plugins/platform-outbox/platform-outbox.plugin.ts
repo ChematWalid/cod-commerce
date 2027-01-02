@@ -181,14 +181,13 @@ export class PlatformOutboxPlugin {
     @Inject(OUTBOX_ENVIRONMENT) private readonly environment: OutboxEnvironment,
   ) {}
 
-  /** The reconciler checks the outbox's deliveries too (D105). */
-  onModuleInit(): void {
-    this.reconciler.registerSource(this.reconcileSource);
-  }
-
-  /** Every `onModuleInit` has run: consumers can no longer register, and each starts its delivery counts at 0. */
+  /**
+   * Every `onModuleInit` has run: consumers can no longer register, each starts its delivery counts at 0, and the
+   * reconciler, which checks the deliveries too (D105), learns all their queues.
+   */
   onApplicationBootstrap(): void {
     this.registry.close();
     this.environment.meter?.seed(this.registry.names());
+    this.reconciler.registerSource(this.reconcileSource);
   }
 }

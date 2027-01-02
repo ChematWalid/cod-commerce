@@ -100,12 +100,13 @@ export class WebhookStore implements InboundStorePort {
     key: InboundWebhookKey,
     outcome: Parameters<InboundStorePort['finish']>[2],
     at: Date,
-  ): Promise<void> {
-    await this.webhooks.update(
+  ): Promise<boolean> {
+    const ended = await this.webhooks.update(
       scope,
       { ...whereKey(key), status: 'received' },
       { status: outcome.status, lastError: outcome.lastError, processedAt: at, updatedAt: at },
     );
+    return ended > 0;
   }
 
   async markReenqueued(scope: TenantScope, key: InboundWebhookKey, at: Date): Promise<void> {

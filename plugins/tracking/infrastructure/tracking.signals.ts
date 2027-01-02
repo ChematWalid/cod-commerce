@@ -170,6 +170,14 @@ export class OtelTrackingSignals
     });
   }
 
+  /** The worker was lost with the job, so no run of it was there to count. */
+  labelJobGivenUp(ref: { readonly businessId: string; readonly jobId: string }): void {
+    this.record((on) => {
+      on.labels.add(1, { outcome: 'failed' });
+    });
+    Logger.error(line('parcel.labels.given_up', ref), LOG_CONTEXT);
+  }
+
   labelsExpired(count: number): void {
     if (count > 0)
       this.record((on) => {

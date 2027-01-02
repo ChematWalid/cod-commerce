@@ -31,34 +31,29 @@ function sourceOver(finish: (key: OutboxDeliveryKey) => Promise<boolean>) {
 }
 
 describe('deliveries whose last attempt never came back', () => {
-  it('are counted failed, once each, under their consumer', async () => {
+  it('are counted failed under their consumer', async () => {
     const { source, ends, errors } = sourceOver(() => Promise.resolve(true));
 
-    await source.markExhausted([jobOf('1', 'capi'), jobOf('2', 'inventory-orders')], AT);
+    const ended = await source.markExhausted(jobOf('2', 'inventory-orders'), AT);
 
-    expect(ends).toEqual([
-      ['capi', 'failed'],
-      ['inventory-orders', 'failed'],
-    ]);
-    expect(errors).toHaveLength(2);
+    expect(ended).toBe(true);
+    expect(ends).toEqual([['inventory-orders', 'failed']]);
+    expect(errors).toHaveLength(1);
   });
 
   it('are neither counted nor told when they ended meanwhile', async () => {
     const { source, ends, errors } = sourceOver(() => Promise.resolve(false));
 
-    await source.markExhausted([jobOf('1', 'capi')], AT);
+    const ended = await source.markExhausted(jobOf('1', 'capi'), AT);
 
-    expect([ends, errors]).toEqual([[], []]);
+    expect([ended, ends, errors]).toEqual([false, [], []]);
   });
 
   it('are not counted while their end cannot be saved, for the next run finds them again', async () => {
-    const { source, ends, errors } = sourceOver(({ outboxId }) =>
-      outboxId === '1' ? Promise.reject(new Error('away')) : Promise.resolve(true),
-    );
+    const { source, ends } = sourceOver(() => Promise.reject(new Error('away')));
 
-    await source.markExhausted([jobOf('1', 'capi'), jobOf('2', 'capi')], AT);
+    await expect(source.markExhausted(jobOf('1', 'capi'), AT)).rejects.toThrow('away');
 
-    expect(ends).toEqual([['capi', 'failed']]);
-    expect(errors[0]).toContain('could not be recorded');
+    expect(ends).toEqual([]);
   });
 });

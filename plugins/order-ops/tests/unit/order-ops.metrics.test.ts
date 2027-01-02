@@ -115,6 +115,20 @@ describe('the order-ops signals on the platform meter', () => {
     );
   });
 
+  it('counts an export whose worker was lost as failed, without a duration', () => {
+    // Arrange
+    const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+
+    // Act
+    new OtelOrderOpsMeter().exportGivenUp({ exportId: '77', format: 'csv' }, 'stalled');
+
+    // Assert
+    expect(taken).toEqual([
+      { kind: 'counter', name: 'order_export_jobs_total', value: 1, labels: { outcome: 'failed', format: 'csv' } },
+    ]);
+    expect(warn.mock.calls[0]?.[0]).toContain('"event":"order-export.failed","exportId":"77"');
+  });
+
   it('records a refused export as too_many_rows', () => {
     // Arrange
     vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);

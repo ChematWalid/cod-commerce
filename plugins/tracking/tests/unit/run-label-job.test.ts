@@ -42,7 +42,7 @@ function jobOver(parts: {
       find: () => Promise.resolve(job),
       move: (_scope, _id, { status, errorCode }) => {
         moves.push(errorCode === undefined ? status : `${status} ${errorCode}`);
-        return Promise.resolve();
+        return Promise.resolve(true);
       },
     },
     carrierLabels: {

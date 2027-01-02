@@ -87,12 +87,13 @@ describe('outbox delivery due scan paging', () => {
   it('counts a delivery it ends as failed once, though two runs found it', async () => {
     await seed(BULK_CONSUMER);
     const source = server.app.get(OutboxReconcileSource);
-    const found = await source.findDue(at(MINUTE_MS), 1);
+    const [found] = await source.findDue(at(MINUTE_MS), 1);
+    if (found === undefined) throw new Error('the delivery was not due');
     const counted = vi.spyOn(OtelOutboxDeliveryMeter.prototype, 'delivered');
 
-    await source.markExhausted(found, at(MINUTE_MS));
-    await source.markExhausted(found, at(MINUTE_MS));
+    const ended = [await source.markExhausted(found, at(MINUTE_MS)), await source.markExhausted(found, at(MINUTE_MS))];
 
+    expect(ended).toEqual([true, false]);
     expect(counted.mock.calls).toEqual([[BULK_CONSUMER, 'failed']]);
     counted.mockRestore();
   });

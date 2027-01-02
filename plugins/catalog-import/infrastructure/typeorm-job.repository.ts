@@ -18,13 +18,14 @@ export class TypeOrmJobRepository implements JobRepositoryPort {
     this.exports = factory.for(ExportJobEntity);
   }
 
-  async markFailed(scope: StoreScope, ref: JobRef, failure: JobFailure): Promise<void> {
-    await this.updateOpen(scope, ref, {
+  async markFailed(scope: StoreScope, ref: JobRef, failure: JobFailure): Promise<boolean> {
+    const ended = await this.updateOpen(scope, ref, {
       status: FAILED_JOB_STATUS,
       errorCode: failure.errorCode,
       updatedAt: failure.at,
       finishedAt: failure.at,
     });
+    return ended > 0;
   }
 
   async touch(scope: StoreScope, ref: JobRef, at: Date): Promise<void> {
@@ -36,9 +37,8 @@ export class TypeOrmJobRepository implements JobRepositoryPort {
     scope: StoreScope,
     ref: JobRef,
     patch: { status?: typeof FAILED_JOB_STATUS; errorCode?: string; updatedAt: Date; finishedAt?: Date },
-  ): Promise<void> {
+  ): Promise<number> {
     const where = { id: ref.id, storeId: scope.storeId, status: Not(In([...TERMINAL_JOB_STATUSES])) };
-    if (ref.table === 'import') await this.imports.update(scope, where, patch);
-    else await this.exports.update(scope, where, patch);
+    return ref.table === 'import' ? this.imports.update(scope, where, patch) : this.exports.update(scope, where, patch);
   }
 }

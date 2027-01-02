@@ -1,5 +1,5 @@
 import type { ImportsExportsJobRowScope } from '@cod/plugin-catalog-import';
-import { isSnowflake } from '@cod/shared';
+import { type ImportFormat, isSnowflake } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 
@@ -9,6 +9,7 @@ export interface DueExportRow {
   readonly businessId: string;
   readonly storeId: string;
   readonly status: string;
+  readonly format: ImportFormat;
   readonly updatedAt: Date;
 }
 
@@ -25,7 +26,7 @@ const BEFORE_EVERYTHING = { updatedAt: new Date(0), id: '0' };
 /**
  * The platform's reads of `order_export_job` across businesses (copy of catalog-import's `PostgresJobScan`, D2212):
  * the worker loads a row by id before it knows the scope, the reconciler finds lost rows. It crosses businesses on
- * purpose and so is one of the files allowed raw data access: it selects ids, scope, status, actor and times only,
+ * purpose and so is one of the files allowed raw data access: it selects ids, scope, status, format, actor and times only,
  * never the stored request, and every write that follows goes through `OrderExportJobStore` under the row's scope.
  */
 @Injectable()
@@ -48,7 +49,7 @@ export class OrderExportJobScan {
     const cursor = query.after ?? BEFORE_EVERYTHING;
     return this.connection.rawConnection.query<DueExportRow[]>(
       `SELECT "id"::text AS "id", "businessId"::text AS "businessId", "storeId"::text AS "storeId", "status",
-              "updatedAt"
+              "format", "updatedAt"
          FROM "order_export_job"
         WHERE (("status" = 'queued' AND "updatedAt" <= $1) OR ("status" = 'running' AND "updatedAt" <= $2))
           AND ("updatedAt", "id") > ($3, $4::bigint)

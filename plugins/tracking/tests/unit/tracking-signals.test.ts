@@ -129,6 +129,15 @@ describe('tracking signals', () => {
     expect(lines.map(({ event }) => event)).toEqual(['parcel.labels.failed']);
   });
 
+  it('counts a label job whose worker was lost as failed, naming it in the log', () => {
+    const { signals, of } = recording();
+
+    signals.labelJobGivenUp({ businessId: '9', jobId: '41' });
+
+    expect(of(M.labels)).toEqual([[{ outcome: 'failed' }, 1]]);
+    expect(lines).toEqual([{ event: 'parcel.labels.given_up', businessId: '9', jobId: '41' }]);
+  });
+
   it('counts the label files deleted by age and those that could not be, naming the job in the log', () => {
     const { signals, of } = recording();
 
