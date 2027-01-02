@@ -33,25 +33,33 @@ export interface BecomeQuestion {
   readonly old: readonly OptionInTheWay[];
   readonly combinations: NewOptions['combinations'];
   readonly saysNewStartAtZero: boolean;
+  readonly canLoseItsOptions: boolean;
 }
 
-/** What to ask after a refusal: what each old option is now, when there are enough new ones to choose from. */
 export function becomeQuestionOf({ inTheWay: old, newOptions }: StockRefusal): BecomeQuestion | null {
   if (newOptions === undefined || newOptions.combinations.length < old.length) return null;
   const { combinations, areCounted } = newOptions;
-  return { old, combinations, saysNewStartAtZero: areCounted && combinations.length > old.length };
+  return {
+    ...{ old, combinations },
+    saysNewStartAtZero: areCounted && combinations.length > old.length,
+    canLoseItsOptions: combinations.some((values) => values.length === 0),
+  };
 }
 
-/** `chosen` holds the place of a new combination per old option; null while one is missing. */
-export function becomingOf(
-  { old, combinations }: BecomeQuestion,
-  chosen: ReadonlyMap<string, string>,
-): readonly Becoming[] | null {
-  const becoming = old.flatMap(({ variantId }) => {
+type ChosenPlaces = ReadonlyMap<string, string>;
+
+export function becomingOf({ old, combinations }: BecomeQuestion, chosen: ChosenPlaces): readonly Becoming[] {
+  return old.flatMap(({ variantId }) => {
     const optionValues = combinations[Number(chosen.get(variantId) ?? Number.NaN)];
     return optionValues === undefined ? [] : [{ variantId, optionValues }];
   });
-  return becoming.length === old.length ? becoming : null;
+}
+
+export function problemWith(question: BecomeQuestion, chosen: ChosenPlaces): string | null {
+  const becoming = becomingOf(question, chosen);
+  if (becoming.length < question.old.length) return 'catalog.become-missing';
+  const isTwice = new Set(becoming.map(({ optionValues }) => optionValues)).size < becoming.length;
+  return isTwice ? 'catalog.become-twice' : null;
 }
 
 const UNITS_IDS: Readonly<Record<UnitsInTheWayKind, string>> = {

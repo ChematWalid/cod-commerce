@@ -493,7 +493,7 @@ msgstr "Rebuild every variant?"
 
 #. js-lingui-explicit-id
 msgid "catalog.reset-body"
-msgstr "Adding, removing or reordering an option replaces every variant: their prices, SKUs and hidden flags start again from the product's. If one still has stock, we ask what it is now and it keeps all of them."
+msgstr "Adding, removing or reordering an option replaces every variant: their prices, SKUs and hidden flags start again from the product's. If one still has stock, we ask what it is now and it keeps its own, unless it becomes the product without options."
 
 #. js-lingui-explicit-id
 msgid "catalog.reset-confirm"
@@ -738,3 +738,15 @@ msgstr "The other new options start at 0 and show as sold out until you add stoc
 #. js-lingui-explicit-id
 msgid "catalog.become-advice"
 msgstr "Did one become several? Choose one of them now, then use “Move to another option” in the stock. To remove an option for good, cancel, hide it, and remove it once nothing of it is left."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-twice"
+msgstr "You chose the same new option twice. Two options can't become one: choose another one, or cancel and use “Move to another option” in the stock first."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-plain-takes"
+msgstr "The product without options shows in your store and sells at the price on this page, with this page's SKU. Its stock and orders stay with it."
+
+#. js-lingui-explicit-id
+msgid "catalog.option-merge-advice"
+msgstr "Is it the same as another option now? Use “Move to another option” in the stock first, then change the options."

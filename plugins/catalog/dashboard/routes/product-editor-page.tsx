@@ -97,12 +97,12 @@ function useEditorController(props: EditorProps) {
       state.setForm(next);
       state.setSaved(next);
       state.setErrors({});
+      state.setRefusal(null);
       state.setWarnings(answer.warnings);
     },
   });
   const submit = (becomes: readonly Becoming[] = []): void => {
     state.setConfirming(false);
-    state.setRefusal(null);
     save.mutate({ form: state.form, becomes });
   };
   const askFirst = props.productId !== null && resetsVariants(state.saved.options, state.form.options);
@@ -177,7 +177,8 @@ function SaveRefusal({ refusal, productName, editor }: SaveRefusalProps): ReactN
     editor.state.setRefusal(null);
   };
   if (question === null) return <StockRefusalDialog refusal={refusal} productName={productName} onClose={onClose} />;
-  return <BecomeDialog question={question} productName={productName} onAnswer={editor.submit} onClose={onClose} />;
+  const asked = { question, productName, pending: editor.pending, onAnswer: editor.submit, onClose };
+  return <BecomeDialog {...asked} />;
 }
 
 function EditorPage(props: EditorProps): ReactNode {

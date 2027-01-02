@@ -1,3 +1,4 @@
+import { CATALOG_ERROR_CODES } from '@cod/shared';
 import { Modal } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
@@ -32,6 +33,9 @@ export function StockRefusalDialog({
           </li>
         ))}
       </ul>
+      {code === CATALOG_ERROR_CODES.OPTION_HAS_STOCK && (
+        <p className="text-muted-foreground text-sm">{i18n._('catalog.option-merge-advice')}</p>
+      )}
       <UnitPages inTheWay={inTheWay} productName={productName} />
     </Modal>
   );

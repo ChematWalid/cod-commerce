@@ -4,6 +4,7 @@ import {
   becomeQuestionOf,
   becomingOf,
   pagesToOpen,
+  problemWith,
   stockRefusalOf,
   unitsWordsOf,
 } from '../../dashboard/model/in-the-way';
@@ -70,11 +71,22 @@ describe('what an old option is now', () => {
     expect(says).toEqual([true, false, false]);
   });
 
-  it('is sent once every old option has its answer', () => {
+  it('says what a product takes only when it can lose its options', () => {
+    const says = [[[]], [['S']]].map(
+      (combinations) => becomeQuestionOf(refusalOf([SHIRT], combinations))?.canLoseItsOptions,
+    );
+
+    expect(says).toEqual([true, false]);
+  });
+
+  it('is sent once every old option has an answer of its own', () => {
     const question = becomeQuestionOf(refusalOf([SHIRT, CAP], [['S'], ['M']]));
     if (question === null) throw new Error('nothing is asked');
 
-    expect(becomingOf(question, new Map([['4', '1']]))).toBeNull();
+    const bothAs = (place: string) => new Map(['4', '5'].map((id) => [id, place]));
+    expect(problemWith(question, new Map([['4', '1']]))).toBe('catalog.become-missing');
+    expect(problemWith(question, bothAs('1'))).toBe('catalog.become-twice');
+    expect(problemWith(question, new Map([...bothAs('1'), ['5', '0']]))).toBeNull();
     expect(
       becomingOf(
         question,

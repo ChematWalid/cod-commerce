@@ -3,7 +3,7 @@ import { isolateName, type OptionInTheWay } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { BECOME_DIALOG_TEST_ID } from '../constants';
-import { type Becoming, becomingOf, type BecomeQuestion } from '../model/in-the-way';
+import { type Becoming, becomingOf, type BecomeQuestion, problemWith } from '../model/in-the-way';
 import { UnitPages, UnitsOf } from './units-in-the-way';
 
 const VALUE_SEPARATOR = ' / ';
@@ -11,6 +11,7 @@ const VALUE_SEPARATOR = ' / ';
 interface BecomeDialogProps {
   readonly question: BecomeQuestion;
   readonly productName: string;
+  readonly pending: boolean;
   readonly onAnswer: (becomes: readonly Becoming[]) => void;
   readonly onClose: () => void;
 }
@@ -45,16 +46,27 @@ function useChoices({ combinations }: BecomeQuestion): OldOptionProps['choices']
   }));
 }
 
-export function BecomeDialog({ question, productName, onAnswer, onClose }: BecomeDialogProps): ReactNode {
+function WhatFollows({ question: { canLoseItsOptions, saysNewStartAtZero } }: Pick<BecomeDialogProps, 'question'>) {
+  const { i18n } = useLingui();
+  return (
+    <>
+      {canLoseItsOptions && <p className="text-sm">{i18n._('catalog.become-plain-takes')}</p>}
+      {saysNewStartAtZero && <p className="text-sm">{i18n._('catalog.become-others-at-zero')}</p>}
+      <p className="text-muted-foreground text-sm">{i18n._('catalog.become-advice')}</p>
+    </>
+  );
+}
+
+export function BecomeDialog({ question, productName, pending, onAnswer, onClose }: BecomeDialogProps): ReactNode {
   const { i18n } = useLingui();
   const [chosen, setChosen] = useState<ReadonlyMap<string, string>>(new Map());
-  const [isMissing, setIsMissing] = useState(false);
-  const { old, saysNewStartAtZero } = question;
+  const [problemId, setProblemId] = useState<string | null>(null);
+  const { old } = question;
   const choices = useChoices(question);
   const submit = (): void => {
-    const becomes = becomingOf(question, chosen);
-    setIsMissing(becomes === null);
-    if (becomes !== null) onAnswer(becomes);
+    const problem = problemWith(question, chosen);
+    setProblemId(problem);
+    if (problem === null) onAnswer(becomingOf(question, chosen));
   };
   return (
     <Modal
@@ -62,7 +74,7 @@ export function BecomeDialog({ question, productName, onAnswer, onClose }: Becom
       title={i18n._('catalog.become-heading')}
       description={i18n._('catalog.become-body')}
       closeLabel={i18n._('catalog.cancel')}
-      submit={{ label: i18n._('catalog.editor-save'), pending: false, onSubmit: submit }}
+      submit={{ label: i18n._('catalog.editor-save'), pending, onSubmit: submit }}
       onClose={onClose}
     >
       <ul className="grid gap-4">
@@ -73,14 +85,14 @@ export function BecomeDialog({ question, productName, onAnswer, onClose }: Becom
             choices={choices}
             place={chosen.get(option.variantId) ?? ''}
             onChoose={(place) => {
+              setProblemId(null);
               setChosen(new Map([...chosen, [option.variantId, place]]));
             }}
           />
         ))}
       </ul>
-      {isMissing && <ErrorText>{i18n._('catalog.become-missing')}</ErrorText>}
-      {saysNewStartAtZero && <p className="text-sm">{i18n._('catalog.become-others-at-zero')}</p>}
-      <p className="text-muted-foreground text-sm">{i18n._('catalog.become-advice')}</p>
+      {problemId !== null && <ErrorText>{i18n._(problemId)}</ErrorText>}
+      <WhatFollows question={question} />
       <UnitPages inTheWay={old} productName={productName} />
     </Modal>
   );
