@@ -1,32 +1,52 @@
 import { randomUUID } from 'node:crypto';
-import { RATE_LIMIT_POLICIES } from '@cod/plugin-rate-limit';
+import { MemberThrottle, RATE_LIMIT_POLICIES } from '@cod/plugin-rate-limit';
 import { FINANCE_ERROR_CODES as C } from '@cod/shared';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { WALLETS_MAX } from '../../domain/constants';
 import { collectionsKit, refusalOf } from './collections-kit';
 
 const kit = collectionsKit(853);
 const { a, collect, create, keyOf, newCarrier, openBalance, order, previewCollection, store, undoCollection } = kit;
 
-const { capacity } = RATE_LIMIT_POLICIES['finance-collection-actor'];
-const REFILLED_MEANWHILE = 60;
+const BUDGET = 'finance-collection-actor';
+const { capacity } = RATE_LIMIT_POLICIES[BUDGET];
+const BURST = capacity * 2;
 
-it('recording, an opening balance and an undo share one budget of a member, repeats of one request included', async () => {
+async function heldPayout() {
   const carrier = await newCarrier();
   await order(a(), carrier, 2_000);
   const held = { deliveryAgentId: carrier, heldKey: await keyOf(carrier), note: 'agreed' };
-  const payout = { ...held, walletId: null, idempotencyKey: randomUUID() };
-  const opening = { ...held, deliveredBefore: '2026-12-20' };
+  return { held, payout: { ...held, walletId: null, idempotencyKey: randomUUID() } };
+}
 
-  const statuses = [(await collect(payout)).status];
-  while (statuses.at(-1) === 201 && statuses.length <= capacity + REFILLED_MEANWHILE) {
-    statuses.push((await collect(payout)).status);
-  }
-  const over = [await collect(payout), await openBalance(opening), await undoCollection('1')];
+it('recording, an opening balance and an undo spend one budget of a member, repeats of one request included', async () => {
+  const { held, payout } = await heldPayout();
+  const spend = vi.spyOn(kit.app().get(MemberThrottle), 'spend');
 
-  expect(statuses.length).toBeGreaterThan(capacity);
-  expect(over.map(({ status }) => status)).toEqual([429, 429, 429]);
-  expect((await previewCollection({ ...held, note: undefined })).status).not.toBe(429);
+  await collect(payout);
+  await collect(payout);
+  await openBalance({ ...held, deliveredBefore: '2026-12-20' });
+  await undoCollection('1');
+  await previewCollection({ ...held, note: undefined });
+
+  const spenders = spend.mock.calls
+    .filter(([policy]) => policy === BUDGET)
+    .map(([, { businessId, userId }]) => [businessId, userId]);
+  spend.mockRestore();
+  expect(spenders).toHaveLength(4);
+  expect(new Set(spenders.map(String)).size).toBe(1);
+  expect(spenders[0]?.[0]).toBe(a().businessId);
+});
+
+it('a member who saves too often is refused, and another one is not', async () => {
+  const { payout } = await heldPayout();
+  await collect(payout);
+
+  const statuses = (await Promise.all(Array.from({ length: BURST }, () => collect(payout)))).map(
+    ({ status }) => status,
+  );
+
+  expect(new Set(statuses)).toEqual(new Set([201, 429]));
   await store().signInAsMember(a(), ['finance.collections.record', 'finance.carrier-cash.view']);
   expect((await collect(payout)).status).toBe(201);
   await store().asOwner(a());

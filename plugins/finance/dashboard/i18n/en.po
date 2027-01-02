@@ -1328,6 +1328,10 @@ msgid "finance.code-wallet-archived"
 msgstr "This wallet is archived. Bring it back first, or choose another one."
 
 #. js-lingui-explicit-id
+msgid "finance.code-archived-wallet-named"
+msgstr "The wallet {name} is archived. Bring it back first, then try again."
+
+#. js-lingui-explicit-id
 msgid "finance.code-wallet-is-default"
 msgstr "This is your main wallet. It can't be archived."
 

@@ -53,7 +53,7 @@ export function OrderTicks({ legendId, hintId, held, orders, isTicked, onTick, .
   const { i18n } = useLingui();
   const { pages } = held;
   return (
-    <fieldset ref={rest.fieldset} tabIndex={-1} className="grid grid-cols-1 gap-2 outline-none">
+    <fieldset ref={rest.fieldset} tabIndex={-1} className="grid grid-cols-1 gap-2">
       <legend className="text-sm font-medium">{i18n._(legendId)}</legend>
       {hintId !== undefined && <p className="text-muted-foreground text-xs">{i18n._(hintId)}</p>}
       {rest.children}

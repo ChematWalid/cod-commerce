@@ -3,6 +3,7 @@ import {
   type CompensationView,
   FINANCE_ERROR_CODES as C,
   isolateLtr,
+  isolateName,
   type RefundView,
   type RequestFailure,
   requestFailureOf,
@@ -140,6 +141,13 @@ export function givenElsewhereWordsOf(error: unknown, money: (amount: number) =>
   return heldElsewhere === 0
     ? undefined
     : { id: 'finance.code-given-elsewhere', values: { amount: money(heldElsewhere) } };
+}
+
+export function archivedWalletWordsOf(error: unknown): Words | undefined {
+  const wallet = detailOf(error, C.WALLET_ARCHIVED, 'wallet') as { readonly name?: string } | undefined;
+  return wallet?.name === undefined
+    ? undefined
+    : { id: 'finance.code-archived-wallet-named', values: { name: isolateName(wallet.name) } };
 }
 
 export const compensationNowOf = (error: unknown): CompensationView | undefined =>

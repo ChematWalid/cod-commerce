@@ -1328,6 +1328,10 @@ msgid "finance.code-wallet-archived"
 msgstr "هذه المحفظة مؤرشفة. أعدها أولًا أو اختر محفظة أخرى."
 
 #. js-lingui-explicit-id
+msgid "finance.code-archived-wallet-named"
+msgstr "المحفظة {name} مؤرشفة. أعدها أولًا، ثم حاول مرة أخرى."
+
+#. js-lingui-explicit-id
 msgid "finance.code-wallet-is-default"
 msgstr "هذه محفظتك الرئيسية، ولا يمكن أرشفتها."
 
