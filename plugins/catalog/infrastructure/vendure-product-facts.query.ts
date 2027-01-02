@@ -30,6 +30,12 @@ JOIN "product_channels_channel" pc ON pc."productId" = p."id" AND pc."channelId"
 WHERE p."id" = ANY($3::int[]) AND p."deletedAt" IS NULL
 ORDER BY p."id" DESC`;
 
+const NAMES_SQL = `
+SELECT p."id"::text AS "productId", COALESCE(${nameOf('product_translation', 'p."id"')}, '') AS "name"
+FROM "product" p
+WHERE p."id" = ANY($3::int[]) AND EXISTS (SELECT 1 FROM "product_channels_channel" pc
+  WHERE pc."productId" = p."id" AND pc."channelId" = ANY($1::int[]))`;
+
 /** The weight in grams (`null` when unset) of the live products of the channel `$1` among the ids `$2` (D3119). */
 const WEIGHTS_SQL = `
 SELECT p."id"::text AS "productId", p."customFieldsWeight" AS "weight"
@@ -51,6 +57,11 @@ export interface ProductDimensionsRow {
   readonly width: number | null;
   readonly height: number | null;
   readonly length: number | null;
+}
+
+export interface ProductNameRow {
+  readonly productId: string;
+  readonly name: string;
 }
 
 /** A live product's weight in grams, `null` when none is set. */
@@ -150,8 +161,8 @@ const likePattern = (text: string): string => `%${text.replace(/[\\%_]/g, (chara
 
 /**
  * The batched, read-only product facts reads (reviewed `RAW_DATA_ACCESS_FILES` entry, P2.S3 D2308): Vendure's product,
- * variant, price and option tables, which hold no tenant column, always joined to the context's channel and without
- * deleted rows. Vendure's services read one product at a time with every relation (N+1) and have no keyset page or
+ * variant, price and option tables, which hold no tenant column, joined to the context's channel and without deleted
+ * rows; only `names` reads the channels it is given, deleted products too. Vendure's services read one product at a time with every relation (N+1) and have no keyset page or
  * store-wide option list. Each method is one statement in the transaction `ctx` carries; the caller has checked that
  * the channel is its store's, and passes only parsed ids, so no input reaches Postgres unchecked.
  */
@@ -199,6 +210,15 @@ export class VendureProductFactsQuery {
 
   stockVariants(ctx: RequestContext, ids: readonly CoreId[]): Promise<readonly StockVariantRow[]> {
     return this.run<StockVariantRow>(ctx, STOCK_VARIANTS_SQL, [this.language(ctx), [...ids]]);
+  }
+
+  names(
+    ctx: RequestContext,
+    channelIds: readonly number[],
+    ids: readonly CoreId[],
+  ): Promise<readonly ProductNameRow[]> {
+    const repository = this.connection.getRepository(ctx, Product);
+    return repository.query<ProductNameRow[]>(NAMES_SQL, [[...channelIds], this.language(ctx), [...ids]]);
   }
 
   /** Every distinct option name and value of the context's channel. */

@@ -11,6 +11,9 @@ export const PROFIT_ROUTES = {
   report: '/finance/pnl',
   health: '/finance/health',
   changes: '/finance/pnl/changes',
+  products: '/finance/products',
+  wilayas: '/finance/products/:id/wilayas',
+  ads: '/finance/products/:id/ads',
 } as const;
 
 /** The most days one report covers, the first and the last included. */
@@ -29,13 +32,13 @@ const dayCountOf = ({ from, to }: ReportDays): number => (Date.parse(to) - Date.
 export const reportDaysOf = (range: ReportDays): readonly string[] =>
   Array.from({ length: dayCountOf(range) }, (_, index) => daysAfter(range.from, index));
 
-const isReportRange = (range: ReportDays): boolean => {
+export const isReportRange = (range: ReportDays): boolean => {
   const count = dayCountOf(range);
   const dayAfterRange = z.iso.date().safeParse(daysAfter(range.to, 1));
   return count >= 1 && count <= PROFIT_RANGE_MAX_DAYS && dayAfterRange.success;
 };
 
-const rangeFields = { from: z.iso.date(), to: z.iso.date(), storeId: idSchema.optional() };
+export const rangeFields = { from: z.iso.date(), to: z.iso.date(), storeId: idSchema.optional() };
 /** The days a report is asked for, both included, and the store it is limited to. */
 export const profitRangeQuerySchema = z.strictObject(rangeFields).refine(isReportRange);
 export type ProfitRangeQuery = z.output<typeof profitRangeQuerySchema>;

@@ -18,7 +18,9 @@ const [BUSINESS, OTHER_BUSINESS, STORE] = ['1', '9', '2'];
 const PROCESSED_AT = '2026-12-20T10:00:00.000Z';
 const GONE = `SELECT gone.* FROM jsonb_to_recordset($2::jsonb)
   AS gone ("storeId" bigint, "returnId" bigint, "variantId" int, units int)`;
-const UNITS_SQL = returnedUnitsSql({ business: '$1', neverFound: GONE });
+const UNITS_SQL = `SELECT units.* FROM return_record one
+  CROSS JOIN LATERAL (${returnedUnitsSql({ business: '$1', neverFound: GONE, onlyReturn: 'one.id' })}) units
+  WHERE one."businessId" = $1`;
 const PROCESSED_SQL = processedReturnsSql({ business: '$1' });
 
 interface SoldUnit {

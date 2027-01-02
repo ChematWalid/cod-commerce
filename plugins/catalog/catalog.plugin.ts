@@ -42,6 +42,7 @@ import { configureCatalogCustomFields } from './infrastructure/custom-fields';
 import { PRODUCT_PROVIDERS } from './infrastructure/product.providers';
 import { configureUncountedNewVariants } from './infrastructure/uncounted-new-variants';
 import { VendureProductFactsQuery } from './infrastructure/vendure-product-facts.query';
+import { ProductNamesReader } from './infrastructure/product-names.reader';
 import { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 import { ProductParcelFactsReader } from './infrastructure/product-parcel-facts.reader';
 import { PackOptionsReader } from './infrastructure/pack-options.reader';
@@ -96,6 +97,7 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogUpkeepContexts,
     CatalogPackUpkeep,
     CatalogProductCommands,
+    ProductNamesReader,
     ProductOrderManagersReader,
     ProductParcelFactsReader,
     CatalogSellPastStock,
@@ -112,6 +114,7 @@ export const CATALOG_REST_CONTROLLERS = [
   // write through the explicit-scope facade `CatalogProductCommands` (D2201).
   exports: [
     CatalogProductQueries,
+    ProductNamesReader,
     ProductOrderManagersReader,
     ProductParcelFactsReader,
     CatalogProductFactsReader,

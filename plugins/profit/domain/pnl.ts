@@ -60,7 +60,7 @@ function groupsOf(rows: readonly ReportRow[], seesExpenses: boolean): readonly P
 const isShown = ({ key, parts }: PnlGroup): boolean =>
   !SHOWN_WITH_AN_AMOUNT_ONLY.includes(key) || parts.some(({ amount }) => amount !== 0);
 
-function perDeliveredOf(net: number, delivered: number, isIncomplete: boolean): PerDelivered {
+export function perDeliveredOf(net: number, delivered: number, isIncomplete: boolean): PerDelivered {
   if (delivered === 0) return { state: 'none' };
   return isIncomplete ? { state: 'incomplete' } : { state: 'known', amount: wholeQuotientOf(net, delivered) };
 }

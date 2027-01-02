@@ -1,13 +1,5 @@
 import { DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
 
-export class ProductNotFoundError extends DomainError {
-  readonly code = C.PRODUCT_NOT_FOUND;
-
-  constructor() {
-    super('The business has no such product');
-  }
-}
-
 export class ProductOfAnotherStoreError extends DomainError {
   readonly code = C.PRODUCT_OF_ANOTHER_STORE;
 
