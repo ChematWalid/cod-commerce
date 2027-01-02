@@ -27,6 +27,7 @@ function change(fields: Partial<DeliveryFeeCsvChange> = {}): DeliveryFeeCsvChang
 }
 
 const say = (id: string): string => `<${id}>`;
+const INHERITED = '<delivery-pricing.csv-inherit>';
 
 describe('the CSV import preview', () => {
   it('lets a preview with changes and no refused row be applied', () => {
@@ -42,16 +43,16 @@ describe('the CSV import preview', () => {
     expect(canApplyCsv(result)).toBe(false);
   });
 
-  it('shows each changed value as before → after, and an unchanged one once', () => {
+  it('gives the two values of a cell apart, so each reads in its own direction', () => {
     // Act
     const cells = csvCellsOf(change(), say);
 
     // Assert
     expect(cells).toEqual({
-      home: '500 → 650',
-      desk: '400',
-      delivery: '<delivery-pricing.csv-on>',
-      deskSwitch: '<delivery-pricing.csv-on> → <delivery-pricing.csv-off>',
+      home: { before: '500', after: '650' },
+      desk: { before: '400', after: '400' },
+      delivery: { before: '<delivery-pricing.csv-on>', after: '<delivery-pricing.csv-on>' },
+      deskSwitch: { before: '<delivery-pricing.csv-on>', after: '<delivery-pricing.csv-off>' },
     });
   });
 
@@ -61,10 +62,10 @@ describe('the CSV import preview', () => {
     const removed = change({ level: 'commune', codeOns: 1601, after: null });
 
     // Act and Assert
-    expect(csvCellsOf(added, say).home).toBe('<delivery-pricing.csv-inherit> → 650');
-    expect(csvCellsOf(removed, say).deskSwitch).toBe('<delivery-pricing.csv-on> → <delivery-pricing.csv-inherit>');
+    expect(csvCellsOf(added, say).home).toEqual({ before: INHERITED, after: '650' });
+    expect(csvCellsOf(removed, say).deskSwitch).toEqual({ before: '<delivery-pricing.csv-on>', after: INHERITED });
     const inherited = { homePrice: null, deskPrice: 400, deliveryEnabled: true, deskEnabled: false };
-    expect(csvCellsOf(change({ after: inherited }), say).home).toBe('500 → <delivery-pricing.csv-inherit>');
+    expect(csvCellsOf(change({ after: inherited }), say).home).toEqual({ before: '500', after: INHERITED });
   });
 
   it('shows at most the preview row cap, saying how many more there are', () => {

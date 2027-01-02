@@ -9,14 +9,17 @@ const ON_ID = 'delivery-pricing.csv-on';
 const OFF_ID = 'delivery-pricing.csv-off';
 /** What an empty commune cell, or a commune row with no row, shows: it follows the wilaya. */
 const INHERIT_ID = 'delivery-pricing.csv-inherit';
-const ARROW = ' → ';
 
-/** The cells of one changed row in the preview table, each `before → after`, or the value once when unchanged. */
+export interface CsvChangeCell {
+  readonly before: string;
+  readonly after: string;
+}
+
 export interface CsvChangeCells {
-  readonly home: string;
-  readonly desk: string;
-  readonly delivery: string;
-  readonly deskSwitch: string;
+  readonly home: CsvChangeCell;
+  readonly desk: CsvChangeCell;
+  readonly delivery: CsvChangeCell;
+  readonly deskSwitch: CsvChangeCell;
 }
 
 /** Whether the previewed import can be applied: a preview that changes something and refuses no row (D3142). */
@@ -34,17 +37,14 @@ const switchText = (enabled: boolean | null | undefined, say: Say): string => {
   return say(enabled ? ON_ID : OFF_ID);
 };
 
-/** `before → after`, or the text once when the import leaves it as it is. */
-const moved = (before: string, after: string): string => (before === after ? after : `${before}${ARROW}${after}`);
-
 /** One changed row as the preview table shows it; a missing side (a new or removed commune row) inherits. */
 export function csvCellsOf(change: DeliveryFeeCsvChange, say: Say): CsvChangeCells {
-  const cell = (pick: (values: DeliveryFeeCsvValues) => string): string => {
+  const cell = (pick: (values: DeliveryFeeCsvValues) => string): CsvChangeCell => {
     const inherited = say(INHERIT_ID);
-    return moved(
-      change.before === null ? inherited : pick(change.before),
-      change.after === null ? inherited : pick(change.after),
-    );
+    return {
+      before: change.before === null ? inherited : pick(change.before),
+      after: change.after === null ? inherited : pick(change.after),
+    };
   };
   return {
     home: cell((values) => priceText(values.homePrice, say)),

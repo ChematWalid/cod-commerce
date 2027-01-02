@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Arrow, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Badge, Button } from '@vendure/dashboard';
 import { type ReactNode, useId, useState } from 'react';
@@ -13,7 +13,7 @@ import {
   type ReasonText,
   assignmentPanelOf,
 } from '../model/assignment';
-import { Arrow, Count, Fact } from './atoms';
+import { Count, Fact } from './atoms';
 
 /** A person's name set apart from the sentence around it, or "Nobody" / "A team member" when there is none to show. */
 function Person({ person }: { readonly person: PersonRef }): ReactNode {

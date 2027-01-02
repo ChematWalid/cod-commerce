@@ -1,12 +1,18 @@
 import {
   COMMUNE_PANEL_TEST_ID,
+  CSV_APPLY_TEST_ID,
+  CSV_IMPORT_DIALOG_TEST_ID,
+  CSV_IMPORT_FILE_TEST_ID,
+  CSV_IMPORT_OPEN_TEST_ID,
+  CSV_PREVIEW_TEST_ID,
+  CSV_RENEWED_TEST_ID,
   PRICING_NAME_TEST_ID,
   PRICING_RELOAD_TEST_ID,
   PRICING_SAVE_TEST_ID,
   PRICING_STALE_TEST_ID,
   WILAYA_ROW_TEST_ID,
 } from '@cod/plugin-delivery-pricing';
-import { WILAYA_CODES } from '@cod/shared';
+import { PRICING_CSV_COLUMNS, WILAYA_CODES } from '@cod/shared';
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
@@ -140,6 +146,35 @@ describe('a pricing save refused as stale (issue 711)', () => {
     await communesSave(page, 'Save commune prices').click();
     await page.getByText('Commune prices saved.').waitFor();
     await expect(notice(page).count()).resolves.toBe(0);
+  });
+
+  it('shows a new preview when the prices changed before an import is applied, each price in reading order', async () => {
+    await setDisplayLanguage(page, 'ar');
+    await openEditor();
+    await byTestId(page, CSV_IMPORT_OPEN_TEST_ID).click();
+    await byTestId(page, CSV_IMPORT_FILE_TEST_ID).setInputFiles({
+      name: 'prices.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(
+        `${PRICING_CSV_COLUMNS.join(',')}\r\nwilaya,${WILAYA},,640,400,true,true`,
+      ),
+    });
+    const homeCell = byTestId(page, CSV_PREVIEW_TEST_ID).locator('tbody td').nth(2);
+    await expect.poll(() => homeCell.innerText()).toBe(`${String(HOME_PRICE)} → 640`);
+    const [before, after] = await Promise.all(
+      [String(HOME_PRICE), '640'].map((price) => homeCell.getByText(price, { exact: true }).boundingBox()),
+    );
+    expect(before?.x).toBeGreaterThan(after?.x ?? Number.POSITIVE_INFINITY);
+    await raiseElsewhere(page, optionId);
+
+    await byTestId(page, CSV_APPLY_TEST_ID).click();
+
+    await byTestId(page, CSV_RENEWED_TEST_ID).waitFor();
+    await expect.poll(() => homeCell.innerText()).toBe(`${String(HOME_PRICE + RAISED_BY)} → 640`);
+    await shoot(page, 'import-ar-desktop');
+    await byTestId(page, CSV_APPLY_TEST_ID).click();
+    await byTestId(page, CSV_IMPORT_DIALOG_TEST_ID).waitFor({ state: 'hidden' });
+    await expect.poll(() => homePrice(page).inputValue()).toBe('640');
   });
 
   it('fits a phone in Arabic', async () => {

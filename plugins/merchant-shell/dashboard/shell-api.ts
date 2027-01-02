@@ -38,6 +38,7 @@ export { StoreLanguageSelect } from './components/store-language-select';
 export { SubdomainField } from './components/subdomain-field';
 export { TextField } from './components/text-field';
 export { AddressText } from './components/address-text';
+export { Arrow } from './components/arrow';
 // Icons come from the shell, the one place that has the icon set.
 export { Copy as CopyIcon } from 'lucide-react';
 export { LtrRun } from './components/ltr-run';

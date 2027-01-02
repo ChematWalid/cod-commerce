@@ -1,4 +1,4 @@
-import { TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { Arrow, TextField } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
@@ -100,7 +100,7 @@ function TotalChanged({ from, to }: { readonly from: number | null; readonly to:
       <p>
         {from !== null && to !== null ? (
           <>
-            <Money amount={from} /> → <Money amount={to} />.{' '}
+            <Money amount={from} /> <Arrow /> <Money amount={to} />.{' '}
           </>
         ) : null}
         {i18n._('order-ops.form-total-changed-body')}
