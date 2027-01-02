@@ -9,7 +9,7 @@ import {
   type Direction,
   directionOf,
   draftOf,
-  EMPTY_COLLECTION,
+  emptyCollectionOn,
   mayRecord,
   problemsOf,
   reasonsFor,
@@ -20,9 +20,11 @@ const ORDERS = [
   { id: '12', suggestLeaveOut: true },
   { id: '13', suggestLeaveOut: false },
 ];
+const TODAY = '2026-12-31';
+const EMPTY = emptyCollectionOn(TODAY);
 const FACTS = { carrierAccountId: '8', heldKey: 'shown', openCharges: '200', orders: ORDERS };
 const draft = (change: Partial<CollectionForm> = {}, direction: Direction | null = null, openCharges = '200') =>
-  draftOf({ ...EMPTY_COLLECTION, ...change }, { ...FACTS, openCharges }, direction);
+  draftOf({ ...EMPTY, ...change }, { ...FACTS, openCharges }, direction);
 
 describe('a collection as it is typed', () => {
   it('sends the key it was shown, no amount of its own, and leaves disputed orders out', () => {
@@ -63,7 +65,7 @@ describe('a collection as it is typed', () => {
   });
 
   it('says which field is no amount', () => {
-    const form = { ...EMPTY_COLLECTION, amount: 'x', reasons: { other: '1.5' } };
+    const form = { ...EMPTY, amount: 'x', reasons: { other: '1.5' } };
 
     expect(problemsOf(form)).toEqual({ amount: 'finance.amount-invalid', other: 'finance.amount-invalid' });
   });
@@ -87,7 +89,8 @@ describe('a collection as it is saved', () => {
     const body = collectionBodyOf(
       asked,
       { unpaidAmount: 2_000 },
-      { walletId: null, note: ' at the desk ', receivedOn: '' },
+      { ...EMPTY, walletId: null, note: ' at the desk ' },
+      TODAY,
     );
 
     expect(body).toMatchObject({
@@ -124,14 +127,22 @@ describe('what a collection still needs', () => {
 
 describe('the day a collection was received', () => {
   const saved = (receivedOn: string) =>
-    collectionBodyOf(draft(), { unpaidAmount: 0 }, { walletId: '7', note: '', receivedOn });
+    collectionBodyOf(draft(), { unpaidAmount: 0 }, { walletId: '7', note: '', receivedOn }, TODAY);
 
   it('is left to the server for today, and starts that day otherwise', () => {
-    expect(saved('')).not.toHaveProperty('occurredAt');
+    expect(saved(TODAY)).not.toHaveProperty('occurredAt');
     expect(saved('2026-01-31')).toMatchObject({ occurredAt: '2026-01-30T23:00:00.000Z' });
     expect(
       collectionBodySchema.safeParse({ ...saved('2026-01-31'), idempotencyKey: crypto.randomUUID() }).success,
     ).toBe(true);
+  });
+
+  it('stays the day shown when midnight passes before it is saved', () => {
+    const form = { ...emptyCollectionOn('2026-01-31'), walletId: '7' };
+
+    expect(collectionBodyOf(draft(), { unpaidAmount: 0 }, form, '2026-02-01')).toMatchObject({
+      occurredAt: '2026-01-30T23:00:00.000Z',
+    });
   });
 });
 

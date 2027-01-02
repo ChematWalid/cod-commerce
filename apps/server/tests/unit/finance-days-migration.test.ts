@@ -11,6 +11,14 @@ describe('the migration of the day a payout was received', () => {
       'ALTER TABLE "carrier_collection" ALTER COLUMN "occurredAt" SET NOT NULL',
     ]);
   });
+
+  it('refuses to be reverted once a payout was received on another day than it was typed', async () => {
+    const [guard, ...rest] = await statementsOf(new CollectionReceivedDay1800250000000(), 'down');
+
+    expect(guard).toContain('WHERE "occurredAt" <> "createdAt"');
+    expect(guard).toContain('RAISE EXCEPTION');
+    expect(rest).toEqual(['ALTER TABLE "carrier_collection" DROP COLUMN "occurredAt"']);
+  });
 });
 
 describe('the indexes finance reads by day and by order with', () => {

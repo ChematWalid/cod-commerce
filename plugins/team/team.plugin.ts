@@ -42,11 +42,13 @@ import {
 import { CatalogOrderManagerCheck } from './infrastructure/catalog-order-manager.check';
 import { CommissionConfigEntity } from './infrastructure/commission-config.entity';
 import { AssignableMembersReader } from './infrastructure/assignable-members.reader';
+import { BaseSalariesReader } from './infrastructure/base-salaries.reader';
 import { COMMISSION_PROVIDERS } from './infrastructure/commission.providers';
 import { CONVERGE_PROVIDERS } from './infrastructure/converge.providers';
 import { InvitationEntity } from './infrastructure/invitation.entity';
 import { MEMBER_ACTION_PROVIDERS } from './infrastructure/member-action.providers';
 import { invitationProviders } from './infrastructure/invitation.providers';
+import { MemberNamesReader } from './infrastructure/member-names.reader';
 import { MEMBER_READ_PROVIDERS } from './infrastructure/member-read.providers';
 import { SalaryPaymentEntity } from './infrastructure/salary-payment.entity';
 import { Sha256InvitationToken } from './infrastructure/sha256-token';
@@ -118,6 +120,8 @@ function requireOptions(): TeamPluginOptions {
     TeamTranslations,
     CatalogOrderManagerCheck,
     AssignableMembersReader,
+    BaseSalariesReader,
+    MemberNamesReader,
   ],
   adminApiExtensions: {
     schema: teamAdminApiSchema,
@@ -141,7 +145,7 @@ function requireOptions(): TeamPluginOptions {
     CommissionsController,
   ],
   // The `migrate` role runs the member converge after rbac's (D215); distribution reads its members (D4408).
-  exports: [TeamConvergeService, AssignableMembersReader],
+  exports: [TeamConvergeService, AssignableMembersReader, BaseSalariesReader, MemberNamesReader],
   dashboard: './dashboard/index.tsx',
   compatibility: '^3.8.0',
 })

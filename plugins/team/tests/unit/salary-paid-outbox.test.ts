@@ -53,6 +53,17 @@ describe('OutboxSalaryPaidPublisher', () => {
     });
   });
 
+  it('adds nothing when the payment is not one a consumer could read', async () => {
+    const outbox = new RecordingOutbox();
+    const payment = salaryPayment(scopeA, MEMBER, { amount: 41_000.5 });
+
+    await expect(
+      new OutboxSalaryPaidPublisher(outbox).publish(asOperationContext({}), scopeA, payment, PAID_ADMINISTRATOR),
+    ).rejects.toThrow();
+
+    expect(outbox.added).toEqual([]);
+  });
+
   it('never carries the business, the idempotency key or the payer in the payload', async () => {
     // Arrange
     const outbox = new RecordingOutbox();

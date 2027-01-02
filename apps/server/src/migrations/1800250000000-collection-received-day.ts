@@ -8,6 +8,11 @@ export class CollectionReceivedDay1800250000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM "carrier_collection" WHERE "occurredAt" <> "createdAt") THEN
+        RAISE EXCEPTION 'Cannot revert CollectionReceivedDay1800250000000: the days payouts were received would be lost';
+      END IF;
+    END $$`);
     await queryRunner.query(`ALTER TABLE "carrier_collection" DROP COLUMN "occurredAt"`);
   }
 }

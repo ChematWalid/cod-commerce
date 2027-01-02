@@ -8,6 +8,7 @@ import { connectTo, createDatabase, dropDatabase } from './support/test-database
 
 const DATABASE_NAME = `cod_receivedday_${String(process.pid)}`;
 const MIGRATION = 1800250000000;
+const RECEIVED_AT = new Date('2026-12-18T23:00:00.000Z');
 const TYPED_AT = new Date('2026-12-20T10:00:00.000Z');
 
 async function migrateUp(env: AppEnv): Promise<void> {
@@ -44,5 +45,11 @@ describe('the migration of the day a payout was received', () => {
 
     const { rows } = await client.query('SELECT "occurredAt", "createdAt" FROM carrier_collection');
     expect(rows).toEqual([{ occurredAt: TYPED_AT, createdAt: TYPED_AT }]);
+  });
+
+  it('is not reverted once that would lose a day a member gave', async () => {
+    await client.query('UPDATE carrier_collection SET "occurredAt" = $1', [RECEIVED_AT]);
+
+    await expect(revertThrough(env, MIGRATION)).rejects.toThrow('Cannot revert CollectionReceivedDay');
   });
 });

@@ -12,6 +12,7 @@ interface CollectionOptionsProps extends CollectionPartProps {
   readonly wallet: HomeWallet;
   readonly openCharges: string;
   readonly asksNote: boolean;
+  readonly today: string;
 }
 
 type ChargesProps = Pick<CollectionOptionsProps, 'form' | 'problems' | 'openCharges' | 'onChange'>;

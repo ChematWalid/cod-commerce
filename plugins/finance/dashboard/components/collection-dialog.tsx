@@ -31,7 +31,7 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
       <HeldChanged held={figures.changed} />
       <WorkingOut isShown={collection.isWorkingOut} />
       <CollectionSummary preview={preview} />
-      <ReceivedEarlier day={form.receivedOn} />
+      <ReceivedEarlier day={form.receivedOn} openedOn={collection.openedOn} />
       <AmountField
         labelId="finance.amount-received"
         hint={i18n._('finance.amount-received-hint')}
@@ -47,6 +47,7 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
       {answer.isError && <LoadError error={answer.error} onRetry={() => void answer.refetch()} />}
       <CollectionOptions
         {...part}
+        today={collection.openedOn}
         wallet={wallet}
         openCharges={figures.shown.openCharges}
         asksNote={preview?.needsNote !== true}

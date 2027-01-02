@@ -5,11 +5,10 @@ import type { ActivityEntryInput } from '../domain/activity';
 
 /**
  * Publish this to record an activity row in the publisher's own transaction (D66): the row commits or rolls back
- * with the caller's work. The business is the one `@requirePermission` resolved for `ctx`, so the entry names no
- * scope. A failure to record rejects `EventBus.publish`.
+ * with the caller's work. A failure to record rejects `EventBus.publish`.
  *
- * `scope` is only for a public handler, where no tenant guard ran: Team's invitation accept, which found the business
- * by the invitation's token (D208). A handler behind `@requirePermission` leaves it out.
+ * `scope` is the business; left out, it is the one `@requirePermission` resolved for `ctx`. Work that may run where no
+ * tenant guard ran (a public handler, a task, a consumer) names it (D208).
  */
 export class ActivityRecordEvent extends VendureEvent {
   constructor(

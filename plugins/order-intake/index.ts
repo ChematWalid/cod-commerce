@@ -111,6 +111,7 @@ export {
 } from './infrastructure/cod-order-acceptance.writer';
 export { firstOrdersSql } from './infrastructure/first-orders.sql';
 export { CodOrderRefundsReader, type RefundOrder } from './infrastructure/cod-order-refunds.reader';
+export { type ProductAd, ProductAdIdsReader } from './infrastructure/product-ad-ids.reader';
 export { CodOrderPayoutWriter } from './infrastructure/cod-order-payout.writer';
 export type { HeldOrder } from './domain/held-cash';
 export { CodOrderReturnsWriter } from './infrastructure/cod-order-returns.writer';

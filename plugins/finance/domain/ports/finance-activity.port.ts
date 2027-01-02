@@ -24,7 +24,15 @@ export type FinanceChange =
   | 'compensation-given-back'
   | 'compensation-kept'
   | 'compensation-corrected'
-  | 'return-fee-changed';
+  | 'return-fee-changed'
+  | 'expense-added'
+  | 'expense-changed'
+  | 'expense-stopped'
+  | 'expense-corrected'
+  | 'salary-corrected'
+  | 'ad-spend-recorded'
+  | 'ad-spend-corrected'
+  | 'exchange-rate-set';
 
 export interface ActivityAbout {
   readonly storeId?: string;

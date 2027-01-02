@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isCleanLine } from '../collections/fields';
 import { idSchema } from '../ids/id-schema';
-import { WALLET_CURRENCY_DECIMALS, type WalletCurrency } from './currencies';
+import { type WalletCurrency, walletCurrencySchema } from './currencies';
 import { amountOrNoneSchema, amountSchema, noteSchema, once } from './fields';
 import type { LedgerType } from './ledger';
 import { WALLET_NAME_MAX } from './limits';
@@ -15,11 +15,8 @@ export const MOVEMENT_KINDS = [
 export type MovementKind = (typeof MOVEMENT_KINDS)[number];
 
 const nameSchema = z.string().trim().min(1).max(WALLET_NAME_MAX).refine(isCleanLine);
-const currencySchema = z
-  .string()
-  .refine((value): value is WalletCurrency => Object.hasOwn(WALLET_CURRENCY_DECIMALS, value));
 
-export const createWalletBodySchema = z.strictObject({ name: nameSchema, currency: currencySchema, ...once });
+export const createWalletBodySchema = z.strictObject({ name: nameSchema, currency: walletCurrencySchema, ...once });
 
 export const updateWalletBodySchema = z
   .strictObject({ name: nameSchema.optional(), archived: z.boolean().optional(), ...once })

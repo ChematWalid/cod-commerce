@@ -36,6 +36,10 @@ describe('activity target', () => {
       'rbac.target-refund-entry',
       'rbac.target-compensation-entry',
       'rbac.target-finance-settings',
+      'rbac.target-expense',
+      'rbac.target-expense-entry',
+      'rbac.target-ad-spend',
+      'rbac.target-exchange-rate',
     ]);
   });
 

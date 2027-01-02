@@ -1,0 +1,7 @@
+{
+  "once": {},
+  "weekly": { "every": { "days": 7 } },
+  "monthly": { "every": { "months": 1 } },
+  "yearly": { "every": { "months": 12 } },
+  "per-order": { "isPerOrder": true }
+}

@@ -24,10 +24,10 @@ export interface CollectionForm {
   readonly isUnpaid: Readonly<Record<string, boolean>>;
 }
 
-export const EMPTY_COLLECTION: CollectionForm = {
-  ...{ walletId: '', amount: '', charges: '', note: '', receivedOn: '' },
+export const emptyCollectionOn = (receivedOn: string): CollectionForm => ({
+  ...{ walletId: '', amount: '', charges: '', note: '', receivedOn },
   ...{ reasons: {}, isLeftOut: {}, isUnpaid: {} },
-};
+});
 
 type HeldOrder = Pick<CarrierHeldOrderView, 'id' | 'suggestLeaveOut'>;
 type Choices = Readonly<Record<string, boolean>>;
@@ -133,13 +133,14 @@ export function collectionBodyOf(
   { unpaidOrderIds, differences, ...draft }: CollectionDraft,
   { unpaidAmount }: Pick<CollectionPreviewView, 'unpaidAmount'>,
   { walletId, note, receivedOn }: Pick<CollectionForm, 'note' | 'receivedOn'> & { readonly walletId: string | null },
+  today: string,
 ) {
   const missing = { category: NAMES_ITS_ORDERS, amount: -unpaidAmount, orderIds: unpaidOrderIds };
   const written = note.trim();
   return {
     ...{ ...draft, walletId },
     differences: [...differences, ...(unpaidOrderIds.length === 0 ? [] : [missing])],
-    ...(receivedOn === '' ? {} : { occurredAt: receivedAtOf(receivedOn) }),
+    ...(receivedOn === today ? {} : { occurredAt: receivedAtOf(receivedOn) }),
     ...(written === '' ? {} : { note: written }),
   };
 }

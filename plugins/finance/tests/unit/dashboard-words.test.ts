@@ -11,6 +11,7 @@ import {
   SHOWN_CODES,
   unknownEndsOf,
 } from '../../dashboard/model/errors';
+import { categoryLabelOf } from '../../dashboard/model/expense-category';
 
 const DASHBOARD = join(__dirname, '../../dashboard');
 const wordsIn = (language: string): ReadonlyMap<string, string> => {
@@ -33,6 +34,12 @@ describe('the words of the wallets page', () => {
     expect([...wordsIn(language).keys()].sort()).toEqual([...used].sort());
   });
 
+  it.each(['ar', 'en'])('carry the mark that keeps their id, in %s', (language) => {
+    const po = readFileSync(join(DASHBOARD, `i18n/${language}.po`), 'utf8');
+
+    expect(po.match(/(?<!#\. js-lingui-explicit-id\n)msgid ".+"/g)).toBeNull();
+  });
+
   it('take the same values in both languages', () => {
     const valuesOf = (text = ''): string => [...new Set(text.match(/\{\w+/g))].sort().join();
     const [ar, en] = [wordsIn('ar'), wordsIn('en')];
@@ -51,6 +58,10 @@ describe('the words of the wallets page', () => {
     const refused = new FinanceApiError(403, FINANCE_ERROR_CODES.WRITE_OFF_NOT_ALLOWED);
 
     expect(errorWordsOf(refused).id).toBe('finance.code-write-off-not-allowed');
+  });
+
+  it('name a cost without a name by its category', () => {
+    expect([categoryLabelOf('salaries', 'ar'), categoryLabelOf('salaries', 'en')]).toEqual(['الرواتب', 'Salaries']);
   });
 
   it('tell a lost connection, no answer and a missing permission apart', () => {

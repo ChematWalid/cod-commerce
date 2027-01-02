@@ -2,9 +2,9 @@ import { type BusinessId, toBusinessId } from '@cod/shared';
 import type { WalletDeskPorts } from '../../application/wallets/wallet-desk-ports';
 import { IdempotencyKeyReusedError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
-import type { LedgerFilter } from '../../domain/ports/ledger-reads.port';
+import type { LedgerFilter, SalaryDay } from '../../domain/ports/ledger-reads.port';
 import type { OverdrawnWallet } from '../../domain/ports/wallet-signals.port';
-import { CAPITAL_TYPES, type LedgerEntry } from '../../domain/wallets/ledger-types';
+import { CAPITAL_TYPES, type LedgerEntry, SALARY_TYPES } from '../../domain/wallets/ledger-types';
 import type { WalletSums } from '../../domain/wallets/totals';
 import { postable, type Wallet } from '../../domain/wallets/wallet';
 
@@ -99,6 +99,16 @@ export function walletWorld() {
               ...{ itemName: null, quantity: null, actorId: null, note: null },
             })),
         ),
+      salaryDays: (_scope, { walletIds }) => {
+        const days = new Map<string, SalaryDay>();
+        for (const entry of entries.filter((one) => matches({ walletIds, types: SALARY_TYPES }, one))) {
+          const { walletId, currency, occurredAt, amount } = entry;
+          const day = occurredAt.toISOString().slice(0, 'YYYY-MM-DD'.length);
+          const key = `${walletId} ${day}`;
+          days.set(key, { walletId, currency, day, amount: (days.get(key)?.amount ?? 0n) + BigInt(amount) });
+        }
+        return Promise.resolve([...days.values()]);
+      },
       flows: (_scope, filter) =>
         Promise.resolve(
           [...wallets.keys()].filter((id) => amountsOf(id, filter).length > 0).map((id) => flowOf(id, filter)),
