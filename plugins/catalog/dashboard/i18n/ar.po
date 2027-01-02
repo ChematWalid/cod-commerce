@@ -228,6 +228,14 @@ msgid "catalog.taxonomy-limit"
 msgstr "بلغ هذا المتجر الحد الأقصى من العلامات التجارية أو الوسوم أو المزايا (500 من كل نوع)."
 
 #. js-lingui-explicit-id
+msgid "catalog.option-has-stock"
+msgstr "لا يزال لهذا الخيار مخزون. أخفِه الآن، ثم أزِله عندما لا يبقى منه شيء: في المخزون أو في طلب أو لدى شركة التوصيل."
+
+#. js-lingui-explicit-id
+msgid "catalog.product-has-stock"
+msgstr "لا يزال لهذا المنتج مخزون. اجعله مسودة الآن، ثم احذفه عندما لا يبقى منه شيء: في المخزون أو في طلب أو لدى شركة التوصيل."
+
+#. js-lingui-explicit-id
 msgid "catalog.sold-out-from-stock"
 msgstr "مخزون هذا المنتج محسوب، لذا يحدد المخزون متى تنفد كميته."
 
@@ -654,3 +662,47 @@ msgstr "حزمة"
 #. js-lingui-explicit-id
 msgid "catalog.editor-pack-pricing-hint"
 msgstr "تُحسب أسعار الحزمة من مكوّناتها في بطاقة الحزمة."
+
+#. js-lingui-explicit-id
+msgid "catalog.still-has-stock"
+msgstr "لا يزال هناك مخزون"
+
+#. js-lingui-explicit-id
+msgid "catalog.close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-on-shelf"
+msgstr "{count, plural, zero {لا وحدات على الرف} one {وحدة واحدة على الرف} two {وحدتان على الرف} few {# وحدات على الرف} many {# وحدة على الرف} other {# وحدة على الرف}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-damaged"
+msgstr "{count, plural, zero {لا وحدات تالفة} one {وحدة واحدة تالفة} two {وحدتان تالفتان} few {# وحدات تالفة} many {# وحدة تالفة} other {# وحدة تالفة}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-held"
+msgstr "{count, plural, zero {لا وحدات محجوزة لطلبات مفتوحة} one {وحدة واحدة محجوزة لطلبات مفتوحة} two {وحدتان محجوزتان لطلبات مفتوحة} few {# وحدات محجوزة لطلبات مفتوحة} many {# وحدة محجوزة لطلبات مفتوحة} other {# وحدة محجوزة لطلبات مفتوحة}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-with-carrier"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {وحدة واحدة لدى شركة التوصيل أو مفقودة من مرتجع} two {وحدتان لدى شركة التوصيل أو مفقودتان من مرتجع} few {# وحدات لدى شركة التوصيل أو مفقودة من مرتجع} many {# وحدة لدى شركة التوصيل أو مفقودة من مرتجع} other {# وحدة لدى شركة التوصيل أو مفقودة من مرتجع}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-untold"
+msgstr "لديه مخزون"
+
+#. js-lingui-explicit-id
+msgid "catalog.open-stock"
+msgstr "فتح المخزون"
+
+#. js-lingui-explicit-id
+msgid "catalog.open-orders"
+msgstr "فتح الطلبات"
+
+#. js-lingui-explicit-id
+msgid "catalog.open-shipments"
+msgstr "فتح الشحنات"
+
+#. js-lingui-explicit-id
+msgid "catalog.open-missing"
+msgstr "فتح الوحدات المفقودة"

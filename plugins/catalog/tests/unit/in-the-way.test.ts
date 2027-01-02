@@ -1,0 +1,43 @@
+import { CATALOG_ERROR_CODES as C, type OptionInTheWay } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { pagesToOpen, stockRefusalOf, unitsWordsOf } from '../../dashboard/model/in-the-way';
+
+const SHIRT: OptionInTheWay = {
+  ...{ variantId: '4', name: 'Shirt - S' },
+  units: [
+    { kind: 'on-shelf', count: 38 },
+    { kind: 'damaged', count: 2 },
+    { kind: 'with-carrier', count: 1 },
+  ],
+};
+const UNTOLD: OptionInTheWay = { ...SHIRT, units: [{ kind: 'on-shelf', count: null }] };
+
+describe('a removal refused for stock', () => {
+  it('is read from the answer with its options, and from no other answer', () => {
+    const refused = { extensions: { code: C.OPTION_HAS_STOCK, inTheWay: [SHIRT] } };
+
+    expect(stockRefusalOf(refused)).toEqual({ code: C.OPTION_HAS_STOCK, inTheWay: [SHIRT] });
+    expect([stockRefusalOf({ extensions: { code: C.INVALID_INPUT } }), stockRefusalOf(new Error('offline'))]).toEqual([
+      null,
+      null,
+    ]);
+  });
+
+  it('says how many units are where, or only that there is stock to who may not see the number', () => {
+    expect(unitsWordsOf(SHIRT.units)).toEqual([
+      { id: 'catalog.units-on-shelf', values: { count: 38 } },
+      { id: 'catalog.units-damaged', values: { count: 2 } },
+      { id: 'catalog.units-with-carrier', values: { count: 1 } },
+    ]);
+    expect(unitsWordsOf(UNTOLD.units)).toEqual([{ id: 'catalog.units-untold' }]);
+  });
+
+  it('opens each page where units are once, and none for who may not see the stock', () => {
+    expect(pagesToOpen([SHIRT], 'Shirt')).toEqual([
+      { labelId: 'catalog.open-stock', to: '/inventory', search: { q: 'Shirt' } },
+      { labelId: 'catalog.open-shipments', to: '/tracking' },
+      { labelId: 'catalog.open-missing', to: '/inventory/missing' },
+    ]);
+    expect(pagesToOpen([UNTOLD], 'Shirt')).toEqual([]);
+  });
+});

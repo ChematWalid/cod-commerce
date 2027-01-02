@@ -84,9 +84,8 @@ export const ALLOWED_VENDURE_MUTATIONS: Readonly<Record<string, readonly string[
     createProductVariants updateProductVariant updateProductVariants
   `),
   'shows, hides, groups or describes products; the units and the open orders of a variant stay': names(`
-    createProduct updateProduct updateProducts deleteProduct deleteProducts deleteProductVariant
-    deleteProductVariants addOptionGroupToProduct removeOptionGroupFromProduct assignProductsToChannel
-    removeProductsFromChannel assignProductVariantsToChannel removeProductVariantsFromChannel
+    createProduct updateProduct updateProducts addOptionGroupToProduct removeOptionGroupFromProduct
+    assignProductsToChannel assignProductVariantsToChannel
     createProductOptionGroup updateProductOptionGroup deleteProductOptionGroup deleteProductOptionGroups
     createProductOption updateProductOption deleteProductOption assignProductOptionGroupsToChannel
     removeProductOptionGroupsFromChannel createCollection updateCollection deleteCollection deleteCollections

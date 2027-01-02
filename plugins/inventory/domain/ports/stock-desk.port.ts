@@ -61,7 +61,7 @@ export interface CountedShelf extends Shelf {
 
 export interface StockItemBook {
   findById(caller: StockCaller, itemId: string): Promise<StockItem | null>;
-  ofVariants(caller: StockCaller, variantIds: readonly string[]): Promise<readonly StockItem[]>;
+  ofVariants(store: StoreScope, variantIds: readonly string[]): Promise<readonly StockItem[]>;
   startCounting(caller: StockCaller, variant: StockVariant): Promise<StockItem>;
   change(
     caller: StockCaller,

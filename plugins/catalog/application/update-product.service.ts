@@ -1,12 +1,13 @@
 import type { ProductPatchCommand, VariantPatchCommand } from '@cod/shared';
 import { type CoreId, parseCoreId } from '../domain/core-id';
-import { InvalidCatalogInputError, ProductNotFoundError } from '../domain/errors';
+import { InvalidCatalogInputError, OptionHasStockError, ProductNotFoundError } from '../domain/errors';
 import { keepsPackBoundary } from '../domain/pack-boundary';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { optionSpecsOf, type ProductRecord, type ProductUpdate, type VariantChange } from '../domain/product';
 import type { StoreScope } from '../domain/store-scope';
 import { type MatrixPlan, planVariantMatrix } from '../domain/variant-matrix';
 import type { ProductPorts } from './catalog-ports';
+import { optionsInTheWay } from './options-in-the-way';
 import { fieldsAfterPatch, slugOf } from './product-fields';
 import {
   type CheckedReferences,
@@ -107,11 +108,24 @@ export class UpdateProductService {
       if (!keepsPackBoundary(record.type, patch)) throw new InvalidCatalogInputError();
       const refs = await this.references.check(tx, scope, references, heldImagesOf(record));
       await this.references.shareImages(tx, references);
-      const saved = await this.save(tx, id, updateOf(record, patch, refs, this.ports));
+      const update = updateOf(record, patch, refs, this.ports);
+      await this.assertNoStockLeaves(tx, scope, record, update);
+      const saved = await this.save(tx, id, update);
       await saveLinks(this.ports, tx, { scope, productId: id, type: record.type }, { refs, settings: patch.settings });
       await this.ports.events.publish(tx, scope, id, 'updated');
       return { product: await viewOf(this.ports, tx, scope, saved), warnings: warningsOf(saved) };
     });
+  }
+
+  private async assertNoStockLeaves(
+    ctx: OperationContext,
+    scope: StoreScope,
+    record: ProductRecord,
+    { matrix }: ProductUpdate,
+  ): Promise<void> {
+    const leaving = record.variants.filter(({ id }) => matrix?.plan.remove.includes(id) === true);
+    const inTheWay = await optionsInTheWay(this.ports, ctx, scope, leaving);
+    if (inTheWay.length > 0) throw new OptionHasStockError(inTheWay);
   }
 
   private async save(ctx: OperationContext, id: CoreId, update: ProductUpdate): Promise<ProductRecord> {

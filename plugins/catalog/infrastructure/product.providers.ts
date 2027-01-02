@@ -11,9 +11,9 @@ import { GetProductService } from '../application/get-product.service';
 import { HighlightService } from '../application/highlight.service';
 import { ListProductsService } from '../application/list-products.service';
 import { MediaLibraryService } from '../application/media-library.service';
-import { OrderManagerCheckRegistry } from '../application/order-manager-check.registry';
 import { PackChoicesService } from '../application/pack-choices.service';
 import { ProductLookupService } from '../application/product-lookup.service';
+import { RegisteredOnce } from '../application/registered-once';
 import { SetProductStatusService } from '../application/set-product-status.service';
 import { SlugAvailabilityService } from '../application/slug-availability.service';
 import { TagService } from '../application/tag.service';
@@ -38,6 +38,7 @@ import {
   PRODUCT_SETTINGS_REPOSITORY,
   SALE_STATES,
   SELL_PAST_STOCK,
+  STOCK_GUARD_REGISTRAR,
   STORE_SETTINGS,
   TAG_REPOSITORY,
   TAXONOMY_LOCK,
@@ -50,6 +51,8 @@ import { UpdateProductService } from '../application/update-product.service';
 import { WritePackValuesService } from '../application/write-pack-values.service';
 import type { ClockPort } from '../domain/ports/clock.port';
 import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
+import type { OrderManagerCheck } from '../domain/ports/order-manager-check.port';
+import type { StockGuard } from '../domain/ports/stock-guard.port';
 import { CatalogSellPastStock } from './catalog-sell-past-stock';
 import { CollectionMembershipRegistry, registrarOf } from './collection-membership-registry';
 import { HtmlDescriptionSanitizer } from './description-sanitizer';
@@ -109,6 +112,7 @@ export const PORT_TOKEN_OF = {
   mediaLock: MEDIA_LOCK,
   orderManagers: ORDER_MANAGER_CHECK_REGISTRAR,
   saleStates: SALE_STATES,
+  stock: STOCK_GUARD_REGISTRAR,
   stores: STORE_SETTINGS,
 } as const satisfies Record<keyof ProductPorts, symbol>;
 
@@ -146,7 +150,11 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   { provide: TAXONOMY_LOCK, useClass: PgTaxonomyLock },
   { provide: MEDIA_LOCK, useClass: PgMediaLock },
   // One registry for the module: team registers its check on it, the use cases read it (D2114, D2137).
-  { provide: ORDER_MANAGER_CHECK_REGISTRAR, useClass: OrderManagerCheckRegistry },
+  {
+    provide: ORDER_MANAGER_CHECK_REGISTRAR,
+    useFactory: () => new RegisteredOnce<OrderManagerCheck>('An order manager check'),
+  },
+  { provide: STOCK_GUARD_REGISTRAR, useFactory: () => new RegisteredOnce<StockGuard>('A stock guard') },
   { provide: SALE_STATES, useClass: VendureSaleStates },
   { provide: STORE_SETTINGS, useClass: TenancyStoreSettings },
   {

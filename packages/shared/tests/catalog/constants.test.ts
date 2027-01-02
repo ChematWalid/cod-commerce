@@ -82,6 +82,8 @@ describe('catalog constants', () => {
         'catalog.concurrent-update',
         'catalog.taxonomy-limit',
         'catalog.sold-out-from-stock',
+        'catalog.option-has-stock',
+        'catalog.product-has-stock',
       ].sort(),
     );
   });

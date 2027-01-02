@@ -8,6 +8,7 @@ import type { CatalogProductSaveDto } from '../dto';
 import { createCatalogProduct, updateCatalogProduct } from '../editor-queries';
 import { type EditorForm, type EditorFormErrors, submitEditor } from '../model/editor-form';
 import { createInputOf, isEmptyPatch, patchOf } from '../model/editor-patch';
+import { type StockRefusal, stockRefusalOf } from '../model/in-the-way';
 import { listErrorMessageId } from '../model/list-view';
 import type { StoreScope } from '../queries';
 
@@ -21,6 +22,7 @@ export interface EditorSaveTarget {
   /** The form as last saved: an update sends only what differs from it. */
   readonly saved: EditorForm;
   readonly onInvalid: (errors: EditorFormErrors) => void;
+  readonly onStockRefused: (refusal: StockRefusal) => void;
   readonly onSaved: (answer: CatalogProductSaveDto) => void;
 }
 
@@ -62,7 +64,9 @@ export function useEditorSave(target: EditorSaveTarget) {
       else await afterSave(outcome.answer);
     },
     onError: (error: unknown) => {
-      toast.error(i18n._(listErrorMessageId(error)));
+      const refusal = stockRefusalOf(error);
+      if (refusal === null) toast.error(i18n._(listErrorMessageId(error)));
+      else target.onStockRefused(refusal);
     },
   });
 }

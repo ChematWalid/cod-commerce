@@ -1,0 +1,91 @@
+import { productInputSchema, type ProductPatchInput, productPatchSchema, type UnitsInTheWay } from '@cod/shared';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CatalogApiError } from '../../api/error-mapping';
+import { CreateProductService } from '../../application/create-product.service';
+import { DeleteProductService } from '../../application/delete-product.service';
+import type { ProductView } from '../../application/product-view';
+import { UpdateProductService } from '../../application/update-product.service';
+import { OptionHasStockError, ProductHasStockError } from '../../domain/errors';
+import { ProductWorld } from '../fakes/product-world';
+import { scopeA } from '../support/builders';
+
+const FORTY: readonly UnitsInTheWay[] = [{ kind: 'on-shelf', count: 40 }];
+const SIZE = { name: 'Size', values: ['S', 'M'] };
+
+describe('an option or a product with stock', () => {
+  let world: ProductWorld;
+  let shirt: ProductView;
+  let withStock: Map<string, readonly UnitsInTheWay[]>;
+  let asked: (readonly string[])[];
+
+  beforeEach(async () => {
+    world = new ProductWorld();
+    withStock = new Map();
+    asked = [];
+    world.stockGuard.register({
+      unitsInTheWay: (_ctx, _scope, variantIds) => {
+        asked.push(variantIds);
+        return Promise.resolve(new Map([...withStock].filter(([id]) => variantIds.includes(id))));
+      },
+    });
+    const input = productInputSchema.parse({ title: 'Shirt', status: 'active', price: 2500, optionGroups: [SIZE] });
+    shirt = (await new CreateProductService(world.ports).create(world.ctxOf(scopeA), scopeA, input)).product;
+    world.events.length = 0;
+  });
+
+  const idOf = (value: string): string =>
+    shirt.variants.find(({ optionValues }) => optionValues[0] === value)?.id ?? '';
+  const save = (patch: ProductPatchInput) =>
+    new UpdateProductService(world.ports).update(
+      world.ctxOf(scopeA),
+      scopeA,
+      shirt.id,
+      productPatchSchema.parse(patch),
+    );
+  const remove = () => new DeleteProductService(world.ports).delete(world.ctxOf(scopeA), scopeA, shirt.id);
+  const liveIds = async () =>
+    (await world.ports.products.findOne(world.ctxOf(scopeA), shirt.id))?.variants.map(({ id }) => id);
+
+  it('is not removed by a save, which names the option and its 40 units and changes nothing', async () => {
+    withStock.set(idOf('S'), FORTY);
+
+    const saving = save({ title: 'Polo', optionGroups: [{ name: 'Size', values: ['M'] }] });
+
+    await expect(saving).rejects.toEqual(
+      expect.objectContaining({ inTheWay: [{ variantId: idOf('S'), name: 'Shirt - S', units: FORTY }] }),
+    );
+    await expect(saving).rejects.toBeInstanceOf(OptionHasStockError);
+    expect(await liveIds()).toEqual(shirt.variants.map(({ id }) => id));
+    expect(world.events).toEqual([]);
+  });
+
+  it('is not deleted with its product', async () => {
+    withStock.set(idOf('M'), FORTY);
+
+    await expect(remove()).rejects.toBeInstanceOf(ProductHasStockError);
+
+    expect(await liveIds()).toHaveLength(2);
+  });
+
+  it('asks only about the options that leave, and not at all when none does', async () => {
+    await save({ title: 'Polo' });
+    await save({ optionGroups: [{ name: 'Size', values: ['M'] }] });
+
+    expect(asked).toEqual([[idOf('S')]]);
+  });
+
+  it('goes once it has no stock', async () => {
+    await remove();
+
+    expect(await liveIds()).toBeUndefined();
+  });
+
+  it('is named beside the code for GraphQL clients', () => {
+    const inTheWay = [{ variantId: '4', name: 'Shirt - S', units: FORTY }];
+
+    expect(new CatalogApiError(new OptionHasStockError(inTheWay)).extensions).toEqual({
+      code: 'catalog.option-has-stock',
+      inTheWay,
+    });
+  });
+});

@@ -19,7 +19,7 @@ import {
   LogLevel,
   parseContext,
 } from '@vendure/core';
-import { ProductNotFoundError } from '../domain/errors';
+import { OptionHasStockError, ProductHasStockError, ProductNotFoundError } from '../domain/errors';
 
 const LOG_CONTEXT = 'CatalogApi';
 const C = CATALOG_ERROR_CODES;
@@ -47,6 +47,8 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.CONCURRENT_UPDATE, HttpStatus.CONFLICT],
   [C.TAXONOMY_LIMIT, HttpStatus.CONFLICT],
   [C.SOLD_OUT_FROM_STOCK, HttpStatus.CONFLICT],
+  [C.OPTION_HAS_STOCK, HttpStatus.CONFLICT],
+  [C.PRODUCT_HAS_STOCK, HttpStatus.CONFLICT],
   [C.MEDIA_TOO_LARGE, HttpStatus.PAYLOAD_TOO_LARGE],
   [C.MEDIA_TYPE, HttpStatus.UNSUPPORTED_MEDIA_TYPE],
 ]);
@@ -59,11 +61,15 @@ export function restStatusOf(error: DomainError): HttpStatus {
   return STATUS_OF_CODE.get(error.code) ?? HttpStatus.INTERNAL_SERVER_ERROR;
 }
 
+const detailsOf = (error: DomainError): object =>
+  error instanceof OptionHasStockError || error instanceof ProductHasStockError ? { inTheWay: error.inTheWay } : {};
+
 /** A refusal as GraphQL clients see it: `extensions.code` is the stable code, the message translated. */
 export class CatalogApiError extends I18nError {
   constructor(error: DomainError) {
     // Info: refusals of the caller's input, not faults of the server.
     super(messageKeyOf(error.code), {}, error.code, LogLevel.Info);
+    Object.assign(this.extensions, detailsOf(error));
   }
 }
 
@@ -145,6 +151,7 @@ export class CatalogRestErrorFilter implements ExceptionFilter<DomainError> {
         ? INTERNAL_MESSAGE
         : ((req as Partial<I18nRequest>).t?.(messageKeyOf(error.code)) ?? error.code),
       path: pathOf(req.url),
+      ...detailsOf(error),
     });
   }
 }

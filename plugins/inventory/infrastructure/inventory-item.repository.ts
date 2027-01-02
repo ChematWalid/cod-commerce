@@ -17,7 +17,7 @@ import type {
   ItemRef,
   StockItems,
 } from '../domain/ports/movement-recorder.port';
-import type { StockCaller, StockItem, StockItemBook, StockVariant } from '../domain/ports/stock-desk.port';
+import type { StockCaller, StockItem, StockItemBook, StockVariant, StoreScope } from '../domain/ports/stock-desk.port';
 import { InventoryItemEntity } from './inventory-item.entity';
 import type { UnitsAtPlace } from '../domain/locations/placed-units';
 import type { LastCountDates } from '../domain/locations/shelf-counts';
@@ -97,7 +97,7 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
     return this.items.findOne(scope, { storeId, id });
   }
 
-  ofVariants({ scope, storeId }: StockCaller, variantIds: readonly string[]): Promise<readonly StockItem[]> {
+  ofVariants({ scope, storeId }: StoreScope, variantIds: readonly string[]): Promise<readonly StockItem[]> {
     return this.items.find(scope, { where: { storeId, variantId: In([...variantIds]) } });
   }
 

@@ -6,6 +6,7 @@ import { ActionBarItem, Button, Page, PageActionBar, PageTitle } from '@vendure/
 import { type ReactNode, useMemo, useState } from 'react';
 import { EditorBlocks, type EditorBlocksProps } from '../components/editor-blocks';
 import { ResetDialog } from '../components/reset-dialog';
+import { StockRefusalDialog } from '../components/stock-refusal-dialog';
 import {
   CREATE_PRODUCTS_KEY,
   EDIT_PRODUCTS_KEY,
@@ -19,6 +20,7 @@ import { useEditorSave } from '../hooks/use-editor-save';
 import { useStoreScope } from '../hooks/use-store-scope';
 import { type EditorForm, type EditorFormErrors, editorFormOf, emptyEditorForm } from '../model/editor-form';
 import { editorLoadViewOf } from '../model/editor-load';
+import type { StockRefusal } from '../model/in-the-way';
 import { packRefreshOf } from '../model/editor-refresh';
 import { resetsVariants } from '../model/options-draft';
 import { type StoreScope, useHeldPermissions } from '../queries';
@@ -51,6 +53,7 @@ function useEditorState(product: CatalogProductDto | null) {
   const [errors, setErrors] = useState<EditorFormErrors>({});
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const [confirming, setConfirming] = useState(false);
+  const [refusal, setRefusal] = useState<StockRefusal | null>(null);
   const onChange = (change: Partial<EditorForm>): void => {
     setForm((current) => ({ ...current, ...change }));
   };
@@ -60,11 +63,13 @@ function useEditorState(product: CatalogProductDto | null) {
     errors,
     warnings,
     confirming,
+    refusal,
     setForm,
     setSaved,
     setErrors,
     setWarnings,
     setConfirming,
+    setRefusal,
     onChange,
   };
 }
@@ -85,6 +90,7 @@ function useEditorController(props: EditorProps) {
     scope: props.scope,
     saved: state.saved,
     onInvalid: state.setErrors,
+    onStockRefused: state.setRefusal,
     onSaved: (answer) => {
       const next = editorFormOf(answer.product);
       state.setForm(next);
@@ -179,6 +185,15 @@ function EditorPage(props: EditorProps): ReactNode {
           state.setConfirming(false);
         }}
       />
+      {state.refusal !== null && (
+        <StockRefusalDialog
+          refusal={state.refusal}
+          productName={state.saved.title}
+          onClose={() => {
+            state.setRefusal(null);
+          }}
+        />
+      )}
     </Page>
   );
 }

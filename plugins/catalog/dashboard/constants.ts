@@ -47,6 +47,7 @@ export const VARIANT_ROW_TEST_ID = 'catalog-variant-row';
 export const VARIANT_PRICE_TEST_ID = 'catalog-variant-price';
 export const VARIANT_SKU_TEST_ID = 'catalog-variant-sku';
 export const RESET_CONFIRM_TEST_ID = 'catalog-reset-confirm';
+export const STOCK_REFUSAL_TEST_ID = 'catalog-stock-refusal';
 export const SOLD_OUT_ORDERS_TEST_ID = 'catalog-sold-out-orders';
 export const SOLD_OUT_BADGE_TEST_ID = 'catalog-sold-out-badge';
 export const PRODUCT_SELECT_TEST_ID = 'catalog-product-select';

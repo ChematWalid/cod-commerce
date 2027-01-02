@@ -16,6 +16,7 @@ import type { ProductSearchPort } from '../domain/ports/product-search.port';
 import type { ProductSettingsRepositoryPort } from '../domain/ports/product-settings-repository.port';
 import type { SaleStatesPort } from '../domain/ports/sale-states.port';
 import type { SellPastStockPort } from '../domain/ports/sell-past-stock.port';
+import type { StockGuardSource } from '../domain/ports/stock-guard.port';
 import type { StoreSettingsPort } from '../domain/ports/store-settings.port';
 import type { TagRepositoryPort } from '../domain/ports/tag-repository.port';
 import type { TaxonomyLockPort } from '../domain/ports/taxonomy-lock.port';
@@ -53,6 +54,7 @@ export interface ProductPorts {
   /** Team's order-manager check, once registered (D2114). */
   readonly orderManagers: OrderManagerCheckSource;
   readonly saleStates: SaleStatesPort;
+  readonly stock: StockGuardSource;
   /** The caller's store and its sold-out behaviour, from tenancy (D2106, D2142). */
   readonly stores: StoreSettingsPort;
 }
