@@ -56,7 +56,7 @@ export interface Stores {
   has(scope: TenantScope, storeId: string): Promise<boolean>;
 }
 
-export const PROFIT_VIEWS = ['report', 'health', 'changes'] as const;
+export const PROFIT_VIEWS = ['report', 'health', 'changes', 'products', 'wilayas', 'ads'] as const;
 export type ProfitView = (typeof PROFIT_VIEWS)[number];
 
 export interface ReportSignals {

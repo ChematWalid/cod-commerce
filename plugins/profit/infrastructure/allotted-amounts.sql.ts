@@ -21,29 +21,29 @@ const sameUnitSql = (other: string): string => `unit."storeId" = ${other}."store
       AND unit."componentId" IS NOT DISTINCT FROM ${other}."componentId"`;
 const UNIT = 'unit."codOrderId" AS "unitOrderId", unit."itemId", unit."componentId", unit."productId"';
 
-const byOwnUnitsSql = (splitBy: 'accepted' | 'ordered'): string => `
+const byOwnUnitsSql = (parameters: ProfitStoreParameters, splitBy: 'accepted' | 'ordered'): string => `
     SELECT pooled.*, ${UNIT}, unit."${splitBy}Worth" AS worth, unit."${splitBy}Units" AS units,
       unit."orderedUnits" AS rest
     FROM pooled
-    LEFT JOIN unit ON unit."storeId" = pooled."storeId" AND unit."codOrderId" = pooled."codOrderId"
+    LEFT JOIN (${orderUnitsWorthSql(parameters)}) unit ON unit."storeId" = pooled."storeId" AND unit."codOrderId" = pooled."codOrderId"
     WHERE pooled."splitBy" = '${splitBy}'`;
 
-const byReturnedUnitsSql = (parameters: ProfitStoreParameters): string => `
+const byReturnedUnitsSql = (parameters: ProfitStoreParameters): string => {
+  const back = { ...parameters, neverFound: neverFoundSql(parameters), onlyReturn: 'pooled."returnId"' };
+  return `
     SELECT pooled.*, ${UNIT}, ${worthOfSql('back.arrived - back.refused')}, back.arrived - back.refused, back.quantity
     FROM pooled
-    LEFT JOIN LATERAL (
-      SELECT returned.* FROM (${returnedUnitsSql({ ...parameters, neverFound: neverFoundSql(parameters) })}) returned
-      WHERE returned."storeId" = pooled."storeId" AND returned."returnId" = pooled."returnId"
-    ) back ON TRUE
-    LEFT JOIN unit ON ${sameUnitSql('back')}
+    LEFT JOIN LATERAL (${returnedUnitsSql(back)}) back ON TRUE
+    LEFT JOIN (${orderUnitsWorthSql(parameters)}) unit ON ${sameUnitSql('back')}
     WHERE pooled."splitBy" = 'returned'`;
+};
 
 const byReplacedUnitsSql = (parameters: ProfitStoreParameters): string => `
     SELECT pooled.*, ${UNIT}, ${worthOfSql('replaced.quantity')}, replaced.quantity, replaced.quantity
     FROM pooled
     LEFT JOIN (${replacedUnitsSql(parameters)}) replaced ON replaced."storeId" = pooled."storeId"
       AND replaced."exchangeOrderId" = pooled."codOrderId"
-    LEFT JOIN unit ON ${sameUnitSql('replaced')}
+    LEFT JOIN (${orderUnitsWorthSql(parameters)}) unit ON ${sameUnitSql('replaced')}
     WHERE pooled."splitBy" = 'replaced'`;
 
 /** The amounts of the report, and the credit that moves between products, each given to the product and the order it is for; `isOfProduct` is false for what no product can carry (D6408, D6437). */
@@ -53,15 +53,15 @@ export const allottedAmountsSql = (parameters: ProfitStoreParameters): string =>
     WHERE ${ofStoreSql(parameters.store, 'listed')}
     UNION ALL
     SELECT moved.*, TRUE FROM (${creditMovesSql(parameters)}) moved WHERE ${ofStoreSql(parameters.store, 'moved')}
-  ), unit AS MATERIALIZED (${orderUnitsWorthSql(parameters)}), pooled AS MATERIALIZED (
+  ), pooled AS MATERIALIZED (
     SELECT entry."storeId", entry."codOrderId", entry."returnId", entry.line, entry."isCredit",
       CASE WHEN entry."splitBy" = 'returned' AND entry."returnId" IS NULL THEN 'replaced' ELSE entry."splitBy" END
         AS "splitBy", SUM(entry.amount) AS amount, bool_or(entry."isUnknown") AS "isUnknown"
     FROM entry WHERE ${IS_OF_AN_ORDER}
     GROUP BY 1, 2, 3, 4, 5, 6
   ), weighed AS (${[
-    byOwnUnitsSql('accepted'),
-    byOwnUnitsSql('ordered'),
+    byOwnUnitsSql(parameters, 'accepted'),
+    byOwnUnitsSql(parameters, 'ordered'),
     byReturnedUnitsSql(parameters),
     byReplacedUnitsSql(parameters),
   ].join('\n    UNION ALL')}
