@@ -1,4 +1,4 @@
-import type { FeatureKey, PermissionKey } from '@cod/shared';
+import { type FeatureKey, MISSING_BUY_PRICES_PATH, type PermissionKey } from '@cod/shared';
 import { SETTINGS_PATH } from '../constants';
 import { ACTIVE_STORE_ALIAS, storePathFor } from './store-path';
 import type { ShellIconName } from './types';
@@ -117,6 +117,7 @@ export const SHELL_TREE = [
     leaf('inventory.packaging', '/inventory/packaging', ['inventory.packaging.view'], 'P6.S2'),
     leaf('inventory.movements', '/inventory/movements', ['inventory.stock.view'], 'P6.S1'),
     leaf('inventory.missing', '/inventory/missing', ['inventory.missing.view'], 'P6.S1'),
+    leaf('inventory.buy-prices', MISSING_BUY_PRICES_PATH, ['inventory.buy-prices'], 'P6.S4'),
   ]),
   group('finance', [
     leaf('finance.report', '/finance', ['finance.profit.view'], 'P6.S4'),

@@ -608,9 +608,18 @@ booked costs, salaries and ad spend put right, and rates changed for a past day.
 
 Every view (`report`, `health`, `changes`, `products`, `wilayas`, `ads`) is worked out from the orders and entries of its
 range when it is opened; nothing is stored. The target is 3 s (D6403). `profit_reports_total{view,outcome}` counts them,
-`refused` being a wrong request, and `profit_report_duration_seconds{view}` times the answered ones; each is a span
+`refused` being a wrong request or a fourth view of one business at the same time (429), `too-large` a range stopped after
+20 s (below), and `profit_report_duration_seconds{view}` times the answered ones; each is a span
 `profit.report`. A view that failed is `profit.report.failed` in the api logs, with `view`, `businessId` and the error class;
 many of them also raise `ApiServerErrorRate`.
+
+**A merchant reads "This period holds too many orders to work out at once".** A statement of the view took over 20 s
+(D6452) and Postgres stopped it: `profit.report.too-large` in the api logs, with `view` and `businessId`. Nothing is
+broken and no figure is wrong. Tell them to choose a shorter period, a quarter or a month instead of the year, and to
+add the profits of the parts up; asking again for the same one ends the same way. 100 000 orders in the period took 9 s
+when measured, so with far fewer the database was busy or a statement lost its plan: follow `ProfitReportSlow` from step
+2. **"Too many requests"** (429) on these pages: the business already has three views being worked out, or the member
+asked 60 times in a minute. Both pass by themselves within seconds.
 
 | Alert | What it means | Do |
 |---|---|---|

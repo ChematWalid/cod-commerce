@@ -16,7 +16,8 @@ import {
 import { RequestContextService } from '@vendure/core';
 import { asOwner } from '../carriers-world';
 import { aVariant } from '../intake-world';
-import { type InventoryRows, keyed, NEW_LOCATION, packagingFor } from '../inventory-operations';
+import { keyed, NEW_LOCATION, packagingFor } from '../inventory-operations';
+import { type InventoryRows } from '../inventory-rows';
 import type { BusinessWorld } from '../world';
 import { seedReturns } from './returns';
 import type { TrackingSeed } from './tracking';

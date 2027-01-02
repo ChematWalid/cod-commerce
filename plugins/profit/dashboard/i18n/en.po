@@ -237,7 +237,7 @@ msgstr "Missing from this profit"
 
 #. js-lingui-explicit-id
 msgid "profit.missing-buy-prices"
-msgstr "{count, plural, one {# product sold or packaging used has no buy price, or its product is unknown, so it counts as free.} other {# products sold or packaging used have no buy price, or their product is unknown, so they count as free.}}"
+msgstr "{count, plural, one {# product has no buy price, so this profit counts it as free.} other {# products have no buy price, so this profit counts them as free.}}"
 
 #. js-lingui-explicit-id
 msgid "profit.add-buy-prices"
@@ -476,6 +476,10 @@ msgid "profit.product-not-found"
 msgstr "This product is not among yours. Choose another one."
 
 #. js-lingui-explicit-id
+msgid "profit.range-too-large"
+msgstr "This period holds too many orders to work out at once. Choose a shorter one."
+
+#. js-lingui-explicit-id
 msgid "profit.sort"
 msgstr "Sort by"
 
@@ -642,3 +646,7 @@ msgstr "Break-even cost per order"
 #. js-lingui-explicit-id
 msgid "profit.break-even-note"
 msgstr "The most one order may cost you in ads before this product loses money."
+
+#. js-lingui-explicit-id
+msgid "profit.missing-packaging-prices"
+msgstr "{count, plural, one {# kind of packaging has no buy price, so this profit counts it as free.} other {# kinds of packaging have no buy price, so this profit counts them as free.}}"

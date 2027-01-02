@@ -1,132 +1,100 @@
-import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { type MissingCostView, reachedBuyerSql, type TenantScope } from '@cod/shared';
+import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
-import type { SelectQueryBuilder } from 'typeorm';
-import type { FilledCosts, MissingCosts, SoldVariant } from '../domain/ports/order-costs.port';
+import type { CostGap, CostReach, FilledCosts, MissingCost, MissingCosts } from '../domain/ports/order-costs.port';
 import type { StoreScope } from '../domain/ports/stock-desk.port';
 import type { PageWindow } from '../domain/ports/stock-reads.port';
+import { STOCK_LOST_REASONS } from '../domain/constants';
 import { GoodsMoveEntity } from './goods-move.entity';
+import { fillShelfSql } from './missing-costs/fill-shelf.sql';
+import { MISSING_COUNT } from './missing-costs/gap-count.sql';
+import {
+  FILL_MOVES_SQL,
+  FILL_UNRECORDED_SQL,
+  freeInReportSql,
+  LOCK_UNRECORDED_ORDERS_SQL,
+  unpricedGoodsSql,
+} from './missing-costs/unpriced-goods.sql';
 import { nameSql } from './names.sql';
 import { contextOf } from './scope-context';
 
-type StoredIds = Record<'variantId' | 'productId', number>;
-type Totals = Record<'orders' | 'units', string>;
-type RawMissingCost = Omit<MissingCostView, keyof StoredIds | keyof Totals> & StoredIds & Totals;
-
-const ORDER_OF_MOVE = `ordered."businessId" = move."businessId" AND ordered."storeId" = move."storeId"
-  AND ordered.id = move."codOrderId"`;
-const FULFILMENT_OF_MOVE = 'sent.id = move."fulfilmentId"';
-
-const CAME_BACK_IN_PARCEL = `EXISTS (
-    SELECT 1 FROM goods_back goods
-    JOIN return_record returned ON returned."businessId" = goods."businessId" AND returned."storeId" = goods."storeId"
-      AND returned."codOrderId" = goods."codOrderId" AND returned.id = goods."returnId"
-    WHERE goods."businessId" = move."businessId" AND goods."storeId" = move."storeId"
-      AND goods."codOrderId" = move."codOrderId" AND goods."variantId" = move."variantId"
-      AND goods."reversedAt" IS NULL AND returned."parcelId" = parcel.id)`;
-
-const IN_A_PARCEL_LOST_KEPT_OR_BACK = `EXISTS (
-  SELECT 1 FROM parcel
-  WHERE parcel."businessId" = move."businessId" AND parcel."storeId" = move."storeId"
-    AND parcel."codOrderId" = move."codOrderId" AND parcel."fulfilmentId" = move."fulfilmentId"
-    AND parcel.state = 'dispatched'
-    AND (ordered."lostAt" IS NOT NULL OR ${reachedBuyerSql('ordered')} OR ${CAME_BACK_IN_PARCEL}))`;
-
-const LEFT_WITHOUT_COST = `move.units > 0 AND move."unitCost" IS NULL
-  AND (sent.state NOT IN ('Pending', 'Cancelled') OR (sent.state = 'Cancelled' AND ${IN_A_PARCEL_LOST_KEPT_OR_BACK}))`;
-
 const IS_COUNTED = `(item.id IS NOT NULL AND variant."trackInventory" = 'TRUE')`;
 
-const FILL_SQL = `
-  WITH filled AS (
-    UPDATE goods_move move SET "unitCost" = $4::int, "costFilledAt" = $5::timestamptz
-    FROM fulfillment sent, cod_order ordered
-    WHERE move."businessId" = $1 AND move."storeId" = $2 AND move."variantId" = $3::int
-      AND ${FULFILMENT_OF_MOVE} AND ${ORDER_OF_MOVE} AND ${LEFT_WITHOUT_COST}
-    RETURNING move."codOrderId"
-  )
-  UPDATE goods_out goods SET "unitCost" = $4::int
-  WHERE goods."businessId" = $1 AND goods."storeId" = $2 AND goods."variantId" = $3::int
-    AND goods."unitCost" IS NULL AND goods."codOrderId" IN (SELECT filled."codOrderId" FROM filled)`;
+const FREE_SQL = freeInReportSql({
+  business: '$1::bigint',
+  from: '$6::timestamptz',
+  before: '$7::timestamptz',
+});
+
+const listSql = (direction: 'ASC' | 'DESC', isOfReport: boolean): string => `
+  WITH gap AS MATERIALIZED (${unpricedGoodsSql({ business: '$1::bigint', stores: '$2' })})
+    ${isOfReport ? `, free AS MATERIALIZED (${FREE_SQL})` : ''}
+  SELECT gap."storeId"::text AS "storeId", variant.id::text AS "variantId", variant."productId"::text AS "productId",
+    variant.sku, ${nameSql('product_translation', 'variant."productId"', '$3')} AS title,
+    ${nameSql('product_variant_translation', 'variant.id', '$3')} AS name,
+    COUNT(DISTINCT gap."codOrderId")::int AS orders, SUM(gap.units)::int AS units, SUM(gap."lostUnits")::int AS "lostUnits",
+    ${MISSING_COUNT} AS missing, ${IS_COUNTED} AS "isCounted",
+    CASE WHEN ${IS_COUNTED} THEN item."unitCost" END AS price
+  FROM gap
+  JOIN product_variant variant ON variant.id = gap."variantId"
+  LEFT JOIN inventory_item item ON item."businessId" = $1 AND item."storeId" = gap."storeId"
+    AND item."variantId" = variant.id
+  WHERE ($4::int IS NULL OR variant.id ${direction === 'DESC' ? '<' : '>'} $4::int)
+    ${isOfReport ? 'AND (gap."storeId", gap."variantId") IN (SELECT free."storeId", free."variantId" FROM free)' : ''}
+  GROUP BY gap."storeId", variant.id, item.id
+  ORDER BY variant.id ${direction}
+  LIMIT $5::int`;
+
+const WAS_SOLD_OR_LOST = `EXISTS (SELECT 1 FROM goods_out sold
+      WHERE sold."businessId" = $1 AND sold."storeId" = ANY($2::bigint[]) AND sold."variantId" = variant.id)
+    OR EXISTS (SELECT 1 FROM inventory_movement movement WHERE movement."businessId" = $1
+      AND movement."storeId" = ANY($2::bigint[]) AND movement."variantId" = variant.id AND movement.reason = ANY($5))`;
+
+const FIND_SQL = `
+  SELECT ${nameSql('product_variant_translation', 'variant.id', '$4')} AS name,
+    ${MISSING_COUNT} AS missing
+  FROM product_variant variant
+  LEFT JOIN (${unpricedGoodsSql({ business: '$1::bigint', stores: '$2', variant: '$3' })}) gap ON TRUE
+  WHERE variant.id = $3::int AND (gap."variantId" IS NOT NULL OR ${WAS_SOLD_OR_LOST})
+  GROUP BY variant.id`;
 
 @Injectable()
 export class MissingCostsRepository implements MissingCosts {
-  private readonly moves: TenantRepository<GoodsMoveEntity>;
-
-  constructor(
-    repositories: TenantRepositoryFactory,
-    private readonly connection: TransactionalConnection,
-  ) {
-    this.moves = repositories.for(GoodsMoveEntity);
-  }
+  constructor(private readonly connection: TransactionalConnection) {}
 
   async newestFirst(
     scope: TenantScope,
-    storeIds: readonly string[],
+    { storeIds, from, before: end }: CostReach,
     { after, before, limit }: PageWindow<string>,
-  ): Promise<readonly MissingCostView[]> {
-    const [direction, beyond] = before === undefined ? (['DESC', '<'] as const) : (['ASC', '>'] as const);
-    const position = after ?? before;
-    const select = this.withoutCost(scope, storeIds).orderBy('variant.id', direction).limit(limit);
-    if (position !== undefined) select.andWhere(`variant.id ${beyond} :position`, { position });
-    const rows = (await select.getRawMany<RawMissingCost>()).map(viewOf);
-    return before === undefined ? rows : rows.reverse();
+  ): Promise<readonly MissingCost[]> {
+    const statement = listSql(before === undefined ? 'DESC' : 'ASC', from !== undefined);
+    const page = [[...storeIds], languageOf(scope), after ?? before ?? null, limit];
+    const days = from === undefined ? [] : [from, end];
+    const rows = await this.run<MissingCost>(scope, statement, [...page, ...days]);
+    return before === undefined ? rows : [...rows].reverse();
   }
 
-  async soldIn({ scope, storeId }: StoreScope, variantId: string): Promise<SoldVariant | null> {
-    const row = await this.sold(scope, [storeId])
-      .andWhere('variant.id = :variantId', { variantId })
-      .select(nameSql('product_variant_translation', 'variant.id'), 'name')
-      .addSelect(`COUNT(DISTINCT move."codOrderId") FILTER (WHERE ${LEFT_WITHOUT_COST})`, 'orders')
-      .groupBy('variant.id')
-      .getRawOne<{ name: string; orders: string }>();
-    return row === undefined ? null : { name: row.name, ordersWithoutCost: Number(row.orders) };
+  async find({ scope, storeId }: StoreScope, variantId: string): Promise<CostGap | null> {
+    const asked = [[storeId], variantId, languageOf(scope), [...STOCK_LOST_REASONS]];
+    const [gap = null] = await this.run<CostGap>(scope, FIND_SQL, asked);
+    return gap;
   }
 
-  async fill({ scope, storeId }: StoreScope, { variantId, unitCost, filledAt }: FilledCosts): Promise<void> {
-    await this.connection
+  lockOrders({ scope, storeId }: StoreScope, variantId: string): Promise<unknown> {
+    return this.run(scope, LOCK_UNRECORDED_ORDERS_SQL, [storeId, variantId]);
+  }
+
+  async fill({ scope, storeId }: StoreScope, { id, unitCost, filledAt }: FilledCosts): Promise<void> {
+    for (const statement of [FILL_MOVES_SQL, FILL_UNRECORDED_SQL, fillShelfSql('variantId')]) {
+      await this.run(scope, statement, [storeId, id, unitCost, filledAt]);
+    }
+  }
+
+  private run<Row>(scope: TenantScope, statement: string, parameters: readonly unknown[]): Promise<readonly Row[]> {
+    return this.connection
       .getRepository(contextOf(scope), GoodsMoveEntity)
-      .query(FILL_SQL, [scope.businessId, storeId, variantId, unitCost, filledAt]);
-  }
-
-  private withoutCost(scope: TenantScope, storeIds: readonly string[]): SelectQueryBuilder<GoodsMoveEntity> {
-    return this.sold(scope, storeIds)
-      .leftJoin(
-        'inventory_item',
-        'item',
-        `item."businessId" = move."businessId" AND item."storeId" = move."storeId" AND item."variantId" = variant.id`,
-      )
-      .andWhere(LEFT_WITHOUT_COST)
-      .select('move."storeId"', 'storeId')
-      .addSelect('variant.id', 'variantId')
-      .addSelect('variant."productId"', 'productId')
-      .addSelect('variant.sku', 'sku')
-      .addSelect(nameSql('product_translation', 'variant."productId"'), 'title')
-      .addSelect(nameSql('product_variant_translation', 'variant.id'), 'name')
-      .addSelect('COUNT(DISTINCT move."codOrderId")', 'orders')
-      .addSelect('SUM(move.units)', 'units')
-      .addSelect(IS_COUNTED, 'isCounted')
-      .addSelect(`CASE WHEN ${IS_COUNTED} THEN item."unitCost" END`, 'price')
-      .groupBy('move."storeId"')
-      .addGroupBy('variant.id')
-      .addGroupBy('item.id');
-  }
-
-  private sold(scope: TenantScope, storeIds: readonly string[]): SelectQueryBuilder<GoodsMoveEntity> {
-    return tenantQuery(scope, this.moves, 'move')
-      .innerJoin('fulfillment', 'sent', FULFILMENT_OF_MOVE)
-      .innerJoin('cod_order', 'ordered', ORDER_OF_MOVE)
-      .innerJoin('product_variant', 'variant', 'variant.id = move."variantId"')
-      .andWhere('move."storeId" = ANY(:storeIds)', { storeIds: [...storeIds] })
-      .setParameter('language', contextOf(scope).channel.defaultLanguageCode);
+      .query<readonly Row[]>(statement, [scope.businessId, ...parameters]);
   }
 }
 
-const viewOf = ({ variantId, productId, orders, units, ...row }: RawMissingCost): MissingCostView => ({
-  ...row,
-  variantId: String(variantId),
-  productId: String(productId),
-  orders: Number(orders),
-  units: Number(units),
-});
+const languageOf = (scope: TenantScope): string => contextOf(scope).channel.defaultLanguageCode;

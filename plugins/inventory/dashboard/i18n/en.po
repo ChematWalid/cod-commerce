@@ -1217,11 +1217,11 @@ msgstr "This parcel is marked as lost, so its units cannot be settled here. If t
 
 #. js-lingui-explicit-id
 msgid "inventory.code-order-costs-not-found"
-msgstr "No order of this store sold this product."
+msgstr "This store never sold, used or lost this."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-order-costs-changed"
-msgstr "The number of orders without a buy price has changed since you opened this window. Check the new number, then try again."
+msgstr "What lacks a buy price has changed since you opened this window. Check it, then try again."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-conflict"
@@ -1650,3 +1650,103 @@ msgstr "Stock transferred"
 #. js-lingui-explicit-id
 msgid "inventory.place-with-units"
 msgstr "{name} ({count})"
+
+#. js-lingui-explicit-id
+msgid "inventory.buy-prices"
+msgstr "Missing buy prices"
+
+#. js-lingui-explicit-id
+msgid "inventory.buy-prices-hint"
+msgstr "These were sold, used or lost without a buy price, so your profit counts them as free. Add the price once and it is used for all of them."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-products"
+msgstr "Products"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-without-price"
+msgstr "Without a buy price"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-price-now"
+msgstr "Price now"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-orders"
+msgstr "{count, plural, one {# order} other {# orders}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-lost"
+msgstr "{count, plural, one {# unit lost, damaged or given away} other {# units lost, damaged or given away}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-put-back"
+msgstr "{count, plural, =0 {Units taken off the shelf, then put back} one {# unit put back on the shelf} other {# units put back on the shelf}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-next-stock"
+msgstr "New orders will lack it too. Add its price in Stock."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-next-uncounted"
+msgstr "New orders will lack it too. Count it in Stock to keep its price."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-next-packaging"
+msgstr "New orders will lack it too. Add its price in Packaging."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-days"
+msgstr "What lacks a buy price in the profit from {from} to {to}. The numbers, and the price you fill in, cover every day."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-everything"
+msgstr "Show everything"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-unpriced-title"
+msgstr "No buy price is missing"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-unpriced-body"
+msgstr "Everything you sold, used or lost has a buy price."
+
+#. js-lingui-explicit-id
+msgid "inventory.no-unpriced-days-body"
+msgstr "Everything that counts in the profit of these days has a buy price."
+
+#. js-lingui-explicit-id
+msgid "inventory.fill"
+msgstr "Add the price"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-of"
+msgstr "Add the price of {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-title"
+msgstr "Buy price of {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-body"
+msgstr "This price is used for everything below, on the day it happened. Prices you already added do not change."
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-hint"
+msgstr "For one unit. Write 0 if it cost you nothing."
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-save"
+msgstr "Use this price"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-gone"
+msgstr "Nothing of this lacks a buy price any more. Close this window and check the list."
+
+#. js-lingui-explicit-id
+msgid "inventory.price-filled"
+msgstr "Buy price added"
+
+#. js-lingui-explicit-id
+msgid "inventory.store-archived"
+msgstr "Archived store"

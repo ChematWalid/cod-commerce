@@ -17,6 +17,15 @@ const TOTALS: readonly MissingTotal[] = [
   { ...NO_CARRIER, units: 1, value: 0n, unitsWithoutPrice: 1 },
 ];
 
+const STORES = {
+  storeNames: new Map([
+    ['5', 'Main'],
+    ['6', 'Old'],
+  ]),
+  archivedStoreIds: new Set(['6']),
+  changeableStoreIds: new Set(['6']),
+};
+
 function listing(rows: readonly MissingRow[], { visible = ['70'], priced = ['5', '6'] } = {}) {
   const asked: unknown[] = [];
   const service = new MissingListService({
@@ -35,7 +44,7 @@ function listing(rows: readonly MissingRow[], { visible = ['70'], priced = ['5',
   const page = (query: Partial<MissingQuery> = {}, limit = 50) =>
     service.page(
       SCOPE,
-      { storeIds: ['5', '6'], pricedStoreIds: new Set(priced) },
+      { storeIds: ['5', '6'], storeCount: 2, pricedStoreIds: new Set(priced), ...STORES },
       { kind: 'missing', ...query },
       { limit },
     );
@@ -43,10 +52,17 @@ function listing(rows: readonly MissingRow[], { visible = ['70'], priced = ['5',
 }
 
 describe('the page of missing units', () => {
+  it('marks those of an archived store, and says where the member may settle', async () => {
+    const { items } = await listing([rowOf('1', { storeId: '6' })]).page();
+
+    expect(items).toMatchObject([{ storeId: '6', storeName: 'Old', isStoreArchived: true, maySettle: true }]);
+  });
+
   it('says whose they are, where they went missing and what they cost', async () => {
     const { totals, items } = await listing([rowOf('1'), rowOf('2', { ...NO_CARRIER, unitCost: null })]).page();
 
-    const goods = { storeId: '5', productId: '8', variantId: '41', title: 'Shirt', name: 'Red', sku: 'S-1', units: 3 };
+    const store = { storeId: '5', storeName: 'Main', isStoreArchived: false, maySettle: false };
+    const goods = { ...store, productId: '8', variantId: '41', title: 'Shirt', name: 'Red', sku: 'S-1', units: 3 };
     const order = { id: '70', orderNumber: '1001', returnId: '80', parcelId: '90', trackingNumber: 'yal-1' };
     const account = { id: '77', name: 'Yalidine' };
     expect(items).toEqual([

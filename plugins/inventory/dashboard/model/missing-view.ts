@@ -7,17 +7,16 @@ export const daysSince = (since: string, now: number = Date.now()): number =>
 
 export interface SettleReach {
   readonly activeStoreId: string | undefined;
-  readonly settlesHere: boolean;
   readonly settleStoreIds: ReadonlySet<string>;
 }
 
 export type SettleOffer = 'settle' | 'switch' | null;
 
 export function settleOfferOf(
-  { storeId }: Pick<MissingUnitsView, 'storeId'>,
-  { activeStoreId, settlesHere, settleStoreIds }: SettleReach,
+  { storeId, isStoreArchived, maySettle }: Pick<MissingUnitsView, 'storeId' | 'isStoreArchived' | 'maySettle'>,
+  { activeStoreId, settleStoreIds }: SettleReach,
 ): SettleOffer {
-  if (storeId === activeStoreId) return settlesHere ? 'settle' : null;
+  if (storeId === activeStoreId || isStoreArchived) return maySettle ? 'settle' : null;
   return settleStoreIds.has(storeId) ? 'switch' : null;
 }
 

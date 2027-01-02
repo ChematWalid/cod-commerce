@@ -67,6 +67,9 @@ export const choiceAmong = (
   choice: StoresChoice | undefined,
 ): StoresChoice | undefined => (stores.length > STOCK_STORES_MAX ? undefined : choice);
 
+export const offersAllStores = (choice: StoresChoice | undefined, storeCount: number): boolean =>
+  choice !== undefined || storeCount > 1;
+
 interface HeldChannel {
   readonly id: string;
   readonly permissions: readonly string[];

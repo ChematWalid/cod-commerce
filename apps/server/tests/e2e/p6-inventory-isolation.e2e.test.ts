@@ -1,5 +1,6 @@
 import { seedInventory } from '../isolation/cases/inventory';
-import { INVENTORY_SWEEP, type InventoryRows, UNKNOWN_INVENTORY_ROWS } from '../isolation/inventory-operations';
+import { INVENTORY_SWEEP } from '../isolation/inventory-operations';
+import { type InventoryRows, UNKNOWN_INVENTORY_ROWS } from '../isolation/inventory-rows';
 import { describeP5Sweep } from './support/p5-sweep-suite';
 import { E2E_PORTS } from './support/ports';
 
@@ -41,6 +42,7 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
     origins: of('parcel_origin'),
     orderCosts: `SELECT "movementId", "unitCost", "costFilledAt" FROM goods_move
       WHERE "businessId" = ANY($1::bigint[]) ORDER BY "movementId"`,
+    goodsOut: of('goods_out'),
     goodsBack: of('goods_back'),
     settlements: of('missing_settlement'),
     packagings: of('packaging'),

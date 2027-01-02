@@ -24,7 +24,7 @@ function desk() {
     orders: { numbersOf: () => Promise.resolve(new Map([['5', '#1005']])) },
     expenses: { namesOf },
     stores: { has: (_scope, storeId) => Promise.resolve(storeId === '7') },
-    signals: { measured: (_view, _scope, work) => work() },
+    runs: { run: (_view, _scope, work) => work() },
   });
   return { service, newestFirst, namesOf };
 }

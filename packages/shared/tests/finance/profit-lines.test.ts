@@ -35,11 +35,11 @@ describe('a profit row', () => {
     const bare = profitRowSql({ line: 'expenses', ...own });
     const whole = profitRowSql({
       ...{ line: 'goods', ...own, codOrderId: 'o', itemId: 'i', returnId: 'r' },
-      ...{ productId: 'p', adId: 'a', splitBy: 'ordered', detail: 'c', isUnknown: 'u' },
+      ...{ productId: 'p', packagingId: 'b', adId: 'a', splitBy: 'ordered', detail: 'c', isUnknown: 'u' },
     });
 
     expect(columnsOf(bare)).toEqual([
-      ...['storeId', 'codOrderId', 'itemId', 'returnId', 'productId', 'adId', 'line', 'day', 'amount'],
+      ...['storeId', 'codOrderId', 'itemId', 'returnId', 'productId', 'packagingId', 'adId', 'line', 'day', 'amount'],
       ...['splitBy', 'detail', 'isUnknown'],
     ]);
     expect(columnsOf(whole)).toEqual(columnsOf(bare));

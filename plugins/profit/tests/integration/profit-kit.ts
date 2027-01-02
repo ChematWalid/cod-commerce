@@ -74,7 +74,8 @@ export interface ProfitKit extends FinanceApiKit {
   readonly counted: (variantId: string, price?: number) => Promise<string>;
   readonly editPrice: (itemId: string, price: number) => Promise<void>;
   readonly firstVariant: () => Promise<string>;
-  readonly stolen: (title: string, units: number, price?: number) => Promise<void>;
+  readonly stolen: (title: string, units: number, price?: number) => Promise<string>;
+  readonly keyed: (path: string, body: object) => Promise<{ readonly status: number; readonly text: string }>;
 }
 
 export function profitKit(snowflakeWorkerId: number): ProfitKit {
@@ -199,11 +200,14 @@ export function profitKit(snowflakeWorkerId: number): ProfitKit {
     );
   };
 
-  const stock = async (path: string, body: object): Promise<unknown> => {
+  const keyed: ProfitKit['keyed'] = async (path, body) => {
     const headers = { 'Content-Type': 'application/json', [IDEMPOTENCY_KEY_HEADER]: randomUUID() };
     const answer = await kit.store().restRaw('POST', path, new TextEncoder().encode(JSON.stringify(body)), headers);
-    const text = new TextDecoder().decode(answer.bytes);
-    expect(answer.status, text).toBe(200);
+    return { status: answer.status, text: new TextDecoder().decode(answer.bytes) };
+  };
+  const stock = async (path: string, body: object): Promise<unknown> => {
+    const { status, text } = await keyed(path, body);
+    expect(status, text).toBe(200);
     return JSON.parse(text);
   };
   const counted = async (variantId: string, price?: number): Promise<string> => {
@@ -220,9 +224,11 @@ export function profitKit(snowflakeWorkerId: number): ProfitKit {
     if (first === undefined) throw new Error('no product was made');
     return first.id;
   };
-  const stolen = async (title: string, units: number, price?: number): Promise<void> => {
-    const itemId = await counted(await madeProduct(title), price);
+  const stolen = async (title: string, units: number, price?: number): Promise<string> => {
+    const variantId = await madeProduct(title);
+    const itemId = await counted(variantId, price);
     await stock(INVENTORY_ROUTES.adjust.replace(':id', itemId), { delta: -units, reason: 'theft_or_loss' });
+    return variantId;
   };
 
   const changes = async (query?: Query): Promise<ProfitChangesView> => {
@@ -244,5 +250,5 @@ export function profitKit(snowflakeWorkerId: number): ProfitKit {
 
   const reads = { inSnapshot, askReport, askHealth, askChanges, report, health, changes };
   const orderRows = { placed, sold, sentOf, cameBack, packedIn };
-  return { ...kit, ...reads, ...orderRows, madeProduct, counted, editPrice, firstVariant, stolen };
+  return { ...kit, ...reads, ...orderRows, madeProduct, counted, editPrice, firstVariant, stolen, keyed };
 }
