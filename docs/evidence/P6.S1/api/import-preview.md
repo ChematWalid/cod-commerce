@@ -5,18 +5,18 @@ What a sheet would change, and the rows it leaves out. Writes nothing.
 ### One change, one row left out
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/264736059173113856/preview
+POST http://127.0.0.1:23100/inventory/imports/265005352154566656/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1c3-ny1GtaUgLj1XANK/I0Z0Jdx8Xi0"
-date: Fri, 01 Jan 2027 12:46:35 GMT
+etag: W/"1c3-AelHM7FfwG9CDVHL7T7R1DNV4SE"
+date: Sat, 02 Jan 2027 06:36:39 GMT
 
 {
-  "importId": "264736059173113856",
+  "importId": "265005352154566656",
   "etag": "\"ba9e8dfadaac1bba404ee8367bb9ac0d\"",
   "unchangedCount": 0,
   "keptLowQuantityCount": 1,
@@ -55,18 +55,18 @@ date: Fri, 01 Jan 2027 12:46:35 GMT
 ### Seven now, twenty next
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/264736060901167104/preview
+POST http://127.0.0.1:23100/inventory/imports/265005354021031936/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"151-dURAd2UPE4QqUfa4gLsQmkoLkCQ"
-date: Fri, 01 Jan 2027 12:46:35 GMT
+etag: W/"151-VKsVeo4OmebtMf38wA7qLZly4cc"
+date: Sat, 02 Jan 2027 06:36:40 GMT
 
 {
-  "importId": "264736060901167104",
+  "importId": "265005354021031936",
   "etag": "\"3c6ab9c9d024f24c03213bedcf1d6829\"",
   "unchangedCount": 0,
   "keptLowQuantityCount": 1,
@@ -96,7 +96,7 @@ date: Fri, 01 Jan 2027 12:46:35 GMT
 ### Another business: 404
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/264736062327230464/preview
+POST http://127.0.0.1:23100/inventory/imports/265005355572924416/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -104,7 +104,7 @@ Content-Type: application/json
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"9e-S8IWKF/PKdh6FIff67asri5UqFk"
-date: Fri, 01 Jan 2027 12:46:35 GMT
+date: Sat, 02 Jan 2027 06:36:40 GMT
 
 {
   "statusCode": 404,
@@ -116,7 +116,7 @@ date: Fri, 01 Jan 2027 12:46:35 GMT
 ### A price column without inventory.buy-prices: 403
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/264736062327230464/preview
+POST http://127.0.0.1:23100/inventory/imports/265005355572924416/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -124,12 +124,44 @@ Content-Type: application/json
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
 etag: W/"ad-tpHmbPM7V0OXZT83xVa2esLRokE"
-date: Fri, 01 Jan 2027 12:46:36 GMT
+date: Sat, 02 Jan 2027 06:36:41 GMT
 
 {
   "statusCode": 403,
   "code": "inventory.sheet-price-forbidden",
   "message": "This sheet has purchase prices you may not change. Remove the “price” column and upload it again."
+}
+```
+
+### An unconfirmed parcel: its product is left out, and the order is named
+
+```http
+POST http://127.0.0.1:23100/inventory/imports/265009710640402432/preview
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+Content-Type: application/json
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"109-TI5hK01oBm3pGYCo+/fPK6u7u94"
+date: Sat, 02 Jan 2027 06:53:58 GMT
+
+{
+  "importId": "265009710640402432",
+  "etag": "\"7252506f5cf0b0a5f5054678132ebbc4\"",
+  "unchangedCount": 0,
+  "keptLowQuantityCount": 1,
+  "changes": [],
+  "problems": [
+    {
+      "row": 2,
+      "variantId": "125",
+      "sku": "",
+      "name": "Synthetic pan",
+      "problem": "order-unconfirmed",
+      "orderNumber": "#00000027"
+    }
+  ]
 }
 ```
 
