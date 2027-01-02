@@ -10,6 +10,7 @@ import {
   type SentCartLine,
   unitsPerVariant,
 } from '@cod/shared';
+import type { IsKept } from './kept-lines';
 import type { PackPosition, PacksByVariant } from './ports/pack-options.port';
 
 const sumOf = (quantities: Iterable<number>): number => [...quantities].reduce((sum, quantity) => sum + quantity, 0);
@@ -86,13 +87,15 @@ export interface PackCheck {
   readonly packs: PacksByVariant;
   readonly accepted: readonly AcceptedContents[];
   readonly liveAcceptedIds: ReadonlySet<string>;
+  readonly isKept: IsKept;
 }
 
-export function packProblemsOf({ lines, packs, accepted, liveAcceptedIds }: PackCheck): LineProblem[] {
+export function packProblemsOf({ lines, packs, accepted, liveAcceptedIds, isKept }: PackCheck): LineProblem[] {
   const oversized = orderSizeProblemOf(lines);
   if (oversized !== null) return [oversized];
   const acceptedKeys = new Set(accepted.map(cartLineKeyOf));
   const reasonOf = (line: CartLineFacts): LineProblemReason | null => {
+    if (isKept(line)) return null;
     const problemToday = packProblemOf(packs.get(line.variantId), line.contents);
     if (line.contents === null || !acceptedKeys.has(cartLineKeyOf(line))) return problemToday;
     const isLive = line.contents.every(({ variantId }) => liveAcceptedIds.has(variantId));

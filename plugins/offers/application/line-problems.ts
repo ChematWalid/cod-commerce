@@ -1,4 +1,5 @@
-import { cartLineOf, type LineProblem, type QuoteRequest, unitsTakenBy } from '@cod/shared';
+import { cartLineOf, type AgreedGoods, type LineProblem, type QuoteRequest, unitsTakenBy } from '@cod/shared';
+import { keptLinesOf } from '../domain/kept-lines';
 import { type AcceptedContents, packProblemsOf, type SentLine } from '../domain/pack-contents';
 import { packStockProblemsOf } from '../domain/pack-stock';
 import type { LineStockPort } from '../domain/ports/line-stock.port';
@@ -10,21 +11,26 @@ import type { EvaluatedCart } from './quote-projection';
 export interface ContentsCheck {
   readonly contents: 'checked' | 'history';
   readonly accepted: readonly AcceptedContents[];
+  readonly held: AgreedGoods;
 }
 
 const notAvailable = (variantId: string): LineProblem => ({ variantId, reason: 'not-available' });
 
 export function refusedLinesOf(
   { lines, addons }: QuoteRequest,
-  { packs, liveAcceptedIds, unavailableVariantIds }: LoadedCart,
-  { contents, accepted }: ContentsCheck,
+  { packs, liveAcceptedIds, unavailableVariantIds, unsold }: LoadedCart,
+  { contents, accepted, held }: ContentsCheck,
 ): LineProblem[] {
-  const unsold = unavailableVariantIds.map(notAvailable);
-  if (contents === 'history') return unsold;
   const sentLines = lines.map((sent, line) => ({ ...cartLineOf(sent), line }));
+  const isKept = keptLinesOf(sentLines, held, unsold);
+  const refusedIds = unavailableVariantIds.filter((id) =>
+    sentLines.some((line) => line.variantId === id && !isKept(line)),
+  );
+  const refused = refusedIds.map(notAvailable);
+  if (contents === 'history') return refused;
   const pricedAddons = addons.filter(({ variantId }) => !packs.has(variantId)).map(cartLineOf);
-  const sold = [...sentLines, ...pricedAddons].filter(({ variantId }) => !unavailableVariantIds.includes(variantId));
-  return [...unsold, ...packProblemsOf({ lines: sold, packs, accepted, liveAcceptedIds })];
+  const sold = [...sentLines, ...pricedAddons].filter(({ variantId }) => !refusedIds.includes(variantId));
+  return [...refused, ...packProblemsOf({ lines: sold, packs, accepted, liveAcceptedIds, isKept })];
 }
 
 export interface ProblemCheck {
@@ -53,9 +59,4 @@ export async function lineProblemsOf(
   const ofLines = stockProblems.filter(({ variantId }) => priceable.has(variantId));
   const others = cart.filter((sent) => !isNamedIn(ofLines, sent));
   return [...refusedLines, ...ofLines, ...packStockProblemsOf(others, packs, stockProblems)];
-}
-
-export function eachProblemOnce(problems: readonly LineProblem[]): LineProblem[] {
-  const keyOf = ({ variantId, reason, line }: LineProblem): string => [variantId, reason, line].join(':');
-  return [...new Map(problems.map((problem) => [keyOf(problem), problem])).values()];
 }

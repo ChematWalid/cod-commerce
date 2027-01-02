@@ -6,6 +6,7 @@ export interface ShippingQuoteResult {
   readonly baseFee: number;
   readonly overweightFee: number;
   readonly speed: string | null;
+  readonly isFeeUnknown?: boolean;
 }
 
 /**

@@ -51,6 +51,7 @@ export const ORDER_FORM_SUBMIT_TEST_ID = 'order-form-submit';
 export const ORDER_FORM_REASON_TEST_ID = 'order-form-submit-reason';
 export const ORDER_FORM_TOTAL_TEST_ID = 'order-form-total';
 export const ORDER_FORM_ERROR_TEST_ID = 'order-form-error';
+export const ORDER_FORM_NO_PRICE_TODAY_TEST_ID = 'order-form-no-price-today';
 export const ORDER_FORM_TOTAL_CHANGED_TEST_ID = 'order-form-total-changed';
 export const ORDER_FORM_LINES_TEST_ID = 'order-form-lines-list';
 export const ORDER_FORM_ADD_TEST_ID = 'order-form-add-products';

@@ -52,12 +52,12 @@ export interface OrderEditPreviewLine {
   contents: PackedUnits[] | null;
 }
 
-/** What an edit would do, computed by the engine without writing (D4301). `drift` is the stored total minus the re-price of the unchanged cart. */
+/** What an edit would do, computed by the engine without writing (D4301). `before` and `drift` are null when the stored cart has no price today. */
 export interface OrderEditPreview {
-  before: OrderTotals;
+  before: OrderTotals | null;
   after: OrderTotals;
   delta: number;
-  drift: number;
+  drift: number | null;
   lines: OrderEditPreviewLine[];
   /** i18n ids of what changed, never prose. */
   fields: string[];

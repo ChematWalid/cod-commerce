@@ -1392,6 +1392,10 @@ msgid "order-ops.form-total-changed-title"
 msgstr "تغيّر المجموع"
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-no-price-today"
+msgstr "لا يمكن المقارنة بأسعار اليوم: أحد منتجات هذا الطلب لم يعد يُباع."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-total-changed-body"
 msgstr "لم يتم إنشاء أي طلب. راجع المجموع الجديد ثم أكّد من جديد."
 
@@ -1417,7 +1421,7 @@ msgstr "جارٍ حساب المجموع…"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-unavailable"
-msgstr "أزل المنتجات غير المتوفرة اليوم للمتابعة."
+msgstr "غيّر المنتجات غير المتوفرة اليوم أو أزلها للمتابعة."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-delivery"
@@ -1580,8 +1584,12 @@ msgid "order-ops.idempotency-claim-unfinished"
 msgstr "ما زال الطلب قيد الإنشاء. انتظر قليلاً ثم راجع قائمة الطلبات قبل المحاولة مجدداً."
 
 #. js-lingui-explicit-id
+msgid "order-ops.edit-delivery-unpriced"
+msgstr "لم يعد المتجر يوصل إلى هذا المكان، فيبقى التوصيل بلا سعر بعد هذا التغيير. اكتب سعر التوصيل أو اختر مكاناً آخر أو أبقِ الطلب كما كان."
+
+#. js-lingui-explicit-id
 msgid "order-ops.edit-variant-unavailable"
-msgstr "منتج في هذا الطلب لم يعد متوفراً. أزله للمتابعة."
+msgstr "منتج في هذا الطلب لم يعد يُباع. ارجع إلى الكمية التي طُلبت أو أزله."
 
 #. js-lingui-explicit-id
 msgid "order-ops.upsell-title"

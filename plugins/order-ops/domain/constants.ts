@@ -63,6 +63,7 @@ export const ORDER_OPS_ERROR_CODES = {
   TOO_MANY_PRODUCTS: 'order-ops.too-many-products',
   /** A merchant's order goes where the store's delivery fees price nothing (D4110, 422). */
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
+  EDIT_DELIVERY_UNPRICED: 'order-ops.edit-delivery-unpriced',
   /** The buyer ordered, or an offer reached its limit, while a merchant's order was priced; asking again re-prices (409). */
   ORDER_CHANGED: 'order-ops.order-changed',
   /** A merchant's order is for a store that is archived or not set up for COD (D4123, 409). */

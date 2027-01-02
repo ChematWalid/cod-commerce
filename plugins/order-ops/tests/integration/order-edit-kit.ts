@@ -38,10 +38,10 @@ export interface EditLine {
 
 /** What a preview or an edit answers (`OrderEditPreview`). */
 export interface PreviewBody {
-  readonly before: { readonly total: number; readonly shipping: number };
+  readonly before: { readonly total: number; readonly shipping: number } | null;
   readonly after: { readonly total: number; readonly shipping: number; readonly discounts: number };
   readonly delta: number;
-  readonly drift: number;
+  readonly drift: number | null;
   readonly fields: readonly string[];
 }
 

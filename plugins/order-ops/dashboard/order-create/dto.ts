@@ -70,10 +70,10 @@ export interface EditPreviewLineDto {
 
 /** What an edit would do (`CodOrderEditPreview`): `delta` is `after.total` minus the stored total. */
 export interface EditPreviewDto {
-  readonly before: OrderTotalsDto;
+  readonly before: OrderTotalsDto | null;
   readonly after: OrderTotalsDto;
   readonly delta: number;
-  readonly drift: number;
+  readonly drift: number | null;
   readonly lines: readonly EditPreviewLineDto[];
 }
 

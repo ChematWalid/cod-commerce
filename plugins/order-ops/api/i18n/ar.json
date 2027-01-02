@@ -48,6 +48,7 @@
     "order-ops-idempotency-claim-unfinished": "ما زال هذا الطلب قيد الإنشاء. انتظر قليلاً وحاول مرة أخرى.",
     "order-ops-order-not-editable": "لم يعد بالإمكان تعديل هذا الطلب: خرج للتوصيل أو أُغلق.",
     "order-ops-nothing-to-edit": "لم يتغيّر أي شيء.",
+    "order-ops-edit-delivery-unpriced": "لم يعد المتجر يوصل إلى هذا المكان، فيبقى التوصيل بلا سعر بعد هذا التغيير. اكتب سعر التوصيل أو اختر مكاناً آخر أو أبقِ الطلب كما كان.",
     "order-ops-edit-variant-unavailable": "بعض منتجات هذا الطلب غير متوفرة الآن.",
     "order-ops-order-total-changed": "تغيّر المجموع منذ أن راجعته. راجع المجموع الجديد ثم احفظ مرة أخرى.",
     "order-ops-edit-payment-locked": "تمت تسوية دفع هذا الطلب، فلا يمكن تغيير مجموعه.",

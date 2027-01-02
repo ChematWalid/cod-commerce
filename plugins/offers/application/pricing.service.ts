@@ -1,4 +1,5 @@
-import type { AddonPlacement, Quote, QuoteRequest, QuoteRequestInput } from '@cod/shared';
+import type { AddonPlacement, AgreedDelivery, AgreedGoods, Quote, QuoteRequest, QuoteRequestInput } from '@cod/shared';
+import { hasDeliveryPrice, NO_AGREED_DELIVERY, shippingAgreed } from '../domain/agreed-delivery';
 import type { BuyerHistoryMode } from '../domain/buyer-history-mode';
 import type { PricingCart } from '../domain/cart';
 import { MS_PER_SECOND } from '../domain/constants';
@@ -7,8 +8,8 @@ import { mergeLines } from '../domain/engine/merge-lines';
 import { asNewBuyer } from '../domain/engine/new-buyer';
 import { type OrderRelease, type OrderUsage, releaseOrderUsage } from '../domain/engine/order-usage';
 import { priceCart } from '../domain/engine/pipeline';
-import type { PricedQuote } from '../domain/engine/priced-quote';
 import { NoActiveStoreError } from '../domain/errors';
+import { NOTHING_HELD } from '../domain/kept-lines';
 import type { AcceptedContents } from '../domain/pack-contents';
 import type { ActiveStorePort } from '../domain/ports/active-store.port';
 import type { LineStockPort } from '../domain/ports/line-stock.port';
@@ -17,11 +18,20 @@ import type { PricingSignalsPort } from '../domain/ports/pricing-signals.port';
 import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
-import { type ContentsCheck, eachProblemOnce, lineProblemsOf, refusedLinesOf } from './line-problems';
+import { type ContentsCheck, lineProblemsOf, refusedLinesOf } from './line-problems';
 import { type AnsweredCart, packLineAnswersOf } from './pack-line-answers';
 import type { RepriceInput, RepriceResult } from './order-change';
-import { parseOrderUsage, parseStoredTotal } from './order-usage.schema';
-import { type EvaluatedCart, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
+import { parseOrderUsage, parseStoredTotal, releaseOf } from './order-usage.schema';
+import {
+  deliveryOf,
+  type EvaluatedCart,
+  hasPriceToday,
+  orderFieldsOf,
+  type PricedCart,
+  publicQuoteOf,
+  quoteOfChange,
+  unsignedQuoteOf,
+} from './quote-projection';
 import { parseRequest, tokenCartOf } from './quoted-request';
 import type { QuoteSigner } from './quote-signer';
 import { assertOnChannelOf } from './store-channel';
@@ -84,21 +94,9 @@ interface Evaluation {
   readonly options: ScopedQuoteOptions;
   readonly release: OrderRelease | null;
   readonly contents: ContentsCheck['contents'];
+  readonly held: AgreedGoods;
+  readonly delivery: AgreedDelivery | null;
 }
-
-/** What a scoped quote gives back: an existing order's own uses, with its own buyer (the cart is the order's). */
-function releaseOf({ orderUsage }: ScopedQuoteOptions): OrderRelease | null {
-  if (orderUsage === undefined) return null;
-  return { ...parseOrderUsage(orderUsage), ownBuyer: true };
-}
-
-/** The engine's pricing of a cart and the quote the buyer gets. */
-interface PricedCart {
-  readonly priced: PricedQuote;
-  readonly quote: Quote;
-}
-
-const quoteOfChange = ({ priced, refusedLines }: EvaluatedCart): Quote => unsignedQuoteOf(priced, refusedLines);
 
 /**
  * Prices carts of a store into signed quotes, verifies quote tokens and prices order changes (ADR 0004, D2408). Each
@@ -171,7 +169,7 @@ export class PricingService {
 
   /**
    * The order change priced in the request's active store; writes nothing. `available: false` (no delta, no order
-   * fields) when either cart has a refused variant. @throws {@link NoActiveStoreError}.
+   * fields) when the changed cart has a refused line. @throws {@link NoActiveStoreError}.
    */
   async repriceOrder(ctx: OperationContext, input: RepriceInput): Promise<RepriceResult> {
     return this.reprice(ctx, await this.activeStore(ctx), input);
@@ -184,6 +182,7 @@ export class PricingService {
   }
 
   private async reprice(ctx: OperationContext, scope: StoreScope, input: RepriceInput): Promise<RepriceResult> {
+    const { acceptedContents, held = NOTHING_HELD, agreedDelivery = NO_AGREED_DELIVERY } = input;
     const usage = parseOrderUsage(input.orderUsage);
     const storedTotal = parseStoredTotal(input.storedTotal);
     const current = parseRequest(input.current);
@@ -193,23 +192,27 @@ export class PricingService {
       options: STAFF_QUOTE_OPTIONS,
       release: { ...usage, ownBuyer: true },
       contents: 'history',
+      held: NOTHING_HELD,
+      delivery: agreedDelivery.current,
     });
-    const { acceptedContents } = input;
     const after = await this.evaluate(ctx, scope, next, {
       options: { ...STAFF_QUOTE_OPTIONS, acceptedContents },
       release: { ...usage, ownBuyer },
       contents: 'checked',
+      held,
+      delivery: agreedDelivery.next,
     });
     this.tellPackLines(scope, { lines: next.lines, packs: after.packs, problems: after.refusedLines }, 'refused');
     const [beforeQuote, afterQuote] = [quoteOfChange(before), quoteOfChange(after)];
-    const lineProblems = eachProblemOnce([...before.refusedLines, ...after.refusedLines]);
+    const { refusedLines: lineProblems } = after;
     if (lineProblems.length > 0) return { available: false, before: beforeQuote, after: afterQuote, lineProblems };
     return {
       available: true,
       before: beforeQuote,
       after: afterQuote,
       delta: afterQuote.total - storedTotal,
-      drift: beforeQuote.total - storedTotal,
+      drift: hasPriceToday(before) ? beforeQuote.total - storedTotal : null,
+      hasDeliveryPrice: hasDeliveryPrice(deliveryOf(before), deliveryOf(after), agreedDelivery.next),
       orderFields: orderFieldsOf(after),
     };
   }
@@ -226,6 +229,8 @@ export class PricingService {
       options,
       release: releaseOf(options),
       contents: 'checked',
+      held: NOTHING_HELD,
+      delivery: null,
     });
     const { priced } = evaluated;
     const problems = await lineProblemsOf(ctx, scope, evaluated, {
@@ -245,7 +250,7 @@ export class PricingService {
     ctx: OperationContext,
     scope: StoreScope,
     request: QuoteRequest,
-    { options, release, contents }: Evaluation,
+    { options, release, contents, held, delivery }: Evaluation,
   ): Promise<EvaluatedCart> {
     const destination = request.destination ?? null;
     const phone = request.phone ?? null;
@@ -257,17 +262,21 @@ export class PricingService {
     const historyOf = newBuyer ? null : buyer;
     const acceptedContents = options.acceptedContents ?? [];
     const loaded = await this.deps.snapshots.load(ctx, scope, {
-      ...{ lines, destination, buyer: historyOf, codes, addons, acceptedContents },
+      ...{ lines, destination, buyer: historyOf, codes, addons, acceptedContents, held },
     });
     const cart: PricingCart = {
       ...{ channel: request.channel, lines: loaded.lines, destination, buyer, codes },
       ...{ addons: loaded.addons, addonPlacement: options.addonPlacement },
     };
     const read = newBuyer ? asNewBuyer(loaded.snapshot) : loaded.snapshot;
-    const snapshot = release === null ? read : releaseOrderUsage(read, release);
+    const released = release === null ? read : releaseOrderUsage(read, release);
+    const snapshot = { ...released, shipping: shippingAgreed(released.shipping, delivery) };
     const priced = priceCart({ registry: this.deps.kinds, snapshot, cart });
-    const refusedLines = refusedLinesOf(request, loaded, { contents, accepted: acceptedContents });
-    return { priced, refusedLines, packs: loaded.packs, buyerOrdersBefore: snapshot.buyerOrderCount };
+    const refusedLines = refusedLinesOf(request, loaded, { contents, accepted: acceptedContents, held });
+    return {
+      ...{ priced, refusedLines, packs: loaded.packs, buyerOrdersBefore: snapshot.buyerOrderCount },
+      isDeliveryFeeUnknown: snapshot.shipping.isFeeUnknown === true,
+    };
   }
 
   private tellPackLines(scope: StoreScope, cart: AnsweredCart, told: PackLinesTold | undefined): void {

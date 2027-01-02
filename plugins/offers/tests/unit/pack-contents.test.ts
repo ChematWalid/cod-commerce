@@ -97,7 +97,7 @@ describe('packProblemsOf', () => {
     } as unknown as PacksByVariant;
     const lines = [{ variantId: '90', quantity: 51, contents: units([RED, 99]), line: 0 }];
 
-    expect(packProblemsOf({ lines, packs, accepted: [], liveAcceptedIds: new Set() })).toEqual([
+    expect(packProblemsOf({ lines, packs, accepted: [], liveAcceptedIds: new Set(), isKept: () => false })).toEqual([
       { variantId: '90', reason: 'too-many-units', line: 0 },
     ]);
   });
@@ -106,7 +106,7 @@ describe('packProblemsOf', () => {
     const packs: PacksByVariant = new Map([['90', []]]);
     const lines = [0, 1].map((line) => ({ variantId: '90', quantity: 1, contents: null, line }));
 
-    expect(packProblemsOf({ lines, packs, accepted: [], liveAcceptedIds: new Set() })).toEqual([
+    expect(packProblemsOf({ lines, packs, accepted: [], liveAcceptedIds: new Set(), isKept: () => false })).toEqual([
       { variantId: '90', reason: 'not-available', line: 0 },
       { variantId: '90', reason: 'not-available', line: 1 },
     ]);

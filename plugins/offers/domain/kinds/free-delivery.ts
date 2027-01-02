@@ -1,4 +1,5 @@
 import { freeDeliveryConfigSchema, STAGE_DELIVERY, type FreeDeliveryConfig, type Suggestion } from '@cod/shared';
+import { deliveryFeeOf } from '../engine/delivery';
 import type { OfferKindCalculator } from '../engine/kind-registry';
 import type { KindInput, OfferOutcome } from '../engine/outcome';
 import { BUY_TARGET_OPTIONAL } from './target-rules';
@@ -11,9 +12,9 @@ import { shortfallOf } from './threshold';
  */
 function evaluateFreeDelivery(input: KindInput<FreeDeliveryConfig>): OfferOutcome {
   const { config, base, delivery } = input;
-  if (!delivery.resolved) return { kind: 'delivery', value: 0 };
+  if (!delivery.resolved) return { kind: 'delivery', value: 0, waivesUnknownFee: false };
   if (shortfallOf(config.threshold, base) !== null) return { kind: 'skip', reason: 'min_not_met' };
-  return { kind: 'delivery', value: delivery.baseFee + delivery.overweightFee };
+  return { kind: 'delivery', value: deliveryFeeOf(delivery), waivesUnknownFee: delivery.isFeeUnknown === true };
 }
 
 /** "Add `missing` for free delivery" while the threshold is not reached (D2416); `null` once it is or without one. */

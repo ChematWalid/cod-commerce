@@ -1,4 +1,6 @@
 import type {
+  AgreedDeliveries,
+  AgreedGoods,
   CodOrderState,
   LineProblem,
   Quote,
@@ -43,6 +45,8 @@ export interface EditableOrder {
   readonly items: readonly StoredEditItem[];
   readonly recordedContents: readonly RecordedPack[];
 }
+
+export type MergedGoods = Pick<EditableOrder, 'items' | 'recordedContents'>;
 
 export type AcceptedPack = Pick<RecordedPack, 'variantId' | 'contents'>;
 
@@ -94,13 +98,16 @@ export interface RepriceRequest {
   readonly appliedOffers: readonly HeldOffer[];
   readonly buyerOrdersBefore: number;
   readonly acceptedContents: readonly AcceptedPack[];
+  readonly held: AgreedGoods;
+  readonly agreedDelivery: AgreedDeliveries;
 }
 
-/** Both carts fully priced, with what the edited order stores (ADR 0004 order fields). */
+/** The edited cart fully priced, with what the order stores; `before` is null when the stored cart has no price today. */
 export interface PricedEdit {
   readonly available: true;
-  readonly before: Quote;
+  readonly before: Quote | null;
   readonly after: Quote;
+  readonly hasDeliveryPrice: boolean;
   /** JSON of the edited cart's order discounts. */
   readonly quoteDiscounts: string;
   readonly appliedOffers: readonly HeldOffer[];
@@ -108,7 +115,7 @@ export interface PricedEdit {
   readonly buyerOrdersBefore: number | null;
 }
 
-/** The engine's answer: priced, or what it refused of either cart (D2425), by the lines of the edited one. */
+/** The engine's answer: priced, or what it refused of the edited cart (D2425). */
 export type RepricedEdit =
   | PricedEdit
   | {
@@ -162,6 +169,8 @@ export interface OrderEditor {
   /** Reads the order; `forUpdate` first takes the order-row lock every order-ops move takes (a preview does not). */
   lock(scope: TenantScope, storeId: string, orderId: string, forUpdate: boolean): Promise<LockedOrder>;
   lockStock(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void>;
+  /** @throws {OrderEditRefusedError} `EDIT_VARIANT_UNAVAILABLE` when a line of a deleted variant would gain units. */
+  assertCanGain(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void>;
   /** @throws {OrderEditRefusedError} `ORDER_OUT_OF_STOCK` before any write when a variant lacks the added units. */
   apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void>;
 }
