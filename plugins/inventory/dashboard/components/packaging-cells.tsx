@@ -1,11 +1,10 @@
 import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
-import { isolateName, type PackagingView } from '@cod/shared';
+import { isolateName, type PackagingView, separatorOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { PACKAGING_ACTION_IDS } from '../constants';
 import { useWords } from '../hooks/use-words';
-import { separatorOf } from '../model/errors';
 import { type PackagingAction, packagingActionsOf, type PackagingRights } from '../model/packaging';
 import { ItemName, Money } from './atoms';
 import { RowMenu } from './row-menu';
