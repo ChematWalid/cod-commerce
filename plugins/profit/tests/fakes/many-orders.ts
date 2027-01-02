@@ -1,9 +1,12 @@
 type Sql = (statement: string, parameters?: readonly unknown[]) => Promise<unknown>;
 
+type Link = 'exchangeOfOrderId' | 'exchangeOrderId';
+
 export interface SeededFrom {
   readonly orderId: string;
   readonly firstId: number;
   readonly times: number;
+  readonly links?: Readonly<Partial<Record<Link, number>>>;
 }
 
 export interface SeededRange {
@@ -24,19 +27,23 @@ export const costsOf = (orders: number): number => {
   return (orders / DAYS_WITH_ORDERS) * PER_ORDER_COSTS * daily;
 };
 
-const COPIES = [
+const ORDER_TABLES = [
   { table: 'cod_order', ownIds: ['id', 'orderId'], from: 'id' },
   { table: 'cod_order_item', ownIds: ['id', 'codOrderId'], from: 'codOrderId' },
   { table: 'goods_out', ownIds: ['id', 'codOrderId'], from: 'codOrderId' },
+] as const;
+const RETURN_TABLES = [
   { table: 'return_record', ownIds: ['id', 'codOrderId'], from: 'codOrderId' },
   { table: 'return_record_item', ownIds: ['id', 'returnId', 'itemId'], from: 'returnId' },
+  { table: 'return_record_line', ownIds: ['id', 'returnId'], from: 'returnId' },
   { table: 'goods_back', ownIds: ['id', 'codOrderId', 'returnId'], from: 'codOrderId' },
 ] as const;
+type Copied = (typeof ORDER_TABLES | typeof RETURN_TABLES)[number];
 
 const ROWS_PER_ORDER = ['parcel', 'parcel_end', 'packaging_use', 'carrier_collection_order', 'carrier_charge_entry'];
 
 export const BIG_TABLES: readonly string[] = [
-  ...COPIES.map(({ table }) => table),
+  ...[...ORDER_TABLES, ...RETURN_TABLES].map(({ table }) => table),
   ...[...ROWS_PER_ORDER, 'finance_due', 'finance_due_entry'],
 ];
 export const SMALL_TABLES = ['carrier_collection', 'carrier_collection_difference', 'expense', 'expense_amount'];
@@ -44,20 +51,26 @@ export const SMALL_TABLES = ['carrier_collection', 'carrier_collection_differenc
 const onItsDay = (column: string): string =>
   `'${column}', row."${column}" + (n % ${String(DAYS_WITH_ORDERS)}) * interval '1 day'`;
 
-export async function copyOrder(sql: Sql, { orderId, firstId, times }: SeededFrom): Promise<void> {
-  for (const { table, ownIds, from } of COPIES) {
-    const ids = ownIds.map((column) => `'${column}', $2::bigint + n`);
-    const days = table === 'cod_order' ? [onItsDay('deliveredAt'), onItsDay('returnedAt')] : [];
-    await sql(
-      `INSERT INTO ${table} SELECT made.* FROM ${table} row
-         CROSS JOIN generate_series(1, $3::int) n
-         CROSS JOIN LATERAL jsonb_populate_record(row, jsonb_build_object(${[...ids, ...days].join(', ')})) made
-         WHERE row."${from}" = $1`,
-      [orderId, firstId, times],
-    );
-    await sql(`ANALYZE ${table}`);
-  }
-}
+const copying =
+  (tables: readonly Copied[]) =>
+  async (sql: Sql, { orderId, firstId, times, links = {} }: SeededFrom): Promise<void> => {
+    const linked = Object.entries(links).map(([column, first]) => `'${column}', ${String(first)} + n`);
+    for (const { table, ownIds, from } of tables) {
+      const ids = ownIds.map((column) => `'${column}', $2::bigint + n`);
+      const days = table === 'cod_order' ? [onItsDay('deliveredAt'), onItsDay('returnedAt')] : [];
+      await sql(
+        `INSERT INTO ${table} SELECT made.* FROM ${table} row
+           CROSS JOIN generate_series(1, $3::int) n
+           CROSS JOIN LATERAL jsonb_populate_record(row, jsonb_build_object(${[...ids, ...linked, ...days].join(', ')})) made
+           WHERE row."${from}" = $1`,
+        [orderId, firstId, times],
+      );
+      await sql(`ANALYZE ${table}`);
+    }
+  };
+
+export const copyOrder = copying(ORDER_TABLES);
+export const copyReturn = copying(RETURN_TABLES);
 
 const ORDERS_OF_RANGE = `cod_order o WHERE o."businessId" = $1
   AND COALESCE(o."deliveredAt", o."returnedAt") >= $2 AND COALESCE(o."deliveredAt", o."returnedAt") < $3`;
@@ -105,15 +118,19 @@ const RETURN_FEES = `INSERT INTO carrier_charge_entry (id, "businessId", "storeI
   FROM ${ORDERS_OF_RANGE} AND o."returnedAt" IS NOT NULL`;
 
 const DUES = `WITH made AS (
-    INSERT INTO finance_due (id, "businessId", "storeId", kind, "codOrderId", "parcelId", "endId", "carrierAccountId",
-      "dueAt", "createdAt")
-    SELECT o.id, o."businessId", o."storeId", owed.kind, o.id, owed.named, owed.named, owed.named, ${ENDED_AT}, ${ENDED_AT}
+    INSERT INTO finance_due (id, "businessId", "storeId", kind, "codOrderId", "returnId", "parcelId", "endId",
+      "carrierAccountId", "dueAt", "createdAt")
+    SELECT o.id, o."businessId", o."storeId", owed.kind, o.id, refunded.id, owed.named, owed.named, owed.named,
+      ${ENDED_AT}, ${ENDED_AT}
     FROM cod_order o
+    LEFT JOIN return_record refunded ON refunded."businessId" = o."businessId" AND refunded."codOrderId" = o.id
+      AND refunded.kind = 'after-delivery'
     CROSS JOIN LATERAL (
       SELECT CASE WHEN o."deliveredAt" IS NULL THEN 'carrier-compensation' ELSE 'buyer-refund' END AS kind,
         CASE WHEN o."deliveredAt" IS NULL THEN o.id END AS named
     ) owed
     WHERE o."businessId" = $1 AND ${ENDED_AT} >= $2 AND ${ENDED_AT} < $3
+      AND (o."deliveredAt" IS NULL OR o."exchangeOfOrderId" IS NOT NULL OR refunded.id IS NOT NULL)
     RETURNING *
   )
   INSERT INTO finance_due_entry (id, "businessId", "storeId", "dueId", sequence, kind, amount, "walletId", method,

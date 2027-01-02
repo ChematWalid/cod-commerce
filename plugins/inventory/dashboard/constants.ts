@@ -24,7 +24,6 @@ export const STOCK_KEYS = {
 export const INVENTORY_QUERY_KEY = ['inventory'] as const;
 export const STOCK_COUNT_QUERY_KEY = ['inventory-count'] as const;
 export const SEARCH_DELAY_MS = 300;
-export const PRODUCT_MATCHES_LIMIT = 8;
 export const SHEET_ROWS_PER_PAGE = 50;
 
 export const STOCK_PAGE_ID = 'inventory-stock';

@@ -68,9 +68,10 @@ export const RAW_DATA_ACCESS_FILES = [
   // first (P2.S1 Task 13, D2128, D2132).
   '**/plugins/catalog/infrastructure/vendure-asset-reads.ts',
   // The batched, read-only product facts of collection rules: Vendure's product, variant, price and option tables, which
-  // hold no tenant column, always joined to the caller's channel after the reader checked it is the store's; product
-  // ids are parsed first. Vendure's services read one product at a time (N+1) and have no keyset page or option list
-  // (P2.S3, D2308).
+  // hold no tenant column, joined to the caller's channel after the reader checked it is the store's; only the names
+  // are read over the channels of every store of the scope's business, deleted products too, so that past profit keeps
+  // its names (P6.S4). Product ids are parsed first. Vendure's services read one product at a time (N+1) and have no
+  // keyset page or option list (P2.S3, D2308).
   '**/plugins/catalog/infrastructure/vendure-product-facts.query.ts',
   // One read of Vendure's product, variant, stock level and global settings rows with the scope's own settings row, always
   // joined to the caller's channel: whether products are sold out, and the ids of their empty variants (D6106).
@@ -132,7 +133,7 @@ export const RAW_DATA_ACCESS_FILES = [
   // Runs only the transaction advisory lock that serialises the charges of one carrier account (P6.S3, D6315).
   '**/plugins/finance/infrastructure/charges/pg-carrier-lock.ts',
   // Reads bound to the scope's business, in one read-only snapshot, of what the owners of the tables export: amounts
-  // grouped by line and day, counts of orders and of missing units, and what changed a range after it ended. Sums,
+  // grouped by line and day, per product, wilaya or ad, counts of orders and of missing units, and what changed a range after it ended. Sums,
   // counts, days, ids and cost categories only (P6.S4, D6401, D6402, D6403, D6438).
   '**/plugins/profit/infrastructure/profit.repository.ts',
   // Runs only the transaction advisory lock that serialises one business's picks and rule writes (P4.S4, D4410).

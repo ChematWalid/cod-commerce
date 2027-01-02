@@ -20,8 +20,26 @@ const reporting = (route: string): SweptCarrierRoute<FinanceRows> => ({
   secondStoreMember: { status: 403, code: 'FORBIDDEN' },
 });
 
+const ofProduct = (route: string): SweptCarrierRoute<FinanceRows> => {
+  const at = ({ productId }: FinanceRows) => ofRange(route.replace(':id', productId));
+  return {
+    ...reporting(route),
+    call: at,
+    foreign: [
+      {
+        label: 'their product',
+        call: (_own, theirs) => at(theirs),
+        refusal: { status: 404, code: FINANCE_ERROR_CODES.PRODUCT_NOT_FOUND },
+      },
+    ],
+  };
+};
+
 export const PROFIT_SWEEP: readonly SweptCarrierRoute<FinanceRows>[] = [
   reporting(R.report),
   reporting(R.health),
   reporting(R.changes),
+  reporting(R.products),
+  ofProduct(R.wilayas),
+  ofProduct(R.ads),
 ];

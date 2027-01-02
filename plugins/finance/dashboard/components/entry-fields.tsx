@@ -1,13 +1,5 @@
-import { SelectField, TextField, ErrorText, TextAreaField } from '@cod/plugin-merchant-shell/shell-api';
-import {
-  DUE_METHODS,
-  type DueMethod,
-  FINANCE_NOTE_MAX,
-  WALLET_CURRENCY_DECIMALS,
-  WALLET_NAME_MAX,
-  type WalletCurrency,
-  type WalletView,
-} from '@cod/shared';
+import { SelectField, TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { DUE_METHODS, type DueMethod, WALLET_NAME_MAX } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import {
@@ -17,18 +9,14 @@ import {
   NO_WALLET,
   type WalletChoices,
 } from '../model/entry';
+import { CurrencyField } from './currency-field';
+import { AmountField, CategoryField, DayField, FieldProblem, NoteField, WalletField } from './money-fields';
 
-export const CURRENCY_IDS: Readonly<Record<WalletCurrency, string>> = {
-  DZD: 'finance.currency-dzd',
-  USD: 'finance.currency-usd',
-  EUR: 'finance.currency-eur',
-};
 export const METHOD_IDS: Readonly<Record<DueMethod, string>> = {
   cash: 'finance.method-cash',
   'bank-transfer': 'finance.method-bank-transfer',
   other: 'finance.method-other',
 };
-const CURRENCIES = Object.keys(CURRENCY_IDS) as WalletCurrency[];
 
 interface FieldsProps {
   readonly asked: Asked;
@@ -36,84 +24,6 @@ interface FieldsProps {
   readonly choices: WalletChoices;
   readonly problems: EntryProblems;
   readonly onChange: (change: Partial<EntryForm>) => void;
-}
-
-function FieldProblem({ id }: { readonly id: string | undefined }): ReactNode {
-  const { i18n } = useLingui();
-  return id === undefined ? null : <ErrorText>{i18n._(id)}</ErrorText>;
-}
-
-interface NoteProps {
-  readonly note: string;
-  readonly isNeeded: boolean;
-  readonly problemId?: string | undefined;
-  readonly onChange: (note: string) => void;
-}
-
-export function NoteField({ note, isNeeded, problemId, onChange }: NoteProps): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <TextAreaField
-      label={i18n._(isNeeded ? 'finance.note' : 'finance.note-optional')}
-      maxLength={FINANCE_NOTE_MAX}
-      value={note}
-      isRequired={isNeeded}
-      errorId={problemId}
-      onChange={onChange}
-    />
-  );
-}
-
-interface AmountProps {
-  readonly labelId: string;
-  readonly value: string;
-  readonly currency: WalletCurrency;
-  readonly problemId?: string | undefined;
-  readonly hint?: string;
-  readonly onChange: (value: string) => void;
-}
-
-export function AmountField({ labelId, value, currency, problemId, hint, onChange }: AmountProps): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <TextField
-      label={i18n._(labelId)}
-      suffix={i18n._(CURRENCY_IDS[currency])}
-      errorId={problemId}
-      {...(hint === undefined ? {} : { hint })}
-      inputMode={WALLET_CURRENCY_DECIMALS[currency] === 0 ? 'numeric' : 'decimal'}
-      autoComplete="off"
-      dir="ltr"
-      className="min-h-11"
-      value={value}
-      onChange={(event) => {
-        onChange(event.target.value);
-      }}
-    />
-  );
-}
-
-interface WalletFieldProps {
-  readonly labelId: string;
-  readonly wallets: readonly WalletView[];
-  readonly chosen: string;
-  readonly noneId?: string | undefined;
-  readonly onChange: (walletId: string) => void;
-}
-
-export function WalletField({ labelId, wallets, chosen, noneId, onChange }: WalletFieldProps): ReactNode {
-  const { i18n } = useLingui();
-  const none = noneId === undefined ? [] : [{ value: NO_WALLET, label: i18n._(noneId) }];
-  const choices = wallets.map(({ id, name }) => ({ value: id, label: name ?? i18n._('finance.default-wallet') }));
-  return (
-    <SelectField
-      label={i18n._(labelId)}
-      value={chosen}
-      disabled={wallets.length === 0}
-      choices={[...choices, ...none]}
-      onChange={onChange}
-    />
-  );
 }
 
 function WalletFields({ asked, form, choices, problems, onChange }: FieldsProps): ReactNode {
@@ -154,7 +64,7 @@ function NameFields({ asked, form, problems, onChange }: FieldsProps): ReactNode
     <>
       {asked.name !== undefined && (
         <TextField
-          label={i18n._('finance.wallet-name')}
+          label={i18n._(asked.name.labelId)}
           errorId={problems.name}
           maxLength={WALLET_NAME_MAX}
           autoComplete="off"
@@ -166,12 +76,10 @@ function NameFields({ asked, form, problems, onChange }: FieldsProps): ReactNode
         />
       )}
       {asked.currency === true && (
-        <SelectField
-          label={i18n._('finance.currency')}
+        <CurrencyField
           value={form.currency}
-          choices={CURRENCIES.map((value) => ({ value, label: i18n._(CURRENCY_IDS[value]) }))}
-          onChange={(value) => {
-            onChange({ currency: CURRENCIES.find((currency) => currency === value) ?? form.currency });
+          onChange={(currency) => {
+            onChange({ currency });
           }}
         />
       )}
@@ -209,6 +117,31 @@ function PaymentFields({ asked, form, problems, onChange }: FieldsProps): ReactN
   );
 }
 
+function CostFields({ asked, form, problems, onChange }: FieldsProps): ReactNode {
+  return (
+    <>
+      {asked.category !== undefined && (
+        <CategoryField
+          value={form.category}
+          onChange={(category) => {
+            onChange({ category });
+          }}
+        />
+      )}
+      {asked.day !== undefined && (
+        <DayField
+          {...asked.day}
+          value={form.day}
+          problemId={problems.day}
+          onChange={(day) => {
+            onChange({ day });
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export function EntryFields(props: FieldsProps): ReactNode {
   const { asked, form, choices, problems, onChange } = props;
   return (
@@ -226,6 +159,7 @@ export function EntryFields(props: FieldsProps): ReactNode {
           }}
         />
       )}
+      <CostFields {...props} />
       <PaymentFields {...props} />
       {asked.note !== undefined && (
         <NoteField

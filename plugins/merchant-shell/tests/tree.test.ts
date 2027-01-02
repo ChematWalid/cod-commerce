@@ -15,6 +15,12 @@ const STOCK_ROUTES = [
   '/settings-store',
 ];
 
+const COSTS_PAGE_KEYS = [
+  'finance.expenses.view',
+  'finance.expenses.add',
+  'finance.ad-spend.view',
+  'finance.ad-spend.record',
+];
 const WALLETS_PAGE_KEYS = [
   'finance.carrier-cash.view',
   'finance.wallets.view',
@@ -55,7 +61,7 @@ const EXPECTED: ReadonlyArray<readonly [string, string, readonly string[], strin
   ['inventory.movements', '/inventory/movements', ['inventory.stock.view'], 'P6.S1'],
   ['inventory.missing', '/inventory/missing', ['inventory.missing.view'], 'P6.S1'],
   ['finance.report', '/finance', ['finance.profit.view'], 'P6.S4'],
-  ['finance.costs', '/finance/costs', ['finance.expenses.view', 'finance.ad-spend.view'], 'P6.S4'],
+  ['finance.costs', '/finance/costs', COSTS_PAGE_KEYS, 'P6.S4'],
   ['finance.products', '/finance/products', ['finance.profit.view'], 'P6.S4'],
   ['finance.wilayas', '/finance/wilayas', ['finance.profit.view'], 'P6.S4'],
   ['finance.ads', '/finance/ads', ['finance.profit.view'], 'P6.S4'],

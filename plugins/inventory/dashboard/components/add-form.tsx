@@ -1,4 +1,4 @@
-import { type StoreScope, TapButton, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TapButton, useRequestKey, type PickedProduct } from '@cod/plugin-merchant-shell/shell-api';
 import { INVENTORY_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
@@ -18,7 +18,6 @@ import {
   receivesUnits,
 } from '../model/add-form';
 import { atLocation } from '../model/locations';
-import type { PickedProduct } from '../queries';
 import { AddFieldsRow } from './add-fields';
 import { ItemName, Problem, Sku } from './atoms';
 import { LocationPickField } from './location-pick';

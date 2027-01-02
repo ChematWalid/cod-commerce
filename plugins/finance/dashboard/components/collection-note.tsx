@@ -2,7 +2,7 @@ import type { CollectionPreviewView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { CollectionPartProps } from './collection-reasons';
-import { NoteField } from './entry-fields';
+import { NoteField } from './money-fields';
 
 interface CollectionNoteProps extends Pick<CollectionPartProps, 'form' | 'onChange'> {
   readonly preview: Pick<CollectionPreviewView, 'needsNote' | 'isAllowed'> | undefined;

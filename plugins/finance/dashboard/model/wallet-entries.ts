@@ -3,6 +3,8 @@ import type { EntrySpec } from './entry';
 
 const ofWallet = (route: string, { id }: Pick<WalletView, 'id'>): string => route.replace(':id', id);
 
+const NAME = 'finance.wallet-name';
+
 const movement =
   (kind: MovementKind): EntrySpec['write'] =>
   ({ walletId, amount, note }) => ({ path: R.movements, body: { kind, walletId, amount, note } });
@@ -42,7 +44,11 @@ export const MOVE_MONEY: EntrySpec = {
 
 export const NEW_WALLET: EntrySpec = {
   ...{ title: { id: 'finance.new-wallet' }, body: { id: 'finance.new-wallet-body' } },
-  ...{ saveId: 'finance.new-wallet-save', savedId: 'finance.wallet-made', fields: { name: '', currency: true } },
+  ...{
+    saveId: 'finance.new-wallet-save',
+    savedId: 'finance.wallet-made',
+    fields: { name: { labelId: NAME, initial: '' }, currency: true },
+  },
   write: ({ name, currency }) => ({ path: R.wallets, body: { name, currency } }),
 };
 
@@ -59,7 +65,7 @@ export const setBalanceOf = (wallet: WalletView, name: string): EntrySpec => ({
 export const renameOf = (wallet: WalletView, name: string): EntrySpec => ({
   title: { id: 'finance.rename-of', values: { name: isolateName(name) } },
   ...{ body: { id: 'finance.rename-body' }, saveId: 'finance.save', savedId: 'finance.renamed' },
-  fields: { name },
+  fields: { name: { labelId: NAME, initial: name } },
   write: ({ name: next }) => ({ path: ofWallet(R.wallet, wallet), method: 'PATCH', body: { name: next } }),
 });
 

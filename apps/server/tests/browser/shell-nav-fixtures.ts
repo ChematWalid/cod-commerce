@@ -16,11 +16,6 @@ export const MERCHANT_SECTIONS = [
   'Settings',
 ];
 
-/**
- * Every leaf except `/team`, `/team/roles`, `/settings`, the product and offer lists, the collections, `/delivery`
- * (P3.S1's pricing page), the two spam pages (P4.S5), Status customization (P4.S1), the orders list (P4.S2) the customers list (P4.S7), Order distribution (P4.S4), the tracking list
- * (P5.S2), the returns page (P5.S3), the stock, movements and missing units pages (P6.S1), the packaging page (P6.S2) and the product study page (P6.S5), which have real pages, in tree order.
- */
 export const SKELETON_LEAVES = [
   '/home',
   '/stores/active/themes',
@@ -29,7 +24,6 @@ export const SKELETON_LEAVES = [
   '/analytics/team',
   '/analytics/marketing',
   '/finance',
-  '/finance/costs',
   '/finance/products',
   '/finance/wilayas',
   '/finance/ads',

@@ -16,6 +16,11 @@ describe('the profit isolation sweep', () => {
 
     expect(declaredPermissionsOf(ProfitPlugin)).toEqual({
       ...{ 'GET /finance/pnl': key, 'GET /finance/health': key, 'GET /finance/pnl/changes': key },
+      ...{
+        'GET /finance/products': key,
+        'GET /finance/products/:id/wilayas': key,
+        'GET /finance/products/:id/ads': key,
+      },
     });
   });
 });
