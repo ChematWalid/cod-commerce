@@ -69,7 +69,7 @@ export type EntryChange =
 const inWords = (id: string): EntryChange => ({ kind: 'words', words: { id } });
 
 export function changeOf({ kind, quantity, price, previousPrice }: StockEntryView): EntryChange {
-  if (kind === 'left-as-it-was') return inWords('inventory.entry-left-as-it-was');
+  if (kind === 'shelf-unchanged') return inWords('inventory.entry-shelf-unchanged');
   if (kind === 'counted-since') return inWords('inventory.entry-counted-since');
   if (kind === 'counted-none') return inWords('inventory.entry-counted-none');
   if (kind === 'counted') return inWords('inventory.entry-counted');

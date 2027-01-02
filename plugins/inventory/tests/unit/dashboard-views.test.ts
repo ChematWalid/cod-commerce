@@ -33,7 +33,7 @@ describe('a movement in words', () => {
   });
 
   it.each([
-    ['left-as-it-was', 'inventory.entry-left-as-it-was'],
+    ['shelf-unchanged', 'inventory.entry-shelf-unchanged'],
     ['counted-since', 'inventory.entry-counted-since'],
     ['counted-none', 'inventory.entry-counted-none'],
     ['counted', 'inventory.entry-counted'],

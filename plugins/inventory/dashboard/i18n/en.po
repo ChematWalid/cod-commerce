@@ -940,7 +940,7 @@ msgid "inventory.entry-came"
 msgstr "Corrected: {count} came"
 
 #. js-lingui-explicit-id
-msgid "inventory.entry-left-as-it-was"
+msgid "inventory.entry-shelf-unchanged"
 msgstr "Stock left as it was"
 
 #. js-lingui-explicit-id

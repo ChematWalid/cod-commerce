@@ -72,7 +72,7 @@ const pageOf = (
 
 describe('what an entry of the stock history says', () => {
   it.each([
-    ['a corrected entry that left the shelf alone', 'entry_corrected', 'left-as-it-was'],
+    ['a corrected entry that left the shelf alone', 'entry_corrected', 'shelf-unchanged'],
     ['a price change', 'price_change', 'price'],
     ['a first count of 0', 'received', 'counted-none'],
     ['a count that agrees with the books, or a start again at 0', 'stock_count', 'counted'],

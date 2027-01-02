@@ -57,7 +57,7 @@ counted_since() {
   step "$CORRECTIONS" '50 typed for 5, and the shelf was counted at 15 since: the count stays, only the money is corrected' POST "$(entry_path)" \
     "$(entry_body 5)" 200 'b.units===5' "$(new_key)"
   step "$CORRECTIONS" 'The history: 90 units left the shelf for the first correction, none for the second' GET "$(history_path "$hoodie")" - 200 \
-    'b.items.filter((e)=>e.reason==="entry_corrected").map((e)=>[e.kind,e.correctedUnits].join()).join(";")==="left-as-it-was,-45;units,-90"&&b.items.filter((e)=>e.reason==="received").map((e)=>e.arrivedUnits).join()==="5,10"'
+    'b.items.filter((e)=>e.reason==="entry_corrected").map((e)=>[e.kind,e.correctedUnits].join()).join(";")==="shelf-unchanged,-45;units,-90"&&b.items.filter((e)=>e.reason==="received").map((e)=>e.arrivedUnits).join()==="5,10"'
 }
 
 money_comes_back() {

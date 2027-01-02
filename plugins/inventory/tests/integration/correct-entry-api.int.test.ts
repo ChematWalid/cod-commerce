@@ -92,7 +92,7 @@ describe('a stock entry corrected over the API', { timeout: TEST_TIMEOUT_MS }, (
       expect((await correct(entry, 10)).status).toBe(200);
 
       expect((await linesOf({ variantId }))[0]).toMatchObject({
-        ...{ reason: 'entry_corrected', kind: 'left-as-it-was', quantity: null, correctedUnits: -90 },
+        ...{ reason: 'entry_corrected', kind: 'shelf-unchanged', quantity: null, correctedUnits: -90 },
       });
       expect(theOnly(await linesOf({ variantId, reasons: 'received' })).arrivedUnits).toBe(10);
     });

@@ -20,7 +20,7 @@ export function stockEntryWalks({ open, openTab, snap, t, facts }) {
 
     async stockEntryCorrected(page) {
       await openMovements(page, facts.corrected);
-      await visible(page.getByText(t('inventory.entry-left-as-it-was'), { exact: true })).waitFor();
+      await visible(page.getByText(t('inventory.entry-shelf-unchanged'), { exact: true })).waitFor();
       await visible(
         page.getByText(t('inventory.entry-fewer-came').replace('{count}', '90'), { exact: true }),
       ).waitFor();

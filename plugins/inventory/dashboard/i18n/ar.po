@@ -940,7 +940,7 @@ msgid "inventory.entry-came"
 msgstr "صُحّح: وصل {count}"
 
 #. js-lingui-explicit-id
-msgid "inventory.entry-left-as-it-was"
+msgid "inventory.entry-shelf-unchanged"
 msgstr "بقي المخزون كما هو"
 
 #. js-lingui-explicit-id
