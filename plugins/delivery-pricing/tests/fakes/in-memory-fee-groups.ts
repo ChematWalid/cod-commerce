@@ -250,7 +250,7 @@ export class FixedCarrierRates implements CarrierPriceSyncPort {
   readonly rulesAsked: Snowflake[] = [];
   readonly held: { readonly ctx: OperationContext; readonly carrierId: Snowflake }[] = [];
 
-  constructor(private readonly rates: readonly CarrierRate[] | null) {}
+  constructor(public rates: readonly CarrierRate[] | null) {}
 
   ratesFor(
     _ctx: OperationContext,

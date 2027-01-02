@@ -5,6 +5,7 @@ import {
   type WilayaCode,
 } from '@cod/shared';
 import { type CsvImportPlan, planCsvImport } from '../domain/csv/csv-import-plan';
+import { isEmptyCommuneChange } from '../domain/commune-rows';
 import { DeliveryFeeGroupNotFoundError, InvalidPricingCsvRowsError, PricingCsvTooLargeError } from '../domain/errors';
 import { type FeeGroupRecord, settingsOfGroup } from '../domain/fee-group';
 import { groupIdOf } from '../domain/group-id';
@@ -96,9 +97,8 @@ export class PricingCsvImportService {
           rates: plan.wilayaRows,
         });
       }
-      const { upserts, removals } = plan.communeChange;
-      if (upserts.length + removals.length > 0)
-        await this.ports.groups.writeCommuneRows(tx, scope, group.id, plan.communeChange);
+      if (isEmptyCommuneChange(plan.communeChange)) return;
+      await this.ports.groups.writeCommuneRows(tx, scope, group.id, plan.communeChange);
     });
     if (planned === undefined) throw new DeliveryFeeGroupNotFoundError();
     return reportOf(planned, written);

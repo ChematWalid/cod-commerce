@@ -1,4 +1,5 @@
 import type { CommuneRateRow } from './fee-group';
+import type { CommuneRowsChange } from './ports/fee-group-repository.port';
 
 /** The stored fields of a commune row besides its keys. */
 const COMMUNE_FIELDS = [
@@ -16,3 +17,6 @@ export const sameCommuneRow = (left: CommuneRateRow, right: CommuneRateRow | und
 
 /** Whether a commune row holds nothing: every price and switch inherits, so the row goes. */
 export const isEmptyCommuneRow = (row: CommuneRateRow): boolean => COMMUNE_FIELDS.every((field) => row[field] === null);
+
+export const isEmptyCommuneChange = ({ upserts, removals }: CommuneRowsChange): boolean =>
+  upserts.length + removals.length === 0;

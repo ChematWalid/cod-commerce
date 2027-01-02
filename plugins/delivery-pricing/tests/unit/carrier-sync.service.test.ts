@@ -2,6 +2,7 @@ import { toSnowflake, type WilayaCode } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { CarrierRate } from '../../domain/carrier-prices';
 import { InvalidCarrierRatesError } from '../../domain/errors';
+import { methodPriceOf } from '../../domain/method-price';
 import { ctx, groupInput, STORE_A1, STORE_A2, STORE_B1, syncWorld } from '../support/world';
 
 const ACCOUNT = toSnowflake('77');
@@ -73,6 +74,24 @@ describe('CarrierSyncService', () => {
         expect.objectContaining({ codeOns: 1652, baseHome: 350, baseDesk: 250, overrideHome: null, deskEnabled: null }),
       ]),
     );
+  });
+
+  it("charges a town the wilaya price of a carrier that prices no towns, not the last carrier's town price", async () => {
+    // Arrange
+    const world = syncWorld([rate('16', null, 600, 400), rate('16', 1601, 600, 400)]);
+    world.carrier.accounts.add(`${STORE_A1.businessId}:${ACCOUNT}`);
+    const group = await world.saving.create(ctx, STORE_A1, groupInput({ carrierId: ACCOUNT }, 500));
+    await world.sync.syncAccount(ctx, STORE_A1, ACCOUNT);
+    world.carrier.rates = [rate('16', null, 900, 500)];
+
+    // Act
+    await world.sync.syncAccount(ctx, STORE_A1, ACCOUNT);
+
+    // Assert
+    const query = { groupId: group.id, provinceCode: '16' as const, codeOns: 1601 };
+    const rows = await world.groups.quoteRows(ctx, STORE_A1, query);
+    if (rows?.rate == null) throw new Error('the group holds no row for Alger');
+    expect(methodPriceOf(rows.rate, rows.communeRate, 'home')).toEqual({ price: 900, source: 'wilaya' });
   });
 
   it("writes an account's prices into every group of the business that names it, asking once", async () => {
