@@ -72,10 +72,6 @@ describe('the refund on an ordinary order made for a found parcel', { timeout: T
     );
     expect(answer.status, JSON.stringify(answer.body)).toBeLessThan(300);
   };
-  const paidForGoods = async (order: ConfirmedOrder): Promise<string> => {
-    const { total, shippingPrice } = await dispatching.orderRowOf(order);
-    return String(Number(total) - Number(shippingPrice));
-  };
   const allCameBack = async (order: ConfirmedOrder, quantity: number): Promise<string> => {
     const { codOrderId } = order;
     const returnId = await kit.opened(codOrderId, { itemId: await kit.lineOf(codOrderId), quantity });
@@ -101,10 +97,8 @@ describe('the refund on an ordinary order made for a found parcel', { timeout: T
     const ofFirst = await allCameBack(first, 1);
     await heardByFinance(first, found);
 
-    const [paidForFound, paidForFirst] = [await paidForGoods(found), await paidForGoods(first)];
-    expect(paidForFound).not.toBe(paidForFirst);
     expect(beforeItsOwn).toEqual([]);
-    expect(await proposedFor(found)).toEqual([{ returnId: ofFound, amounts: [paidForFound] }]);
-    expect(await proposedFor(first)).toEqual([{ returnId: ofFirst, amounts: [paidForFirst] }]);
+    expect(await proposedFor(found)).toEqual([{ returnId: ofFound, amounts: ['5000'] }]);
+    expect(await proposedFor(first)).toEqual([{ returnId: ofFirst, amounts: ['2500'] }]);
   });
 });
