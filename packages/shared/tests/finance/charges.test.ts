@@ -21,6 +21,9 @@ describe('the body that pays the charges of a carrier', () => {
   it.each([
     [true, {}],
     [true, { note: 'at the counter' }],
+    [true, { note: 'عند المكتب\nthe rest later' }],
+    [false, { note: 'paid \u202E002' }],
+    [false, { note: 'paid \uD83D' }],
     [true, { amount: FINANCE_AMOUNT_MAX }],
     [false, { amount: 0 }],
     [false, { amount: -200 }],

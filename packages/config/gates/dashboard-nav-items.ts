@@ -147,8 +147,15 @@ function propertyProblems(node: ts.Node, file: ParsedFile, constants: Constants)
 }
 
 /** `item.sectionId = …`, `item['sectionId'] = …`, and an element assignment through a key it cannot resolve. */
+const ASSIGNMENTS: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.EqualsToken,
+  ts.SyntaxKind.BarBarEqualsToken,
+  ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+  ts.SyntaxKind.QuestionQuestionEqualsToken,
+]);
+
 function assignmentProblems(node: ts.Node, constants: Constants): string[] {
-  if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.EqualsToken) return [];
+  if (!ts.isBinaryExpression(node) || !ASSIGNMENTS.has(node.operatorToken.kind)) return [];
   const target = unwrapped(node.left);
   if (ts.isPropertyAccessExpression(target)) {
     return target.name.text === SECTION_ID_KEY ? [sectionProblem(node.right, constants)].filter(isDefined) : [];

@@ -22,14 +22,17 @@ const MESSAGE_PROPERTIES: ReadonlySet<string> = new Set(['title', 'titleId']);
 /** Constants whose literal value is a catalogue id, whatever its shape. */
 const MESSAGE_CONSTANT = /_(?:MESSAGE_ID|TITLE)$/;
 
-/** JSX attributes whose value is a catalogue id; any other (`data-testid`, `className`) holds no message. */
+/** `<Trans>` attributes whose value is a catalogue id. */
 const MESSAGE_ATTRIBUTES: ReadonlySet<string> = new Set(['id', 'message']);
+
+const NON_MESSAGE_ATTRIBUTE =
+  /^(?:data-.+|aria-(?:activedescendant|controls|describedby|details|errormessage|labelledby|owns)|className|form|href|htmlFor|id|key|name|src|to)$/;
 
 /** Lingui's element, whose `id`/`message` is a catalogue id; on any other element `id` is a DOM id. */
 const MESSAGE_ELEMENT = 'Trans';
 
-/** Calls whose argument is a permission key, never a message: `hasPermission(key)`, `user.can(key)`. */
-const PERMISSION_CALLS: ReadonlySet<string> = new Set(['hasPermission', 'can']);
+/** Calls whose argument is a permission key, never a message: `hasPermission(key)`. */
+const PERMISSION_CALLS: ReadonlySet<string> = new Set(['hasPermission']);
 
 type Literal = ts.StringLiteral | ts.NoSubstitutionTemplateLiteral;
 
@@ -191,7 +194,7 @@ function messageIdOf(segments: readonly Segment[]): TemplateMessageId {
 /** Whether the value sits in a JSX attribute that holds no message, such as `data-testid={`row.${id}`}`. */
 function isInNonMessageAttribute(node: ts.Node): boolean {
   const attribute = enclosingAttribute(messageSlot(node));
-  return attribute !== null && !MESSAGE_ATTRIBUTES.has(attribute.name.getText());
+  return attribute !== null && NON_MESSAGE_ATTRIBUTE.test(attribute.name.getText());
 }
 
 /**

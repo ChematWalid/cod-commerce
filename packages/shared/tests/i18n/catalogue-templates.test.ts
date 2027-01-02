@@ -28,7 +28,13 @@ describe('checkCatalogues, dotted templates that are not message ids', () => {
   });
 
   it('reports nothing for a dotted template given straight to a permission call', () => {
-    expect(problemsOf('hasPermission(`orders.${verb}`); user.can(`catalog.products.${verb}`);', {})).toEqual([]);
+    expect(problemsOf('hasPermission(`orders.${verb}`); user.hasPermission(`catalog.products.${verb}`);', {})).toEqual(
+      [],
+    );
+  });
+
+  it('still reports a dotted template given to a call that only happens to be named can', () => {
+    expect(problemsOf('shop.can(`demo.status.${s}`);', {})).toEqual(['demo en dynamic demo.status.${s}']);
   });
 
   it('still reports orders.${status} when the catalogue holds orders.* message ids', () => {
@@ -47,10 +53,17 @@ describe('checkCatalogues, dotted templates that are not message ids', () => {
     ]);
   });
 
-  it('reports nothing for a dotted template in a JSX attribute other than id or message', () => {
-    const source = '<div data-testid={`row.${id}`} className={`grid.${size}`} />';
+  it('reports nothing for a dotted template in a JSX attribute that never holds a message', () => {
+    const source =
+      '<label id={`field.${id}`} data-testid={`row.${id}`} className={`grid.${size}`} htmlFor={`input.${id}`} aria-describedby={`hint.${id}`} />';
 
     expect(problemsOf(source, {})).toEqual([]);
+  });
+
+  it.each(['label', 'aria-label', 'placeholder'])('reports a dotted template in the %s of an element', (attribute) => {
+    expect(problemsOf(`<Field ${attribute}={\`demo.status.\${s}\`} />`, {})).toEqual([
+      'demo en dynamic demo.status.${s}',
+    ]);
   });
 
   it('still reports a dotted template given as a JSX message', () => {

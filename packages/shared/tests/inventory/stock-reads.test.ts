@@ -19,6 +19,8 @@ describe('the query of the stock list', () => {
     ['a status it does not know', { status: 'plenty' }],
     ['an empty search', { q: ' ' }],
     ['a search the database cannot read', { q: 'a\u0000b' }],
+    ['a search that turns its own text around', { q: 'a\u202Eb' }],
+    ['a search with half a letter', { q: 'a\uD83D' }],
     ['a page above the most', { limit: '101' }],
     ['a cursor that is no product', { after: '1.5' }],
     ['both ways at once', { after: '9', before: '3' }],

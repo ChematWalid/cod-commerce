@@ -125,6 +125,9 @@ describe('findStockNavSections on assignments, bracket access and nav carriers',
 
   it.each([
     ['a property assignment', "const item: Record<string, string> = {};\nitem.sectionId = 'catalog';", 'catalog'],
+    ['an assignment when empty', "item.sectionId ||= 'catalog';", 'catalog'],
+    ['an assignment when missing', "item.sectionId ??= 'catalog';", 'catalog'],
+    ['an assignment when set', "item.sectionId &&= 'catalog';", 'catalog'],
     ['an element assignment', "const item: Record<string, string> = {};\nitem['sectionId'] = 'sales';", 'sales'],
     ['an element assignment through a const key', "const k = 'sectionId';\nitem[k] = 'sales';", 'sales'],
     [

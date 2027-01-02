@@ -4,7 +4,7 @@ import { IMPORT_FORMATS } from '../catalog-import/constants';
 import { idSchema } from '../ids/id-schema';
 import { cancelOrderRequestSchema } from '../orders/order-actions';
 import { SPAM_BLOCK_REASONS } from '../spam/contracts';
-import { hasBidiControl, hasControlCharacter, hasLoneSurrogate } from '../text/control-characters';
+import { isCleanText } from '../text/control-characters';
 import { isWilayaCode } from '../wilayas/wilayas';
 import { CUSTOMER_STATUS_GROUP_KEYS, CUSTOMER_VIEWS } from './definitions';
 
@@ -104,12 +104,13 @@ export type CustomerFilterQuery = Omit<CustomerExportQuery, 'format'>;
 /** A parsed list query. */
 export type CustomerListQuery = z.output<typeof customerListQuerySchema>;
 
-const isCleanNote = (value: string): boolean =>
-  !hasControlCharacter(value, { allowLineBreaks: true }) && !hasBidiControl(value) && !hasLoneSurrogate(value);
-
 /** `PATCH /customers/:id`: the internal note; empty clears it. */
 export const customerNoteBodySchema = z.strictObject({
-  internalNote: z.string().trim().max(CUSTOMER_NOTE_MAX_LENGTH).refine(isCleanNote),
+  internalNote: z
+    .string()
+    .trim()
+    .max(CUSTOMER_NOTE_MAX_LENGTH)
+    .refine((note) => isCleanText(note, { allowLineBreaks: true })),
 });
 
 /**

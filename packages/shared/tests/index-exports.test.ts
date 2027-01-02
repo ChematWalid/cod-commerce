@@ -124,6 +124,7 @@ const RUNTIME_EXPORTS = [
   'hasControlCharacter',
   'hasBidiControl',
   'hasLoneSurrogate',
+  'isCleanText',
   'tenantKey',
   'tenantObjectPrefix',
   'tenantObjectKey',
