@@ -17,6 +17,7 @@ report_orders() {
   shirts_order sent_back 'Lina Toumi' 'Synthetic velvet shirt'
   shirts_order on_its_way 'Yacine Haddad' 'Synthetic satin shirt'
   new_product 'Synthetic scarf' '' 1500
+  SCARF_PRODUCT=$PRODUCT_ID SCARF_VARIANT=$VARIANT_ID
   staff_order no_price 'Nadia Cherif' "{variantId:'$VARIANT_ID',quantity:1}"
   confirm_order no_price
   staff_order only_placed 'Amel Zerrouki' "{variantId:'$VARIANT_ID',quantity:1}"
