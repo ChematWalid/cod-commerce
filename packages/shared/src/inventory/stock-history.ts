@@ -34,8 +34,8 @@ export const stockHistoryQuerySchema = z
   .refine(asksOneWay)
   .refine(({ from, to }) => from === undefined || to === undefined || from <= to);
 
-/** `counted-none`: counting began at 0. `counted-same`: a count that changed nothing. `counted-since`: a correction left a later count as it was. */
-export type StockEntryKind = 'units' | 'price' | 'counted-none' | 'counted-same' | 'counted-since';
+/** `counted-none`: counting began at 0. `counted`: any later count or start that booked no unit. `counted-since`: a correction left a later count as it was. */
+export type StockEntryKind = 'units' | 'price' | 'counted-none' | 'counted' | 'counted-since';
 
 export interface StockEntryOrder {
   readonly id: string;

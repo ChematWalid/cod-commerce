@@ -235,7 +235,7 @@ describe('what is told of units in doubt', { timeout: TEST_TIMEOUT_MS }, () => {
     await dispatching.api().asMember(kit.a(), ['inventory.stock.view']);
 
     const order = { id: lost.order.codOrderId, orderNumber: await numberOf(lost.order) };
-    expect(seen).toMatchObject({ kind: 'counted-same', countedShipments: [{ order, units: 2, isCounted: true }] });
+    expect(seen).toMatchObject({ kind: 'counted', countedShipments: [{ order, units: 2, isCounted: true }] });
     expect((await told())?.countedShipments).toEqual([{ order: null, units: 2, isCounted: true }]);
   });
 

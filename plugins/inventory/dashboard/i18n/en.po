@@ -904,8 +904,8 @@ msgid "inventory.entry-counted-none"
 msgstr "Counted: none on the shelf"
 
 #. js-lingui-explicit-id
-msgid "inventory.entry-counted-same"
-msgstr "Counted: no change"
+msgid "inventory.entry-counted"
+msgstr "Counted"
 
 #. js-lingui-explicit-id
 msgid "inventory.entry-counted-shipment"

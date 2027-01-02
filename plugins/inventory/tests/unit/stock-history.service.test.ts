@@ -70,8 +70,8 @@ describe('what an entry of the stock history says', () => {
   it.each([
     ['a price change', 'price_change', 'price'],
     ['a first count of 0', 'received', 'counted-none'],
-    ['a count that agrees with the books', 'stock_count', 'counted-same'],
-    ['a correction that changes nothing', 'correction', 'counted-same'],
+    ['a count that agrees with the books, or a start again at 0', 'stock_count', 'counted'],
+    ['a correction that changes nothing', 'correction', 'counted'],
     ['a reversed return that left a later count alone', 'return_reversed', 'counted-since'],
     ['a loss that left a later count alone', 'parcel_lost', 'counted-since'],
     ['a found parcel that left a later count alone', 'parcel_lost_reversed', 'counted-since'],

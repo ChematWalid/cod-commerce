@@ -904,8 +904,8 @@ msgid "inventory.entry-counted-none"
 msgstr "تم العدّ: لا شيء على الرف"
 
 #. js-lingui-explicit-id
-msgid "inventory.entry-counted-same"
-msgstr "تم العدّ: لا تغيير"
+msgid "inventory.entry-counted"
+msgstr "تم العدّ"
 
 #. js-lingui-explicit-id
 msgid "inventory.entry-counted-shipment"

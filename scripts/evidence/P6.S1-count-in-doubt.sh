@@ -48,7 +48,7 @@ count_answers_api() {
     'b.onHand===2' "$(new_key)"
   step "$f" "Two counted without the box: two" POST "$(adjust_path recount)" "$(count_body 0 false)" 200 'b.onHand===2' "$(new_key)"
   step "$f" "The history keeps both answers" GET "$history" - 200 \
-    'b.items[0].countedShipments[0].isCounted===false&&b.items[1].countedShipments[0].isCounted===true&&b.items[1].kind==="counted-same"'
+    'b.items[0].countedShipments[0].isCounted===false&&b.items[1].countedShipments[0].isCounted===true&&b.items[1].kind==="counted"'
 }
 
 count_sheet_api() {
