@@ -5,6 +5,7 @@ import {
   FINANCE_ROUTES as R,
   isolateLtr,
   type RefundView,
+  type Words,
 } from '@cod/shared';
 import { amountTextOf, HOME_CURRENCY } from './amount';
 import type { Entry, EntrySpec } from './entry';
@@ -34,6 +35,18 @@ export function standingIdOf({
   if (isReversed) return received > 0 ? 'finance.not-lost-received' : 'finance.not-lost';
   if (amount !== null) return undefined;
   return received > 0 ? 'finance.enter-expected-received' : 'finance.enter-expected';
+}
+
+type Elsewhere = Pick<RefundView, 'left' | 'heldElsewhere' | 'countedElsewhere'>;
+
+export function elsewhereWordsOf(
+  { left, heldElsewhere, countedElsewhere }: Elsewhere,
+  money: (amount: number) => string,
+): Words | undefined {
+  if (heldElsewhere > 0) return { id: 'finance.held-elsewhere', values: { amount: money(heldElsewhere) } };
+  if (countedElsewhere === 0) return undefined;
+  const values = { amount: money(countedElsewhere), rest: money(-left - countedElsewhere) };
+  return { id: 'finance.counted-elsewhere', values };
 }
 
 const refundPath = ({ id }: RefundView): string => R.refundEntries.replace(':id', id);

@@ -1132,6 +1132,14 @@ msgid "finance.ceiling"
 msgstr "Worked out {proposed}, set to {amount} by {member}, {date}"
 
 #. js-lingui-explicit-id
+msgid "finance.held-elsewhere"
+msgstr "{amount} already given for this order on another refund"
+
+#. js-lingui-explicit-id
+msgid "finance.counted-elsewhere"
+msgstr "{amount} of it counts as paid on another refund of this order. Left to get back from the buyer: {rest}"
+
+#. js-lingui-explicit-id
 msgid "finance.entry-expected"
 msgstr "Expected:"
 
@@ -1373,7 +1381,11 @@ msgstr "This payment was not found on this refund."
 
 #. js-lingui-explicit-id
 msgid "finance.code-more-than-owed"
-msgstr "You can't pay more than is still owed to this buyer. The amount may have just changed: close this window to see it."
+msgstr "You can't pay more than is still owed to this buyer. The amount may have just changed: what is left is shown above."
+
+#. js-lingui-explicit-id
+msgid "finance.code-given-elsewhere"
+msgstr "You can't pay this much: {amount} was already given for this order on another refund. What is left to pay is shown above."
 
 #. js-lingui-explicit-id
 msgid "finance.code-correction-above-payment"

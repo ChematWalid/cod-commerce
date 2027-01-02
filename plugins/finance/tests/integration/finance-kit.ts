@@ -189,7 +189,7 @@ export function financeKit(snowflakeWorkerId: number) {
 export type FinanceKit = ReturnType<typeof financeKit>;
 
 export async function heldTransaction<T>(
-  { inTransaction }: FinanceKit,
+  { inTransaction }: Pick<FinanceKit, 'inTransaction'>,
   businessId: string,
   work: (tx: TenantScope) => Promise<T>,
 ): Promise<HeldTransaction<T>> {
@@ -222,10 +222,10 @@ export async function heldTransaction<T>(
   };
 }
 
-export const untilWaiting = ({ sql }: FinanceKit): Promise<void> =>
+export const untilWaiting = ({ sql }: Pick<FinanceKit, 'sql'>, sessions = 1): Promise<void> =>
   vi.waitFor(
     async () => {
-      expect(await sql(SESSIONS_WAITING)).toHaveLength(1);
+      expect(await sql(SESSIONS_WAITING)).toHaveLength(sessions);
     },
     { timeout: LOCK_WAIT_TIMEOUT_MS },
   );

@@ -28,7 +28,7 @@
     "finance-collection-already-undone": "This collection was already undone.",
     "finance-refund-not-found": "This refund was not found.",
     "finance-refund-payment-not-found": "This payment was not found on this refund.",
-    "finance-more-than-owed": "You can't pay more than is still owed to this buyer. Reload the page to see the amount.",
+    "finance-more-than-owed": "{given, plural, =0 {You can't pay more than is still owed to this buyer. Reload the page to see the amount.} other {You can't pay this much: # DA was already given for this order on another refund.}}",
     "finance-correction-above-payment": "You can't take off more than this payment still holds.",
     "finance-refund-above-proposal": "A refund can't be more than the amount worked out for it.",
     "finance-refund-changed": "The amount worked out for this refund changed. Check it again before saving.",

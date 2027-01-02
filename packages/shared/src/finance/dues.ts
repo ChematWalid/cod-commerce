@@ -98,15 +98,19 @@ export interface RefundView {
   readonly toReview: boolean;
   readonly amount: number;
   readonly paid: number;
-  /** Still to pay; below 0 the buyer was paid too much. */
+  /** Still to pay after `heldElsewhere`; below 0 the buyer was paid too much. */
   readonly left: number;
+  /** Given too much on the other refunds of the order and its exchanges; 0 when nothing would be left here anyway. */
+  readonly heldElsewhere: number;
+  /** Of what was paid too much here, the part those other refunds take off: only the rest is to get back. */
+  readonly countedElsewhere: number;
   readonly entries: readonly DueEntryView[];
 }
 
 export interface RefundsView {
   readonly rows: readonly RefundView[];
   readonly nextCursor: string | null;
-  /** The `left` of every refund in this state, not of this page, as decimal text; null for `to-review`. */
+  /** What is still to pay or to get back in all, each order with its exchanges counted once, as decimal text; null for `to-review`. */
   readonly total: string | null;
   readonly members: MemberNamesView;
 }

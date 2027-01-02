@@ -32,6 +32,7 @@ export function dueWorld({ wallets, ports: money }: MoneyWorld = chargeWorld()) 
   let dueLocked: (() => unknown) | undefined;
   let facts: Facts = { family: [] };
   let changedMeanwhile: Facts | undefined;
+  let familyLocked: (() => void) | undefined;
 
   const append = (dueId: string, { actorId, ...entry }: NewDueEntry): string => {
     const id = nextId();
@@ -78,6 +79,12 @@ export function dueWorld({ wallets, ports: money }: MoneyWorld = chargeWorld()) 
       },
     },
     dues: {
+      findRefund: (_scope, id) => Promise.resolve(dues.find((due) => due.id === id) ?? null),
+      refundsOfOrders: (_scope, orderIds) =>
+        Promise.resolve({
+          refunds: dues.filter(({ codOrderId }) => orderIds.includes(codOrderId)),
+          entries: [...entries],
+        }),
       lockRefund: (_tx, id) => Promise.resolve(dues.find((due) => due.id === id) ?? null),
       lockRefundOf: (_tx, refund) => Promise.resolve(refundOf(refund)),
       openRefund: (_tx, refund) => Promise.resolve(open(refund)),
@@ -99,10 +106,12 @@ export function dueWorld({ wallets, ports: money }: MoneyWorld = chargeWorld()) 
       leftInCompensations: () => Promise.resolve(0n),
     },
     sources: {
-      familyOf: () => Promise.resolve(facts.family),
+      familiesOf: (_scope, ids) =>
+        Promise.resolve(new Map(facts.family.length === 0 ? [] : ids.map((id) => [id, facts.family]))),
       lockOrders: (_tx, ids) => {
         locked.push(ids);
         facts = changedMeanwhile ?? facts;
+        familyLocked?.();
         return Promise.resolve();
       },
       refundsOfReturns: (_scope, id) => Promise.resolve(facts.returns?.[id] ?? []),
@@ -119,8 +128,9 @@ export function dueWorld({ wallets, ports: money }: MoneyWorld = chargeWorld()) 
   const nowThat = (change: Facts): void => {
     facts = change;
   };
-  const whenLocked = (change: Facts): void => {
+  const whenLocked = (change: Facts, work?: () => void): void => {
     changedMeanwhile = change;
+    familyLocked = work;
   };
   const whenDueLocked = (work: () => unknown): void => {
     dueLocked = work;
