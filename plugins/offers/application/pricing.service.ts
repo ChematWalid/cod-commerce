@@ -36,7 +36,6 @@ import { parseRequest, tokenCartOf } from './quoted-request';
 import type { QuoteSigner } from './quote-signer';
 import { assertOnChannelOf } from './store-channel';
 
-/** What the pricing use case is built from. */
 export interface PricingServiceDeps {
   readonly stores: ActiveStorePort;
   /** The snapshot each cart is priced from (D2424): the store loader, or a cache in front of it. */
@@ -89,7 +88,6 @@ export const PUBLIC_QUOTE_OPTIONS: ScopedQuoteOptions = {
   stockCheck: 'checked',
 };
 
-/** How a cart is evaluated: the quote's add-on placement and, when re-pricing an order, its own uses (D2427). */
 interface Evaluation {
   readonly options: ScopedQuoteOptions;
   readonly release: OrderRelease | null;
@@ -188,13 +186,15 @@ export class PricingService {
     const current = parseRequest(input.current);
     const next = parseRequest(input.next);
     const ownBuyer = (next.phone ?? null) === (current.phone ?? null);
-    const before = await this.evaluate(ctx, scope, current, {
-      options: STAFF_QUOTE_OPTIONS,
-      release: { ...usage, ownBuyer: true },
-      contents: 'history',
-      held: NOTHING_HELD,
-      delivery: agreedDelivery.current,
-    });
+    const storedCart = (heldByOrder: AgreedGoods): Promise<EvaluatedCart> =>
+      this.evaluate(ctx, scope, current, {
+        options: STAFF_QUOTE_OPTIONS,
+        release: { ...usage, ownBuyer: true },
+        contents: 'history',
+        held: heldByOrder,
+        delivery: agreedDelivery.current,
+      });
+    const before = await storedCart(NOTHING_HELD);
     const after = await this.evaluate(ctx, scope, next, {
       options: { ...STAFF_QUOTE_OPTIONS, acceptedContents },
       release: { ...usage, ownBuyer },
@@ -206,18 +206,19 @@ export class PricingService {
     const [beforeQuote, afterQuote] = [quoteOfChange(before), quoteOfChange(after)];
     const { refusedLines: lineProblems } = after;
     if (lineProblems.length > 0) return { available: false, before: beforeQuote, after: afterQuote, lineProblems };
+    const isToldByToday = hasPriceToday(before) || !after.isDeliveryFeeUnknown;
+    const asOrdered = isToldByToday ? before : await storedCart({ ...held, merged: [] });
     return {
       available: true,
       before: beforeQuote,
       after: afterQuote,
       delta: afterQuote.total - storedTotal,
       drift: hasPriceToday(before) ? beforeQuote.total - storedTotal : null,
-      hasDeliveryPrice: hasDeliveryPrice(deliveryOf(before), deliveryOf(after), agreedDelivery.next),
+      hasDeliveryPrice: hasDeliveryPrice(deliveryOf(asOrdered), deliveryOf(after), agreedDelivery.next),
       orderFields: orderFieldsOf(after),
     };
   }
 
-  /** Parse → price → sign when no line has a problem (D2412, D2425). */
   private async price(
     ctx: OperationContext,
     scope: StoreScope,
@@ -245,7 +246,6 @@ export class PricingService {
     return { priced, quote: { ...publicQuoteOf(priced), quoteToken: signed.token, expiresAt } };
   }
 
-  /** Merge lines → load the snapshot (with an order's own uses given back when re-pricing it, D2427) → price. */
   private async evaluate(
     ctx: OperationContext,
     scope: StoreScope,
