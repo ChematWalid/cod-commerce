@@ -1,6 +1,6 @@
 import { daysAfter, monthOf } from '../time/business-day';
 import type { ReportDays } from './profit-report';
-import presets from './report-presets.json';
+import presets from './report-preset-rules.json';
 
 export type ReportPreset = keyof typeof presets;
 type PresetRule = { readonly days: number } | { readonly monthsBack: number };
