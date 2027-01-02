@@ -508,6 +508,14 @@ msgid "finance.type-stock-purchase"
 msgstr "Stock bought"
 
 #. js-lingui-explicit-id
+msgid "finance.type-stock-purchase-correction"
+msgstr "Stock entry corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.corrects-purchase-of"
+msgstr "Corrects the purchase of {date}"
+
+#. js-lingui-explicit-id
 msgid "finance.type-carrier-payout"
 msgstr "Collection from a delivery company"
 

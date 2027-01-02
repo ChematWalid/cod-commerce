@@ -11,6 +11,7 @@ import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { LEDGER_ROW_TEST_ID } from '../constants';
 import type { SearchState } from '../hooks/use-finance-search';
+import { useWords } from '../hooks/use-words';
 import { isNarrowed, ledgerParamsOf, NO_LEDGER_FILTERS } from '../model/finance-search';
 import { LEDGER_TYPE_IDS } from '../model/ledger-view';
 import { usePages } from '../queries';
@@ -24,6 +25,7 @@ import { WalletName } from './wallet-name';
 
 function Happened({ row, members }: { readonly row: LedgerRowView; readonly members: MemberNamesView }): ReactNode {
   const { i18n } = useLingui();
+  const { day } = useWords();
   return (
     <div className="grid justify-items-start gap-1">
       <span className="font-medium">{i18n._(LEDGER_TYPE_IDS[row.type])}</span>
@@ -36,6 +38,11 @@ function Happened({ row, members }: { readonly row: LedgerRowView; readonly memb
               <CountText count={row.quantity} />
             </>
           )}
+        </span>
+      )}
+      {row.correctsPurchaseOf !== undefined && (
+        <span className="text-muted-foreground text-sm">
+          {i18n._('finance.corrects-purchase-of', { date: day(row.correctsPurchaseOf) })}
         </span>
       )}
       {row.codOrderId !== null && <OrderLink id={row.codOrderId} number={null} />}

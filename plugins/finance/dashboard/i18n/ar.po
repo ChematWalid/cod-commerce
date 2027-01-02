@@ -508,6 +508,14 @@ msgid "finance.type-stock-purchase"
 msgstr "شراء مخزون"
 
 #. js-lingui-explicit-id
+msgid "finance.type-stock-purchase-correction"
+msgstr "تصحيح إدخال مخزون"
+
+#. js-lingui-explicit-id
+msgid "finance.corrects-purchase-of"
+msgstr "يصحّح شراء يوم {date}"
+
+#. js-lingui-explicit-id
 msgid "finance.type-carrier-payout"
 msgstr "تحصيل من شركة توصيل"
 

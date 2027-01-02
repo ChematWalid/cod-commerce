@@ -26,6 +26,9 @@ interface FoundEntries {
   readonly flows: readonly WalletFlow[];
 }
 
+const correctedPurchaseOf = ({ type, groupId }: LedgerRow): string | null =>
+  type === 'stock-purchase-correction' ? groupId : null;
+
 const rowView = (row: LedgerRow): LedgerRowView => ({
   ...row,
   id: row.isDayTotal === true ? `${row.id}:${dayOf(row.occurredAt, BUSINESS_TIME_ZONE)}` : row.id,
@@ -57,7 +60,21 @@ export class LedgerListService {
     if (filter.walletIds?.every(isKnown) === false) throw new WalletNotFoundError();
 
     const { rows, next } = pageOf(found, limit);
-    return { rows: rows.map(rowView), next, totals: totalsByCurrency(flows, known).map(totalView) };
+    return {
+      rows: await this.views(scope, rows),
+      next,
+      totals: totalsByCurrency(flows, known).map(totalView),
+    };
+  }
+
+  private async views(scope: TenantScope, rows: readonly LedgerRow[]): Promise<readonly LedgerRowView[]> {
+    const ids = rows.map(correctedPurchaseOf).filter((id) => id !== null);
+    if (ids.length === 0) return rows.map(rowView);
+    const times = await this.ports.reads.purchaseTimes(scope, [...new Set(ids)]);
+    return rows.map((row) => {
+      const purchasedAt = times.get(correctedPurchaseOf(row) ?? '');
+      return { ...rowView(row), ...(purchasedAt && { correctsPurchaseOf: purchasedAt.toISOString() }) };
+    });
   }
 
   private async entries(scope: TenantScope, filter: LedgerFilter, window: PageWindow): Promise<FoundEntries> {

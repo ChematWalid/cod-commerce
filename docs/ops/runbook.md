@@ -510,16 +510,21 @@ storefront or dashboard deploy. The nightly check of the units in packs is [`Pac
 ## Finance
 
 Signals of `plugins/finance` (P6.S3): dashboard "Finance" (`ops/grafana/dashboards/finance.json`), alert in `cod-delivery`.
-Finance hears what happens elsewhere through six outbox consumers on the `order-effects` queue:
+Finance hears what happens elsewhere through seven outbox consumers on the `order-effects` queue:
 
 | Consumer | `source` | What is missing when its event is lost |
 |---|---|---|
 | `finance-stock-purchase` | `stock-purchase` | The cost of a stock purchase is not taken out of the wallet |
+| `finance-stock-correction` | `stock-correction` | The wallet still holds the cost of units that never came, or misses that of units that did |
 | `finance-return-fee` | `return-fee` | The fee of a returned parcel is not among the carrier's charges |
 | `finance-refund-due` | `refund-due` | A refund to a buyer is not on the list, or shows an old amount |
 | `finance-lost-parcel` | `lost-parcel` | A lost parcel has no compensation to ask for, or one found again still has |
 | `finance-end-corrected` | `end-corrected` | A delivery or return that was wrong still counts: cash the carrier paid, or its return fee |
 | `finance-salary-paid` | `salary-paid` | A salary that was paid is neither a cost nor taken out of the default wallet |
+
+The correction of a stock entry waits for its purchase: until `finance-stock-purchase` has posted that one, each attempt
+fails with `finance.stock-purchase-not-posted`, 8 tries in about 2 minutes. When it is given up, put the delivery of the
+purchase back first, then that of the correction.
 
 `finance_events_total{source,outcome}` counts every attempt: `failed` includes attempts that succeed later, so the alert
 reads the outbox's own count of deliveries given up. `finance_ledger_entries_total{type}`, `finance_collections_total{outcome}`
