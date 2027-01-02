@@ -30,7 +30,7 @@ export class PreviewCollectionService {
     const unpaid = new Set(unpaidOrderIds);
     const unpaidAmount = cashOf(orders.filter(({ id }) => unpaid.has(id)));
     const unexplained = amounts.difference + unpaidAmount - cashOf(differences);
-    const missing = { category: NAMES_ITS_ORDERS, amount: -unpaidAmount };
+    const missing: CollectionDifferenceView = { category: NAMES_ITS_ORDERS, amount: -unpaidAmount };
     const lines = unpaidAmount === 0 ? differences : [...differences, missing];
     const { needsNote, needsPermission } = writeOffNeedsOf({ ...amounts, walletId, lines });
     const isAllowed = mayWriteOff || !needsPermission;

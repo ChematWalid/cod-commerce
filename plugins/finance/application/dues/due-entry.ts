@@ -3,6 +3,7 @@ import type { Due, DueEntry } from '../../domain/dues/due';
 import { DateInFutureError } from '../../domain/dues/due-errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import type { FinanceChange } from '../../domain/ports/finance-activity.port';
+import type { LedgerEntry } from '../../domain/wallets/ledger-types';
 import { onceOrNothing, type Operation, type OperationRequest, requireResult } from '../once';
 import type { DuePorts } from './due-ports';
 
@@ -77,7 +78,7 @@ export async function moveWallet(
   { storeId, codOrderId }: Due,
   { correctsId, ...move }: WalletMove,
 ): Promise<void> {
-  const entry = { ...move, currency: PLATFORM_CURRENCY_CODE, storeId, codOrderId, actorId };
+  const entry: LedgerEntry = { ...move, currency: PLATFORM_CURRENCY_CODE, storeId, codOrderId, actorId };
   await (correctsId === undefined ? ledger.postToOpenWallet(scope, entry) : ledger.postCorrection(scope, entry));
 }
 
