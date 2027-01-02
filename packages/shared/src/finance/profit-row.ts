@@ -24,8 +24,8 @@ export const inRangeSql = ({ from, before }: Pick<ProfitParameters, 'from' | 'be
 /** The values of a list of our own keys, quoted for an `IN (...)`. */
 export const quotedListSql = (values: readonly string[]): string => values.map((value) => `'${value}'`).join(', ');
 
-/** How an amount that names no product is shared over those of its order: by the worth of the `accepted` or the `ordered` units, or of those that arrived with its `returned` goods (D6408). */
-export type ProfitSplit = 'accepted' | 'ordered' | 'returned';
+/** How an amount that names no product is shared over those of its order: by the worth of the `accepted` or the `ordered` units, of those that arrived with its `returned` goods, or of those of its original an exchange `replaced` (D6408, D6437). */
+export type ProfitSplit = 'accepted' | 'ordered' | 'returned' | 'replaced';
 
 /** The SQL of each column of a profit row; `amount` is above 0 where it adds to profit, `productId` and `adId` what it belongs to as a whole, `detail` the cost category or ad platform, and `isUnknown` where a price is missing. */
 export interface ProfitRowColumns {
