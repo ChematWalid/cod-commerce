@@ -1,4 +1,4 @@
-import { StoreProductsReader } from '@cod/plugin-catalog';
+import { ProductNamesReader, StoreProductsReader } from '@cod/plugin-catalog';
 import { BaseSalariesReader, MemberNamesReader } from '@cod/plugin-team';
 import { asOperationContext, BusinessStoreDirectory, BusinessTransactions } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
@@ -68,6 +68,7 @@ type Ports = [
   CostPorts['products'],
   CostPorts['ads'],
   CostPorts['productSearch'],
+  CostPorts['productNames'],
   CostPorts['wallets'],
   CostPorts['ledger'],
   CostPorts['keys'],
@@ -110,6 +111,7 @@ export const COST_PROVIDERS: Provider[] = [
         products,
         ads,
         productSearch,
+        productNames,
         wallets,
         ledger,
         keys,
@@ -118,7 +120,8 @@ export const COST_PROVIDERS: Provider[] = [
         signals,
       ]: Ports
     ): CostPorts => ({
-      ...{ expenses, entries, salaries, memberNames, adSpends, rates, stores, products, ads, productSearch },
+      ...{ expenses, entries, salaries, memberNames, adSpends, rates },
+      ...{ stores, products, ads, productSearch, productNames },
       ...{ wallets, ledger, keys, settings, activity, signals },
     }),
     inject: [
@@ -132,6 +135,7 @@ export const COST_PROVIDERS: Provider[] = [
       StoreProductsAdapter,
       ProductAdsAdapter,
       StoreProductsReader,
+      ProductNamesReader,
       WALLETS,
       LEDGER,
       FINANCE_KEYS,

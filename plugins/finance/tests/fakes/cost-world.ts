@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import type { CostPorts } from '../../application/costs/cost-ports';
 import type { NewAdSpend } from '../../domain/costs/ad-spend';
 import { standingAmountOf } from '../../domain/costs/correction';
@@ -30,6 +31,8 @@ export function costWorld() {
   const salariesBooked = new Map<string, number>();
   const productsOf = new Map([['5', ['50']]]);
   const ads = new Map([['50', [{ adId: 'ad-1', campaign: 'Winter' }]]]);
+  const productNames = new Map([['50', 'Watch']]);
+  const productNamesOf = vi.fn<CostPorts['productNames']['of']>(() => Promise.resolve(productNames));
   const settings = { hasNoFixedCosts: true };
 
   const expenseOf = (id: string): Expense => {
@@ -75,6 +78,7 @@ export function costWorld() {
     },
     ads: { of: (_scope, productId) => Promise.resolve(ads.get(productId) ?? []) },
     productSearch: { page: refused },
+    productNames: { of: productNamesOf },
     expenses: {
       insert: (_tx, expense) => {
         const id = nextId();
@@ -152,7 +156,7 @@ export function costWorld() {
 
   return {
     ...{ wallets, ports, expenses, expenseOf, amounts, charges, changes, adSpends, corrections, rates, settings },
-    ...{ booked, salariesBooked, salaries, memberNames },
+    ...{ booked, salariesBooked, salaries, memberNames, productNamesOf },
     bookedAdSpends,
   };
 }

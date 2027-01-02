@@ -44,6 +44,8 @@ export interface AdSpendView {
   readonly spentOn: string;
   readonly storeId: string | null;
   readonly productId: string | null;
+  /** Its name, also once deleted; null for no product. */
+  readonly productName: string | null;
   readonly adId: string | null;
   readonly walletId: string | null;
   readonly note: string | null;

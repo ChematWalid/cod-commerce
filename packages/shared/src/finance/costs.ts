@@ -87,6 +87,8 @@ export interface ExpenseView {
   readonly name: string;
   readonly storeId: string | null;
   readonly productId: string | null;
+  /** Its name, also once deleted; null for no product. */
+  readonly productName: string | null;
   readonly walletId: string | null;
   readonly startsOn: string;
   readonly nextDueOn: string | null;
@@ -120,6 +122,8 @@ export interface ExpenseEntryView {
   readonly category: ExpenseCategory;
   readonly storeId: string | null;
   readonly productId: string | null;
+  /** Its name, also once deleted; null for no product. */
+  readonly productName: string | null;
   readonly walletId: string | null;
   readonly dueOn: string;
   readonly bookedAmount: number;
