@@ -108,7 +108,7 @@ export function PackagingFormDialog(props: PackagingFormDialogProps): ReactNode 
   const title =
     packaging === null
       ? i18n._('inventory.packaging-add')
-      : i18n._('inventory.edit-title', { name: isolateName(packaging.name) });
+      : i18n._('inventory.packaging-edit-title', { name: isolateName(packaging.name) });
   return (
     <Modal
       testId={DIALOG_TEST_ID}

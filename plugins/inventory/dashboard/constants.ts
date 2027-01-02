@@ -43,7 +43,7 @@ export const PACKAGING_TEST_ID = 'inventory-package';
 
 export const PACKAGING_ACTION_IDS = {
   adjust: 'inventory.adjust',
-  edit: 'inventory.edit',
+  edit: 'inventory.packaging-edit',
   archive: 'inventory.packaging-archive',
   restore: 'inventory.packaging-restore',
 } as const;
