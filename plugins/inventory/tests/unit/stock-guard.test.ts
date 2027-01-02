@@ -47,6 +47,20 @@ describe('the units that keep an option from being removed', () => {
     expect(blocked).toEqual([[['42'], ['on-shelf', 'damaged', 'held', 'with-carrier']]]);
   });
 
+  it('are read for an option that is not removed without a lock and without a blocked removal', async () => {
+    const variantId = world.variant('42');
+    await world.add({ variantId, quantity: 40, price: 900 });
+    world.calls.length = 0;
+
+    const units = [await guard.unitsOf(CALLER, [variantId], true), await guard.unitsOf(CALLER, [variantId], false)];
+
+    expect(units.map((each) => each.get(variantId))).toEqual([
+      [{ kind: 'on-shelf', count: 40 }],
+      [{ kind: 'on-shelf', count: null }],
+    ]);
+    expect([world.calls, blocked]).toEqual([[], []]);
+  });
+
   it('are told without their number to a member who may not see the stock', async () => {
     const variantId = world.variant('42');
     await world.add({ variantId, quantity: 40, price: 900 });

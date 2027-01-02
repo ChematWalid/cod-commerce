@@ -126,6 +126,24 @@ describe('an old option that becomes a new one', { timeout: TEST_TIMEOUT_MS }, (
     expect(await optionsOf('Hidden size')).toEqual([{ variantId, name: 'Hidden size', onHand: 40, price: 900 }]);
   });
 
+  it('is named again, with what it can become, when another old one is in the way', async () => {
+    const { productId, idOf } = await stock.productOf('Two sizes', { optionGroups: sizes('S', 'M') });
+    for (const size of ['S', 'M']) await stock.counted({ variantId: idOf(size), quantity: 3, price: 900 });
+    const becomes = [{ variantId: idOf('S'), optionValues: ['40'] }];
+
+    const answer = await saved(productId, { optionGroups: sizes('38', '40', '42'), becomes });
+
+    expect(refusalOf(answer)).toEqual({
+      ...{ status: 409, code: C.OPTION_HAS_STOCK },
+      newOptions: { combinations: [['38'], ['40'], ['42']], areCounted: true },
+    });
+    const units = [{ kind: 'on-shelf', count: 3 }];
+    expect(answer.body['inTheWay']).toHaveLength(2);
+    expect(answer.body['inTheWay']).toEqual(
+      expect.arrayContaining(['S', 'M'].map((size) => ({ variantId: idOf(size), name: `Two sizes - ${size}`, units }))),
+    );
+  });
+
   it('is one only: two old options never become the same new one, and nothing is written', async () => {
     const { productId } = await stock.productOf('Two reds', { optionGroups: sizes('S', 'M') });
     const old = await kit.sql<{ id: string }>(

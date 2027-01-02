@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   becomeQuestionOf,
   becomingOf,
+  choiceOf,
   pagesToOpen,
   problemWith,
   stockRefusalOf,
@@ -83,21 +84,26 @@ describe('what an old option is now', () => {
     const question = becomeQuestionOf(refusalOf([SHIRT, CAP], [['S'], ['M']]));
     if (question === null) throw new Error('nothing is asked');
 
-    const bothAs = (place: string) => new Map(['4', '5'].map((id) => [id, place]));
-    expect(problemWith(question, new Map([['4', '1']]))).toBe('catalog.become-missing');
-    expect(problemWith(question, bothAs('1'))).toBe('catalog.become-twice');
-    expect(problemWith(question, new Map([...bothAs('1'), ['5', '0']]))).toBeNull();
-    expect(
-      becomingOf(
-        question,
-        new Map([
-          ['4', '1'],
-          ['5', '0'],
-        ]),
-      ),
-    ).toEqual([
+    const chosen = (shirt: string, cap?: string) =>
+      new Map([['4', choiceOf([shirt])], ...(cap === undefined ? [] : [['5', choiceOf([cap])] as const])] as const);
+    expect(problemWith(question, chosen('M'))).toBe('catalog.become-missing');
+    expect(problemWith(question, chosen('M', 'M'))).toBe('catalog.become-twice');
+    expect(problemWith(question, chosen('M', 'S'))).toBeNull();
+    expect(becomingOf(question, chosen('M', 'S'))).toEqual([
       { variantId: '4', optionValues: ['M'] },
       { variantId: '5', optionValues: ['S'] },
     ]);
+  });
+  it('keeps the answer of an option when the next question has others and another order', () => {
+    const chosen = new Map([['4', choiceOf(['40'])]]);
+    const next = becomeQuestionOf(refusalOf([CAP, SHIRT], [['38'], ['40'], ['42']]));
+    if (next === null) throw new Error('nothing is asked');
+
+    expect(becomingOf(next, chosen)).toEqual([{ variantId: '4', optionValues: ['40'] }]);
+    expect(problemWith(next, chosen)).toBe('catalog.become-missing');
+  });
+
+  it('says nothing of units for an option that has none left', () => {
+    expect(unitsWordsOf([])).toEqual([]);
   });
 });

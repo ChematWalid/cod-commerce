@@ -31,6 +31,8 @@ describe('an option or a product with stock', () => {
         asked.push(variantIds);
         return Promise.resolve(new Map([...withStock].filter(([id]) => variantIds.includes(id))));
       },
+      unitsOf: (_ctx, _scope, variantIds) =>
+        Promise.resolve(new Map([...withStock].filter(([id]) => variantIds.includes(id)))),
       keptUnderNewOptions: (_ctx, _scope, variantIds) => {
         kept.push(variantIds);
       },
@@ -89,6 +91,23 @@ describe('an option or a product with stock', () => {
     expect(product.variants.map(({ optionValues }) => optionValues[0]).sort()).toEqual(['38', '40', '42']);
     expect(asked).toEqual([[medium]]);
     expect(kept).toEqual([[small]]);
+  });
+
+  it('is asked about again with its answer when another one is in the way: 38, 40 and 42 stay on offer', async () => {
+    const [small, medium] = [idOf('S'), idOf('M')];
+    withStock.set(small, FORTY).set(medium, FORTY);
+    const optionGroups = [{ name: 'Taille', values: ['38', '40', '42'] }];
+
+    const refused = save({ optionGroups, becomes: [{ variantId: small, optionValues: ['40'] }] });
+
+    await expect(refused).rejects.toMatchObject({
+      inTheWay: [
+        { variantId: small, name: 'Shirt - S', units: FORTY },
+        { variantId: medium, name: 'Shirt - M', units: FORTY },
+      ],
+      newOptions: { combinations: [['38'], ['40'], ['42']] },
+    });
+    expect(kept).toEqual([]);
   });
 
   it('becomes nothing when it is not an option of this product', async () => {

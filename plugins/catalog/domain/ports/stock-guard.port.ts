@@ -11,6 +11,12 @@ export interface StockGuard {
     variantIds: readonly string[],
   ): Promise<ReadonlyMap<string, readonly UnitsInTheWay[]>>;
   /** Tells that these variants took new options and kept their stock. */
+  /** The same units, read without a lock and without telling that a removal was blocked. */
+  unitsOf(
+    ctx: OperationContext,
+    scope: StoreScope,
+    variantIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly UnitsInTheWay[]>>;
   keptUnderNewOptions(ctx: OperationContext, scope: StoreScope, variantIds: readonly string[]): void;
   /** Starts counting new variants at 0. */
   countNew(ctx: OperationContext, scope: StoreScope, variantIds: readonly string[]): Promise<void>;

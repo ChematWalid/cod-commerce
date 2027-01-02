@@ -4,13 +4,20 @@ import type { CountedShelf, StockItemBook, StoreScope } from '../domain/ports/st
 import type { GoodsAtCarriers } from '../domain/ports/stock-reads.port';
 
 export interface StockGuardPorts {
-  readonly shelf: Pick<CountedShelf, 'lock' | 'levelsOf'>;
+  readonly shelf: Pick<CountedShelf, 'lock' | 'countedAmong' | 'levelsOf'>;
   readonly items: Pick<StockItemBook, 'ofVariants'>;
   readonly goods: GoodsAtCarriers;
   readonly signals: StockGuardTelemetry;
 }
 
 type CountedUnits = UnitsInTheWay & { readonly count: number };
+
+type HeldUnits = ReadonlyMap<string, readonly CountedUnits[]>;
+
+const toldTo = (seesUnits: boolean, held: HeldUnits): ReadonlyMap<string, readonly UnitsInTheWay[]> =>
+  seesUnits
+    ? held
+    : new Map([...held].map(([variantId, units]) => [variantId, units.map(({ kind }) => ({ kind, count: null }))]));
 
 export class StockGuardService {
   constructor(private readonly ports: StockGuardPorts) {}
@@ -20,27 +27,30 @@ export class StockGuardService {
     variantIds: readonly string[],
     seesUnits: boolean,
   ): Promise<ReadonlyMap<string, readonly UnitsInTheWay[]>> {
-    const held = await this.lockedUnitsOf(store, variantIds);
+    const counted = await this.ports.shelf.lock(store.scope, variantIds);
+    const held = await this.unitsAmong(store, [...counted]);
     if (held.size > 0) {
       const kinds = new Set([...held.values()].flat().map(({ kind }) => kind));
       this.ports.signals.removalBlocked(store, [...held.keys()], kinds);
     }
-    if (seesUnits) return held;
-    return new Map(
-      [...held].map(([variantId, units]) => [variantId, units.map(({ kind }) => ({ kind, count: null }))]),
-    );
+    return toldTo(seesUnits, held);
+  }
+
+  async unitsOf(
+    store: StoreScope,
+    variantIds: readonly string[],
+    seesUnits: boolean,
+  ): Promise<ReadonlyMap<string, readonly UnitsInTheWay[]>> {
+    const counted = await this.ports.shelf.countedAmong(store.scope, variantIds);
+    return toldTo(seesUnits, await this.unitsAmong(store, [...counted]));
   }
 
   keptUnderNewOptions(store: StoreScope, variantIds: readonly string[]): void {
     this.ports.signals.keptUnderNewOptions(store, variantIds);
   }
 
-  private async lockedUnitsOf(
-    store: StoreScope,
-    variantIds: readonly string[],
-  ): Promise<ReadonlyMap<string, readonly CountedUnits[]>> {
+  private async unitsAmong(store: StoreScope, counted: readonly string[]): Promise<HeldUnits> {
     const { shelf, items, goods } = this.ports;
-    const counted = [...(await shelf.lock(store.scope, variantIds))];
     if (counted.length === 0) return new Map();
     const levels = await shelf.levelsOf(store.scope, counted);
     const damaged = new Map(

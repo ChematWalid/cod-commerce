@@ -22,6 +22,8 @@ const storeIn = (ctx: CatalogOperationContext, { businessId, storeId }: CatalogS
 });
 const SEE_STOCK = vendurePermissionName(SEE_STOCK_KEY) as unknown as Permission;
 
+const seesUnitsIn = (ctx: CatalogOperationContext): boolean => requestOf(ctx).userHasPermissions([SEE_STOCK]);
+
 @Injectable()
 export class CatalogStockGuard implements StockGuard, OnApplicationBootstrap {
   constructor(
@@ -40,8 +42,15 @@ export class CatalogStockGuard implements StockGuard, OnApplicationBootstrap {
     store: CatalogStoreScope,
     variantIds: readonly string[],
   ): Promise<ReadonlyMap<string, readonly UnitsInTheWay[]>> {
-    const seesUnits = requestOf(ctx).userHasPermissions([SEE_STOCK]);
-    return this.stock.unitsInTheWay(storeIn(ctx, store), variantIds, seesUnits);
+    return this.stock.unitsInTheWay(storeIn(ctx, store), variantIds, seesUnitsIn(ctx));
+  }
+
+  unitsOf(
+    ctx: CatalogOperationContext,
+    store: CatalogStoreScope,
+    variantIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly UnitsInTheWay[]>> {
+    return this.stock.unitsOf(storeIn(ctx, store), variantIds, seesUnitsIn(ctx));
   }
 
   keptUnderNewOptions(ctx: CatalogOperationContext, store: CatalogStoreScope, variantIds: readonly string[]): void {

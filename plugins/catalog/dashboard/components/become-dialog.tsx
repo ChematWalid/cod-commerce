@@ -3,7 +3,7 @@ import { isolateName, type OptionInTheWay } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { BECOME_DIALOG_TEST_ID } from '../constants';
-import { type Becoming, becomingOf, type BecomeQuestion, problemWith } from '../model/in-the-way';
+import { type Becoming, becomingOf, type BecomeQuestion, choiceOf, problemWith } from '../model/in-the-way';
 import { UnitPages, UnitsOf } from './units-in-the-way';
 
 const VALUE_SEPARATOR = ' / ';
@@ -19,18 +19,18 @@ interface BecomeDialogProps {
 interface OldOptionProps {
   readonly option: OptionInTheWay;
   readonly choices: ComponentProps<typeof SelectField>['choices'];
-  readonly place: string;
-  readonly onChoose: (place: string) => void;
+  readonly chosen: string;
+  readonly onChoose: (choice: string) => void;
 }
 
-function OldOption({ option, choices, place, onChoose }: OldOptionProps): ReactNode {
+function OldOption({ option, choices, chosen, onChoose }: OldOptionProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <li className="grid gap-2">
       <UnitsOf option={option} />
       <SelectField
         label={i18n._('catalog.become-question', { name: isolateName(option.name) })}
-        value={place}
+        value={chosen}
         choices={choices}
         onChange={onChoose}
       />
@@ -40,8 +40,8 @@ function OldOption({ option, choices, place, onChoose }: OldOptionProps): ReactN
 
 function useChoices({ combinations }: BecomeQuestion): OldOptionProps['choices'] {
   const { i18n } = useLingui();
-  return combinations.map((values, index) => ({
-    value: String(index),
+  return combinations.map((values) => ({
+    value: choiceOf(values),
     label: values.length === 0 ? i18n._('catalog.become-plain') : isolateName(values.join(VALUE_SEPARATOR)),
   }));
 }
@@ -83,10 +83,10 @@ export function BecomeDialog({ question, productName, pending, onAnswer, onClose
             key={option.variantId}
             option={option}
             choices={choices}
-            place={chosen.get(option.variantId) ?? ''}
-            onChoose={(place) => {
+            chosen={chosen.get(option.variantId) ?? ''}
+            onChoose={(choice) => {
               setProblemId(null);
-              setChosen(new Map([...chosen, [option.variantId, place]]));
+              setChosen(new Map([...chosen, [option.variantId, choice]]));
             }}
           />
         ))}

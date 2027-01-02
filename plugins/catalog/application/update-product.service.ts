@@ -10,10 +10,11 @@ import {
   type BecomingVariant,
   becomesProductWithoutOptions,
   type MatrixPlan,
+  offeredCombinations,
   planVariantMatrix,
 } from '../domain/variant-matrix';
 import type { ProductPorts } from './catalog-ports';
-import { optionsInTheWay } from './options-in-the-way';
+import { optionsAnswered, optionsInTheWay } from './options-in-the-way';
 import { fieldsAfterPatch, slugOf } from './product-fields';
 import {
   type CheckedReferences,
@@ -99,6 +100,9 @@ function updateOf(
   };
 }
 
+const claimingIn = ({ keep }: MatrixPlan): readonly string[] =>
+  keep.filter(({ takesNewOptions }) => takesNewOptions === true).map(({ id }) => id);
+
 interface CheckedUpdate {
   readonly record: ProductRecord;
   readonly update: ProductUpdate;
@@ -152,12 +156,18 @@ export class UpdateProductService {
     { record, update: { matrix }, isCounted }: CheckedUpdate,
   ): Promise<void> {
     if (matrix === null) return;
-    const { remove, create } = matrix.plan;
-    const leaving = record.variants.filter(({ id }) => remove.includes(id));
+    const { groups, plan } = matrix;
+    const leaving = record.variants.filter(({ id }) => plan.remove.includes(id));
     const inTheWay = await optionsInTheWay(this.ports, ctx, scope, leaving);
     if (inTheWay.length === 0) return;
-    const combinations = create.map(({ optionValues }) => optionValues);
-    throw new OptionHasStockError(inTheWay, { combinations, areCounted: isCounted });
+    const claiming = new Set<string>(claimingIn(plan));
+    const answered = record.variants.filter(({ id }) => claiming.has(id));
+    const asked = [...inTheWay, ...(await optionsAnswered(this.ports, ctx, scope, answered))];
+    const inOrder = record.variants.flatMap(({ id }) => asked.filter(({ variantId }) => variantId === id));
+    throw new OptionHasStockError(inOrder, {
+      combinations: offeredCombinations(groups, plan),
+      areCounted: isCounted,
+    });
   }
 
   private async isCounted(ctx: OperationContext, scope: StoreScope, { id, variants }: ProductRecord): Promise<boolean> {
@@ -167,13 +177,8 @@ export class UpdateProductService {
   }
 
   private tellKept(ctx: OperationContext, scope: StoreScope, { matrix }: ProductUpdate): void {
-    const kept = (matrix?.plan.keep ?? []).filter(({ takesNewOptions }) => takesNewOptions === true);
-    if (kept.length > 0)
-      this.ports.stock.current()?.keptUnderNewOptions(
-        ctx,
-        scope,
-        kept.map(({ id }) => id),
-      );
+    const kept = matrix === null ? [] : claimingIn(matrix.plan);
+    if (kept.length > 0) this.ports.stock.current()?.keptUnderNewOptions(ctx, scope, kept);
   }
 
   private async countNew(

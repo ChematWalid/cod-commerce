@@ -46,16 +46,18 @@ export function becomeQuestionOf({ inTheWay: old, newOptions }: StockRefusal): B
   };
 }
 
-type ChosenPlaces = ReadonlyMap<string, string>;
+type Chosen = ReadonlyMap<string, string>;
 
-export function becomingOf({ old, combinations }: BecomeQuestion, chosen: ChosenPlaces): readonly Becoming[] {
+export const choiceOf = (optionValues: readonly string[]): string => JSON.stringify(optionValues);
+
+export function becomingOf({ old, combinations }: BecomeQuestion, chosen: Chosen): readonly Becoming[] {
   return old.flatMap(({ variantId }) => {
-    const optionValues = combinations[Number(chosen.get(variantId) ?? Number.NaN)];
+    const optionValues = combinations.find((values) => choiceOf(values) === chosen.get(variantId));
     return optionValues === undefined ? [] : [{ variantId, optionValues }];
   });
 }
 
-export function problemWith(question: BecomeQuestion, chosen: ChosenPlaces): string | null {
+export function problemWith(question: BecomeQuestion, chosen: Chosen): string | null {
   const becoming = becomingOf(question, chosen);
   if (becoming.length < question.old.length) return 'catalog.become-missing';
   const isTwice = new Set(becoming.map(({ optionValues }) => optionValues)).size < becoming.length;
@@ -73,7 +75,7 @@ const HAS_STOCK: Words = { id: 'catalog.units-untold' };
 
 export const unitsWordsOf = (units: readonly UnitsInTheWay[]): readonly Words[] => {
   const told = units.flatMap(({ kind, count }) => (count === null ? [] : [{ id: UNITS_IDS[kind], values: { count } }]));
-  return told.length === 0 ? [HAS_STOCK] : told;
+  return told.length === 0 && units.length > 0 ? [HAS_STOCK] : told;
 };
 
 export interface WhereUnitsAre {

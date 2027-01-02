@@ -22,3 +22,14 @@ export async function optionsInTheWay(
     return ofVariant === undefined ? [] : [{ variantId, name, units: ofVariant }];
   });
 }
+
+export async function optionsAnswered(
+  { stock }: Pick<ProductPorts, 'stock'>,
+  ctx: OperationContext,
+  scope: StoreScope,
+  answered: readonly VariantRecord[],
+): Promise<readonly OptionInTheWay[]> {
+  const variantIds = answered.map(({ id }) => id);
+  const units = await stock.current()?.unitsOf(ctx, scope, variantIds);
+  return answered.map(({ id: variantId, name }) => ({ variantId, name, units: units?.get(variantId) ?? [] }));
+}

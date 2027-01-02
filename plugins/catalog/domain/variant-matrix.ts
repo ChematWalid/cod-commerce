@@ -122,6 +122,15 @@ function combinationsOf(groups: readonly OptionGroupSpec[]): readonly (readonly 
   );
 }
 
+export function offeredCombinations(
+  groups: readonly OptionGroupSpec[],
+  { keep }: Pick<MatrixPlan, 'keep'>,
+): readonly (readonly string[])[] {
+  const staying = keep.filter(({ takesNewOptions }) => takesNewOptions !== true);
+  const taken = new Set(staying.map(({ optionValues }) => JSON.stringify(optionValues)));
+  return combinationsOf(trimmedGroups(groups)).filter((values) => !taken.has(JSON.stringify(values)));
+}
+
 /** Live variants by combination; a second variant with the same combination is left out, so it is removed. */
 function byCombination(input: MatrixInput): ReadonlyMap<string, ExistingVariant> {
   const variants = new Map<string, ExistingVariant>();
