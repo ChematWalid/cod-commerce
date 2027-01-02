@@ -2,6 +2,7 @@ import { type TenantRepository, TenantRepositoryFactory } from '@cod/plugin-tena
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In, MoreThanOrEqual } from 'typeorm';
+import { canBeCorrected } from '../domain/entry-correction';
 import type { StoreScope } from '../domain/ports/stock-desk.port';
 import type { StockEntries, StockEntry, StockEntryKey } from '../domain/ports/stock-entries.port';
 import { InventoryMovementEntity } from './inventory-movement.entity';
@@ -15,10 +16,9 @@ export class StockEntriesQuery implements StockEntries {
   }
 
   async find({ scope, storeId }: StoreScope, { id, recordedAt }: StockEntryKey): Promise<StockEntry | null> {
-    const row = await this.movements.findOne(scope, { recordedAt, id, storeId, reason: 'received', direction: 'in' });
-    if (row === null) return null;
+    const row = await this.movements.findOne(scope, { recordedAt, id, storeId });
+    if (row === null || !canBeCorrected(row)) return null;
     const { variantId, itemName: name, itemSku: sku, locationId, shelfCounts } = row;
-    if (variantId === null || sku === null || locationId === null || shelfCounts === null) return null;
     const { quantity, unitCost, isAlreadyPaid } = row;
     return {
       id,

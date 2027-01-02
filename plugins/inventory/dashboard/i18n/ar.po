@@ -856,6 +856,10 @@ msgid "inventory.bucket-carrier"
 msgstr "لدى شركة التوصيل"
 
 #. js-lingui-explicit-id
+msgid "inventory.entry-left-as-it-was"
+msgstr "بقي المخزون كما هو"
+
+#. js-lingui-explicit-id
 msgid "inventory.entry-counted-since"
 msgstr "لم يتغير: عُدّ المخزون بعد ذلك"
 
@@ -986,6 +990,10 @@ msgstr "ليست لديك صلاحية لهذا. اطلبها من مدير فر
 #. js-lingui-explicit-id
 msgid "inventory.code-invalid-input"
 msgstr "بعض البيانات غير صحيحة. راجعها وأعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-entry-not-found"
+msgstr "لا يمكن تصحيح هذا الإدخال. أعد تحميل الصفحة."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-item-not-found"

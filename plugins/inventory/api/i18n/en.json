@@ -3,6 +3,7 @@
   "error": {
     "inventory-invalid-input": "Some of the details are not valid.",
     "inventory-item-not-found": "This product is not counted in this store.",
+    "inventory-entry-not-found": "This entry can't be corrected. Reload the page.",
     "inventory-store-stock-forbidden": "You can’t see the stock of one of these stores. Choose other stores, or ask your team’s admin for access.",
     "inventory-every-store-needed": "Totals of the whole business need access to the stock of every store. Choose the stores you want totals for.",
     "inventory-pack-not-counted": "A pack has no stock of its own. Count the products in it.",

@@ -856,6 +856,10 @@ msgid "inventory.bucket-carrier"
 msgstr "With the carrier"
 
 #. js-lingui-explicit-id
+msgid "inventory.entry-left-as-it-was"
+msgstr "Stock left as it was"
+
+#. js-lingui-explicit-id
 msgid "inventory.entry-counted-since"
 msgstr "Not changed: the stock was counted after this"
 
@@ -986,6 +990,10 @@ msgstr "You don’t have the permission for this. Ask your team’s admin."
 #. js-lingui-explicit-id
 msgid "inventory.code-invalid-input"
 msgstr "Some of the details are not valid. Check them and try again."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-entry-not-found"
+msgstr "This entry can't be corrected. Reload the page."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-item-not-found"

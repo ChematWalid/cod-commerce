@@ -36,6 +36,8 @@ const COLUMNS = [
   'quantity',
   'reason',
   'unitCost',
+  'shelfCounts',
+  'correctedUnits',
   'previousUnitCost',
   'isAlreadyPaid',
   'note',

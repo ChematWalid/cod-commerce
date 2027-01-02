@@ -4,7 +4,7 @@ import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { STOCK_BATCH_MAX, STOCK_NOTE_MAX, STOCK_QUANTITY_MAX } from './limits';
 import { isCountReason, MANUAL_STOCK_REASONS } from './reasons';
 
-/** The inventory routes under the Vendure server; `:id` is a counted item's, a sheet's, or that of units a return missed. */
+/** The inventory routes under the Vendure server; `:id` is a counted item's, a stock entry's, a sheet's, or that of units a return missed. */
 export const INVENTORY_ROUTES = {
   list: '/inventory',
   summary: '/inventory/summary',
@@ -15,6 +15,7 @@ export const INVENTORY_ROUTES = {
   confirmImport: '/inventory/imports/:id/confirm',
   batch: '/inventory/batch',
   add: '/inventory/add/:id',
+  correctEntry: '/inventory/entries/:id/correct',
   adjust: '/inventory/adjust/:id',
   one: '/inventory/:id',
   stopCounting: '/inventory/untrack/:id',
@@ -54,6 +55,12 @@ export const addStockBodySchema = z.strictObject({
   quantity: unitsSchema.min(1),
   ...atLocation,
   isAlreadyPaid: alreadyPaidSchema,
+});
+
+/** `recordedAt` is the entry's own, as the history tells it; `units` is how many really came. */
+export const correctEntryBodySchema = z.strictObject({
+  recordedAt: z.iso.datetime({ offset: true }),
+  units: unitsSchema,
 });
 
 export const adjustmentFields = {

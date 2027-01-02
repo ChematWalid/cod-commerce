@@ -33,6 +33,7 @@ describe('a movement in words', () => {
   });
 
   it.each([
+    ['left-as-it-was', 'inventory.entry-left-as-it-was'],
     ['counted-since', 'inventory.entry-counted-since'],
     ['counted-none', 'inventory.entry-counted-none'],
   ] as const)('never reads as units that moved: %s', (kind, id) => {

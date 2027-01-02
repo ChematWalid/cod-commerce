@@ -1,7 +1,24 @@
 import { isCountedAfter } from './locations/shelf-counts';
 import { leftAlone, type Movement } from './movement-types';
 import type { BucketCounts } from './ports/movement-recorder.port';
+import { isStockEntry } from './movement';
 import type { StockEntry } from './ports/stock-entries.port';
+
+interface EntryFacts {
+  readonly variantId: string;
+  readonly itemSku: string;
+  readonly locationId: string;
+  readonly shelfCounts: number;
+}
+
+type RecordedFacts = { readonly [Fact in keyof EntryFacts]: EntryFacts[Fact] | null };
+
+export const canBeCorrected = <Entry extends Movement & RecordedFacts>(entry: Entry): entry is Entry & EntryFacts =>
+  isStockEntry(entry) &&
+  entry.variantId !== null &&
+  entry.itemSku !== null &&
+  entry.locationId !== null &&
+  entry.shelfCounts !== null;
 
 export interface TypedEntry {
   readonly entry: Pick<StockEntry, 'quantity' | 'locationId' | 'shelfCounts'>;

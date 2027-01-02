@@ -6,9 +6,11 @@ import {
   type StockHistoryPage,
   type TenantScope,
 } from '@cod/shared';
+import { canBeCorrected } from '../domain/entry-correction';
 import { entryKindOf } from '../domain/entry-kind';
 import type { StoreLocations } from '../domain/ports/locations.port';
 import type { VisibleOrders } from '../domain/ports/stock-desk.port';
+import type { StockEntries } from '../domain/ports/stock-entries.port';
 import type {
   EntryPosition,
   HistoryEntry,
@@ -22,6 +24,7 @@ import { entryLocations } from './entry-locations';
 import { pageWithin } from './page-within';
 
 export interface StockHistoryPorts {
+  readonly entries: Pick<StockEntries, 'correctedUnitsOf'>;
   readonly history: StockHistory;
   readonly visibleOrders: VisibleOrders;
   readonly members: MemberNames;
@@ -33,6 +36,7 @@ interface Known {
   readonly names: ReadonlyMap<number, string>;
   readonly pricedStoreIds: ReadonlySet<string>;
   readonly locations: ReadonlyMap<string, StockEntryLocation>;
+  readonly corrected: ReadonlyMap<string, number>;
 }
 
 const distinct = <T>(values: readonly (T | null)[]): T[] => [
@@ -53,11 +57,12 @@ export class StockHistoryService {
       positionOf: (entry) => entry,
       cursorOf: stockHistoryCursorOf,
     });
+    const corrected = await this.ports.entries.correctedUnitsOf(scope, entries.filter(canBeCorrected));
     const orderIds = await this.visibleAmong(scope, distinct(entries.map(({ codOrderId }) => codOrderId)));
     const names = await this.ports.members.namesOf(scope, distinct(entries.map(({ actorId }) => actorId)));
     const locations = await entryLocations(this.ports, scope, entries, placedStoreIds);
     return {
-      items: entries.map((entry) => entryViewOf(entry, { orderIds, names, pricedStoreIds, locations })),
+      items: entries.map((entry) => entryViewOf(entry, { orderIds, names, pricedStoreIds, locations, corrected })),
       pageInfo,
     };
   }
@@ -67,7 +72,8 @@ export class StockHistoryService {
   }
 }
 
-function entryViewOf(entry: HistoryEntry, { orderIds, names, pricedStoreIds, locations }: Known): StockEntryView {
+function entryViewOf(entry: HistoryEntry, known: Known): StockEntryView {
+  const { orderIds, names, pricedStoreIds, locations } = known;
   const { id, storeId, productId, variantId, packagingId, itemName, itemSku, actorId } = entry;
   const { reason, bucket, direction, note } = entry;
   const kind = entryKindOf(entry);
@@ -75,6 +81,7 @@ function entryViewOf(entry: HistoryEntry, { orderIds, names, pricedStoreIds, loc
   return {
     ...{ id, storeId, productId, variantId, packagingId, itemName, itemSku },
     ...{ kind, reason, bucket, direction, note },
+    ...correctionFactsOf(entry, known),
     recordedAt: entry.recordedAt.toISOString(),
     quantity: kind === 'units' ? entry.quantity : null,
     member: actorId === null ? null : { id: String(actorId), name: names.get(actorId) ?? null },
@@ -82,6 +89,14 @@ function entryViewOf(entry: HistoryEntry, { orderIds, names, pricedStoreIds, loc
     ...(location === undefined ? {} : { location }),
     ...(pricedStoreIds.has(storeId) ? pricesOf(entry) : {}),
   };
+}
+
+function correctionFactsOf(
+  entry: HistoryEntry,
+  { corrected }: Known,
+): Pick<StockEntryView, 'arrivedUnits' | 'correctedUnits'> {
+  if (entry.correctedUnits !== null) return { correctedUnits: entry.correctedUnits };
+  return canBeCorrected(entry) ? { arrivedUnits: entry.quantity + (corrected.get(entry.id) ?? 0) } : {};
 }
 
 const pricesOf = ({ unitCost, previousUnitCost, isAlreadyPaid }: HistoryEntry) => ({

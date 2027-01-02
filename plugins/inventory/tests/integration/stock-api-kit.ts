@@ -36,6 +36,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
   const calls = {
     batch: (inventories: Rows, key?: string, more: object = {}) => once(R.batch, { inventories, ...more }, key),
     add: (id: string, body: object, key?: string) => once(pathOf(R.add, id), body, key),
+    correctEntry: (id: string, body: object, key?: string) => once(pathOf(R.correctEntry, id), body, key),
     adjust: (id: string, body: object, key?: string) => once(pathOf(R.adjust, id), body, key),
     edit: (id: string, body: object) => rest('PATCH', pathOf(R.one, id), body),
     stop: (id: string) => rest('POST', pathOf(R.stopCounting, id)),
