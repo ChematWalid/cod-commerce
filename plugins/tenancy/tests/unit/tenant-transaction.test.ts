@@ -25,13 +25,14 @@ describe('a transaction of a business', () => {
     expect(told).toEqual([expect.stringContaining('set_config'), 'work']);
   });
 
-  it('that only reads asks for one moment first, since Postgres takes that before any query alone', async () => {
+  it('that only reads asks for one moment first, since Postgres takes that before any query alone, and compiles nothing', async () => {
     const { told, work, transaction } = transactions();
 
     await transaction.snapshot(CTX, SCOPE, work);
 
     expect(told).toEqual([
       'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY',
+      'SET LOCAL jit = off',
       expect.stringContaining('set_config'),
       'work',
     ]);
