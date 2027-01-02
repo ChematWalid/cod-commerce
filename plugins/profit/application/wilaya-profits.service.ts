@@ -21,7 +21,7 @@ export class WilayaProfitsService {
     { sort, ...asked }: WilayaProfitsQuery,
     { seesBuyPrices }: ViewSight,
   ): Promise<WilayaProfitsView> {
-    return this.ports.signals.measured('wilayas', scope, async () => {
+    return this.ports.runs.run('wilayas', scope, async () => {
       const range = await ownRangeOf(this.ports.stores, scope, asked);
       const productName = await nameOfOwnProduct(this.ports.names, scope, productId);
       const { inside, outside } = splitOf(await this.ports.views.ofWilayas(scope, range, productId));

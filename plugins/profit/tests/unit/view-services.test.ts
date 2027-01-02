@@ -26,7 +26,7 @@ function portsOver(rows: readonly ViewFigures[]): ViewPorts {
       of: (_scope, ids) => Promise.resolve(new Map(ids.filter((id) => id !== '404').map((id) => [id, 'Shirt']))),
     },
     stores: { has: () => Promise.resolve(true) },
-    signals: { measured: (_view, _scope, work) => work() },
+    runs: { run: (_view, _scope, work) => work() },
   };
 }
 

@@ -36,7 +36,7 @@ function desk(rows: readonly ReportRow[] = [LOST], hasUntoldCosts = false) {
     refunds: { owedCount },
     fixedCosts: { areUntold: () => Promise.resolve(hasUntoldCosts) },
     stores: { has: (_scope, storeId) => Promise.resolve(storeId === OWN_STORE) },
-    signals: { measured: (_view, _scope, work) => work() },
+    runs: { run: (_view, _scope, work) => work() },
   };
   return { asked, owedCount, service: new ProfitReportService(ports) };
 }

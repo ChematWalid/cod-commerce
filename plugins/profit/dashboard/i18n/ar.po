@@ -476,6 +476,10 @@ msgid "profit.product-not-found"
 msgstr "هذا المنتج ليس ضمن منتجاتك. اختر منتجًا آخر."
 
 #. js-lingui-explicit-id
+msgid "profit.range-too-large"
+msgstr "في هذه المدة طلبات أكثر مما يمكن حسابه دفعة واحدة. اختر مدة أقصر."
+
+#. js-lingui-explicit-id
 msgid "profit.sort"
 msgstr "الترتيب حسب"
 

@@ -136,6 +136,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // grouped by line and day, per product, wilaya or ad, counts of orders and of missing units, and what changed a range after it ended. Sums,
   // counts, days, ids and cost categories only (P6.S4, D6401, D6402, D6403, D6438).
   '**/plugins/profit/infrastructure/profit.repository.ts',
+  // Runs only the transaction advisory lock that counts one business's profit reads at once, and the time limit of
+  // their statements; it reads no table (P6.S4, D6452).
+  '**/plugins/profit/infrastructure/profit-runs.ts',
   // Runs only the transaction advisory lock that serialises one business's picks and rule writes (P4.S4, D4410).
   '**/plugins/distribution/infrastructure/pg-distribution-lock.ts',
   // Raw statements bound to the scope's business: the `assignment_settings` upserts `ON CONFLICT ("businessId") DO
