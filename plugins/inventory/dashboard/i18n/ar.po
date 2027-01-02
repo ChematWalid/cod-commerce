@@ -1209,11 +1209,11 @@ msgstr "إضافة مادة تغليف"
 
 #. js-lingui-explicit-id
 msgid "inventory.packaging-edit"
-msgstr "تعديل"
+msgstr "تعديل البيانات"
 
 #. js-lingui-explicit-id
 msgid "inventory.packaging-edit-title"
-msgstr "تعديل {name}"
+msgstr "تعديل بيانات {name}"
 
 #. js-lingui-explicit-id
 msgid "inventory.packaging-form-body"
