@@ -47,7 +47,7 @@ interface Answer {
   readonly body: unknown;
 }
 
-// The internal-only guard (D112) is the platform-webhooks plugin's, not registered here: its refusal of an unsigned
+// The internal-only guard (D112) is the platform-internal-auth plugin's, not registered here: its refusal of an unsigned
 // `/store/provinces` call is proven on the full api config (`apps/server/tests/e2e/internal-only.e2e.test.ts`).
 describe('the provinces endpoints over REST', () => {
   const { server, adminClient } = createPluginTestEnvironment({

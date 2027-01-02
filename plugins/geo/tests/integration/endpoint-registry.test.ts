@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { declaredRoutes } from './declared-handlers';
 import { ROUTE_REGISTRY, routeKey } from './endpoint-registry';
 
-/** The internal-only prefix of the storefront's store lookups (D112, `platform-webhooks/domain/internal-prefixes.ts`). */
+/** The internal-only prefix of the storefront's store lookups (D112, `platform-internal-auth/domain/internal-prefixes.ts`). */
 const SIGNED_PREFIX = '/store/';
 /** The permission name `@Allow(Permission.Public)` stores. */
 const PUBLIC: string = Permission.Public;

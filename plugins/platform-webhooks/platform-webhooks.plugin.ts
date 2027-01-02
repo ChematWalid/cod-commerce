@@ -6,10 +6,8 @@ import { PlatformSecretsPlugin } from '@cod/plugin-platform-secrets';
 import { SNOWFLAKE_ID_GENERATOR, TenancyPlugin } from '@cod/plugin-tenancy';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { INBOUND_GATEWAY_SOURCE, type InboundGatewaySource } from '@cod/shared';
-import type { InternalSigningKey } from '@cod/shared/internal-auth';
 import { Inject } from '@nestjs/common';
 import { Logger, PluginCommonModule, VendurePlugin } from '@vendure/core';
-import { internalOnlyMiddleware } from './api/internal-only.middleware';
 import { WebhookController } from './api/webhook.controller';
 import { InboundWebhookHandlerRegistry } from './application/handler-registry';
 import { InboundProcessor } from './application/inbound-processor';
@@ -44,14 +42,11 @@ import {
 import { WebhookGatewayService } from './application/webhook-gateway.service';
 import {
   INBOUND_WEBHOOKS_FLAG,
-  INTERNAL_BODY_LIMIT_BYTES,
-  INTERNAL_GUARD_LOG_CONTEXT,
   KEY_PURGE_TASK_ID,
   WEBHOOK_BODY_LIMIT_BYTES,
   WEBHOOK_ROUTE_PREFIX,
   WEBHOOKS_LOG_CONTEXT,
 } from './domain/constants';
-import { internalOnlyPrefixes } from './domain/internal-prefixes';
 import { DemoProviders } from './infrastructure/demo/demo-providers';
 import { DemoWebhookHandler } from './infrastructure/demo/demo-webhook.handler';
 import { FlagKillSwitch } from './infrastructure/flag-kill-switch';
@@ -69,7 +64,6 @@ import { WebhooksBootstrap } from './infrastructure/webhooks-bootstrap';
 
 /** How the server configures {@link PlatformWebhooksPlugin}. */
 export interface PlatformWebhooksOptions {
-  readonly internalKeys: readonly InternalSigningKey[];
   /** Registers the demo provider, secret provider and consumer (D110). Never on in production: `loadEnv` refuses it. */
   readonly demoHandlers?: boolean;
 }
@@ -84,8 +78,7 @@ const inboundLogger: InboundLogger = {
 };
 
 /**
- * Two doors for signed traffic. The internal-only guard (D112) sits in front of the Shop API, `/store` and `/_internal`
- * on every host. The inbound gateway (D109) takes `POST /webhooks/:provider/:accountKey`: a raw-body middleware keeps
+ * The inbound gateway (D109) takes `POST /webhooks/:provider/:accountKey`: a raw-body middleware keeps
  * the exact bytes, the provider's adapter checks the signature, and one transaction stores the webhook before the
  * answer. Feature plugins add providers with `InboundWebhookHandlerRegistry.register` in `onModuleInit`.
  */
@@ -178,20 +171,6 @@ const inboundLogger: InboundLogger = {
   ],
   exports: [InboundWebhookHandlerRegistry, WebhookGatewayService, KILL_SWITCH],
   configuration: (config) => {
-    const { options } = PlatformWebhooksPlugin;
-    if (options === undefined || options.internalKeys.length === 0) {
-      throw new Error('PlatformWebhooksPlugin needs at least one internal key: use PlatformWebhooksPlugin.init(...)');
-    }
-    const handler = internalOnlyMiddleware({
-      keys: options.internalKeys,
-      maxBodyBytes: INTERNAL_BODY_LIMIT_BYTES,
-      log: (message) => {
-        Logger.warn(message, INTERNAL_GUARD_LOG_CONTEXT);
-      },
-    });
-    for (const route of internalOnlyPrefixes(config.apiOptions.shopApiPath)) {
-      config.apiOptions.middleware.push({ route, handler, beforeListen: true });
-    }
     config.apiOptions.middleware.push({
       route: WEBHOOK_ROUTE_PREFIX,
       handler: rawBodyMiddleware({
@@ -231,7 +210,7 @@ export class PlatformWebhooksPlugin {
     this.registry.close();
   }
 
-  /** Registers the plugin with the keys that verify internal requests. */
+  /** Registers the plugin, with or without its demo provider. */
   static init(options: PlatformWebhooksOptions): typeof PlatformWebhooksPlugin {
     PlatformWebhooksPlugin.options = options;
     return PlatformWebhooksPlugin;

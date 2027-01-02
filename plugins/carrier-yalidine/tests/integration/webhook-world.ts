@@ -6,26 +6,11 @@ import { INBOUND_WEBHOOK_SCHEMAS, PlatformWebhooksPlugin } from '@cod/plugin-pla
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
 import { FLAG_KEYS } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
-import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { expect, vi } from 'vitest';
 import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
 import { insertParcel } from '../../../carriers/tests/integration/parcel-seed';
 import { CarrierYalidinePlugin } from '../../carrier-yalidine.plugin';
 import { YalidineAdapter } from '../../infrastructure/yalidine.adapter';
-
-/** Takes the gateway's internal-only guard away again: these tests place orders behind the stand-in signature. */
-@VendurePlugin({
-  imports: [PluginCommonModule],
-  configuration: (config) => {
-    const { apiOptions } = config;
-    apiOptions.middleware = apiOptions.middleware.filter(
-      ({ route, beforeListen }) => beforeListen !== true || route === '/webhooks',
-    );
-    return config;
-  },
-})
-// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Vendure plugin is a decorated class
-class WithoutInternalGuard {}
 
 export const SECRETS = { a: 'synthetic-webhook-secret-a', b: 'synthetic-webhook-secret-b' } as const;
 const HOUR_MS = 3_600_000;
@@ -72,14 +57,7 @@ export interface WebhookWorld {
 /** The world of the files that post Yalidine webhooks; each of them mocks the carrier's network itself. */
 export function webhookWorld(workerId: number): WebhookWorld {
   const suite = dispatchSuite(workerId, {
-    after: [
-      TrackingPlugin,
-      PlatformWebhooksPlugin.init({
-        internalKeys: [{ kid: 'k1', secret: 'synthetic-internal-key-000000000000000000' }],
-      }),
-      WithoutInternalGuard,
-      CarrierYalidinePlugin,
-    ],
+    after: [TrackingPlugin, PlatformWebhooksPlugin, CarrierYalidinePlugin],
     partitionedSchemas: [PARCEL_EVENT_SCHEMA, ...INBOUND_WEBHOOK_SCHEMAS],
   });
   const kit = dispatchKit(suite);

@@ -19,6 +19,7 @@ import { OrderIntakePlugin } from '@cod/plugin-order-intake';
 import { OrderOpsPlugin } from '@cod/plugin-order-ops';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformHealthPlugin } from '@cod/plugin-platform-health';
+import { PlatformInternalAuthPlugin } from '@cod/plugin-platform-internal-auth';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
@@ -73,11 +74,8 @@ const healthPlugin = (env: AppEnv, role: ServerRole): VendurePluginEntry =>
   });
 
 /** Guards the Shop API, /store and /_internal on every host with the internal signature (D112). */
-const webhooksPlugin = (env: AppEnv): VendurePluginEntry =>
-  PlatformWebhooksPlugin.init({
-    internalKeys: parseInternalKeys(env.INTERNAL_HMAC_KEYS),
-    demoHandlers: env.PLATFORM_DEMO_HANDLERS,
-  });
+const internalAuthPlugin = (env: AppEnv): VendurePluginEntry =>
+  PlatformInternalAuthPlugin.init({ internalKeys: parseInternalKeys(env.INTERNAL_HMAC_KEYS) });
 
 /**
  * The platform plugins with tenant tables (and the flags, which read tenancy): they register after tenancy, which
@@ -94,7 +92,8 @@ const tenantDataPlugins = (env: AppEnv): VendurePluginEntry[] => [
 /** What answers or refuses requests before the rest of the app: the probes and the internal-only guard. */
 const requestPathPlugins = (env: AppEnv, role: ServerRole): VendurePluginEntry[] => [
   healthPlugin(env, role),
-  webhooksPlugin(env),
+  internalAuthPlugin(env),
+  PlatformWebhooksPlugin.init({ demoHandlers: env.PLATFORM_DEMO_HANDLERS }),
 ];
 
 /** The OAuth flag: the options stay absent while it is off, and that absence is what switches the feature off (D36). */

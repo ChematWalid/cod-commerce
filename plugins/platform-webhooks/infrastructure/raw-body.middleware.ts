@@ -1,7 +1,7 @@
 import { promisify } from 'node:util';
 import { brotliDecompress, gunzip, inflate } from 'node:zlib';
+import { header, readBody } from '@cod/shared/bounded-body';
 import type { Request, RequestHandler, Response } from 'express';
-import { header, readBody } from '../application/bounded-body';
 
 type Decoder = (input: Buffer, options: { maxOutputLength: number }) => Promise<Buffer>;
 

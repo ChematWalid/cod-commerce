@@ -4,6 +4,7 @@ export const PLUGIN_METRIC_SOURCES = [
   ['spam', 'plugins/spam/domain/constants.ts'],
   ['distribution', 'plugins/distribution/domain/constants.ts'],
   ['customers', 'plugins/customers/domain/constants.ts'],
+  ['platform-internal-auth', 'plugins/platform-internal-auth/domain/constants.ts'],
   ['platform-webhooks', 'plugins/platform-webhooks/domain/constants.ts'],
   ['platform-outbox', 'plugins/platform-outbox/domain/constants.ts'],
   ['platform-jobs', 'plugins/platform-jobs/domain/constants.ts'],

@@ -1,5 +1,6 @@
 import { AuthPlugin } from '@cod/plugin-auth';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
+import { PlatformInternalAuthPlugin } from '@cod/plugin-platform-internal-auth';
 import { PlatformJobsPlugin } from '@cod/plugin-platform-jobs';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
@@ -109,6 +110,15 @@ describe('buildPlugins', () => {
       expect(PlatformFlagsPlugin.options).toEqual({ redisUrl: 'redis://valkey:6379', appEnv: 'test' });
     },
   );
+
+  it.each(SERVER_ROLES)('guards the internal routes with the keys of the environment for the %s role', (role) => {
+    const env = loadEnv({ ...valid, ROLE: role });
+
+    const plugins = buildPlugins(env, role);
+
+    expect(plugins).toContain(PlatformInternalAuthPlugin);
+    expect(PlatformInternalAuthPlugin.options?.internalKeys.map(({ kid }) => kid)).toEqual(['k1']);
+  });
 
   // The secrets declare entities, so every role registers them (the migrate role creates their tables).
   it.each(SERVER_ROLES)('registers PlatformSecretsPlugin with the key ring for the %s role', (role: ServerRole) => {

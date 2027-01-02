@@ -52,6 +52,7 @@
     "@cod/plugin-order-ops": "workspace:*",
     "@cod/plugin-platform-flags": "workspace:*",
     "@cod/plugin-platform-health": "workspace:*",
+    "@cod/plugin-platform-internal-auth": "workspace:*",
     "@cod/plugin-platform-jobs": "workspace:*",
     "@cod/plugin-platform-metrics": "workspace:*",
     "@cod/plugin-platform-outbox": "workspace:*",

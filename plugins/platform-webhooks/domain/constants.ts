@@ -1,9 +1,3 @@
-/** The largest request body the guard reads (D112); a bigger one is answered with 413. */
-export const INTERNAL_BODY_LIMIT_BYTES = 102_400;
-
-/** The logger context of the guard. */
-export const INTERNAL_GUARD_LOG_CONTEXT = 'InternalOnlyGuard';
-
 /** The URL prefix of the inbound gateway (D109). */
 export const WEBHOOK_ROUTE_PREFIX = '/webhooks';
 
@@ -26,12 +20,11 @@ export const INBOUND_WEBHOOKS_QUEUE = 'inbound-webhooks' as const;
 export const WEBHOOKS_METER_NAME = 'cod-platform';
 export const INBOUND_WEBHOOKS_METRIC = 'inbound_webhooks_total';
 
-/** The gateway's other signals (issue 557): the answer to a verified sender, the runs behind it and the guard's refusals. */
+/** The gateway's other signals (issue 557): the answer to a verified sender and the runs behind it. */
 export const WEBHOOK_METRICS = {
   ackDuration: 'inbound_webhook_ack_seconds',
   processing: 'inbound_webhook_processing_total',
   processingDuration: 'inbound_webhook_processing_seconds',
-  internalRejections: 'internal_only_rejections_total',
 } as const;
 
 /** How one run of a stored webhook ended: `retry` is tried again, `failed` is over. */
@@ -102,4 +95,3 @@ export const DEMO_SECRET_REF = 'signing';
 export const DEMO_CONSUMER = 'demo-log';
 export const DEMO_TOPIC = 'platform.demo' as const;
 export const DEMO_QUEUE = 'order-effects' as const;
-export const STORE_REFUSALS_METRIC = 'tenancy_store_refusals_total';
