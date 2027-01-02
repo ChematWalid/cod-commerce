@@ -2,16 +2,31 @@ import { ParcelRepository } from '@cod/plugin-carriers';
 import { CodOrderTrackingWriter } from '@cod/plugin-order-intake';
 import { catchUpTask } from '@cod/plugin-platform-jobs';
 import { TenantTransaction } from '@cod/plugin-tenancy';
-import { inOrderLockOrder, type TenantScope } from '@cod/shared';
+import { attemptEach, inOrderLockOrder, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { ScheduledTask } from '@vendure/core';
+import { everyActiveBusiness } from '../application/active-businesses';
 import { RecordedEnds } from '../application/recorded-ends';
 import type { TrackedParcel } from '../domain/ports/apply-parcel-event.port';
 import { scopedTransactions } from './apply-parcel-event.providers';
 import { LateBusinessesAdapter } from './late-businesses.adapter';
 import { TrackedOrdersAdapter } from './tracked-orders.adapter';
+import { trackingSignals } from './tracking.signals';
 
 const BATCH = 500;
+
+interface EndedParcel {
+  readonly scope: TenantScope;
+  readonly parcel: TrackedParcel;
+}
+
+export class ParcelEndsNotRecordedError extends Error {
+  override readonly name = 'ParcelEndsNotRecordedError';
+
+  constructor(parcels: number) {
+    super(`The ends of ${String(parcels)} parcels could not be recorded`);
+  }
+}
 
 @Injectable()
 export class ParcelEndBackfill {
@@ -26,29 +41,33 @@ export class ParcelEndBackfill {
   ) {}
 
   async run(): Promise<{ parcels: number }> {
+    const transactions = scopedTransactions(this.transactions);
     let parcels = 0;
-    let after: string | undefined;
-    do {
-      const page = await this.businesses.after(after);
-      for (const scope of page.scopes) parcels += await this.ofBusiness(scope);
-      after = page.nextAfter;
-    } while (after !== undefined);
+    await attemptEach(this.endedWithoutRecord(), {
+      work: async ({ scope, parcel }) => {
+        await transactions.run(scope, (tx) => this.recorded(tx, parcel));
+        parcels += 1;
+      },
+      failed: ({ scope: { businessId }, parcel: { id: parcelId } }, error) => {
+        trackingSignals.endNotRecorded({ businessId, parcelId }, error);
+      },
+      error: (failures) => new ParcelEndsNotRecordedError(failures),
+    });
     return { parcels };
   }
 
-  private async ofBusiness(scope: TenantScope): Promise<number> {
-    let count = 0;
+  private async *endedWithoutRecord(): AsyncGenerator<EndedParcel> {
+    for await (const scope of everyActiveBusiness(this.businesses)) yield* this.ofBusiness(scope);
+  }
+
+  private async *ofBusiness(scope: TenantScope): AsyncGenerator<EndedParcel> {
     let after: string | undefined = '0';
     while (after !== undefined) {
       const orderIds = await this.rows.endedWithoutId(scope, { after, limit: BATCH });
       const parcels = await this.parcels.ofOrders(scope, orderIds);
-      for (const parcel of parcels.filter(({ state }) => state === 'dispatched')) {
-        await scopedTransactions(this.transactions).run(scope, (tx) => this.recorded(tx, parcel));
-        count += 1;
-      }
+      for (const parcel of parcels) if (parcel.state === 'dispatched') yield { scope, parcel };
       after = orderIds.length < BATCH ? undefined : orderIds.at(-1);
     }
-    return count;
   }
 
   private recorded(tx: TenantScope, parcel: TrackedParcel): Promise<void> {

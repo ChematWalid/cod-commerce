@@ -215,6 +215,10 @@ export class OtelTrackingSignals
     if (outcome === 'unknown') Logger.warn(line('parcel.end.unknown', parcel), LOG_CONTEXT);
   }
 
+  endNotRecorded(parcel: Parameters<ParcelEndSignals['endFromHistory']>[0], error: unknown): void {
+    Logger.error(line('parcel.end.not_recorded', { ...parcel, errorClass: classOf(error) }), LOG_CONTEXT);
+  }
+
   endCorrected(corrected: Parameters<EndCorrectionSignals['endCorrected']>[0]): void {
     const { from, to, source } = corrected;
     this.record((on) => {
