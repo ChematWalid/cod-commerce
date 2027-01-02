@@ -17,5 +17,4 @@ export type OptionUnits = Readonly<Record<'onHand' | 'damaged' | 'held' | 'withC
 
 const hasNone = (units: OptionUnits): boolean => Object.values(units).every((count) => count === 0);
 
-export const keepsTheValue = ({ from, to }: OptionPrices, units: OptionUnits): boolean =>
-  from === to || (from !== null && hasNone(units));
+export const mayTakeThePrice = ({ from }: OptionPrices, units: OptionUnits): boolean => from !== null && hasNone(units);

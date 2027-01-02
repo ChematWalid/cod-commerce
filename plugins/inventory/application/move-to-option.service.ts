@@ -2,7 +2,7 @@ import type { MoveToOptionBody, TenantScope } from '@cod/shared';
 import { assertShelfHolds } from '../domain/adjustment';
 import { StockItemNotFoundError } from '../domain/errors';
 import { OptionNotCountedError, OptionPricesDifferError, OptionRemovedError } from '../domain/option-errors';
-import { keepsTheValue, type OptionUnits, unitsMoved } from '../domain/option-move';
+import { mayTakeThePrice, type OptionUnits, unitsMoved } from '../domain/option-move';
 import type { MovementDraft } from '../domain/ports/movement-recorder.port';
 import type { OpenMissingUnits } from '../domain/ports/missing-units.port';
 import type { StockCaller, StockDeskPorts, StockRequest } from '../domain/ports/stock-desk.port';
@@ -64,10 +64,11 @@ export class MoveToOptionService {
 
   private async takePrice(caller: StockCaller, { source, target }: OptionPair, seesPrices: boolean): Promise<void> {
     const prices = { from: source.item.unitCost, to: target.item.unitCost };
-    if (!keepsTheValue(prices, await this.unitsOf(caller, target))) {
+    if (prices.from === prices.to) return;
+    if (!mayTakeThePrice(prices, await this.unitsOf(caller, target))) {
       throw new OptionPricesDifferError(prices, seesPrices ? prices : undefined);
     }
-    if (prices.from !== prices.to) await this.ports.items.change(caller, target.item.id, { unitCost: prices.from });
+    await this.ports.items.change(caller, target.item.id, { unitCost: prices.from });
   }
 
   private async unitsOf(
