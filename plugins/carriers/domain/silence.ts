@@ -17,7 +17,6 @@ const wentOn = ({ unansweredAt }: Silence, now: Date): boolean =>
 const wasJustNoted = ({ unansweredAt }: Silence, now: Date): boolean =>
   unansweredAt !== null && now.getTime() - unansweredAt.getTime() < SILENCE_NOTE_MS;
 
-/** What to note of the silence after a call, `failure` null when it was answered; null for nothing to note. */
 export function silenceAfter(before: Silence, failure: { readonly kind: string } | null, now: Date): Silence | null {
   if (failure === null || ANSWERED.includes(failure.kind)) return before.silentSince === null ? null : ANSWERS_AGAIN;
   if (!UNANSWERED.includes(failure.kind) || wasJustNoted(before, now)) return null;

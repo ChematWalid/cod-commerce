@@ -100,7 +100,6 @@ export const asksCash = ({ asks, isExchange }: AcceptanceForm): boolean => asks 
 export const typedCashOf = ({ cash }: AcceptanceDraft): number | null =>
   wholeNumberOf(normalizeForSearch(cash)) ?? null;
 
-/** Nothing at all can be recorded now. */
 export const isShut = ({ blocked, onlyEverything }: AcceptanceForm): boolean => blocked !== null && !onlyEverything;
 
 export const canQuote = (form: AcceptanceForm, draft: AcceptanceDraft): boolean =>

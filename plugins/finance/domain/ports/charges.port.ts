@@ -5,7 +5,6 @@ import type { PageWindow } from '../page';
 export interface Charges {
   append(tx: TenantScope, charge: NewCharge): Promise<string>;
   open(scope: TenantScope, carrierAccountId: string): Promise<OpenCharges>;
-  /** What the entries dated before `day` come to, each undo dated like the entry it takes back. */
   onDay(scope: TenantScope, carrierAccountId: string, day: Date): Promise<number>;
   hasPaidInCash(scope: TenantScope, carrierAccountId: string): Promise<boolean>;
   openByCarrier(scope: TenantScope): Promise<ReadonlyMap<string, OpenCharges>>;
