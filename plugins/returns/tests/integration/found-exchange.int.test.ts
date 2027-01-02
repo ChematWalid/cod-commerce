@@ -160,17 +160,21 @@ describe('a found exchange parcel gets an exchange order of the same first order
     const { found } = await foundAfter(cancelled, [packLine(pack, [red, cap])]);
     await heardTwice(found, 'delivered');
 
-    const kept = await acceptance.keptOf(found.codOrderId, 1, 0);
+    const items = await goods.itemsOf(found.codOrderId);
+    const kept = items.flatMap(({ id: itemId, components }) =>
+      components.map(({ id, variantId }) => ({ itemId, componentId: id, quantity: variantId === red ? 1 : 0 })),
+    );
     const { refusedReturnId } = await acceptance.accepted(found.codOrderId, { kept });
 
-    expect((await goods.itemsOf(found.codOrderId)).flatMap(({ components }) => components)).toMatchObject([
-      { variantId: red, quantity: 1 },
-      { variantId: cap, quantity: 1 },
+    expect(items.flatMap(({ components }) => components)).toMatchObject([
+      { variantId: red, quantity: 1, shareTotal: 1_600 },
+      { variantId: cap, quantity: 1, shareTotal: 800 },
     ]);
     const stored = await acceptance.unitsOf(found.codOrderId);
     expect(stored.reduce((sum, { acceptedQuantity }) => sum + (acceptedQuantity ?? 0), 0)).toBe(1);
+    const { total } = await kit.orderRowOf(found);
     expect(await acceptance.storedOf(found.codOrderId)).toMatchObject({
-      ...{ acceptedTotal: expect.any(Number) as number, returnedCash: null },
+      ...{ acceptedTotal: Number(total) - 800, returnedCash: null },
     });
     expect(refusedReturnId).not.toBeNull();
   });
