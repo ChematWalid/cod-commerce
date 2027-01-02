@@ -38,6 +38,7 @@ const spendOf = (row: AdSpendEntity): NewAdSpend => ({
 
 @Injectable()
 export class AdSpendRepository implements AdSpends, BookedAmounts {
+  readonly kind = 'ad-spend';
   readonly ledgerType = 'ad-spend-correction';
   readonly change = 'ad-spend-corrected';
   private readonly spends: TenantRepository<AdSpendEntity>;

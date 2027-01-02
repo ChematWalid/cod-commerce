@@ -5,6 +5,7 @@ import { standingAmountOf } from '../../domain/costs/correction';
 import { AdSpendNotFoundError, ExpenseAmountMissingError } from '../../domain/costs/cost-errors';
 import type { DatedAmount, Expense } from '../../domain/costs/expense';
 import type { BookedAmounts } from '../../domain/ports/booked-amounts.port';
+import type { CorrectedAmountFacts, PastRateFacts } from '../../domain/ports/correction-signals.port';
 import type { NewExchangeRate } from '../../domain/ports/exchange-rates.port';
 import type { BookedExpense } from '../../domain/ports/due-expense-run.port';
 import type { ExpenseCharge, ExpenseDue, PastChange } from '../../domain/ports/expenses.port';
@@ -26,6 +27,7 @@ export function costWorld() {
   const corrections: { readonly aboutId: string; readonly amount: number }[] = [];
   const rates: NewExchangeRate[] = [];
   const booked: BookedExpense[] = [];
+  const told: (CorrectedAmountFacts | PastRateFacts)[] = [];
   const salaries = salaryEntries(nextId);
   const memberNames = new Map<string, string>();
   const salariesBooked = new Map<string, number>();
@@ -56,6 +58,10 @@ export function costWorld() {
         booked.push(expense);
         return Promise.resolve();
       },
+    },
+    corrections: {
+      amountCorrected: (_tx, facts) => Promise.resolve(void told.push(facts)),
+      pastRateChanged: (_tx, facts) => Promise.resolve(void told.push(facts)),
     },
     ...{ keys, ledger, wallets: wallets.ports.wallets, activity: wallets.ports.activity },
     settings: {
@@ -143,6 +149,7 @@ export function costWorld() {
 
   const correctionsOf = (id: string) => corrections.filter(({ aboutId }) => aboutId === id);
   const bookedAdSpends: BookedAmounts = {
+    kind: 'ad-spend',
     ledgerType: 'ad-spend-correction',
     change: 'ad-spend-corrected',
     lockStanding: (_tx, id) => {
@@ -160,7 +167,7 @@ export function costWorld() {
 
   return {
     ...{ wallets, ports, expenses, expenseOf, amounts, charges, changes, adSpends, corrections, rates, settings },
-    ...{ booked, salariesBooked, salaries, memberNames, productNamesOf },
+    ...{ booked, told, salariesBooked, salaries, memberNames, productNamesOf },
     bookedAdSpends,
   };
 }

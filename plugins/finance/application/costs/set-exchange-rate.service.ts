@@ -11,7 +11,7 @@ const rightsFor = (isPast: boolean, isFirst: boolean): readonly CostRight[] => {
 };
 
 export class SetExchangeRateService {
-  constructor(private readonly ports: Pick<CostPorts, 'rates' | 'keys' | 'activity'>) {}
+  constructor(private readonly ports: Pick<CostPorts, 'rates' | 'keys' | 'activity' | 'corrections'>) {}
 
   set(
     caller: FinanceCaller,
@@ -19,15 +19,18 @@ export class SetExchangeRateService {
     request: OperationRequest,
     requireRight: RequireRight,
   ): Promise<Operation> {
-    const { rates, keys, activity } = this.ports;
+    const { rates, keys, activity, corrections } = this.ports;
+    const { currency, validFrom } = rate;
     const { scope, actorId } = caller;
     return once(keys, scope, request, async () => {
-      const firstRateKey = `first-rate:${rate.currency}`;
+      const firstRateKey = `first-rate:${currency}`;
       const { isNew: isFirst } = await keys.claim(scope, firstRateKey);
-      requireRight(...rightsFor(rate.validFrom < todayOf(new Date()), isFirst));
+      const isPast = validFrom < todayOf(new Date());
+      requireRight(...rightsFor(isPast, isFirst));
       const id = await rates.insert(scope, { ...rate, actorId });
       if (isFirst) await keys.settle(scope, firstRateKey, id);
       await activity.record(caller, 'exchange-rate-set', id);
+      if (isPast && !isFirst) await corrections.pastRateChanged(scope, { rateId: id, currency, validFrom });
       return id;
     });
   }

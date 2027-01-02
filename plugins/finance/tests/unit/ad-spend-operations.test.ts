@@ -103,7 +103,7 @@ describe('correcting a booked amount', () => {
   });
 
   it('writes nothing when the amount is already right, or for a request sent twice', async () => {
-    const { record, correct, corrections } = desk();
+    const { record, correct, corrections, told } = desk();
     const id = await record({ currency: 'DZD', walletId: null });
     const request = newRequest();
 
@@ -112,6 +112,7 @@ describe('correcting a booked amount', () => {
 
     expect(again.operation?.id).toBe(first.operation?.id);
     expect(corrections).toHaveLength(1);
+    expect(told).toEqual([{ kind: 'ad-spend', aboutId: id, correctionId: first.operation?.id }]);
   });
 
   it('may cost more than was booked', async () => {
@@ -137,11 +138,12 @@ describe('correcting a booked amount', () => {
 
 describe('setting an exchange rate', () => {
   it('needs the right to correct for a past day, unless it is the first of its currency', async () => {
-    const { setRate } = desk();
+    const { setRate, told } = desk();
     const asked: (readonly CostRight[])[] = [];
 
     for (const day of ['2026-12-01', '2026-12-01', '2027-01-15', '2027-02-01']) await setRate(day, asked);
 
     expect(asked).toEqual([['edit', 'correct'], ['correct'], ['edit'], ['edit']]);
+    expect(told).toMatchObject([{ currency: 'USD', validFrom: '2026-12-01' }]);
   });
 });

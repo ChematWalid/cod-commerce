@@ -29,6 +29,7 @@ const isChargeRow = (row: ExpenseEntryEntity): row is ChargeRow => row.expenseId
 
 @Injectable()
 export class ExpenseEntryRepository implements ExpenseEntries, BookedAmounts {
+  readonly kind = 'expense';
   readonly ledgerType = 'expense-correction';
   readonly change = 'expense-corrected';
   private readonly entries: TenantRepository<ExpenseEntryEntity>;
