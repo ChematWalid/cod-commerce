@@ -91,7 +91,7 @@ describe('the products of a carrier account (P5.S6)', { timeout: TEST_TIMEOUT_MS
 
   it.each([
     ['another token', { token: TOKEN_TWO }],
-    ['another address', { baseUrl: 'https://other.example.dz' }],
+    ['another branch and the same token', { branch: 'west' }],
   ])('does not keep the id of a product made before the account got %s (issue 692)', async (_change, fields) => {
     const maker = await ownerOf(fixtures.a);
     const ofB = await ownerOf(fixtures.b);
