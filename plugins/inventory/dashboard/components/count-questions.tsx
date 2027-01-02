@@ -15,6 +15,11 @@ interface AnswerProps {
   readonly onAnswer: (shipmentId: string, isCounted: boolean) => void;
 }
 
+interface Legend {
+  readonly legendId: string;
+  readonly legendValues: Readonly<Record<string, string | number>>;
+}
+
 function Question({
   question,
   answers,
@@ -23,7 +28,7 @@ function Question({
 }: AnswerProps & { readonly question: StockCountQuestion }): ReactNode {
   const { formatDate } = useLocalFormat();
   const { shipmentId, units, orderNumber, packedAt, company } = question;
-  const legend =
+  const legend: Legend =
     orderNumber === null
       ? {
           legendId: 'inventory.count-question-hidden',

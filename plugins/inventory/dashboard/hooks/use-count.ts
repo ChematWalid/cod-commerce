@@ -15,7 +15,7 @@ interface CountPlace {
 export function useCount(scope: StoreScope | null, { itemId, reason, places }: CountPlace) {
   const isCount = isCountReason(reason);
   const { location } = places;
-  const at = location === undefined ? {} : { locationId: location.id };
+  const at: Readonly<Record<string, string>> = location === undefined ? {} : { locationId: location.id };
   const found = useStockCount(scope, itemId, isCount && !places.isUnready ? at : null);
   return {
     isCount,
