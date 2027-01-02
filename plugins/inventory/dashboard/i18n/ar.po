@@ -1630,3 +1630,7 @@ msgstr "لم يعد ينقص أي سعر هنا. أغلق هذه النافذة 
 #. js-lingui-explicit-id
 msgid "inventory.price-filled"
 msgstr "أُضيف سعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.store-archived"
+msgstr "متجر مؤرشف"

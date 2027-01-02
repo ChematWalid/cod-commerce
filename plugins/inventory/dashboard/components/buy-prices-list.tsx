@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { UNPRICED_TEST_ID } from '../constants';
 import { gapWordsOf, nextGapIdOf, type UnpricedItem } from '../model/buy-prices';
-import { ItemName, Money, Said, Sku, StoreName } from './atoms';
+import { ItemName, Money, RowStore, Said, Sku } from './atoms';
 
 interface OfItem {
   readonly item: UnpricedItem;
@@ -29,7 +29,7 @@ function UnpricedName({ item, openStoreId }: OfItem & { readonly openStoreId: st
         <ItemName>{item.name}</ItemName>
       </span>
       {'sku' in item && <Sku sku={item.sku} />}
-      <StoreName name={item.storeId === openStoreId ? null : item.storeName} />
+      {item.storeId !== openStoreId && <RowStore row={item} />}
     </div>
   );
 }

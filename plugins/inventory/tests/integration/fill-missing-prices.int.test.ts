@@ -272,18 +272,18 @@ describe('filling in the price of what was lost without one', { timeout: TEST_TI
     const [first, second] = kit.a().stores;
     const { variantId, itemId } = await withoutPrice('Of a store closed since');
     await gone(itemId, -1);
-    const [store] = await kit.sql<{ status: string }>('SELECT status FROM store WHERE id = $1', [first.id]);
     await stock.asOwnerOf(kit.a(), second);
-    await kit.sql(`UPDATE store SET status = 'archived' WHERE id = $1`, [first.id]);
 
-    const seen = await listed(variantId);
-    const unnamed = await stock.fillCosts({ variantId, unitCost: PRICE, seen: 1 });
-    const named = await stock.fillCosts({ variantId, unitCost: PRICE, seen: 1, storeId: first.id });
-    await kit.sql('UPDATE store SET status = $2 WHERE id = $1', [first.id, store?.status]);
+    await kit.whileArchived(first, async () => {
+      const seen = await listed(variantId);
+      const unnamed = await stock.fillCosts({ variantId, unitCost: PRICE, seen: 1 });
+      const named = await stock.fillCosts({ variantId, unitCost: PRICE, seen: 1, storeId: first.id });
+
+      expect(seen).toMatchObject({ storeId: first.id, isStoreArchived: true, missing: 1, mayFill: true });
+      expect([unnamed.status, named.status]).toEqual([404, 204]);
+    });
     await stock.asOwnerOf(kit.a());
 
-    expect(seen).toMatchObject({ storeId: first.id, missing: 1, mayFill: true });
-    expect([unnamed.status, named.status]).toEqual([404, 204]);
     expect(await lostOf('variantId', variantId)).toEqual([[-PRICE, false]]);
   });
 });

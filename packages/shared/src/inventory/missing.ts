@@ -5,6 +5,7 @@ import { STOCK_QUANTITY_MAX } from './limits';
 import { stockHistoryCursorSchema } from './stock-history';
 import {
   asksOneWay,
+  type RowStoreView,
   type StockPageInfo,
   stockPageSizeSchema,
   stockStoresSchema,
@@ -33,7 +34,7 @@ export const missingUnitsQuerySchema = z
 
 const settledUnitsSchema = z.int().min(1).max(STOCK_QUANTITY_MAX);
 
-/** `seen` is the open count of `from` the member saw; `locationId` is where found units are put, else where the parcel left from. */
+/** `seen` is the open count of `from` the member saw; `locationId` is where found units are put, else where the parcel left from; the open store when none is named. */
 export const settleMissingBodySchema = z
   .strictObject({
     from: z.enum(MISSING_KINDS),
@@ -42,6 +43,7 @@ export const settleMissingBodySchema = z
     seen: settledUnitsSchema,
     note: stockNoteSchema.optional(),
     locationId: idSchema.optional(),
+    storeId: idSchema.optional(),
   })
   .refine(({ from, outcome }) => from !== outcome)
   .refine(({ quantity, seen }) => quantity <= seen)
@@ -62,9 +64,8 @@ export interface MissingUnitsOrder {
 }
 
 /** `order` is null for one the member may not see, `carrierAccount` when no parcel brought the return. `value` is whole DZD as text, null without a price; it needs `inventory.buy-prices`. */
-export interface MissingUnitsView {
+export interface MissingUnitsView extends RowStoreView {
   readonly id: string;
-  readonly storeId: string;
   readonly productId: string;
   readonly variantId: string;
   readonly title: string;
@@ -75,6 +76,7 @@ export interface MissingUnitsView {
   readonly carrierAccount: MissingCarrierAccount | null;
   readonly order: MissingUnitsOrder | null;
   readonly value?: string | null;
+  readonly maySettle: boolean;
 }
 
 export interface MissingTotalView extends StockTotalView {

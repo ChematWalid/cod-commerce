@@ -1630,3 +1630,7 @@ msgstr "Nothing of this lacks a buy price any more. Close this window and check 
 #. js-lingui-explicit-id
 msgid "inventory.price-filled"
 msgstr "Buy price added"
+
+#. js-lingui-explicit-id
+msgid "inventory.store-archived"
+msgstr "Archived store"

@@ -14,7 +14,8 @@ import {
 } from '../../dashboard/model/buy-prices';
 import { InventoryApiError } from '../../dashboard/model/errors';
 
-const GAP = { storeId: '11', storeName: 'Main', name: 'Red', orders: 2, lostUnits: 0, missing: 2, mayFill: true };
+const STORE = { storeId: '11', storeName: 'Main', isStoreArchived: false };
+const GAP = { ...STORE, name: 'Red', orders: 2, lostUnits: 0, missing: 2, mayFill: true };
 const shirt = (change: Partial<MissingCostView> = {}): UnpricedItem =>
   unpricedProductsOf([
     {

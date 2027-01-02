@@ -9,6 +9,7 @@ import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { Permission, RequestContext } from '@vendure/core';
 import { EveryStoreNeededError, StoreStockForbiddenError } from '../domain/errors';
+import type { PastStores } from '../domain/ports/past-stores.port';
 import type { StockReach } from '../domain/ports/stock-reads.port';
 import { INVENTORY_KEYS as K } from './permissions';
 
@@ -16,10 +17,12 @@ interface MemberReach extends StockReach {
   readonly isEveryStore: boolean;
 }
 
-interface PricingReach extends Pick<StockReach, 'storeIds'> {
-  readonly fillableStoreIds: ReadonlySet<string>;
-  readonly storeNames: ReadonlyMap<string, string>;
+interface PastKeys {
+  readonly view: PermissionKey;
+  readonly change: PermissionKey;
 }
+
+type PastReach = Pick<StockReach, 'storeIds' | 'pricedStoreIds'> & PastStores;
 
 type StoreAccess = Awaited<ReturnType<PlatformStoreLookup['findStoreAccess']>>[number];
 
@@ -51,22 +54,26 @@ export class StockReaches {
     return within(reach, named);
   }
 
-  /** The stores whose past prices the member may see, archived ones too: the profit report still counts what they sold. */
-  async pricing(ctx: RequestContext, named: readonly string[] | undefined): Promise<PricingReach> {
+  /** The stores whose past the member may see, archived ones too, since the profit report still counts them. */
+  async past(ctx: RequestContext, named: readonly string[] | undefined, keys: PastKeys): Promise<PastReach> {
     const stores = await this.storesOf(ctx);
-    const storeIds = idsHolding(ctx, K.viewPrices, stores);
+    const storeIds = idsHolding(ctx, keys.view, stores);
     assertAmong(storeIds, named);
-    const isOpen = holdsHere(ctx, K.editPrices);
     return {
       storeIds: named ?? storeIds,
-      fillableStoreIds: new Set(isOpen ? idsHolding(ctx, K.editPrices, stores) : []),
+      pricedStoreIds: new Set(idsHolding(ctx, K.viewPrices, stores)),
+      changeableStoreIds: new Set(holdsHere(ctx, keys.change) ? idsHolding(ctx, keys.change, stores) : []),
+      archivedStoreIds: new Set(stores.filter(isArchived).map(({ id }) => id)),
       storeNames: await this.names.namesOf(asOperationContext(ctx), tenantOf(ctx).businessId),
     };
   }
 
-  async assertFills(ctx: RequestContext, storeId: string): Promise<void> {
+  /** The store whose past is changed: the one named, where the member must hold every key, or else the open one. */
+  async changedStore(ctx: RequestContext, named: string | undefined, keys: readonly PermissionKey[]): Promise<string> {
+    if (named === undefined) return tenantOf(ctx).activeStoreId;
     const stores = await this.storesOf(ctx);
-    for (const key of [K.viewPrices, K.editPrices]) assertAmong(idsHolding(ctx, key, stores), [storeId]);
+    for (const key of keys) assertAmong(idsHolding(ctx, key, stores), [named]);
+    return named;
   }
 
   private storesOf(ctx: RequestContext): Promise<readonly StoreAccess[]> {
@@ -74,7 +81,7 @@ export class StockReaches {
   }
 
   private async reachOf(ctx: RequestContext, viewing: PermissionKey): Promise<MemberReach> {
-    const live = (await this.storesOf(ctx)).filter(({ status }) => status !== 'archived');
+    const live = (await this.storesOf(ctx)).filter((store) => !isArchived(store));
     const holding = (key: PermissionKey): string[] => idsHolding(ctx, key, live);
     const storeIds = holding(viewing);
     return {
@@ -86,6 +93,8 @@ export class StockReaches {
     };
   }
 }
+
+const isArchived = ({ status }: StoreAccess): boolean => status === 'archived';
 
 const vendureKeyOf = (key: PermissionKey): Permission => vendurePermissionName(key) as unknown as Permission;
 

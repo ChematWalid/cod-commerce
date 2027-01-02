@@ -2,7 +2,13 @@ import { z } from 'zod';
 import { moneySchema } from '../catalog/money';
 import { isReportRange } from '../finance/profit-report';
 import { coreIdSchema, idSchema } from '../ids/id-schema';
-import { asksOneWay, type StockPageInfo, stockPageSizeSchema, stockStoresSchema } from './stock-list';
+import {
+  asksOneWay,
+  type RowStoreView,
+  type StockPageInfo,
+  stockPageSizeSchema,
+  stockStoresSchema,
+} from './stock-list';
 
 interface AskedDays {
   readonly from?: string | undefined;
@@ -34,9 +40,7 @@ export const fillOrderCostsBodySchema = z.union([
 ]);
 export type FillOrderCostsBody = z.output<typeof fillOrderCostsBodySchema>;
 
-interface MissingCost {
-  readonly storeId: string;
-  readonly storeName: string;
+interface MissingCost extends RowStoreView {
   readonly name: string;
   readonly orders: number;
   /** Lost, damaged or given away on the shelf, less those put back. */

@@ -9,9 +9,11 @@ import {
   type TenantScope,
 } from '@cod/shared';
 import type { MissingRow, MissingTotal, MissingUnits } from '../domain/ports/missing-list.port';
+import type { PastStores } from '../domain/ports/past-stores.port';
 import type { VisibleOrders } from '../domain/ports/stock-desk.port';
 import type { EntryPosition, PageWindow, StockReach } from '../domain/ports/stock-reads.port';
 import { pageWithin } from './page-within';
+import { rowStoreOf } from './row-store';
 import { totalViewOf } from './stock-summary.service';
 
 export interface MissingListPorts {
@@ -24,6 +26,8 @@ export interface MissingQuery {
   readonly carrierAccountId?: string;
 }
 
+type MissingSight = Pick<StockReach, 'storeIds' | 'pricedStoreIds'> & PastStores;
+
 const positionOf = ({ id, since }: MissingRow): EntryPosition => ({ id, recordedAt: since });
 
 export class MissingListService {
@@ -31,11 +35,12 @@ export class MissingListService {
 
   async page(
     scope: TenantScope,
-    { storeIds, pricedStoreIds }: Pick<StockReach, 'storeIds' | 'pricedStoreIds'>,
+    sight: MissingSight,
     { kind, carrierAccountId }: MissingQuery,
     window: PageWindow<EntryPosition>,
   ): Promise<MissingUnitsPage> {
     const { missing, visibleOrders } = this.ports;
+    const { storeIds, pricedStoreIds } = sight;
     const { rows, pageInfo } = await pageWithin<MissingRow, EntryPosition>(window, {
       read: (asked) => missing.longestFirst(scope, { storeIds, kind, carrierAccountId }, asked),
       positionOf,
@@ -47,7 +52,7 @@ export class MissingListService {
     const totals = await missing.totalsOf(scope, { storeIds, kind });
     return {
       totals: totals.map((total) => missingTotalViewOf(total, seesPrices)),
-      items: rows.map((row) => missingViewOf(row, visible, pricedStoreIds.has(row.storeId))),
+      items: rows.map((row) => missingViewOf(row, visible, sight)),
       pageInfo,
     };
   }
@@ -64,15 +69,17 @@ const missingTotalViewOf = (total: MissingTotal, seesPrices: boolean): MissingTo
   ...totalViewOf(total, seesPrices),
 });
 
-function missingViewOf(row: MissingRow, visible: ReadonlySet<string>, seesPrices: boolean): MissingUnitsView {
+function missingViewOf(row: MissingRow, visible: ReadonlySet<string>, sight: MissingSight): MissingUnitsView {
   const { id, storeId, productId, variantId, title, name, sku, units, unitCost, since } = row;
   const value = unitCost === null ? null : String(BigInt(units) * BigInt(unitCost));
   return {
-    ...{ id, storeId, productId, variantId, title, name, sku, units },
+    ...{ id, productId, variantId, title, name, sku, units },
+    ...rowStoreOf(storeId, sight),
+    maySettle: sight.changeableStoreIds.has(storeId),
     since: since.toISOString(),
     carrierAccount: accountOf(row),
     order: visible.has(row.codOrderId) ? orderOf(row) : null,
-    ...(seesPrices ? { value } : {}),
+    ...(sight.pricedStoreIds.has(storeId) ? { value } : {}),
   };
 }
 

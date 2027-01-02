@@ -33,7 +33,7 @@ export interface CostReach {
   readonly range: CostRange | undefined;
 }
 
-type WithoutRights<View> = Omit<View, 'storeName' | 'mayFill'>;
+type WithoutRights<View> = Omit<View, 'storeName' | 'isStoreArchived' | 'mayFill'>;
 export type MissingCost = WithoutRights<MissingCostView>;
 export type MissingPackagingCost = WithoutRights<MissingPackagingCostView>;
 

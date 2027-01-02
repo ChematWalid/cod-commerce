@@ -17,7 +17,8 @@ describe('the list of what lacks a buy price', () => {
       { all: () => Promise.resolve([BOX]) },
     );
     const sight = {
-      ...{ storeIds: ['11', '12'], range: undefined, fillableStoreIds: new Set(['11']) },
+      ...{ storeIds: ['11', '12'], range: undefined, changeableStoreIds: new Set(['11']) },
+      archivedStoreIds: new Set(['12']),
       storeNames: new Map([
         ['11', 'Main'],
         ['12', 'Old'],
@@ -26,7 +27,7 @@ describe('the list of what lacks a buy price', () => {
 
     const { items, packagings } = await service.page(SCOPE, sight, { limit: 50 });
 
-    expect(items).toEqual([{ ...SHIRT, storeName: 'Main', mayFill: true }]);
-    expect(packagings).toEqual([{ ...BOX, storeName: 'Old', mayFill: false }]);
+    expect(items).toEqual([{ ...SHIRT, storeName: 'Main', isStoreArchived: false, mayFill: true }]);
+    expect(packagings).toEqual([{ ...BOX, storeName: 'Old', isStoreArchived: true, mayFill: false }]);
   });
 });

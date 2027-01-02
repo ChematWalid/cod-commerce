@@ -6,13 +6,12 @@ import type {
   MissingPackagingCost,
   MissingPackagingCosts,
 } from '../domain/ports/order-costs.port';
+import type { PastStores } from '../domain/ports/past-stores.port';
 import type { PageWindow } from '../domain/ports/stock-reads.port';
 import { pageWithin } from './page-within';
+import { rowStoreOf } from './row-store';
 
-export interface MissingCostsSight extends CostReach {
-  readonly storeNames: ReadonlyMap<string, string>;
-  readonly fillableStoreIds: ReadonlySet<string>;
-}
+export type MissingCostsSight = CostReach & PastStores;
 
 const variantIdOf = ({ variantId }: MissingCost): string => variantId;
 
@@ -23,7 +22,7 @@ export class MissingCostsListService {
   ) {}
 
   async page(scope: TenantScope, sight: MissingCostsSight, window: PageWindow<string>): Promise<MissingCostsPage> {
-    const { storeNames, fillableStoreIds, ...reach } = sight;
+    const reach = { storeIds: sight.storeIds, range: sight.range };
     const { rows, pageInfo } = await pageWithin<MissingCost, string>(window, {
       read: (asked) => this.goods.newestFirst(scope, reach, asked),
       positionOf: variantIdOf,
@@ -31,8 +30,8 @@ export class MissingCostsListService {
     });
     const shown = <Row extends MissingCost | MissingPackagingCost>(row: Row) => ({
       ...row,
-      storeName: storeNames.get(row.storeId) ?? '',
-      mayFill: fillableStoreIds.has(row.storeId),
+      ...rowStoreOf(row.storeId, sight),
+      mayFill: sight.changeableStoreIds.has(row.storeId),
     });
     const packagings = await this.packaging.all(scope, reach);
     return { items: rows.map(shown), packagings: packagings.map(shown), pageInfo };

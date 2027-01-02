@@ -33,7 +33,7 @@ function MissingRow({ item, hasValues, actions }: MissingRowProps): ReactNode {
   return (
     <TableRow data-testid={MISSING_TEST_ID}>
       <TableCell className={CELL}>
-        <MissingItem item={item} storeName={actions.storeNameOf(item.storeId)} />
+        <MissingItem item={item} showsStore={actions.showsStores} />
       </TableCell>
       <TableCell className={NUMBER}>
         <Units count={item.units} />
@@ -89,7 +89,7 @@ function MissingCard({ item, actions }: Omit<MissingRowProps, 'hasValues'>): Rea
     <li data-testid={MISSING_TEST_ID} className="bg-card grid gap-3 rounded-lg border p-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <MissingItem item={item} storeName={actions.storeNameOf(item.storeId)} />
+          <MissingItem item={item} showsStore={actions.showsStores} />
         </div>
         <SettleAction item={item} actions={actions} />
       </div>
