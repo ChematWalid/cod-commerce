@@ -135,6 +135,12 @@ describe('a profit report', () => {
     expect(hidden.netProfit).toEqual(seen.netProfit);
   });
 
+  it('has one day for the last day a date can name', () => {
+    const days = { from: '9999-12-31', to: '9999-12-31' };
+
+    expect(report([], { days }).series.map(({ day }) => day)).toEqual(['9999-12-31']);
+  });
+
   it('of one store tells apart what belongs to no store, and counts none of it', () => {
     const shared = row('expenses', -20_000, { isShared: true, isUnknown: true });
 

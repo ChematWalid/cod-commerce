@@ -48,6 +48,7 @@ describe.each(ROUTES)('the %s', (_name, ask) => {
     ['367 days', { from: '2026-01-01', to: '2027-01-02' }],
     ['an end before the start', { from: '2026-12-31', to: '2026-12-30' }],
     ['a day that does not exist', { from: '2026-02-30', to: '2026-03-01' }],
+    ['the last day a date can name', { from: '9999-12-31', to: '9999-12-31' }],
     ['no days', {}],
   ])('refuses %s', async (_, query) => {
     await store().asOwner(a());

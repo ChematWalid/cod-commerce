@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
+import { daysAfter } from '../time/business-day';
 import type { ProfitGroup, ProfitLineKey } from './profit-line-rules';
 import type { Rate } from './rates';
 
@@ -14,9 +15,21 @@ export const PROFIT_RANGE_MAX_DAYS = 366;
 
 const DAY_MS = 86_400_000;
 
-const isReportRange = ({ from, to }: { readonly from: string; readonly to: string }): boolean => {
-  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS + 1;
-  return days >= 1 && days <= PROFIT_RANGE_MAX_DAYS;
+interface ReportDays {
+  readonly from: string;
+  readonly to: string;
+}
+
+const dayCountOf = ({ from, to }: ReportDays): number => (Date.parse(to) - Date.parse(from)) / DAY_MS + 1;
+
+/** Every day of a range, the first and the last included. */
+export const reportDaysOf = (range: ReportDays): readonly string[] =>
+  Array.from({ length: dayCountOf(range) }, (_, index) => daysAfter(range.from, index));
+
+const isReportRange = (range: ReportDays): boolean => {
+  const count = dayCountOf(range);
+  const dayAfterRange = z.iso.date().safeParse(daysAfter(range.to, 1));
+  return count >= 1 && count <= PROFIT_RANGE_MAX_DAYS && dayAfterRange.success;
 };
 
 /** The days a report is asked for, both included, and the store it is limited to. */
@@ -62,7 +75,7 @@ export type PerDelivered =
 
 /** The profit report; while `missingCount` is above 0 the profit is at most what it says. */
 export interface Pnl {
-  readonly days: { readonly from: string; readonly to: string };
+  readonly days: ReportDays;
   readonly groups: readonly PnlGroup[];
   readonly grossProfit: Figure;
   readonly netProfit: Figure;
