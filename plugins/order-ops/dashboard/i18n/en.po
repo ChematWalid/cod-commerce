@@ -12,6 +12,38 @@ msgid "order-ops.changed-parcel-never-sent"
 msgstr "The parcel was never sent"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-followed-after-hand"
+msgstr "The delivery company has this parcel. This order was marked as shipped by hand, so it follows the parcel again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-found-parcel-order"
+msgstr "A parcel of this order got its own order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-made-for-found-parcel"
+msgstr "Made for a parcel found at the delivery company"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-street-left-out"
+msgstr "The street is left empty: the first order moved to another commune after this parcel was sent"
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-title"
+msgstr "Found parcel"
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-made-for"
+msgstr "This order was made for a parcel of order {number} that was found at the delivery company. The buyer did not order twice."
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-own-order"
+msgstr "The delivery company had a parcel this order could no longer follow. It has its own order: {number}."
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-open"
+msgstr "Open order {number}"
+
+#. js-lingui-explicit-id
 msgid "order-ops.page-title"
 msgstr "Status customization"
 
@@ -1478,6 +1510,10 @@ msgstr "One of these orders is no longer pending, so they cannot be merged."
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-restore-refused"
 msgstr "A cancelled exchange cannot be restored. Make a new exchange from the first order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-restore-refused"
+msgstr "The buyer did not order this a second time, so it cannot be restored. If they want it now, make a new order."
 
 #. js-lingui-explicit-id
 msgid "order-ops.order-merge-restore-refused"

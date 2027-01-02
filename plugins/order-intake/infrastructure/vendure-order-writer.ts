@@ -25,7 +25,6 @@ import type {
 } from '../domain/order-build';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import type { OrderWriterPort } from '../domain/ports/order-writer.port';
-import { serializeQuoteDiscounts } from '../domain/quote-discounts';
 import { toRequestContext } from './request-context';
 import { COD_PENDING_STATE } from './vendure/cod-order-process';
 import { ensureGuestCustomer } from './vendure/guest-customer';
@@ -44,9 +43,9 @@ const PRODUCT_RELATIONS = [
   'lines.productVariant.product.translations',
 ] as const;
 
-type NewOrderLine = Parameters<OrderService['addItemsToOrder']>[2][number];
+export type NewOrderLine = Parameters<OrderService['addItemsToOrder']>[2][number];
 
-const soldLineOf = ({ variantId, quantity, unitPrice, giftOfferId, addon }: QuotedLine): NewOrderLine => ({
+export const soldLineOf = ({ variantId, quantity, unitPrice, giftOfferId, addon }: QuotedLine): NewOrderLine => ({
   productVariantId: variantId,
   quantity,
   customFields: {
@@ -58,7 +57,7 @@ const soldLineOf = ({ variantId, quantity, unitPrice, giftOfferId, addon }: Quot
   },
 });
 
-const contentLineOf = ({ variantId, quantity }: PackedUnits): NewOrderLine => ({
+export const contentLineOf = ({ variantId, quantity }: PackedUnits): NewOrderLine => ({
   productVariantId: variantId,
   quantity,
   customFields: {
@@ -131,7 +130,7 @@ export class VendureOrderWriter implements OrderWriterPort {
     const requestContext = toRequestContext(ctx);
     await this.orders.updateCustomFields(requestContext, id, {
       quotedShipping: request.shipping,
-      quoteDiscounts: request.discounts.length === 0 ? null : serializeQuoteDiscounts(request.discounts),
+      quoteDiscounts: request.quoteDiscounts,
       intakeChannel: request.channel,
       buyerNote: request.note ?? null,
     });

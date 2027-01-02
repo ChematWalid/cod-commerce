@@ -1,0 +1,58 @@
+/* global process */
+import { readFileSync } from 'node:fs';
+import { byTestId, chromium, finding, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
+
+const [base, outDir, factsFile, tag, group] = process.argv.slice(2);
+const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
+const [lang, vp] = tag.split('-');
+const PHONE = { width: 390, height: 844 };
+const t = poCatalogue(lang, ['carriers', 'order-ops']);
+
+const snap = (page, screen) => shoot(page, `found-order-${screen}-${tag}`, lang, { outDir, idle: false });
+const open = (page, orderId) => page.goto(`${base}/cod-orders/${orderId}`, { waitUntil: 'domcontentloaded' });
+
+async function noticeWithButton(page) {
+  await open(page, facts.orders.first);
+  const notice = visible(byTestId(page, 'carriers-parcel-doubt'));
+  const make = notice.getByRole('button', { name: t('carriers.doubt-make-order'), exact: true });
+  await make.waitFor();
+  return make;
+}
+
+async function notice(page) {
+  await noticeWithButton(page);
+  await snap(page, 'notice');
+}
+
+async function dialog(page) {
+  await (await noticeWithButton(page)).click();
+  await page.getByRole('dialog', { name: t('carriers.doubt-make-order-title'), exact: true }).waitFor();
+  await snap(page, 'dialog');
+}
+
+async function card(page, orderId, screen) {
+  await open(page, orderId);
+  await visible(byTestId(page, 'order-found-parcel-card')).waitFor();
+  await snap(page, screen);
+}
+
+const first = (page) => card(page, facts.orders.first, 'first');
+const made = (page) => card(page, facts.orders.made, 'made');
+
+const RUNS = { before: [notice, dialog], after: [first, made] };
+
+const browser = await chromium.launch();
+try {
+  const session = { base, lang, vp, email: facts.owner, channelToken: facts.channelToken };
+  const { page, context } = await signedIn(browser, session);
+  if (vp === 'mobile') await page.setViewportSize(PHONE);
+  for (const step of RUNS[group]) {
+    await step(page).catch((error) => {
+      finding(`${tag} ${step.name}: ${error.message.split('\n').slice(0, 3).join(' ')}`);
+      process.exitCode = 1;
+    });
+  }
+  await context.close();
+} finally {
+  await browser.close();
+}

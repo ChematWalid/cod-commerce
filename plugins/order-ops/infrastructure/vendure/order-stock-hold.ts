@@ -1,4 +1,4 @@
-import { heldUnitsOfLines, SaleableStockCheck, type StockShortage } from '@cod/plugin-order-intake';
+import { heldUnitsOfLines, type OrderUnits, SaleableStockCheck, type StockShortage } from '@cod/plugin-order-intake';
 import { Injectable } from '@nestjs/common';
 import {
   type ID,
@@ -49,12 +49,32 @@ export class OrderStockHold {
     const mayOversell = isAtCarrier || shortages.every(({ takesOrdersWhenOut }) => takesOrdersWhenOut);
     if (!mayOversell) return 'stockShort';
     if (await isShortAtOrigin()) return 'locationShort';
+    return this.onLoan(ctx, shortages, async () => {
+      await this.hold(ctx, unheld);
+      return sell();
+    });
+  }
+
+  async withUnitsAtHand<T>(
+    ctx: RequestContext,
+    units: OrderUnits,
+    work: (shortages: readonly StockShortage[]) => Promise<T>,
+  ): Promise<T> {
+    const variants = await this.saleable.lockStockOf(ctx, units);
+    const shortages = await this.saleable.shortagesOf(ctx, { order: units, unheld: units, variants });
+    return this.onLoan(ctx, shortages, () => work(shortages));
+  }
+
+  private async onLoan<T>(
+    ctx: RequestContext,
+    shortages: readonly StockShortage[],
+    work: () => Promise<T>,
+  ): Promise<T> {
     const loans = await this.loansFor(ctx, shortages);
     await this.lendToShelf(ctx, loans);
-    await this.hold(ctx, unheld);
-    const sold = await sell();
+    const done = await work();
     await this.takeBackFromShelf(ctx, loans);
-    return sold;
+    return done;
   }
 
   private async unheldLinesOf(ctx: RequestContext, order: Order): Promise<UnheldLine[]> {

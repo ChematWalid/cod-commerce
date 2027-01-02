@@ -69,6 +69,7 @@ import { DuplicateOrderService } from './application/duplicate-order.service';
 import { OrderCommentsService } from './application/order-comments.service';
 import { OrderListService } from './application/order-list.service';
 import { ORDER_OPS_METER, type OrderOpsMeter } from './domain/ports/order-ops-meter.port';
+import { FOUND_PARCEL_ORDERS } from './application/dispatch/found-parcel-orders.port';
 import { ORDER_DISPATCH } from './application/dispatch/order-dispatch.port';
 import { ORDER_CANCELLER } from './application/order-canceller';
 import { ORDER_TIMELINE_WRITER } from './application/order-timeline-writer';
@@ -208,6 +209,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     DuplicateOrderService,
     ORDER_CANCELLER,
     ORDER_DISPATCH,
+    FOUND_PARCEL_ORDERS,
     SettingsGate,
     ActionStores,
     OrderCommentsService,

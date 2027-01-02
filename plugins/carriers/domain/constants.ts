@@ -101,6 +101,7 @@ export const CARRIERS_SPANS = {
   batch: 'carriers.dispatch.batch',
   parcel: 'carriers.dispatch.parcel',
   call: 'carriers.adapter.call',
+  ownOrder: 'carriers.parcel.own_order',
 } as const;
 
 /** From a POST to a settled parcel: seconds, up to the reconciler's and the retries' time. */

@@ -9,6 +9,7 @@ import { BuyerCard } from '../components/buyer-card';
 import { CommentsCard } from '../components/comments-card';
 import { CustomFieldsCard } from '../components/custom-fields-card';
 import { ExchangeCard } from '../components/exchange-card';
+import { FoundParcelCard } from '../components/found-parcel-card';
 import { InfoCard } from '../components/info-card';
 import { ItemsCard } from '../components/items-card';
 import { OrderHeader } from '../components/order-header';
@@ -126,7 +127,8 @@ function mainBlocks(i18n: I18n, input: OrderBlocksInput): ReactNode[] {
       content: <CommentsCard scope={scope} order={order} />,
     },
   ];
-  return [...exchangeSpecs(order, scope), ...acceptanceSpecs(input), ...specs].map((spec) => block(i18n, spec));
+  const first = [...exchangeSpecs(order, scope), ...foundParcelSpecs(order), ...acceptanceSpecs(input)];
+  return [...first, ...specs].map((spec) => block(i18n, spec));
 }
 
 /** First on an exchange's two orders, so the warning of a return that could not reopen is never below the fold. */
@@ -134,6 +136,12 @@ function exchangeSpecs(order: OrderDetailDto, scope: StoreScope | null): readonl
   if (!order.exchange) return [];
   const content = <ExchangeCard order={order} scope={scope} />;
   return [{ column: 'main', id: BLOCKS.exchange, titleId: 'order-ops.exchange-card-title', content }];
+}
+
+function foundParcelSpecs({ foundParcel }: OrderDetailDto): readonly BlockSpec[] {
+  if (!foundParcel) return [];
+  const content = <FoundParcelCard foundParcel={foundParcel} />;
+  return [{ column: 'main', id: BLOCKS.foundParcel, titleId: 'order-ops.found-parcel-title', content }];
 }
 
 function acceptanceSpecs({ order, storeState, onSelect }: OrderBlocksInput): readonly BlockSpec[] {

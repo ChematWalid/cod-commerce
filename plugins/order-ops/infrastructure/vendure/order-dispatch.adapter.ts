@@ -83,6 +83,12 @@ export class VendureOrderDispatch implements OrderDispatchPort {
     return held.state === 'Confirmed' && (await this.opening.isAsSent(target, held, fulfilmentId));
   }
 
+  async leftByHand(scope: TenantScope, { fulfilmentId, ...order }: OpenedOrder): Promise<boolean> {
+    const target = await this.targetOf(scope, order);
+    const { state } = await this.orderOf(target);
+    return state !== 'Cancelled' && state !== 'Returned' && (await this.opening.hasLeftWith(target, fulfilmentId));
+  }
+
   async ship(scope: TenantScope, order: OpenedOrder & { readonly trackingNumber: string }): Promise<void> {
     const target = await this.targetOf(scope, order);
     const { onStore, orderId } = target;

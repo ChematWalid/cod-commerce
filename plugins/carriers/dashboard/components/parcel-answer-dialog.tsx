@@ -11,7 +11,14 @@ import {
   DialogTitle,
 } from '@vendure/dashboard';
 import { type ReactNode, type SyntheticEvent, useState } from 'react';
-import { answerBodyOf, missingNumbersOf, NO_NUMBERS, type NumbersForm, settledMessageOf } from '../model/parcel-doubt';
+import {
+  answerBodyOf,
+  answerTextsOf,
+  missingNumbersOf,
+  NO_NUMBERS,
+  type NumbersForm,
+  settledMessageOf,
+} from '../model/parcel-doubt';
 import { useCarrierWrite } from '../queries';
 
 interface ParcelAnswerDialogProps {
@@ -24,16 +31,6 @@ interface ParcelAnswerDialogProps {
   readonly onChanged: () => void;
 }
 
-const TEXT_IDS = {
-  neverSent: { title: 'carriers.doubt-never-sent-title', hint: 'carriers.doubt-never-sent-hint' },
-  carrierHasIt: { title: 'carriers.doubt-has-it-title', hint: 'carriers.doubt-has-it-hint' },
-} as const;
-
-export const ANSWER_LABEL_IDS = {
-  neverSent: 'carriers.doubt-never-sent',
-  carrierHasIt: 'carriers.doubt-has-it',
-} as const;
-
 const NUMBER_FIELDS = [
   { key: 'trackingNumber', labelId: 'carriers.shipment-tracking-number', needs: 'needsTrackingNumber' },
   { key: 'carrierParcelId', labelId: 'carriers.doubt-carrier-parcel-id', needs: 'needsCarrierParcelId' },
@@ -42,7 +39,7 @@ const NUMBER_FIELDS = [
 function useAnswer({ scope, orderId, doubt, answer, onAnswered, onChanged }: ParcelAnswerDialogProps) {
   const [form, setForm] = useState<NumbersForm>(NO_NUMBERS);
   const [isChecked, setIsChecked] = useState(false);
-  const write = useCarrierWrite(scope);
+  const write = useCarrierWrite(scope, { onSettled: onChanged });
   const missing = answer === 'carrierHasIt' ? missingNumbersOf(doubt, form) : [];
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
@@ -57,7 +54,6 @@ function useAnswer({ scope, orderId, doubt, answer, onAnswered, onChanged }: Par
         onSuccess: (settled) => {
           onAnswered(settled as SettledDoubtView);
         },
-        onSettled: onChanged,
       },
     );
   };
@@ -89,7 +85,7 @@ function AnswerForm(props: ParcelAnswerDialogProps): ReactNode {
           {i18n._('carriers.cancel')}
         </Button>
         <Button type="submit" className="min-h-11" disabled={isPending} aria-busy={isPending}>
-          {i18n._(ANSWER_LABEL_IDS[answer])}
+          {i18n._(answerTextsOf(doubt, answer).label)}
         </Button>
       </DialogFooter>
     </form>
@@ -98,7 +94,8 @@ function AnswerForm(props: ParcelAnswerDialogProps): ReactNode {
 
 export function ParcelAnswerDialog(props: ParcelAnswerDialogProps): ReactNode {
   const { i18n } = useLingui();
-  const { answer, onClose } = props;
+  const { doubt, answer, onClose } = props;
+  const { title, hint } = answerTextsOf(doubt, answer);
   return (
     <Dialog
       open
@@ -108,8 +105,8 @@ export function ParcelAnswerDialog(props: ParcelAnswerDialogProps): ReactNode {
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{i18n._(TEXT_IDS[answer].title)}</DialogTitle>
-          <DialogDescription>{i18n._(TEXT_IDS[answer].hint)}</DialogDescription>
+          <DialogTitle>{i18n._(title)}</DialogTitle>
+          <DialogDescription>{i18n._(hint)}</DialogDescription>
         </DialogHeader>
         <AnswerForm {...props} />
       </DialogContent>

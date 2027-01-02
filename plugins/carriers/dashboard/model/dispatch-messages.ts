@@ -1,4 +1,4 @@
-import type { DispatchReason, ParcelCheck, ParcelState, TrackingStatus } from '@cod/shared';
+import type { DispatchReason, OrderParcelView, ParcelCheck, ParcelState, TrackingStatus } from '@cod/shared';
 
 /** The translated text of every reason an order was not dispatched: a new reason fails typecheck here. */
 export const REASON_MESSAGE_IDS: Readonly<Record<DispatchReason, string>> = {
@@ -16,6 +16,7 @@ export const REASON_MESSAGE_IDS: Readonly<Record<DispatchReason, string>> = {
   locationInDoubt: 'carriers.reason-location-in-doubt',
   resendNotAllowed: 'carriers.reason-resend-not-allowed',
   notConfirmed: 'carriers.reason-not-confirmed',
+  madeForFoundParcel: 'carriers.reason-made-for-found-parcel',
   notFound: 'carriers.reason-not-found',
   noCarrier: 'carriers.reason-no-carrier',
   exchangeUnavailable: 'carriers.reason-exchange-unavailable',
@@ -48,6 +49,17 @@ export const STATE_MESSAGE_IDS: Readonly<Record<ParcelState, string>> = {
   failed: 'carriers.shipment-state-failed',
   undispatched: 'carriers.shipment-state-undispatched',
 };
+
+type Dispatched = Pick<NonNullable<OrderParcelView['parcel']>, 'state' | 'reason' | 'hasOwnOrder'>;
+
+export function dispatchMessageIdsOf({ state, reason, hasOwnOrder }: Dispatched): {
+  readonly state: string;
+  readonly reason: string | null;
+} {
+  if (hasOwnOrder) return { state: 'carriers.shipment-own-order', reason: null };
+  const why = state === 'failed' && reason !== null ? REASON_MESSAGE_IDS[reason] : null;
+  return { state: STATE_MESSAGE_IDS[state], reason: why };
+}
 
 export const CHECK_MESSAGE_IDS: Readonly<Record<ParcelCheck, string>> = {
   amountUnsure: 'carriers.shipment-check-amount',

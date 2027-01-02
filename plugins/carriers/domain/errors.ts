@@ -32,9 +32,22 @@ export class OrderCarrierRefusalError extends DomainError {
   }
 }
 
+export type SettledAs = DoubtAnswer | 'ownOrder';
+
 export class DoubtAnsweredError extends OrderCarrierRefusalError {
-  constructor(readonly answer: DoubtAnswer | null) {
+  constructor(readonly answer: SettledAs | null) {
     super(ORDER_CARRIER_ERROR_CODES.PARCEL_ANSWERED);
+  }
+}
+
+export class OwnOrderFailedError extends DomainError {
+  readonly code = 'carriers.own-order-failed';
+
+  constructor(
+    readonly parcel: { readonly id: string; readonly businessId: string },
+    override readonly cause: unknown,
+  ) {
+    super(`No order could be made for the found parcel ${parcel.id}`);
   }
 }
 
@@ -55,3 +68,5 @@ export class CarrierAdapterRegistrationError extends DomainError {
     super(`Carrier adapter cannot be registered: ${reason}`);
   }
 }
+
+export const errorNameOf = (error: unknown): string => (error instanceof Error ? error.name : typeof error);

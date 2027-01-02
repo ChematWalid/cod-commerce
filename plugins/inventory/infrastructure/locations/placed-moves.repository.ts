@@ -33,8 +33,8 @@ export class PlacedMovesRepository implements PlacedMoves {
       scope,
       moves.map(({ movementId }) => movementId),
     );
-    return moves.map(({ movementId, variantId, units, isCounted }) => ({
-      ...{ movementId, variantId, units, isCounted },
+    return moves.map(({ movementId, variantId, units, isCounted, unitCost, shelfCounts }) => ({
+      ...{ movementId, variantId, units, isCounted, unitCost, shelfCounts },
       places: places.get(movementId) ?? [],
     }));
   }

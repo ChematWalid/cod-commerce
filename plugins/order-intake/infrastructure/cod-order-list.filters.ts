@@ -2,6 +2,7 @@ import { Brackets, type WhereExpressionBuilder } from 'typeorm';
 import type { CodOrderListFilter } from '../domain/cod-order-list-filter';
 import { STATES_WITH_GOODS_TO_SEND } from '../domain/order-line-stock';
 import type { CodOrderSearch } from '../domain/cod-order-search';
+import { buyerPlacedSql } from './buyer-placed';
 import { type Clause, trackingClauses } from './cod-order-tracking.filters';
 import { shortOrderIdsSql } from './order-stock.sql';
 
@@ -29,6 +30,7 @@ export const twinJoinSql = (own: string, twin: string): TwinJoin => ({
   on: `${twin}."businessId" = ${own}."businessId" AND ${twin}."storeId" = ${own}."storeId" AND ${twin}.id <> ${own}.id
     AND ${twin}.status = 'Pending' AND ${twin}."phoneE164" = ${own}."phoneE164"
     AND ${own}."exchangeOfOrderId" IS NULL AND ${twin}."exchangeOfOrderId" IS NULL
+    AND ${buyerPlacedSql(own)} AND ${buyerPlacedSql(twin)}
     AND ${twin}."createdAt" BETWEEN ${own}."createdAt" - ${windowParameter} AND ${own}."createdAt" + ${windowParameter}`,
   lines: `JOIN cod_order_item ${twin}_line ON ${twin}_line."businessId" = ${twin}."businessId"
       AND ${twin}_line."storeId" = ${twin}."storeId" AND ${twin}_line."codOrderId" = ${twin}.id

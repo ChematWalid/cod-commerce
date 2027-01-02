@@ -137,6 +137,8 @@ export const INTAKE_LOCK_KEYS = { quote: 'intake-quote', buyer: 'intake-buyer' }
  */
 export const STOCK_REFUSAL_STEP = 'stock';
 export const PACK_CONTENTS_STEP = 'packContents';
+export const SENT_LINES_STEP = 'sentLines';
+export const ORIGINAL_ORDER_STEP = 'originalOrder';
 
 /**
  * Build steps refused because the store is not set up to take a COD order (no COD delivery method, the COD payment

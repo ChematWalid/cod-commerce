@@ -53,6 +53,7 @@ describe('carriers entities', () => {
     expect(checksOf(ParcelEntity)).toEqual([
       ['CHK_parcel_never_sent', '("neverSentAt" IS NULL) = ("neverSentBy" IS NULL)'],
       ['CHK_parcel_never_sent_by', `"neverSentBy" IN ('carrier', 'member')`],
+      ['CHK_parcel_own_order', '"ownOrderId" IS NULL OR "foundNumber" IS NOT NULL'],
       ['CHK_parcel_state', `"state" IN ('dispatching', 'dispatched', 'failed', 'undispatched')`],
       ['CHK_parcel_store', '"storeId" IS NOT NULL'],
     ]);
@@ -90,6 +91,12 @@ describe('carriers entities', () => {
         where: `"state" = 'dispatched' AND "carrierDeletedAt" IS NULL AND "checksStoppedAt" IS NULL`,
       },
       { name: 'parcel_order', columns: ['businessId', 'codOrderId'], unique: false, where: undefined },
+      {
+        name: 'parcel_own_order',
+        columns: ['businessId', 'ownOrderId'],
+        unique: true,
+        where: '"ownOrderId" IS NOT NULL',
+      },
       {
         name: 'parcel_scope',
         columns: ['businessId', 'storeId', 'codOrderId', 'id'],

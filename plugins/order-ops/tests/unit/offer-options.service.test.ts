@@ -30,6 +30,7 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
     const edits = new OrderEditService({
       orders,
       projection: ports,
+      linked: ports,
       editor: ports,
       repricer: ports,
       discounts: ports,

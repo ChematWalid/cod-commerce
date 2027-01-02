@@ -45,7 +45,7 @@ export { SaleableStockCheck, type StockShortage } from './infrastructure/vendure
 export { HELD_UNITS_SQL, type HeldUnits, heldUnitsOfLines, SOLD_UNITS_SQL } from './infrastructure/vendure/held-units';
 export { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
 export { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
-export { stockUnitsOf } from './domain/stock-units';
+export { type OrderUnits, stockUnitsOf } from './domain/stock-units';
 export { type ItemWithComponents, type OrderUnit, orderUnitsOf } from './domain/order-units';
 export type { OrderLineStock } from './domain/order-line-stock';
 export { OrderStockReader } from './infrastructure/order-stock.reader';
@@ -69,6 +69,10 @@ export { type SearchTextFacts, searchTextOf } from './domain/cod-order-record';
 export { listCallerOf } from './api/list-caller';
 // A merchant's order (D4110): the duplicate reads its source order and places through the intake transaction.
 export { type DashboardPlacedOrder, DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
+/** Places the order of a parcel its carrier turned out to have, from what it was sent with. */
+export { FoundOrderPlacer, type PlacedFoundOrder } from './application/found-order.placer';
+export { LinkedOrdersWriter } from './infrastructure/linked-orders.writer';
+export { sentItemsOf, sentUnitsOf } from './domain/sent-order';
 // What carriers send of an order (P5.S1, #509): never read the buyer from the Vendure order.
 export {
   type CodOrderDispatchGoods,

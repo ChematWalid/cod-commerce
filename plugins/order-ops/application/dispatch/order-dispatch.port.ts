@@ -59,6 +59,8 @@ export interface OrderDispatchPort {
   openAsSent(scope: TenantScope, order: OpenedOrder): Promise<SentAgainOpening>;
   /** Whether {@link openAsSent} would open now; it locks nothing. */
   isAsSent(scope: TenantScope, order: OpenedOrder): Promise<boolean>;
+  /** Whether a member moved the fulfilment by hand and the order has not come back or been cancelled since. */
+  leftByHand(scope: TenantScope, order: OpenedOrder): Promise<boolean>;
   /**
    * Ships the open fulfilment under `trackingNumber`, which moves the order to Shipped; one an admin shipped, delivered
    * or cancelled by hand only gets the number.

@@ -19,6 +19,7 @@ export interface CodOrderEditSource {
   readonly channel: OrderChannel;
   readonly total: number;
   readonly discountTotal: number;
+  readonly hasDiscount: boolean;
   readonly customerName: string;
   readonly phoneE164: string;
   readonly wilayaCode: string;
@@ -31,6 +32,7 @@ export interface CodOrderEditSource {
   readonly buyerOrdersBefore: number;
   readonly hasFixedLines: boolean;
   readonly isExchange: boolean;
+  readonly isForFoundParcel: boolean;
   readonly items: readonly CodOrderStoredItem[];
   readonly recordedContents: readonly RecordedContents[];
 }
@@ -43,10 +45,12 @@ export function editSourceOf(row: CodOrderEntity, items: readonly ItemWithProduc
   return {
     ...{ id: row.id, orderId, storeId: String(row.storeId), status, channel, total, discountTotal },
     ...{ customerName, phoneE164, wilayaCode, communeOns, address, deliveryType, buyerNote, shippingPriceSource },
+    hasDiscount: row.hasDiscount,
     appliedOffers: [...row.appliedOffers],
     buyerOrdersBefore,
     hasFixedLines: hasFixedLines(row),
     isExchange: row.exchangeOfOrderId !== null,
+    isForFoundParcel: row.foundParcelOfOrderId !== null,
     items: items.map(storedItemOf),
     recordedContents: recordedContentsOf(items),
   };

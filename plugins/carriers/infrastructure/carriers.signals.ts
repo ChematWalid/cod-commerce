@@ -195,6 +195,10 @@ export class OtelCarrierSignals
     return traced(CARRIERS_SPANS.parcel, work);
   }
 
+  ownOrder<T>(work: () => Promise<T>): Promise<T> {
+    return traced(CARRIERS_SPANS.ownOrder, work);
+  }
+
   calling<T extends CarrierCallOutcome>(system: string, work: () => Promise<T>): Promise<T> {
     return traced(CARRIERS_SPANS.call, async () => {
       const started = this.now();

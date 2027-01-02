@@ -31,6 +31,7 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     service = new OrderEditService({
       orders,
       projection: ports,
+      linked: ports,
       editor: ports,
       repricer: ports,
       discounts: ports,
