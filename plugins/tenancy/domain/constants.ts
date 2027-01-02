@@ -27,6 +27,8 @@ export const WORKER_LEASE_RENEW_MS = 20_000;
 /** The Valkey key of the lease on worker id `workerId` (ADR 0003). */
 export const workerLeaseKey = (workerId: number): string => `idgen:worker:${String(workerId)}`;
 
+export const workerUsedUntilKey = (workerId: number): string => `${workerLeaseKey(workerId)}:used-until`;
+
 /**
  * Custom permissions an owner never receives (A1). The dashboard's global saved views are shared by the whole
  * platform, so a merchant writing one would reach every other business. Creating and deleting a business are

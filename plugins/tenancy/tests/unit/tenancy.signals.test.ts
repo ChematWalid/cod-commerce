@@ -81,9 +81,8 @@ describe('snowflake lease events (#550)', () => {
     // Arrange
     const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
     vi.spyOn(Logger, 'info').mockImplementation(() => undefined);
-    const replies = [1, 0];
+    const replies = [1, 1, 0];
     const redis = {
-      set: () => Promise.resolve('OK'),
       eval: () => Promise.resolve(replies.shift() ?? 1),
       disconnect: () => undefined,
     } as unknown as Redis;
@@ -108,7 +107,7 @@ describe('snowflake lease events (#550)', () => {
     // Arrange
     vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
     const redis = {
-      set: () => Promise.reject(new Error('down')),
+      eval: () => Promise.reject(new Error('down')),
       disconnect: () => undefined,
     } as unknown as Redis;
     const signals = new RecordingTenancySignals();

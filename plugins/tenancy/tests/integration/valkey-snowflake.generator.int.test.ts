@@ -1,7 +1,7 @@
 import { RESERVED_WORKER_ID_MIN, toSnowflake } from '@cod/shared';
 import { Redis } from 'ioredis';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { WORKER_LEASE_TTL_MS, workerLeaseKey } from '../../domain/constants';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WORKER_LEASE_TTL_MS, workerLeaseKey, workerUsedUntilKey } from '../../domain/constants';
 import { IdGeneratorNotReadyError } from '../../domain/errors';
 import { ValkeySnowflakeGenerator } from '../../infrastructure/valkey-snowflake.generator';
 
@@ -22,7 +22,7 @@ describe('ValkeySnowflakeGenerator', () => {
   };
 
   const clear = async (): Promise<void> => {
-    await probe.del(workerLeaseKey(FIRST), workerLeaseKey(LAST));
+    await probe.del([FIRST, LAST].flatMap((workerId) => [workerLeaseKey(workerId), workerUsedUntilKey(workerId)]));
   };
 
   beforeEach(async () => {
@@ -107,5 +107,37 @@ describe('ValkeySnowflakeGenerator', () => {
 
     // Assert
     expect(await probe.exists(workerLeaseKey(FIRST))).toBe(0);
+  });
+
+  it('gives the same worker id to a process that starts after a clean stop', async () => {
+    const stopped = await start();
+    stopped.next();
+    await stopped.onApplicationShutdown();
+    const usedUntil = Number(await probe.get(workerUsedUntilKey(FIRST)));
+    await vi.waitFor(() => {
+      expect(Date.now()).toBeGreaterThan(usedUntil);
+    });
+
+    const next = await start();
+
+    expect(next.workerId).toBe(FIRST);
+  });
+
+  it('skips a worker id whose ids may reach past the clock of this process', async () => {
+    await probe.set(workerUsedUntilKey(FIRST), Date.now() + WORKER_LEASE_TTL_MS);
+
+    const generator = await start();
+
+    expect(generator.workerId).toBe(LAST);
+  });
+
+  it('never moves the mark of a renewed worker id back', async () => {
+    const generator = await start();
+    const ahead = Date.now() + 10 * WORKER_LEASE_TTL_MS;
+    await probe.set(workerUsedUntilKey(FIRST), ahead);
+
+    await generator.renew();
+
+    expect(Number(await probe.get(workerUsedUntilKey(FIRST)))).toBe(ahead);
   });
 });
