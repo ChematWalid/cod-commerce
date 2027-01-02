@@ -19,7 +19,7 @@ const PUT_BACK = ['return_restocked', 'in', 2];
 const ASKED_AGAIN = [409, 'carriers.parcel-counted-since'];
 
 const countedSince = async ({ order }: Found): Promise<Counted> =>
-  ((await found.doubtsOf(order)) as readonly ParcelDoubtView[])[0]?.countedSince ?? [];
+  ((await found.doubtsOf(order)) as unknown as readonly ParcelDoubtView[])[0]?.countedSince ?? [];
 
 const said = (counted: Counted, ...wasBack: readonly boolean[]) => ({
   ...BACK,
