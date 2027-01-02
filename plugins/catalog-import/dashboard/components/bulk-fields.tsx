@@ -1,5 +1,5 @@
 import { type StoreScope, TextField } from '@cod/plugin-merchant-shell/shell-api';
-import { BULK_EDIT_PRICE_MODES, type BulkEditPriceMode, PRODUCT_STATUSES } from '@cod/shared';
+import { BULK_EDIT_PRICE_MODES, type BulkEditPriceMode, currencySign, PRODUCT_STATUSES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { BULK_STATUS_TEST_ID } from '../constants';
@@ -104,7 +104,7 @@ function PriceFields({ form, disabled, onChange }: Omit<BulkFieldsProps, 'scope'
           inputMode="decimal"
           value={form.priceValue}
           disabled={disabled}
-          suffix={form.priceMode === 'percent' ? '%' : i18n._('catalog-import.currency')}
+          suffix={form.priceMode === 'percent' ? '%' : currencySign(i18n.locale)}
           onChange={(event) => {
             onChange({ priceValue: event.target.value });
           }}

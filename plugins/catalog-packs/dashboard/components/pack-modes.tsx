@@ -1,5 +1,5 @@
 import { TextField } from '@cod/plugin-merchant-shell/shell-api';
-import { PACK_PRICING_MODES, PACK_VARIANT_MODES, PACK_WEIGHT_MODES } from '@cod/shared';
+import { currencySign, PACK_PRICING_MODES, PACK_VARIANT_MODES, PACK_WEIGHT_MODES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@vendure/dashboard';
 import { type ReactNode, useId } from 'react';
@@ -87,7 +87,7 @@ function PricingFields({ form, errors, disabled, onChange }: PackFormProps): Rea
           label={i18n._('packs.fixed-price')}
           inputMode="numeric"
           value={form.fixedPrice}
-          suffix={i18n._('packs.currency')}
+          suffix={currencySign(i18n.locale)}
           errorId={errors.fixedPrice}
           disabled={packFieldDisabled(form, 'fixedPrice', disabled)}
           onChange={(event) => {
@@ -121,7 +121,7 @@ function DiscountFields({ form, errors, disabled, onChange }: PackFormProps): Re
         inputMode="numeric"
         data-testid={PACK_DISCOUNT_VALUE_TEST_ID}
         value={form.discountValue}
-        suffix={form.discountType === 'percent' ? '%' : i18n._('packs.currency')}
+        suffix={form.discountType === 'percent' ? '%' : currencySign(i18n.locale)}
         errorId={errors.discountValue}
         disabled={packFieldDisabled(form, 'discountValue', disabled)}
         onChange={(event) => {

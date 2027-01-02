@@ -1,6 +1,10 @@
 import { isolateLtr } from '../../text/bidi-isolate';
 import { z } from 'zod';
-import type { PlatformLanguageCode } from '../../platform/platform-defaults';
+import {
+  PLATFORM_CURRENCY_CODE,
+  PLATFORM_CURRENCY_SIGNS,
+  type PlatformLanguageCode,
+} from '../../platform/platform-defaults';
 import ar from './ar.json';
 import en from './en.json';
 import fr from './fr.json';
@@ -101,21 +105,18 @@ export function formatMessage(locale: StorefrontLocale, key: StorefrontMessageKe
   return fillPlaceholders(locale, text, params);
 }
 
-/** The message that writes an amount of each currency the catalogue spells; another one is written with its code. */
-const CURRENCY_MESSAGES: Readonly<Record<string, StorefrontMessageKey>> = { DZD: 'money.dzd' };
-
 /**
  * A whole amount of `currency` as the store's language writes it (D3312): the currency comes from the quote, never
- * from the code. A currency without a catalogue message is written `1,200 EUR`. The amount never wraps from its
+ * from the code. Another currency than the platform's is written `1,200 EUR`. The amount never wraps from its
  * currency.
  */
 export function formatMoney(locale: StorefrontLocale, amount: number, currency: string): string {
   const number = formatNumber(locale, amount);
-  const key = Object.hasOwn(CURRENCY_MESSAGES, currency) ? CURRENCY_MESSAGES[currency] : undefined;
-  return key === undefined ? `${number}\u00a0${currency}` : formatMessage(locale, key, { amount: number });
+  const sign = currency === PLATFORM_CURRENCY_CODE ? PLATFORM_CURRENCY_SIGNS[locale] : currency;
+  return `${number}\u00a0${sign}`;
 }
 
 /** A whole-DZD amount as the store's language writes it, on one line: `12 500 DA`, `12,500 DA`, `12 500 د.ج`. */
 export function formatDzd(locale: StorefrontLocale, amount: number): string {
-  return formatMoney(locale, amount, 'DZD');
+  return formatMoney(locale, amount, PLATFORM_CURRENCY_CODE);
 }

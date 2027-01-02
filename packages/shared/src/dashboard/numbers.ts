@@ -1,4 +1,5 @@
 import { INT_COLUMN_MAX } from '../catalog/constants';
+import { PLATFORM_CURRENCY_SIGNS } from '../platform/platform-defaults';
 import { formatDzd, formatNumber, type StorefrontLocale } from '../storefront/i18n/catalogue';
 
 /**
@@ -21,6 +22,11 @@ export function formatAmount(amount: number, language: string): string {
 /** A whole-DZD amount with its currency, on one line, as the storefront writes it (`formatDzd`): `12 500 د.ج`. */
 export function formatDzdAmount(amount: number, language: string): string {
   return formatDzd(localeOf(language), amount);
+}
+
+/** The platform currency as the display language writes it, for the unit of a money field. */
+export function currencySign(language: string): string {
+  return PLATFORM_CURRENCY_SIGNS[localeOf(language)];
 }
 
 const WHOLE_NUMBER = /^\d+$/;
