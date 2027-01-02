@@ -342,7 +342,7 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 | `OutboxDeliveryLagHigh` (notify) | The p95 time from an event's creation to its handling by `consumer` was above 300 s for 15 min. | Check the consumer's queue depth and oldest age, the worker, and `jobs_runs_total` failures of that queue. |
 | `OutboxConsumerFailingRatio` (notify) | `consumer` retries, fails or parks more than a fifth of its attempts. | Worker logs for `Outbox delivery` lines of that consumer. Fix the cause before the retries run out: a delivery that ends `failed` has to be [put back](#put-a-failed-delivery-back). |
 | `OutboxEventsFailing` (notify) | `consumer` gave up on an event in the last hour, after all its attempts. What it does for that event did not happen and will not by itself. Stock and money consumers have `StockEventsFailing` and `FinanceEventsFailing` instead. | 1. Find `Outbox delivery <outbox id>:<consumer> of business <business id> failed` in the worker logs: it ends with the error code, or with `attempts exhausted` when the worker died in the last attempt. 2. Fix the cause. 3. [Put the delivery back](#put-a-failed-delivery-back) before the event is 6 days old. |
-| `OutboxEventsFailing` with consumer `unknown` (notify) | Events were waiting for a consumer that this version no longer has: a deploy removed or renamed it. Nobody had touched them for 48 h, so the `outbox-sweeper` task ended them as failed. Nothing was done for them. | 1. Search `outbox.delivery.consumer_unknown` in the worker logs: `consumer` is the real name, with `outboxId` and `businessId`. 2. Find the change that removed that name. Removed on purpose: ask whoever removed it whether these events still mattered, and repair by hand what is missing. 3. Removed or renamed by mistake: deploy a version that has the consumer under that name again, then [put each delivery back](#put-a-failed-delivery-back) with the real name before its event is 6 days old: about 4 days are left when this alert comes. Without such a version the command refuses: no consumer of that name is registered. |
+| `OutboxEventsFailing` with consumer `unknown` (notify) | Events were waiting for a consumer that this version no longer has: a deploy removed or renamed it, or a rollback went back to a version without it. Nobody had touched them for 48 h, so the `outbox-sweeper` task ended them as failed. Nothing was done for them. They are only the events that were already waiting: later ones, relayed while the consumer was missing, have no delivery at all and raise no alert. | 1. Search `outbox.delivery.consumer_unknown` in the worker logs: `consumer` is the real name, with `outboxId` and `businessId`. 2. Find the deploy that took that name away. Removed on purpose: ask whoever removed it whether these events still mattered, and repair by hand what is missing. 3. Removed or renamed by mistake, or rolled back: deploy a version that has the consumer under that name again, then [put each delivery back](#put-a-failed-delivery-back) with the real name before its event is 6 days old: about 4 days are left when this alert comes. Without such a version the command refuses: no consumer of that name is registered. 4. This does not repair the events relayed meanwhile: [list them](#events-relayed-while-their-consumer-was-missing). |
 | `JobsGivenUp` (notify) | The worker died, or was stopped, while it did a job of `queue`, and the job's row used all its attempts or stood still too long. The `job-reconciler` task ended the row as failed; nothing runs it again. `source` says what it was. | Find the row in the worker logs, then why the worker stopped (out of memory, a deploy, a full disk). `parcel-labels` (`parcel.labels.given_up`), `order-exports` (`order-export.failed` with `catalog-import.job-stalled`) and `catalog-import-jobs` (`catalog_import.job.failed`): the merchant sees the failure and asks again; tell them if it was a large one. `dispatch-parcels` and `parcel-actions`: the order page says what failed, see [Carriers and dispatch](#carriers-and-dispatch). |
 | `CheckoutClientFailures` (notify) | Buyers' browsers reported more than 10 failures of one step in 15 min (`storefront_client_issues_total`); `event` names it. The endpoint is public, so a burst with no matching api errors may be abuse. | Compare with api 5xx and latency, order intake results and the storefront's `storefront.store_api.upstream_failed` lines. Place a test order on a store. |
 | `StorefrontRevalidateFailing` (notify) | A `storefront-revalidate` or `storefront-projection` job used all its attempts. | Worker logs for the job; check the storefront is reachable at its internal URL with the same signing key. Saving the store or product again queues a new refresh. |
@@ -638,6 +638,33 @@ For a delivery that ended `failed`, once its cause is fixed. The consumer's data
    `docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`, then
    `SELECT status, attempts, "lastError" FROM outbox_delivery WHERE "outboxId" = <outbox id> AND consumer = '<consumer>';`
 4. `failed` again: the cause is still there. For stock, `done` and the units on the order's history end the repair.
+
+## Events relayed while their consumer was missing
+
+An event gets one delivery per consumer that the running version knows, at the moment it is relayed. While a consumer
+is missing, because it was removed or renamed by mistake or because of a rollback to a version without it, its events
+are relayed without a delivery for it. Nothing fails and nothing is counted, and
+[putting failed deliveries back](#put-a-failed-delivery-back) does not reach them: there is no row to put back.
+
+List them with this query, which only reads (open `psql` as in step 3 above). Take the topics from the consumer's
+registration (`topics`), and the times from the deploy that took it away to the one that brought it back. Start an hour
+early: an event written before the deploy may have been relayed after it. Events are deleted after about 7 days, so
+save the list at once.
+
+```sql
+SELECT e.id AS "outboxId", e."createdAt", e.topic, e."businessId", e."storeId", e."aggregateId"
+  FROM outbox_event e
+ WHERE e.topic IN ('<topic>', '<topic>')
+   AND e."createdAt" >= '<removal, UTC>' AND e."createdAt" < '<repair, UTC>'
+   AND e.status = 'relayed'
+   AND NOT EXISTS (
+     SELECT 1 FROM outbox_delivery d
+      WHERE d."createdAt" = e."createdAt" AND d."outboxId" = e.id AND d.consumer = '<consumer>')
+ ORDER BY e."createdAt", e.id;
+```
+
+There is no tool to deliver these events yet. Do not insert delivery rows by hand. Keep the list, tell whoever owns the
+consumer what did not happen for each event, and repair it with them.
 
 ## Order operations
 
