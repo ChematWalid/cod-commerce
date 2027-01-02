@@ -37,6 +37,10 @@ export class FinanceKeyRepository implements FinanceKeys {
     return { isNew: claimed.id === id, resultId: claimed.resultId };
   }
 
+  async resultOf(tx: TenantScope, key: string): Promise<string | null> {
+    return (await this.keys.findOne(tx, { key }))?.resultId ?? null;
+  }
+
   async settle(tx: TenantScope, key: string, resultId: string): Promise<void> {
     const settled = await this.keys.update(tx, { key, resultId: IsNull() }, { resultId });
     if (settled === 0) throw new FinanceKeyNotOpenError();

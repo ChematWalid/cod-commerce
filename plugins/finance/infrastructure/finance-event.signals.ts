@@ -8,7 +8,15 @@ import { contextOf } from './scope-context';
 
 const LOG_CONTEXT = 'Finance';
 
-const SOURCES = ['stock-purchase', 'refund-due', 'lost-parcel', 'return-fee', 'end-corrected', 'salary-paid'] as const;
+const SOURCES = [
+  'stock-purchase',
+  'stock-correction',
+  'refund-due',
+  'lost-parcel',
+  'return-fee',
+  'end-corrected',
+  'salary-paid',
+] as const;
 const OUTCOMES = ['posted', 'repeated', 'ignored', 'failed'] as const;
 export type FinanceEventSource = (typeof SOURCES)[number];
 export type FinanceEventOutcome = (typeof OUTCOMES)[number];

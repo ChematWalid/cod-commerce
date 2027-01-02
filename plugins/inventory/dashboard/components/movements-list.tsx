@@ -4,11 +4,21 @@ import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { MOVEMENT_TEST_ID } from '../constants';
-import { EntryAuthor, EntryChanged, EntryItem, EntryPrice, type EntryProps, EntryReason, When } from './movement-cells';
+import {
+  type Correcting,
+  EntryAuthor,
+  EntryChanged,
+  EntryItem,
+  EntryPrice,
+  type EntryProps,
+  EntryReason,
+  When,
+} from './movement-cells';
 
 interface MovementsListProps {
   readonly entries: readonly StockEntryView[];
   readonly storeNameOf: (storeId: string) => string | null;
+  readonly correcting: Correcting;
 }
 
 const CELL = 'whitespace-normal align-top';
@@ -25,9 +35,10 @@ const hasPrices = (entries: readonly StockEntryView[]): boolean => entries.some(
 interface MovementRowProps extends EntryProps {
   readonly storeName: string | null;
   readonly isPriced: boolean;
+  readonly correcting: Correcting;
 }
 
-function MovementRow({ entry, storeName, isPriced }: MovementRowProps): ReactNode {
+function MovementRow({ entry, storeName, isPriced, correcting }: MovementRowProps): ReactNode {
   return (
     <TableRow data-testid={MOVEMENT_TEST_ID}>
       <TableCell className={CELL}>
@@ -40,7 +51,7 @@ function MovementRow({ entry, storeName, isPriced }: MovementRowProps): ReactNod
         <EntryChanged entry={entry} />
       </TableCell>
       <TableCell className={CELL}>
-        <EntryReason entry={entry} />
+        <EntryReason entry={entry} correcting={correcting} />
       </TableCell>
       <TableCell className={CELL}>
         <EntryAuthor entry={entry} />
@@ -54,7 +65,7 @@ function MovementRow({ entry, storeName, isPriced }: MovementRowProps): ReactNod
   );
 }
 
-function MovementsTable({ entries, storeNameOf }: MovementsListProps): ReactNode {
+function MovementsTable({ entries, storeNameOf, correcting }: MovementsListProps): ReactNode {
   const { i18n } = useLingui();
   const isPriced = hasPrices(entries);
   return (
@@ -72,7 +83,13 @@ function MovementsTable({ entries, storeNameOf }: MovementsListProps): ReactNode
         </TableHeader>
         <TableBody>
           {entries.map((entry) => (
-            <MovementRow key={entry.id} entry={entry} storeName={storeNameOf(entry.storeId)} isPriced={isPriced} />
+            <MovementRow
+              key={entry.id}
+              entry={entry}
+              storeName={storeNameOf(entry.storeId)}
+              isPriced={isPriced}
+              correcting={correcting}
+            />
           ))}
         </TableBody>
       </Table>
@@ -80,7 +97,7 @@ function MovementsTable({ entries, storeNameOf }: MovementsListProps): ReactNode
   );
 }
 
-function MovementCards({ entries, storeNameOf }: MovementsListProps): ReactNode {
+function MovementCards({ entries, storeNameOf, correcting }: MovementsListProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <ul aria-label={i18n._('inventory.movements')} className="grid gap-3 @4xl:hidden">
@@ -92,7 +109,7 @@ function MovementCards({ entries, storeNameOf }: MovementsListProps): ReactNode 
               <EntryChanged entry={entry} />
             </Fact>
             <Fact labelId="inventory.col-reason">
-              <EntryReason entry={entry} />
+              <EntryReason entry={entry} correcting={correcting} />
             </Fact>
             <Fact labelId="inventory.col-by">
               <EntryAuthor entry={entry} />

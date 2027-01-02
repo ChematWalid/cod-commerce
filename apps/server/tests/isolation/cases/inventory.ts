@@ -61,6 +61,15 @@ async function seedUsedPackaging(seed: TrackingSeed, business: BusinessWorld) {
   return { ...carriers, packagingId };
 }
 
+async function entryOf({ sql }: TrackingSeed, variantId: string) {
+  const [entry] = await sql<{ id: string; recordedAt: Date }[]>(
+    `SELECT id::text AS id, "recordedAt" FROM inventory_movement WHERE "variantId" = $1 AND reason = 'received'`,
+    [variantId],
+  );
+  if (entry === undefined) throw new Error(`variant ${variantId} has no stock entry`);
+  return { entryId: entry.id, entryRecordedAt: entry.recordedAt.toISOString() };
+}
+
 export async function seedInventory(seed: TrackingSeed, business: BusinessWorld): Promise<InventoryRows> {
   const carriers = await seedUsedPackaging(seed, business);
   const { channelToken, id: storeId } = business.stores[0];
@@ -89,5 +98,6 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
       IMPORT_CONTENT_TYPE_OF_FORMAT.csv,
     );
   const locationId = String(location['id']);
-  return { ...carriers, itemId: item.id, variantId, productId, storeId, sheetId, locationId };
+  const entry = await entryOf(seed, variantId);
+  return { ...carriers, ...entry, itemId: item.id, variantId, productId, storeId, sheetId, locationId };
 }

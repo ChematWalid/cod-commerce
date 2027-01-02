@@ -1,4 +1,4 @@
-import { type StoreScope, Money, Section } from '@cod/plugin-merchant-shell/shell-api';
+import { ActionButton, type StoreScope, Money, Section } from '@cod/plugin-merchant-shell/shell-api';
 import type { CarrierCashView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
@@ -6,7 +6,6 @@ import type { Access } from '../model/access';
 import { payChargesOf, returnFeeOf } from '../model/charge-entries';
 import type { EntrySpec } from '../model/entry';
 import { useCarrierCash, useFinanceSettings } from '../queries';
-import { ActionButton } from './action-button';
 import { type CarrierJob, CarrierList } from './carrier-list';
 import { ChargeList } from './charge-list';
 import { CollectionDialog } from './collection-dialog';

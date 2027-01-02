@@ -7,6 +7,8 @@
 . scripts/evidence/P6.S3-cash.sh
 # shellcheck source=lib/p6-transcripts.sh
 . scripts/evidence/lib/p6-transcripts.sh
+# shellcheck source=P6.S3-stock.sh
+. scripts/evidence/P6.S3-stock.sh
 
 COURIER_NAME='Test courier'
 STARTING_CASH=500000
@@ -214,11 +216,11 @@ limits_api() {
     "$(vars "{deliveryAgentId:'$courier',heldKey:'$HELD_KEY'}")" 200
   over_the_limit collection-record 'One wrong request again and again: 429' "$path" \
     "$(once_body "deliveryAgentId:'$courier',walletId:'$cash_wallet',heldKey:'older-figures'")" 409
-  every_wallet
 }
 
 every_wallet() {
   local made
+  reset_limits
   as_other_business
   for ((made = 0; made <= WALLETS_MOST; made++)); do
     rest POST /finance/wallets "$(once_body "name:'Drawer $made',currency:'DZD'")" "$second_owner" "$second"
@@ -254,14 +256,14 @@ finance_api() {
   collections_api
   opening_api
   overview_api
+  stock_entries_api
   refused_everywhere
   limits_api
-  remember_keys
 }
 
 finance_facts() {
   local key entries=''
   for key in "${!IDS[@]}"; do entries+="\"$key\":{\"id\":\"${IDS[$key]}\",\"number\":\"${NUMBERS[$key]}\"},"; done
-  printf '{"channelToken":"%s","otherChannelToken":"%s","owner":"%s","otherOwner":"%s","member":"%s","collector":"%s","courier":"%s","courierName":"%s","yesterday":"%s","product":"Synthetic cap","returnId":"%s","orders":{%s}}' \
-    "$demo" "$second" "$OWNER" "$SECOND_OWNER" "$CLERK" "$COLLECTOR" "$courier" "$COURIER_NAME" "$YESTERDAY" "$back_return" "${entries%,}" >"$work/facts.json"
+  printf '{"channelToken":"%s","otherChannelToken":"%s","owner":"%s","otherOwner":"%s","member":"%s","collector":"%s","courier":"%s","courierName":"%s","yesterday":"%s","product":"Synthetic cap","corrected":"%s","toCorrect":"%s","returnId":"%s","orders":{%s}}' \
+    "$demo" "$second" "$OWNER" "$SECOND_OWNER" "$CLERK" "$COLLECTOR" "$courier" "$COURIER_NAME" "$YESTERDAY" "$hoodie" "$beanie" "$back_return" "${entries%,}" >"$work/facts.json"
 }

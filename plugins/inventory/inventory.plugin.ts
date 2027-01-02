@@ -23,6 +23,7 @@ import { OrderCostsController } from './api/order-costs.controller';
 import { PackagingController } from './api/packaging/packaging.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { StockDesk } from './api/stock-desk';
+import { StockEntriesController } from './api/stock-entries.controller';
 import { StockReaches } from './api/stock-reaches';
 import { StockReadsController } from './api/stock-reads.controller';
 import { StockSheetDesk } from './api/stock-sheet-desk';
@@ -88,6 +89,7 @@ import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
     InventoryController,
     LocationsController,
     TransfersController,
+    StockEntriesController,
     StockReadsController,
     StockSheetsController,
     MissingController,
@@ -106,6 +108,7 @@ export class InventoryPlugin implements NestModule {
         InventoryController,
         LocationsController,
         TransfersController,
+        StockEntriesController,
         StockReadsController,
         StockSheetsController,
         MissingController,

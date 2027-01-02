@@ -8,6 +8,7 @@ import type { MemberNamesView } from './members';
 
 export const LEDGER_TYPES = [
   'stock-purchase',
+  'stock-purchase-correction',
   'carrier-payout',
   'carrier-charge-paid',
   'add-cash',
@@ -61,6 +62,8 @@ export interface LedgerRowView {
   readonly quantity: number | null;
   readonly actorId: string | null;
   readonly note: string | null;
+  /** When the purchase was booked that a `stock-purchase-correction` row corrects. */
+  readonly correctsPurchaseOf?: string;
   /** The row stands for every salary entry of its day, since its reader may not see single ones. */
   readonly isDayTotal?: true;
 }

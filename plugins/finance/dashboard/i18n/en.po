@@ -392,10 +392,6 @@ msgid "finance.archived-wallets"
 msgstr "Archived wallets"
 
 #. js-lingui-explicit-id
-msgid "finance.action-on"
-msgstr "{action}: {name}"
-
-#. js-lingui-explicit-id
 msgid "finance.overdrawn"
 msgstr "More went out than came in, usually because your starting cash was never recorded. Record what you actually have."
 
@@ -470,6 +466,14 @@ msgstr "To"
 #. js-lingui-explicit-id
 msgid "finance.type-stock-purchase"
 msgstr "Stock bought"
+
+#. js-lingui-explicit-id
+msgid "finance.type-stock-purchase-correction"
+msgstr "Stock entry corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.corrects-purchase-of"
+msgstr "Corrects the purchase of {date}"
 
 #. js-lingui-explicit-id
 msgid "finance.type-carrier-payout"

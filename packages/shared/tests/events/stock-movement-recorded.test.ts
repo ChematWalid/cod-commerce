@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  correctedStockEntryTextOf,
   DOMAIN_EVENT_NAMES,
   EVENT_STOCK_REASONS,
+  isCountReason,
   isOutboxTopic,
   MANUAL_STOCK_REASONS,
   STOCK_REASONS,
@@ -29,6 +31,7 @@ const movement: StockMovementRecordedPayload = {
   parcelId: ID as StockMovementRecordedPayload['parcelId'],
   returnId: ID as StockMovementRecordedPayload['returnId'],
   locationId: ID as StockMovementRecordedPayload['locationId'],
+  corrects: null,
   recordedAt: '2026-12-28T10:00:00.000Z',
 };
 
@@ -60,6 +63,26 @@ describe('stock.movement_recorded (D6123)', () => {
     expect(stockMovementRecordedPayloadSchema.parse({ ...movement, isAlreadyPaid: undefined })).toEqual(movement);
   });
 
+  it('reads an event from before corrections as one that corrects nothing', () => {
+    expect(stockMovementRecordedPayloadSchema.parse({ ...movement, corrects: undefined })).toEqual(movement);
+  });
+
+  it.each([true, false])('carries which entry a correction is of and by how many units (paid: %s)', (isAlreadyPaid) => {
+    const corrects = { movementId: ID, recordedAt: '2026-12-28T10:00:00.000Z', units: -90, isAlreadyPaid };
+    const sent = { ...movement, reason: 'entry_corrected', corrects: correctedStockEntryTextOf(corrects) };
+
+    const read = stockMovementRecordedPayloadSchema.parse(validateOutboxPayload(sent));
+
+    expect(read).toEqual({ ...sent, corrects });
+  });
+
+  it.each(['', 'x', `${ID},yesterday,-90,false`, `${ID},2026-12-28T10:00:00.000Z,1.5,false`])(
+    'refuses a correction of an entry nobody can read: %j',
+    (corrects) => {
+      expect(stockMovementRecordedPayloadSchema.safeParse({ ...movement, corrects }).success).toBe(false);
+    },
+  );
+
   it('leaves out a field it does not know', () => {
     expect(stockMovementRecordedPayloadSchema.parse({ ...movement, ...{ note: 'x' } })).toEqual(movement);
   });
@@ -78,7 +101,8 @@ describe('stock.movement_recorded (D6123)', () => {
 
   it('knows the reasons of members and of events', () => {
     expect(STOCK_REASONS).toEqual([...MANUAL_STOCK_REASONS, ...EVENT_STOCK_REASONS]);
-    expect(new Set(STOCK_REASONS).size).toBe(20);
+    expect(isCountReason('entry_corrected')).toBe(false);
+    expect(new Set(STOCK_REASONS).size).toBe(21);
     expect(STOCK_REASONS).toEqual(expect.arrayContaining(['found_after_count']));
   });
 });

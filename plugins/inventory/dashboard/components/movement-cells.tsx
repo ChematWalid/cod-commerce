@@ -1,13 +1,23 @@
-import { OrderLink } from '@cod/plugin-merchant-shell/shell-api';
+import { ActionButton, OrderLink } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateName, type StockEntryView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
+import {
+  type CorrectableEntry,
+  type CorrectionReach,
+  correctionWordsOf,
+  isCorrectable,
+} from '../model/correct-entry-form';
 import { authorOf, BUCKET_LABEL_IDS, changeOf, countedWordsOf, reasonLabelIdOf, signOf } from '../model/entry-view';
 import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
 
 export interface EntryProps {
   readonly entry: StockEntryView;
+}
+
+export interface Correcting extends CorrectionReach {
+  readonly onCorrect: (entry: CorrectableEntry) => void;
 }
 
 export function When({ entry }: EntryProps): ReactNode {
@@ -79,6 +89,19 @@ function EntryLocation({ entry }: EntryProps): ReactNode {
   );
 }
 
+function CorrectAction({ entry, correcting }: EntryProps & { readonly correcting: Correcting }): ReactNode {
+  if (!isCorrectable(entry, correcting)) return null;
+  return (
+    <ActionButton
+      labelId="inventory.correct-units"
+      of={entry.itemName}
+      onPress={() => {
+        correcting.onCorrect(entry);
+      }}
+    />
+  );
+}
+
 function CountedShipments({ entry }: EntryProps): ReactNode {
   return (entry.countedShipments ?? []).map((shipment, index) => (
     <span key={shipment.order?.id ?? index} className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
@@ -87,11 +110,17 @@ function CountedShipments({ entry }: EntryProps): ReactNode {
   ));
 }
 
-export function EntryReason({ entry }: EntryProps): ReactNode {
+export function EntryReason({ entry, correcting }: EntryProps & { readonly correcting: Correcting }): ReactNode {
   const { i18n } = useLingui();
+  const correction = correctionWordsOf(entry, i18n.locale);
   return (
     <div className="grid justify-items-start gap-1">
       <span>{i18n._(reasonLabelIdOf(entry))}</span>
+      {correction !== null && (
+        <span className="text-muted-foreground text-sm">
+          <Said words={correction} />
+        </span>
+      )}
       {entry.isAlreadyPaid === true && (
         <span className="text-muted-foreground text-sm">{i18n._('inventory.already-paid')}</span>
       )}
@@ -103,6 +132,7 @@ export function EntryReason({ entry }: EntryProps): ReactNode {
       <CountedShipments entry={entry} />
       <EntryLocation entry={entry} />
       <OrderLink order={entry.order} />
+      <CorrectAction entry={entry} correcting={correcting} />
     </div>
   );
 }

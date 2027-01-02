@@ -263,6 +263,14 @@ export class LedgerGroupMissingError extends DomainError {
   }
 }
 
+export class StockPurchaseNotPostedError extends DomainError {
+  readonly code = 'finance.stock-purchase-not-posted';
+
+  constructor() {
+    super('The purchase a correction names is not in the ledger yet');
+  }
+}
+
 export class StockItemNotFoundError extends DomainError {
   readonly code = 'finance.item-not-found';
 

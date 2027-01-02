@@ -33,6 +33,8 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
     items: of('inventory_item'),
     movements: of('inventory_movement'),
     keys: of('inventory_event_key'),
+    movementEvents: `SELECT id, "storeId", payload FROM outbox_event
+      WHERE "businessId" = ANY($1::bigint[]) AND topic = 'stock.movement_recorded' ORDER BY id`,
     locations: of('inventory_location'),
     elsewhere: of('inventory_elsewhere'),
     placed: of('movement_place'),

@@ -4,7 +4,7 @@ import { type Browser, chromium, type Locator, type Page } from 'playwright-core
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
-import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
+import { isOnScreen, loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
 import type { PricedOrder } from './dispatch-fixtures';
 import {
   dispatchedOrders,
@@ -61,13 +61,6 @@ const toTheTopOf = (row: Locator): Promise<void> =>
   row.first().evaluate((element) => {
     (element.closest('section') ?? element).scrollIntoView({ block: 'start', behavior: 'instant' });
   });
-
-async function isOnPhoneScreen(part: Locator): Promise<boolean> {
-  const box = await part.boundingBox();
-  if (box === null) return false;
-  const { x, y, width, height } = box;
-  return x >= 0 && y >= 0 && x + width <= PHONE.width && y + height <= PHONE.height;
-}
 
 async function overflowsAfterShots(page: Page, name: string, row?: Locator): Promise<boolean> {
   let overflows = false;
@@ -218,7 +211,7 @@ describe('the wallets page', () => {
     const tab = page.getByTestId(FINANCE_WALLETS_PAGE_TEST_ID).getByRole('tab', { selected: true }).first();
     await shown(page, 'finance-compensation').first().waitFor();
 
-    await expect.poll(() => isOnPhoneScreen(tab)).toBe(true);
+    await expect.poll(() => isOnScreen(page, tab)).toBe(true);
     await page.screenshot({
       animations: 'disabled',
       path: `${SCREENSHOT_DIR}/wallets-opened-at-tab-${language}-phone.png`,
