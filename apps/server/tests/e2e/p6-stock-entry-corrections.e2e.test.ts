@@ -9,7 +9,7 @@ import {
   type WalletsView,
 } from '@cod/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { keyed } from '../isolation/inventory-operations';
+import { keyed } from '../isolation/inventory-sweep';
 import { untilHolds } from '../isolation/poll';
 import { restAs, type SpamBusiness, spamSuite } from '../isolation/spam-world';
 import { E2E_PORTS } from './support/ports';

@@ -5,7 +5,6 @@ import {
   adjustStockBodySchema,
   editStockItemBodySchema,
   IDEMPOTENCY_KEY_HEADER,
-  idSchema,
   INVENTORY_ROUTES as R,
   type StockCountView,
   stockCountQuerySchema,
@@ -27,9 +26,9 @@ import {
 import { Ctx, type RequestContext } from '@vendure/core';
 import { AdjustStockService } from '../application/adjust-stock.service';
 import { CountStockService } from '../application/count-stock.service';
-import { StockItemNotFoundError } from '../domain/errors';
 import { CountDesk } from './count-desk';
 import { InventoryRestErrorFilter } from './error-mapping';
+import { itemIdOf } from './item-id';
 import { parsed } from './parsed-body';
 import { INVENTORY_KEYS as K } from './permissions';
 import { StockDesk } from './stock-desk';
@@ -122,9 +121,4 @@ export class InventoryController {
     const itemId = itemIdOf(id);
     return this.desk.run(ctx, (caller) => this.adjusting.stopCounting(caller, itemId));
   }
-}
-
-function itemIdOf(id: string): string {
-  if (!idSchema.safeParse(id).success) throw new StockItemNotFoundError();
-  return id;
 }

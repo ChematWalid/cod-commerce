@@ -1,0 +1,90 @@
+import type { MoveToOptionBody, TenantScope } from '@cod/shared';
+import { assertShelfHolds } from '../domain/adjustment';
+import { StockItemNotFoundError } from '../domain/errors';
+import { OptionNotCountedError, OptionPricesDifferError, OptionRemovedError } from '../domain/option-errors';
+import { keepsTheValue, unitsMoved } from '../domain/option-move';
+import type { MovementDraft } from '../domain/ports/movement-recorder.port';
+import type { StockCaller, StockDeskPorts, StockRequest } from '../domain/ports/stock-desk.port';
+import { type KeptItem, lockKeptItems, variantOf } from './counted-item';
+import { claimRequest } from './repeated-request';
+import type { StockItemWriter } from './stock-item-writer';
+
+export interface OptionMovePorts extends StockDeskPorts {
+  readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
+  readonly writer: Pick<StockItemWriter, 'adjusted'>;
+  readonly now: () => Date;
+}
+
+interface OptionPair {
+  readonly source: KeptItem;
+  readonly target: KeptItem;
+}
+
+interface AskedMove {
+  readonly itemId: string;
+  readonly units: MoveToOptionBody;
+  readonly seesPrices: boolean;
+}
+
+export class MoveToOptionService {
+  constructor(private readonly ports: OptionMovePorts) {}
+
+  async move(caller: StockCaller, asked: AskedMove, request: StockRequest): Promise<'moved' | 'repeated'> {
+    const { id: transferId, isRepeated } = await claimRequest(this.ports, caller, request);
+    if (isRepeated) return 'repeated';
+    const { units } = asked;
+    const pair = await this.lockPair(caller, asked);
+    const { source, target } = pair;
+    const { id: locationId } = await this.ports.places.openAt(caller, units.locationId);
+    const there = await this.ports.places.unitsAt(caller, [source.item.variantId], locationId);
+    assertShelfHolds(there.get(source.item.variantId) ?? 0, -units.quantity);
+    await this.takePrice(caller, pair, asked.seesPrices);
+    await this.record(caller, pair, { units, transferId, locationId });
+    for (const { variant } of [source, target]) {
+      await this.ports.writer.adjusted(caller, variant, 'moved_to_option');
+    }
+    return 'moved';
+  }
+
+  private async lockPair(caller: StockCaller, { itemId, units: { toVariantId } }: AskedMove): Promise<OptionPair> {
+    const fromVariantId = await variantOf(this.ports, caller, itemId);
+    const variant = (await this.ports.products.keptVariantsOf(caller, [toVariantId])).get(toVariantId);
+    if (variant === undefined || toVariantId === fromVariantId) throw new StockItemNotFoundError();
+    const locked = await lockKeptItems(this.ports, caller, [fromVariantId, toVariantId]);
+    const [source, target] = [locked.get(fromVariantId), locked.get(toVariantId)];
+    if (source?.variant.productId !== variant.productId) throw new StockItemNotFoundError();
+    if (target === undefined) throw new OptionNotCountedError();
+    if (target.variant.isRemoved) throw new OptionRemovedError();
+    return { source, target };
+  }
+
+  private async takePrice(caller: StockCaller, { source, target }: OptionPair, seesPrices: boolean): Promise<void> {
+    const { variantId, damagedQty: damaged } = target.item;
+    const prices = { from: source.item.unitCost, to: target.item.unitCost };
+    const onHand = (await this.ports.shelf.levelsOf(caller.scope, [variantId])).get(variantId)?.onHand ?? 0;
+    if (!keepsTheValue(prices, { onHand, damaged })) {
+      throw new OptionPricesDifferError(prices, seesPrices ? prices : undefined);
+    }
+    if (prices.from !== prices.to) await this.ports.items.change(caller, target.item.id, { unitCost: prices.from });
+  }
+
+  private async record(
+    { scope, storeId, actorId }: StockCaller,
+    { source, target }: OptionPair,
+    { units, transferId, locationId }: { units: MoveToOptionBody; transferId: string; locationId: string },
+  ): Promise<void> {
+    const { unitCost } = source.item;
+    const recordedAt = this.ports.now();
+    const itemOf = ({ variant: { variantId, name, sku } }: KeptItem) => ({ storeId, variantId, name, sku });
+    for (const moved of unitsMoved(units)) {
+      const links = moved.bucket === 'shelf' ? { transferId, locationId } : { transferId };
+      const side = { ...moved, unitCost, links, actorId, recordedAt };
+      await this.ports.movements.record(scope, { ...side, item: itemOf(source), direction: 'out' });
+      await this.ports.movements.record(scope, {
+        ...side,
+        ...{ item: itemOf(target), direction: 'in' },
+        previousUnitCost: target.item.unitCost === unitCost ? null : target.item.unitCost,
+      });
+    }
+  }
+}

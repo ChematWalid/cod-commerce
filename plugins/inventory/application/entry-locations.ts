@@ -7,6 +7,8 @@ export interface EntryLocationPorts {
   readonly history: Pick<StockHistory, 'sidesOf'>;
 }
 
+const isTransfer = ({ reason }: HistoryEntry): boolean => reason === 'transfer';
+
 type Names = ReadonlyMap<string, string>;
 
 export async function entryLocations(
@@ -17,10 +19,7 @@ export async function entryLocations(
 ): Promise<ReadonlyMap<string, StockEntryLocation>> {
   const names = await namesOfStoresWithTwo(ports, scope, entries, placedStoreIds);
   const shown = entries.filter(({ storeId, locationId }) => names.has(storeId) && locationId !== null);
-  const sides = await ports.history.sidesOf(
-    scope,
-    shown.filter(({ transferId }) => transferId !== null),
-  );
+  const sides = await ports.history.sidesOf(scope, shown.filter(isTransfer));
   return new Map(shown.map((entry) => [entry.id, locationOf(entry, names.get(entry.storeId) ?? new Map(), sides)]));
 }
 
@@ -45,7 +44,7 @@ function locationOf(entry: HistoryEntry, names: Names, sides: readonly TransferS
     nameOf(sides.find((side) => side.transferId === entry.transferId && side.direction === direction)?.locationId);
   return {
     name: nameOf(entry.locationId),
-    transfer: entry.transferId === null ? null : { from: sideOf('out'), to: sideOf('in') },
+    transfer: !isTransfer(entry) ? null : { from: sideOf('out'), to: sideOf('in') },
     closed: entry.closedLocationId === null ? null : nameOf(entry.closedLocationId),
   };
 }

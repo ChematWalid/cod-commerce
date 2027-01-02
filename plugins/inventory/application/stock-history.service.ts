@@ -21,6 +21,7 @@ import type {
   StockHistory,
   StockReach,
 } from '../domain/ports/stock-reads.port';
+import { otherOptions } from './other-options';
 import { entryLocations } from './entry-locations';
 import { pageWithin } from './page-within';
 
@@ -40,6 +41,7 @@ interface Known {
   readonly pricedStoreIds: ReadonlySet<string>;
   readonly locations: ReadonlyMap<string, StockEntryLocation>;
   readonly corrected: ReadonlyMap<string, number>;
+  readonly others: ReadonlyMap<string, string>;
 }
 
 const distinct = <T>(values: readonly (T | null)[]): T[] => [
@@ -71,9 +73,10 @@ export class StockHistoryService {
     const numbersCounted = countedIds.length === 0 ? new Map() : await this.ports.orders.numbersOf(scope, countedIds);
     const names = await this.ports.members.namesOf(scope, distinct(entries.map(({ actorId }) => actorId)));
     const locations = await entryLocations(this.ports, scope, entries, placedStoreIds);
+    const others = await otherOptions(this.ports.history, scope, entries);
     return {
       items: entries.map((entry) =>
-        entryViewOf(entry, { orderIds, numbersCounted, names, pricedStoreIds, locations, corrected }),
+        entryViewOf(entry, { orderIds, numbersCounted, names, pricedStoreIds, locations, corrected, others }),
       ),
       pageInfo,
     };
@@ -85,11 +88,12 @@ export class StockHistoryService {
 }
 
 function entryViewOf(entry: HistoryEntry, known: Known): StockEntryView {
-  const { orderIds, names, pricedStoreIds, locations } = known;
+  const { orderIds, names, pricedStoreIds, locations, others } = known;
   const { id, storeId, productId, variantId, packagingId, itemName, itemSku, actorId } = entry;
   const { reason, bucket, direction, note } = entry;
   const kind = entryKindOf(entry);
   const location = locations.get(id);
+  const otherOption = others.get(id);
   return {
     ...{ id, storeId, productId, variantId, packagingId, itemName, itemSku },
     ...{ kind, reason, bucket, direction, note },
@@ -99,6 +103,7 @@ function entryViewOf(entry: HistoryEntry, known: Known): StockEntryView {
     member: actorId === null ? null : { id: String(actorId), name: names.get(actorId) ?? null },
     order: orderOf(entry, orderIds),
     ...(location === undefined ? {} : { location }),
+    ...(otherOption === undefined ? {} : { otherOption }),
     ...countedOf(entry, known),
     ...(pricedStoreIds.has(storeId) ? pricesOf(entry) : {}),
   };

@@ -489,7 +489,8 @@ or `left_out` per answer saved, and `changed` per count refused because the unit
 `inventory.count_answered` names the orders. No alert: the member sees the refusal and counts again.
 `inventory_removals_blocked_total{kind}` is an option or a product that was not removed because units of it are
 `on-shelf`, `damaged`, `held` for orders or `with-carrier`; `inventory.removal_blocked` names the variants. No alert: the
-member reads what is left. `stock_sheet_rows_total{outcome}` counts the rows of confirmed
+member reads what is left. `stock_option_moves_total{outcome}` counts the requests to
+move units to another option of their product, `inventory.moved_to_option` names both. `stock_sheet_rows_total{outcome}` counts the rows of confirmed
 sheets, `stock_sheet_duration_seconds{step,outcome}` times each preview and each confirmed part (the proxy gives up after
 30 s), and `inventory.sheet_applied` names the sheet with its counts. `sold_out_changed_total{to}` counts counted variants
 whose units for sale reached 0 (`sold-out`) or came back (`on-sale`), once per transaction, by what it changed from its

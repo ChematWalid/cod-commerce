@@ -45,7 +45,7 @@ export class StockWorld {
   readonly rows = new LocationRows();
   private readonly book = this.bookOf();
   readonly heldByOrders = new Map<string, number>();
-  private readonly requests = new RequestKeys('');
+  protected readonly requests = new RequestKeys('');
   readonly visibleOrderIds = new Set<string>();
   onProductLock: (productId: string) => void = () => undefined;
   readonly openShipments: OpenShipment[] = [];

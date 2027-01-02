@@ -94,7 +94,6 @@ export class StockHistoryQuery implements StockHistory {
       where: {
         recordedAt: In(entries.map(({ recordedAt }) => recordedAt)),
         storeId: In(entries.map(({ storeId }) => storeId)),
-        variantId: In(entries.flatMap(({ variantId }) => variantId ?? [])),
         transferId: In(entries.map(({ transferId }) => transferId)),
       },
     });

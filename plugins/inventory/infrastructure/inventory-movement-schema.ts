@@ -61,7 +61,8 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
       NOT "isAlreadyPaid" OR ("reason" = 'received' AND "direction" = 'in' AND COALESCE("unitCost", 0) > 0)
     ),
     CONSTRAINT "CHK_inventory_movement_transfer" CHECK (
-      ("reason" = 'transfer') = ("transferId" IS NOT NULL) AND ("reason" <> 'transfer' OR "locationId" IS NOT NULL)
+      ("reason" IN ('transfer', 'moved_to_option')) = ("transferId" IS NOT NULL)
+      AND ("reason" <> 'transfer' OR "locationId" IS NOT NULL)
     ),
     CONSTRAINT "CHK_inventory_movement_corrects" CHECK (
       num_nonnulls("correctsMovementId", "correctedUnits") = CASE WHEN "reason" = 'entry_corrected' THEN 2 ELSE 0 END

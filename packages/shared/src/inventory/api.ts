@@ -17,6 +17,7 @@ export const INVENTORY_ROUTES = {
   add: '/inventory/add/:id',
   correctEntry: '/inventory/entries/:id/correct',
   adjust: '/inventory/adjust/:id',
+  moveToOption: '/inventory/:id/move-to-option',
   one: '/inventory/:id',
   count: '/inventory/:id/count',
   stopCounting: '/inventory/untrack/:id',
@@ -90,6 +91,18 @@ export const adjustStockBodySchema = z
   .refine(isAChangeOrACount)
   .refine(isReceivedAsMore);
 export type AdjustStockBody = z.output<typeof adjustStockBodySchema>;
+
+/** Units of one location that are another option of the same product from now on; damaged ones stay damaged. */
+export const moveToOptionBodySchema = z
+  .strictObject({ toVariantId: coreIdSchema, quantity: unitsSchema, damaged: unitsSchema.default(0), ...atLocation })
+  .refine(({ quantity, damaged }) => quantity + damaged > 0);
+export type MoveToOptionBody = z.output<typeof moveToOptionBodySchema>;
+
+/** The buy prices two options have, told with a refused move to who may see them; null is no price. */
+export interface OptionPrices {
+  readonly from: number | null;
+  readonly to: number | null;
+}
 
 export const editStockItemBodySchema = z
   .strictObject({ price: moneySchema.optional(), lowQuantity: unitsSchema.nullable().optional() })

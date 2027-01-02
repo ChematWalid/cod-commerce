@@ -41,10 +41,14 @@ export class StockListService {
   }
 }
 
-function filterOf({ storeIds }: StockReach, { status, q: search }: ListQuery, atCarrier: UnitsOfVariant): StockFilter {
-  if (status !== 'at-carrier') return { storeIds, search, status };
+function filterOf(
+  { storeIds }: StockReach,
+  { status, productId, q: search }: ListQuery,
+  atCarrier: UnitsOfVariant,
+): StockFilter {
+  if (status !== 'at-carrier') return { storeIds, productId, search, status };
   const variantIds = [...atCarrier].filter(([, units]) => units > 0).map(([variantId]) => variantId);
-  return { storeIds, search, variantIds };
+  return { storeIds, productId, search, variantIds };
 }
 
 interface UnitsElsewhere {
@@ -55,12 +59,14 @@ interface UnitsElsewhere {
 const variantViewOf = (row: StockRow, reach: StockReach, { atCarrier, doubts }: UnitsElsewhere): StockVariantView => ({
   ...stockItemViewOf(row, row, { levels: true, prices: reach.pricedStoreIds.has(row.storeId) }),
   ...(row.isRemoved ? { sellable: 0 } : {}),
+  productId: row.productId,
   name: row.name,
   sku: row.sku,
   atCarrier: atCarrier.get(row.variantId) ?? 0,
   isLow: row.isLow,
   isOut: row.isOut,
   isRemoved: row.isRemoved,
+  hasOtherOptions: row.hasOtherOptions,
   ...inDoubtOf(doubts.get(row.variantId)),
 });
 

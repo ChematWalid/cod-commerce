@@ -22,7 +22,7 @@ const reachOf = (
 const rowOf = (variantId: string, productId: string, more: Partial<StockRow> = {}): StockRow => ({
   ...{ id: `9${variantId}`, variantId, productId, storeId: '5', title: `P${productId}`, name: `V${variantId}` },
   ...{ sku: '', onHand: 5, allocated: 2, damagedQty: 1, lowQuantity: 4, unitCost: 900, isLow: true, isOut: false },
-  ...{ shelfCounts: 0, isRemoved: false },
+  ...{ shelfCounts: 0, isRemoved: false, hasOtherOptions: false },
   ...more,
 });
 

@@ -16,7 +16,9 @@ import {
 import { RequestContextService } from '@vendure/core';
 import { asOwner } from '../carriers-world';
 import { aVariant } from '../intake-world';
-import { type InventoryRows, keyed, NEW_LOCATION, packagingFor } from '../inventory-operations';
+import { NEW_LOCATION } from '../inventory-operations';
+import { type InventoryRows, keyed } from '../inventory-sweep';
+import { packagingFor } from '../packaging-operations';
 import type { BusinessWorld } from '../world';
 import { seedReturns } from './returns';
 import type { TrackingSeed } from './tracking';
@@ -70,6 +72,26 @@ async function entryOf({ sql }: TrackingSeed, variantId: string) {
   return { entryId: entry.id, entryRecordedAt: entry.recordedAt.toISOString() };
 }
 
+async function seedOptions(seed: TrackingSeed, business: BusinessWorld) {
+  const created = await asOwner(seed.http, business, 'POST', {
+    path: '/catalog/products',
+    body: {
+      ...{ title: `Options ${business.label}`, status: 'active', price: 2500 },
+      optionGroups: [{ name: 'Size', values: ['S', 'M'] }],
+    },
+    ...keyed(),
+  });
+  const { variants } = created['product'] as { readonly variants: readonly { readonly id: string }[] };
+  const answer = await asOwner(seed.http, business, 'POST', {
+    path: INVENTORY_ROUTES.batch,
+    body: { inventories: variants.map(({ id: variantId }) => ({ variantId, quantity: 5, price: 900 })) },
+    ...keyed(),
+  });
+  const [from, to] = answer['items'] as StockItemView[];
+  if (from === undefined || to === undefined) throw new Error('the count answered no options');
+  return { optionItemId: from.id, otherVariantId: to.variantId };
+}
+
 export async function seedInventory(seed: TrackingSeed, business: BusinessWorld): Promise<InventoryRows> {
   const carriers = await seedUsedPackaging(seed, business);
   const { channelToken, id: storeId } = business.stores[0];
@@ -88,6 +110,7 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
     ...keyed(),
   });
   const productId = await productIdOf(seed, variantId);
+  const options = await seedOptions(seed, business);
   const sheetId = String(SHEET_ID_BASE + BigInt(variantId));
   const sheet = new TextEncoder().encode(`variant_id,quantity\n${variantId},9`);
   await seed.app
@@ -99,5 +122,5 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
     );
   const locationId = String(location['id']);
   const entry = await entryOf(seed, variantId);
-  return { ...carriers, ...entry, itemId: item.id, variantId, productId, storeId, sheetId, locationId };
+  return { ...carriers, ...entry, ...options, itemId: item.id, variantId, productId, storeId, sheetId, locationId };
 }

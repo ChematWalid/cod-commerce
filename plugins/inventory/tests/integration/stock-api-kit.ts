@@ -40,6 +40,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     add: (id: string, body: object, key?: string) => once(pathOf(R.add, id), body, key),
     correctEntry: (id: string, body: object, key?: string) => once(pathOf(R.correctEntry, id), body, key),
     adjust: (id: string, body: object, key?: string) => once(pathOf(R.adjust, id), body, key),
+    moveToOption: (id: string, body: object, key?: string) => once(pathOf(R.moveToOption, id), body, key),
     countOf: (id: string, { locationId }: { readonly locationId?: string } = {}) =>
       rest('GET', `${pathOf(R.count, id)}${locationId === undefined ? '' : `?locationId=${locationId}`}`),
     edit: (id: string, body: object) => rest('PATCH', pathOf(R.one, id), body),

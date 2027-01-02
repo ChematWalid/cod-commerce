@@ -10,7 +10,7 @@ import { CALLER } from '../fakes/stock-world';
 const rowOf = (variantId: string): StockRow => ({
   ...{ id: `9${variantId}`, variantId, productId: '8', storeId: '5', title: 'P8', name: `V${variantId}`, sku: '' },
   ...{ onHand: 5, allocated: 0, damagedQty: 0, lowQuantity: null, unitCost: 900, shelfCounts: 0 },
-  ...{ isLow: false, isOut: false, isRemoved: false },
+  ...{ isLow: false, isOut: false, isRemoved: false, hasOtherOptions: false },
 });
 
 describe('a stock export', () => {

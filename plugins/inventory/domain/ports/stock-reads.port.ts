@@ -13,6 +13,7 @@ export interface StockReach {
 
 export interface StockFilter {
   readonly storeIds: readonly string[];
+  readonly productId?: string | undefined;
   readonly status?: Exclude<StockStatus, 'at-carrier'>;
   readonly variantIds?: readonly string[];
   readonly search?: string;
@@ -27,6 +28,7 @@ export interface StockRow extends StockItem, StockLevels {
   readonly isLow: boolean;
   readonly isOut: boolean;
   readonly isRemoved: boolean;
+  readonly hasOtherOptions: boolean;
 }
 
 export interface StockStanding {
@@ -97,6 +99,7 @@ export interface TransferSide {
   readonly transferId: string | null;
   readonly direction: HistoryEntry['direction'];
   readonly locationId: string | null;
+  readonly itemName: string;
 }
 
 export type EntryPosition = Pick<HistoryEntry, 'id' | 'recordedAt'>;

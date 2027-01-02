@@ -105,19 +105,25 @@ export function offerIn(
   return heldThere !== undefined && canAct(heldThere) ? 'switch' : null;
 }
 
-export type ItemDialog = 'adjust' | 'edit' | 'stop' | 'transfer';
+export type ItemDialog = 'adjust' | 'edit' | 'stop' | 'transfer' | 'move-to-option';
 
-export function changesOf(held: HeldKeys, { places }: Pick<StockVariantView, 'places'>): ReadonlySet<ItemDialog> {
+type OfferedItem = Pick<StockVariantView, 'places' | 'isRemoved' | 'hasOtherOptions'>;
+
+export function changesOf(
+  held: HeldKeys,
+  { places, isRemoved, hasOtherOptions }: OfferedItem,
+): ReadonlySet<ItemDialog> {
   const offered: (ItemDialog | false)[] = [
     held.has(STOCK_KEYS.adjust) && 'adjust',
+    held.has(STOCK_KEYS.adjust) && hasOtherOptions && 'move-to-option',
     held.has(STOCK_KEYS.transfer) && places !== undefined && 'transfer',
     editableFieldsOf(held).size > 0 && 'edit',
-    held.has(STOCK_KEYS.stopCounting) && 'stop',
+    held.has(STOCK_KEYS.stopCounting) && !isRemoved && 'stop',
   ];
   return new Set(offered.filter((change) => change !== false));
 }
 
-export const changeOfferOf = (storeId: string, item: Pick<StockVariantView, 'places'>, reach: StoreReach): StoreOffer =>
+export const changeOfferOf = (storeId: string, item: OfferedItem, reach: StoreReach): StoreOffer =>
   offerIn(storeId, reach, (held) => changesOf(held, item).size > 0);
 
 export const showsActions = (

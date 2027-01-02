@@ -7,23 +7,40 @@ export interface KeptItem extends CountedItem {
   readonly variant: KeptVariant;
 }
 
-export async function lockKeptItem(
-  { items, products, shelf }: StockDeskPorts,
+type ItemPorts = Pick<StockDeskPorts, 'items' | 'products' | 'shelf'>;
+
+export async function lockKeptItems(
+  { items, products, shelf }: ItemPorts,
   caller: StockCaller,
-  itemId: string,
-): Promise<KeptItem> {
-  const named = await items.findById(caller, itemId);
-  if (named === null) throw new StockItemNotFoundError();
-  const { variantId } = named;
-  const counted = await shelf.lock(caller.scope, [variantId]);
-  const item = await items.findById(caller, itemId);
-  const variant = (await products.keptVariantsOf(caller, [variantId])).get(variantId);
-  if (item === null || variant === undefined || !counted.has(variantId)) throw new StockItemNotFoundError();
-  return { item, variant };
+  variantIds: readonly string[],
+): Promise<ReadonlyMap<string, KeptItem>> {
+  const counted = await shelf.lock(caller.scope, variantIds);
+  const variants = await products.keptVariantsOf(caller, variantIds);
+  return new Map(
+    (await items.ofVariants(caller, variantIds)).flatMap((item) => {
+      const variant = variants.get(item.variantId);
+      return variant === undefined || !counted.has(item.variantId)
+        ? []
+        : [[item.variantId, { item, variant }] as const];
+    }),
+  );
 }
 
-export async function lockCountedItem(ports: StockDeskPorts, caller: StockCaller, itemId: string): Promise<KeptItem> {
+export async function lockKeptItem(ports: ItemPorts, caller: StockCaller, itemId: string): Promise<KeptItem> {
+  const variantId = await variantOf(ports, caller, itemId);
+  const item = (await lockKeptItems(ports, caller, [variantId])).get(variantId);
+  if (item === undefined) throw new StockItemNotFoundError();
+  return item;
+}
+
+export async function lockCountedItem(ports: ItemPorts, caller: StockCaller, itemId: string): Promise<KeptItem> {
   const counted = await lockKeptItem(ports, caller, itemId);
   if (counted.variant.isRemoved) throw new OptionRemovedError();
   return counted;
+}
+
+export async function variantOf({ items }: Pick<ItemPorts, 'items'>, caller: StockCaller, itemId: string) {
+  const named = await items.findById(caller, itemId);
+  if (named === null) throw new StockItemNotFoundError();
+  return named.variantId;
 }

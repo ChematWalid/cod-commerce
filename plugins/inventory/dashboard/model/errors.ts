@@ -1,6 +1,7 @@
 import {
   CARRIER_LIMITS,
   DISPATCH_WAIT_HOURS,
+  formatDzdAmount,
   INVENTORY_ERROR_CODES as C,
   isolateLtr,
   isolateName,
@@ -14,6 +15,7 @@ import {
 export interface RefusalDetails {
   readonly orderNumber: string | null;
   readonly productNames: readonly string[];
+  readonly prices?: { readonly from: number; readonly to: number };
 }
 
 const NO_DETAILS: RefusalDetails = { orderNumber: null, productNames: [] };
@@ -35,12 +37,19 @@ const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
 const nameOf = (product: unknown): string[] =>
   isRecord(product) && typeof product['name'] === 'string' ? [product['name']] : [];
 
+function pricesIn(prices: unknown): Pick<RefusalDetails, 'prices'> {
+  if (!isRecord(prices)) return {};
+  const { from, to } = prices;
+  return typeof from === 'number' && typeof to === 'number' ? { prices: { from, to } } : {};
+}
+
 export function detailsOf(body: unknown): RefusalDetails {
   if (!isRecord(body)) return NO_DETAILS;
-  const { orderNumber, products } = body;
+  const { orderNumber, products, prices } = body;
   return {
     orderNumber: typeof orderNumber === 'string' ? orderNumber : null,
     productNames: Array.isArray(products) ? products.flatMap(nameOf) : [],
+    ...pricesIn(prices),
   };
 }
 
@@ -48,6 +57,9 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.INVALID_INPUT]: 'inventory.code-invalid-input',
   [C.ITEM_NOT_FOUND]: 'inventory.code-item-not-found',
   [C.OPTION_REMOVED]: 'inventory.code-option-removed',
+  [C.OPTION_NOT_COUNTED]: 'inventory.code-option-not-counted',
+  [C.OPTION_PRICES_DIFFER]: 'inventory.code-option-prices-differ',
+  [C.OPTION_PRICE_MISSING]: 'inventory.code-option-price-missing',
   [C.ENTRY_NOT_FOUND]: 'inventory.code-entry-not-found',
   [C.STORE_STOCK_FORBIDDEN]: 'inventory.code-store-stock-forbidden',
   [C.EVERY_STORE_NEEDED]: 'inventory.code-every-store-needed',
@@ -160,10 +172,16 @@ const ORDER_WORDS: ReadonlyMap<string | undefined, (orderNumber: string | null) 
   [C.LOCATION_AWAITS_ANSWER, awaitsAnswerWords],
 ]);
 
-function codeWordsOf({ code, details }: InventoryApiError, separator: string): Words {
+const pricesWords = ({ from, to }: NonNullable<RefusalDetails['prices']>, language: string): Words => ({
+  id: 'inventory.code-option-prices-differ-named',
+  values: { from: formatDzdAmount(from, language), to: formatDzdAmount(to, language) },
+});
+
+function codeWordsOf({ code, details }: InventoryApiError, language: string): Words {
   const wordsOfOrder = ORDER_WORDS.get(code);
   if (wordsOfOrder !== undefined) return wordsOfOrder(details.orderNumber);
-  if (code === C.PACK_NOT_COUNTED) return packWords(details.productNames, separator);
+  if (code === C.PACK_NOT_COUNTED) return packWords(details.productNames, separatorOf(language));
+  if (details.prices !== undefined) return pricesWords(details.prices, language);
   if (code === C.SHEET_TOO_LONG) return { id: 'inventory.code-sheet-too-long', values: { max: STOCK_SHEET_MAX_ROWS } };
   const id = code === undefined ? undefined : CODE_MESSAGE_IDS[code];
   return id === undefined ? GENERIC_ERROR : { id };
@@ -186,7 +204,7 @@ export function errorWordsOf(error: unknown, language: string): Words {
   const isExplained = error instanceof InventoryApiError && error.code !== undefined;
   if (failure !== undefined && !(failure === 'forbidden' && isExplained)) return { id: FAILURE_MESSAGE_IDS[failure] };
   if (isUploadRefused(error)) return { id: 'inventory.error-upload-refused' };
-  return error instanceof InventoryApiError ? codeWordsOf(error, separatorOf(language)) : GENERIC_ERROR;
+  return error instanceof InventoryApiError ? codeWordsOf(error, language) : GENERIC_ERROR;
 }
 
 const LOST_SHEET_CODES: ReadonlySet<string | undefined> = new Set([

@@ -13,6 +13,7 @@ const FLAGS: Readonly<Record<StockFlag, { readonly labelId: string; readonly var
 
 export function Flag({ item }: { readonly item: StockVariantView }): ReactNode {
   const { i18n } = useLingui();
+  if (item.isRemoved) return <Badge variant="outline">{i18n._('inventory.flag-removed')}</Badge>;
   const flag = flagOf(item);
   if (flag === null) return null;
   return <Badge variant={FLAGS[flag].variant}>{i18n._(FLAGS[flag].labelId)}</Badge>;
