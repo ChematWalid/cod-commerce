@@ -1401,7 +1401,7 @@ msgstr "It is not known how the parcels of some orders ended. Leave those orders
 
 #. js-lingui-explicit-id
 msgid "finance.code-write-off-note-required"
-msgstr "Write a note: this collection has another reason for its difference, gives up or loses in fees more than the money received, or goes into no wallet."
+msgstr "Write a note. It is needed for “Another reason”, when you give up or pay in fees more than you received, or when the money goes into no wallet."
 
 #. js-lingui-explicit-id
 msgid "finance.code-write-off-not-allowed"

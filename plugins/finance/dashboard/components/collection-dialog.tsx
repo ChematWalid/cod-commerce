@@ -67,7 +67,7 @@ export function CollectionDialog({ scope, carrier, onClose }: CarrierDialogProps
   const { i18n } = useLingui();
   const { money } = useWords();
   const collection = useCollectionForm(scope, carrier, onClose);
-  const { preview, isReady, saving, record } = collection;
+  const { preview, isCurrent, isReady, saving, record } = collection;
   const { isSaving } = saving;
   const label =
     isReady && preview !== undefined
@@ -79,7 +79,10 @@ export function CollectionDialog({ scope, carrier, onClose }: CarrierDialogProps
       title={i18n._('finance.collection-from', { name: isolateName(carrier.name) })}
       description={i18n._('finance.collection-body')}
       closeLabel={i18n._('finance.cancel')}
-      submit={{ label, pending: isSaving || !isReady, background: !isSaving, onSubmit: record }}
+      submit={{
+        ...{ label, pending: isSaving || !isCurrent, background: !isSaving },
+        ...{ blocked: !isReady, onSubmit: record },
+      }}
       onClose={onClose}
     >
       <CollectionFields collection={collection} />

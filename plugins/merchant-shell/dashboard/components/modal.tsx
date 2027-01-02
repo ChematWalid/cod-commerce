@@ -10,6 +10,7 @@ interface ModalProps {
     readonly label: string;
     readonly destructive?: boolean;
     readonly pending?: boolean;
+    readonly blocked?: boolean;
     readonly background?: boolean;
     readonly onSubmit: () => void;
   };
@@ -31,7 +32,7 @@ function ModalButtons({ closeLabel, submit, onClose }: Pick<ModalProps, 'closeLa
       {submit !== undefined && (
         <TapButton
           variant={submit.destructive === true ? 'destructive' : 'default'}
-          disabled={submit.pending}
+          disabled={submit.pending === true || submit.blocked === true}
           aria-busy={submit.pending}
           onClick={submit.onSubmit}
         >
