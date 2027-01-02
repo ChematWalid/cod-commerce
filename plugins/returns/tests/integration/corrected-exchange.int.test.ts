@@ -1,3 +1,4 @@
+import { CARRIER_SILENCE_DAYS } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
@@ -17,7 +18,7 @@ const kit = {
   ...{ ...dispatching, ...returns, ...consumerKit(suite, dispatching), ...processKit(dispatching) },
   ...exchangeKit(suite, orders, dispatching, returns),
 };
-const { correct } = correctEndKit(suite, dispatching);
+const { correct, silentFor } = correctEndKit(suite, dispatching);
 const { foundFor, heardTwice } = foundExchangeKit(suite, dispatching, kit);
 
 describe('an exchange whose delivery is corrected', { timeout: TEST_TIMEOUT_MS }, () => {
@@ -31,9 +32,10 @@ describe('an exchange whose delivery is corrected', { timeout: TEST_TIMEOUT_MS }
     const order = await kit.exchange(codOrderId, [{ itemId: await kit.lineOf(codOrderId), quantity: 1 }]);
     await kit.confirm(order);
     const came = { ...(await kit.goodsOf(codOrderId)), totalQuantity: 1, damageQuantity: 0 };
+    const again = { order, parcelId: '' };
     const found = await foundFor(order, async () => {
-      const again = { ...order, parcelId: await kit.dispatched(order) };
-      await heardTwice(again, 'delivered');
+      again.parcelId = await kit.dispatched(order);
+      await heardTwice({ ...order, parcelId: again.parcelId }, 'delivered');
       await kit.api().asOwner(suite.fixtures.a);
       expect((await kit.processReturn(order.codOrderId, { products: [came] })).status).toBe(200);
     });
@@ -42,7 +44,8 @@ describe('an exchange whose delivery is corrected', { timeout: TEST_TIMEOUT_MS }
     const before = await currentOf(original);
     const [processed] = await kit.returnsOf(codOrderId);
 
-    const corrected = await correct({ order }, 'on_the_way', { reverseReturnIds: [processed?.id] });
+    await silentFor(again, CARRIER_SILENCE_DAYS.max);
+    const corrected = await correct(again, 'on_the_way', { reverseReturnIds: [processed?.id] });
 
     expect(corrected.status, corrected.text).toBe(201);
     expect(before).toBe(found.codOrderId);
