@@ -27,7 +27,7 @@ import { AccountViewsService } from '../application/account-views.service';
 import { CarrierAccountsService } from '../application/accounts.service';
 import { CarrierCatalogueService } from '../application/catalogue.service';
 import { EVERY_STORE_GATE, type EveryStoreGate } from '../application/gates';
-import { CredentialThrottle } from './credential-throttle';
+import { CarrierThrottle } from './carrier-throttle';
 import { CarriersRestErrorFilter } from './error-mapping';
 import { CARRIERS_PERMISSIONS as P } from './permissions';
 import { parseBody, scopeOf } from './request-body';
@@ -45,7 +45,7 @@ export class CarrierAccountsController {
     private readonly accounts: CarrierAccountsService,
     private readonly views: AccountViewsService,
     @Inject(EVERY_STORE_GATE) private readonly gate: EveryStoreGate<RequestContext>,
-    private readonly throttle: CredentialThrottle,
+    private readonly throttle: CarrierThrottle,
   ) {}
 
   /** Every carrier family and system; declared before `:id`, so `catalogue` is never an id. */
@@ -69,7 +69,7 @@ export class CarrierAccountsController {
   async connect(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CarrierAccountDetails> {
     await this.gate.assertHolds(ctx, P.connect);
     const input = parseBody(carrierAccountCreateSchema, body);
-    await this.throttle.spend(scopeOf(ctx));
+    await this.throttle.spendCredentialCheck(scopeOf(ctx));
     const language = ctx.languageCode === LanguageCode.en ? 'en' : 'ar';
     return this.view(ctx, await this.accounts.connect(scopeOf(ctx), input, language));
   }
@@ -91,7 +91,7 @@ export class CarrierAccountsController {
   ): Promise<CarrierAccountDetails> {
     await this.gate.assertHolds(ctx, P.edit);
     const input = parseBody(carrierAccountUpdateSchema, body);
-    if (input.fields !== undefined) await this.throttle.spend(scopeOf(ctx));
+    if (input.fields !== undefined) await this.throttle.spendCredentialCheck(scopeOf(ctx));
     await this.accounts.update(scopeOf(ctx), id, input);
     return this.view(ctx, id);
   }
@@ -118,12 +118,13 @@ export class CarrierAccountsController {
     return this.view(ctx, id);
   }
 
-  /** Asks for the account's prices to be read again within a minute; 422 for a carrier that gives none. */
+  /** Asks for the account's prices to be read again within a minute; 422 for a carrier that gives none, 429 too often. */
   @Post(R.priceSync)
   @HttpCode(HttpStatus.ACCEPTED)
   @requirePermission(P.edit)
   async syncPrices(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<CarrierAccountDetails> {
     await this.gate.assertHolds(ctx, P.edit);
+    await this.throttle.spendPriceSync(scopeOf(ctx), id);
     await this.accounts.requestPriceSync(scopeOf(ctx), id);
     return this.view(ctx, id);
   }

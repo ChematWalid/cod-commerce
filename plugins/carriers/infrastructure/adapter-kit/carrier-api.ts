@@ -75,6 +75,8 @@ export interface CarrierRequest<T> extends CarrierSend {
   readonly operation: AdapterOperation;
 }
 
+type RememberedRequest = Pick<CarrierSend, 'path' | 'body'> & { readonly method?: 'GET' | 'POST' };
+
 interface Kept {
   readonly value: unknown;
   readonly until: number;
@@ -178,10 +180,7 @@ export class CarrierApi {
     call: CarrierCall,
   ): Promise<T> {
     const { ttlMs, method = 'GET', ...asked } = request;
-    const login = hashOf(`${this.baseOf(account)} ${JSON.stringify(account.credentials)}`);
-    // Hashed: some carriers take their key in the address.
-    const what = hashOf(`${method} ${asked.path} ${JSON.stringify(asked.body ?? null)}`);
-    const key = `${account.accountId}:${login}:${what}`;
+    const key = this.keptKeyOf(account, { ...asked, method });
     const kept = this.kept.get(key);
     // The key holds the whole request, which is always read with the same schema.
     if (kept !== undefined && kept.until > this.options.now()) return kept.value as T;
@@ -191,6 +190,17 @@ export class CarrierApi {
     const [oldest] = this.kept.keys();
     if (this.kept.size > CACHE_MAX_ENTRIES && oldest !== undefined) this.kept.delete(oldest);
     return value;
+  }
+
+  /** Drops an answer {@link remember} kept, so the next read asks the carrier again. */
+  forget(account: CarrierAccountView, request: RememberedRequest): void {
+    this.kept.delete(this.keptKeyOf(account, request));
+  }
+
+  private keptKeyOf(account: CarrierAccountView, { method = 'GET', path, body }: RememberedRequest): string {
+    const login = hashOf(`${this.baseOf(account)} ${JSON.stringify(account.credentials)}`);
+    const what = hashOf(`${method} ${path} ${JSON.stringify(body ?? null)}`);
+    return `${account.accountId}:${login}:${what}`;
   }
 
   /**

@@ -43,12 +43,17 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [O.PARCEL_COUNTED_SINCE]: 'carriers.error-parcel-counted-since',
 };
 
+const STATUS_MESSAGE_IDS: Readonly<Record<number, string>> = {
+  403: 'carriers.error-forbidden',
+  429: 'carriers.error-too-many',
+};
+
 /** The message that says what went wrong and what to do; any other failure reads as generic. */
 export function errorMessageIdOf(error: unknown): string {
   if (!(error instanceof CarriersApiError)) return 'carriers.error-generic';
   const byCode = error.code === undefined ? undefined : CODE_MESSAGE_IDS[error.code];
   if (byCode !== undefined) return byCode;
-  return error.status === 403 ? 'carriers.error-forbidden' : 'carriers.error-generic';
+  return STATUS_MESSAGE_IDS[error.status] ?? 'carriers.error-generic';
 }
 
 /** The numbers {@link errorMessageIdOf}'s message names. */

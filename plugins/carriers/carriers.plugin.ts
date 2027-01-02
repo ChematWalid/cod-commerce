@@ -24,7 +24,7 @@ import {
 } from '@nestjs/common';
 import { PluginCommonModule, type RequestContext, VendurePlugin } from '@vendure/core';
 import { CarrierAccountsController } from './api/accounts.controller';
-import { CredentialThrottle } from './api/credential-throttle';
+import { CarrierThrottle } from './api/carrier-throttle';
 import { CarriersTranslations } from './api/carriers-translations';
 import { DispatchController } from './api/dispatch.controller';
 import { OrderCarrierController } from './api/order-carrier.controller';
@@ -117,7 +117,7 @@ export const CARRIERS_REST_CONTROLLERS = [
     DispatchBatchRepository,
     ParcelRepository,
     CarriersTranslations,
-    CredentialThrottle,
+    CarrierThrottle,
   ],
   controllers: CARRIERS_REST_CONTROLLERS,
   exports: [

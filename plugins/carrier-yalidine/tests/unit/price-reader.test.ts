@@ -10,18 +10,22 @@ const FEES = 'GET /v1/fees/';
 
 /** A carrier that bills every commune the same, `secondsEach` slow. */
 function world(secondsEach = 0) {
+  const billed = { home: 600 };
   const { api, signals, clock } = apiWith();
   const carrier = withPlaces(new FakeYalidine()).on(FEES, ({ url }) => {
     clock.ms += secondsEach * 1_000;
     const rows = COMMUNES.filter((row) => String(row.wilaya_id) === url.searchParams.get('to_wilaya_id'));
-    const entries = rows.map(({ id, name }) => [id, { commune_name: name, express_home: 600, express_desk: 300 }]);
+    const entries = rows.map(({ id, name }) => [
+      id,
+      { commune_name: name, express_home: billed.home, express_desk: 300 },
+    ]);
     return { json: { per_commune: Object.fromEntries(entries) as object } };
   });
   const destinations = new Destinations({ system: SYSTEM, api, places: PLACES, signals });
   const reader = new PriceReader({ system: SYSTEM, api, destinations, places: PLACES, signals, now: () => clock.ms });
   const read = (account = accountOf()) => reader.read(account, carrier.call);
   const tables = () => carrier.sent('GET').filter((path) => path.startsWith('/v1/fees/'));
-  return { carrier, signals, read, tables };
+  return { billed, carrier, signals, read, tables };
 }
 
 describe('PriceReader', () => {
@@ -51,6 +55,16 @@ describe('PriceReader', () => {
     expect(tables()).toHaveLength(2);
     expect(await read()).toHaveLength(10);
     expect(tables()).toHaveLength(3);
+  });
+
+  it('reads the prices of today again right after a complete read', async () => {
+    const { billed, read } = world();
+    const homePrices = async () => new Set((await read())?.map(({ home }) => home));
+    expect(await homePrices()).toEqual(new Set([600]));
+
+    billed.home = 700;
+
+    expect(await homePrices()).toEqual(new Set([700]));
   });
 
   it('lets the "too many requests" of the carrier through', async () => {

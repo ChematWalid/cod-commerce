@@ -588,6 +588,10 @@ msgid "carriers.error-changed"
 msgstr "Someone else changed this account meanwhile. Close this window and open it again."
 
 #. js-lingui-explicit-id
+msgid "carriers.error-too-many"
+msgstr "Too many tries in a short time. Wait a few minutes, then try again."
+
+#. js-lingui-explicit-id
 msgid "carriers.error-forbidden"
 msgstr "You do not have permission for this. Changes need the permission on every store."
 
