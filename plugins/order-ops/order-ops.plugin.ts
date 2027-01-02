@@ -82,6 +82,7 @@ import { configureConsistencyCheck } from './infrastructure/consistency-check.ta
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
 import { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability.registry';
+import { FOUND_EXCHANGE_REGISTRAR } from './infrastructure/vendure/found-exchange.registry';
 import { EXCHANGE_CONFLICT_REGISTRAR } from './infrastructure/detail/exchange-conflict.registry';
 import { DETAIL_PROVIDERS } from './infrastructure/detail/detail.providers';
 import { DISCOUNT_PROVIDERS } from './infrastructure/discounts/discounts.providers';
@@ -210,6 +211,7 @@ export const ORDER_OPS_REST_CONTROLLERS = [
     ORDER_CANCELLER,
     ORDER_DISPATCH,
     FOUND_PARCEL_ORDERS,
+    FOUND_EXCHANGE_REGISTRAR,
     SettingsGate,
     ActionStores,
     OrderCommentsService,

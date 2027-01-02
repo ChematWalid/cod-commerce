@@ -37,10 +37,14 @@ export {
 } from './application/dispatch/order-dispatch.port';
 export {
   FOUND_PARCEL_ORDERS,
+  type FoundExchange,
+  type FoundExchangeRegistrar,
+  type FoundExchanges,
   type FoundParcelOrder,
   type FoundParcelOrdersPort,
   type FoundParcelToOrder,
 } from './application/dispatch/found-parcel-orders.port';
+export { FOUND_EXCHANGE_REGISTRAR } from './infrastructure/vendure/found-exchange.registry';
 export type { OrderTimelineEntry, OrderTimelineWriter } from './domain/ports/order-event-store.port';
 export type { PreConfirmResult } from './domain/pre-confirm';
 export { missingFieldsOf } from './domain/custom-fields/missing';

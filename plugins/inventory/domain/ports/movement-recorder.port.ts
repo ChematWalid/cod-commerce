@@ -81,6 +81,7 @@ export type CountedBucket = Exclude<StockBucket, 'carrier'>;
 
 export interface BucketCounts extends Readonly<Record<CountedBucket, number>> {
   readonly lastShelfCounts: LastShelfCounts;
+  readonly restartedAt: number;
 }
 
 export type CountedPart = 'damaged' | 'every-location' | { readonly locationId: string };

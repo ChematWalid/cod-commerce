@@ -1,10 +1,11 @@
 # shellcheck shell=bash
 
-FOUND_ORDER_SCREEN_COUNT=16
+FOUND_ORDER_SCREEN_COUNT=20
+FOUND_ORDER_BUYER='Mounir Belkacem'
 
 found_order_setup() {
   as_owner
-  ends_order apart 'Mounir Belkacem' 'Synthetic bench'
+  ends_order apart "$FOUND_ORDER_BUYER" 'Synthetic bench'
   rest POST /delivery/carriers "$(vars "{system:'elogistia',name:'Elogistia Annaba',autoValidate:false,writeOpeningNote:false,openingAllowed:true,fields:{apiKey:'evidence-ok'}}")" "$owner" "$demo"
   expect_status "connect an account of its own, whose breaker has seen no failure" 201
   doubt_account=$(js 'b.id' "$work/b") doubt_dispatch apart
@@ -17,8 +18,8 @@ found_order_setup() {
 found_order_screens() {
   local group=$1 tag
   mkdir -p "$work/found-order-shots"
-  printf '{"channelToken":"%s","owner":"%s","orders":{"first":"%s","made":"%s"}}' \
-    "$demo" "$OWNER" "${IDS[apart]}" "${IDS[made]:-}" >"$work/found-order.json"
+  printf '{"channelToken":"%s","owner":"%s","customer":"%s","orders":{"first":"%s","made":"%s"}}' \
+    "$demo" "$OWNER" "${IDS[found_buyer]:-}" "${IDS[apart]}" "${IDS[made]:-}" >"$work/found-order.json"
   for tag in "${DOUBT_TAGS[@]}"; do
     reset_limits
     timeout 600 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/evidence/P6.S1-found-order-screens.mjs \
@@ -55,12 +56,49 @@ found_order_api() {
   doubt_figures "$f" "The new order is shipped and its unit left the shelf once" made 'Shipped' 4 0
 }
 
+found_order_cash_arrives() {
+  local deadline=$((SECONDS + FIGURES_WAIT_SECONDS))
+  rest POST "$(lost_path made)" "$(lost_body)" "$owner" "$demo"
+  expect_status "mark the found parcel lost" 201
+  end_of made
+  rest POST "$(correct_path made)" "{\"endId\":\"$END\",\"to\":\"delivered\"}" "$owner" "$demo"
+  expect_status "correct it to delivered" 201
+  rest POST /customers/search "$(vars "{search:'$FOUND_ORDER_BUYER'}")" "$owner" "$demo"
+  expect_status "find the buyer" 200
+  IDS[found_buyer]=$(js 'b.items[0].id' "$work/b")
+  remember_id CUSTOMER_FOUND "${IDS[found_buyer]}"
+  until rest GET "/customers/${IDS[found_buyer]}" - "$owner" "$demo" &&
+    [[ "$(js 'b.foundParcels!==null&&b.kpis.spent===b.foundParcels.amount' "$work/b")" == true ]]; do
+    ((SECONDS < deadline)) || fail "the cash of the found parcel never reached the customer: $(command head -c 800 "$work/b")"
+    sleep 3
+  done
+}
+
+found_order_customer_api() {
+  local f="$out/api/customer-found-parcel.md" path
+  found_order_cash_arrives
+  path="/customers/${IDS[found_buyer]}"
+  begin "$f" "GET /customers/:id, with the cash of a found parcel" "\`foundParcels\` says how much of \`kpis.spent\` came from orders made for found parcels, for everybody who may see what was spent. Its \`orders\` are only those the caller may open."
+  as_owner
+  step "$f" "The cash, and the order it came from" GET "$path" - 200 \
+    "b.foundParcels.count===1&&b.foundParcels.orders[0].id==='${IDS[made]}'&&b.orders.items.every((order)=>order.id!=='${IDS[made]}')"
+  INVENTORY_KEYS=orders.view-all as_member orders.customers.view
+  step "$f" "A member who may see customers, but no order: the cash without the order" GET "$path" - 200 \
+    'b.foundParcels.count===1&&b.foundParcels.orders.length===0'
+  as_other_business
+  step "$f" "Another business: 404" GET "$path" - 404
+  as_member orders.view-all
+  as_owner
+}
+
 found_order_evidence() {
   local shots
   found_order_setup
   found_order_screens before
   found_order_api
   found_order_screens after
+  found_order_customer_api
+  found_order_screens customer
   shots=$(command ls "$work/found-order-shots" | command wc -l)
   ((shots == FOUND_ORDER_SCREEN_COUNT)) || MISMATCHES+=("$shots screenshots of found orders, wanted $FOUND_ORDER_SCREEN_COUNT")
   command cp -f "$work"/found-order-shots/*.png "$out/screens/" || MISMATCHES+=("no screenshot of a found order was kept")

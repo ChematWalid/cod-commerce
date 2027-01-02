@@ -82,6 +82,33 @@ describe('customer detail (D4703, D4710)', () => {
     ]);
   });
 
+  describe('the cash of found parcels', () => {
+    const made = { status: 'Delivered', isForFoundParcel: true } as const;
+    const orders = [
+      aBuyerOrder(A.businessId, S1, PHONE, { ...made, id: '91', orderNumber: '#91', collected: 3_000 }),
+      aBuyerOrder(A.businessId, S2, PHONE, { ...made, id: '92', orderNumber: '#92', collected: 500 }),
+      aBuyerOrder(A.businessId, S1, PHONE, { ...made, status: 'Shipped' }),
+      aBuyerOrder('another', S1, PHONE, { ...made, collected: 9_000 }),
+    ];
+
+    it('is explained beside what was spent, with a link only to orders the caller may open', async () => {
+      const [everywhere, oneStore, none] = [detailWorld(orders), detailWorld(orders, [S2]), detailWorld(orders, [])];
+      const caller = aCaller({ view: [S1, S2] });
+
+      const details = [everywhere, oneStore, none].map(({ service }) => service.detail(caller, '7001', query()));
+
+      const linked = (await Promise.all(details)).map(({ foundParcels }) => foundParcels);
+      expect(linked.map((found) => [found?.amount, found?.count])).toEqual(linked.map(() => [3_500, 2]));
+      expect(linked.map((found) => found?.orders.map(({ id }) => id))).toEqual([['91', '92'], ['92'], []]);
+    });
+
+    it('is not mentioned when no found parcel brought in cash', async () => {
+      const { service } = detailWorld([aBuyerOrder(A.businessId, S1, PHONE, { ...made, status: 'Shipped' })]);
+
+      expect((await service.detail(aCaller({ view: [S1, S2] }), '7001', query())).foundParcels).toBeNull();
+    });
+  });
+
   it("lists only the orders of the caller's order reach, and masks the phone without view-phone everywhere", async () => {
     // Arrange
     const { service } = detailWorld([aBuyerOrder(A.businessId, S1, PHONE), aBuyerOrder(A.businessId, S2, PHONE)], [S2]);
