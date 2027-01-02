@@ -77,7 +77,7 @@ describe('the nightly check of the units in packs', () => {
     expect(lines).toHaveLength(CONSISTENCY_DRIFT_LOG_MAX);
   });
 
-  it('names a store it cannot read, checks all others, and fails without a figure', async () => {
+  it('names a store it cannot read, tells what is wrong in the others, and fails', async () => {
     const reader = readerOf({ '5': ['51'], '6': [], '7': ['71'], '8': ['81'] });
     const read = reader.mismatchesIn.getMockImplementation() ?? (() => Promise.resolve([]));
     reader.mismatchesIn.mockImplementation((storeIds) =>
@@ -86,12 +86,20 @@ describe('the nightly check of the units in packs', () => {
 
     await expect(checkPackUnits(reader, 2)).rejects.toThrow('The packs of 1 stores could not be read');
 
-    expect(recorded).toEqual([]);
+    expect(recorded).toEqual([['order_pack_units_mismatch_orders', 3]]);
     expect(lines).toMatchObject([
       { event: 'order_ops.pack_units.mismatch', storeId: '5', codOrderId: '51' },
       { event: 'order_ops.pack_units.check_failed', storeId: '6' },
       { event: 'order_ops.pack_units.mismatch', storeId: '7', codOrderId: '71' },
       { event: 'order_ops.pack_units.mismatch', storeId: '8', codOrderId: '81' },
     ]);
+  });
+
+  it('does not say that all is right when a store could not be read', async () => {
+    const reader = { ...readerOf({ '5': [], '6': [] }), mismatchesIn: () => Promise.reject(new Error('unreadable')) };
+
+    await expect(checkPackUnits(reader)).rejects.toThrow('The packs of 2 stores could not be read');
+
+    expect(recorded).toEqual([]);
   });
 });

@@ -52,9 +52,15 @@ class PackUnitsRun {
         this.named += 1;
         if (this.named <= PACK_UNITS_FAILURES_NAMED) loggedUnread(storeId, error);
       },
-      error: (stores) => new PackUnitsCheckIncompleteError(stores),
+      error: (stores) => this.incomplete(stores),
     });
+    recordMismatches(this.mismatched);
     return this.mismatched;
+  }
+
+  private incomplete(stores: number): Error {
+    if (this.mismatched > 0) recordMismatches(this.mismatched);
+    return new PackUnitsCheckIncompleteError(stores);
   }
 
   private async *storesOfUnreadPages(): AsyncGenerator<string> {
@@ -83,7 +89,5 @@ export async function checkPackUnits(
   reader: MismatchReader,
   storesPerPage = PACK_UNITS_CHECK_STORES,
 ): Promise<{ packUnitsMismatched: number }> {
-  const packUnitsMismatched = await new PackUnitsRun(reader, storesPerPage).mismatches();
-  recordMismatches(packUnitsMismatched);
-  return { packUnitsMismatched };
+  return { packUnitsMismatched: await new PackUnitsRun(reader, storesPerPage).mismatches() };
 }
