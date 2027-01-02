@@ -1,20 +1,13 @@
-import {
-  fetchForStore,
-  readRequestToken,
-  retriesStoreSwitch,
-  type StoreScope,
-  storeQuery,
-} from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, storeQuery, useStorePages } from '@cod/plugin-merchant-shell/shell-api';
 import {
   type CarrierCashSummaryView,
   FINANCE_ROUTES,
   type FinanceSettingsView,
-  type MemberNamesView,
   type MoneyMapView,
   type OutlookView,
   type WalletsView,
 } from '@cod/shared';
-import { skipToken, useInfiniteQuery, useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { financeRequest } from './api';
 import { FINANCE_QUERY_KEY } from './constants';
 
@@ -40,32 +33,12 @@ export const useCarrierCash = (scope: StoreScope | null) =>
 export const useFinanceSettings = (scope: StoreScope | null) =>
   useQuery(readOf<FinanceSettingsView>(scope, FINANCE_ROUTES.settings));
 
-interface Paged {
-  readonly rows: readonly unknown[];
-  readonly nextCursor: string | null;
-}
-
-export const usePages = <P extends Paged>(scope: StoreScope | null, path: string, params: Params = {}, asOf = '') =>
-  useInfiniteQuery({
-    queryKey: [...FINANCE_QUERY_KEY, path, scope?.storeId ?? null, params, asOf],
-    queryFn:
-      scope === null
-        ? skipToken
-        : ({ pageParam }: { readonly pageParam: string | null }) =>
-            fetchForStore(scope.channelToken, readRequestToken, () =>
-              financeRequest<P>(path, { params: { ...params, ...(pageParam === null ? {} : { cursor: pageParam }) } }),
-            ),
-    initialPageParam: null as string | null,
-    getNextPageParam: ({ nextCursor }: P) => nextCursor,
-    placeholderData: undefined,
-    retry: retriesStoreSwitch,
-    ...EVEN_OFFLINE,
-  });
-
-export type PagesQuery<P extends Paged> = ReturnType<typeof usePages<P>>;
-
-export const membersOf = (pages: readonly { readonly members: MemberNamesView }[]): MemberNamesView =>
-  Object.fromEntries(pages.flatMap(({ members }) => Object.entries(members)));
+export const usePages = <P extends { readonly nextCursor: string | null }>(
+  scope: StoreScope | null,
+  path: string,
+  params: Params = {},
+  asOf = '',
+) => useStorePages<P>({ scope, queryKey: FINANCE_QUERY_KEY, request: financeRequest, path, params, asOf });
 
 export const useIsRereading = (): boolean => useIsFetching({ queryKey: FINANCE_QUERY_KEY }) > 0;
 

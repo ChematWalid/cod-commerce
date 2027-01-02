@@ -7,8 +7,10 @@ import {
   type CollectionPreviewView,
   dayStartIn,
   NAMES_ITS_ORDERS,
+  HOME_CURRENCY,
+  signOf,
 } from '@cod/shared';
-import { HOME_CURRENCY, signOf, typedAmountOf } from './amount';
+import { typedAmountOf } from './amount';
 
 export type TypedReason = Exclude<CollectionDifferenceCategory, typeof NAMES_ITS_ORDERS>;
 

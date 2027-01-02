@@ -1,13 +1,19 @@
-import { NameText, CountText } from '@cod/plugin-merchant-shell/shell-api';
-import type { CarrierCashView } from '@cod/shared';
+import {
+  NameText,
+  CountText,
+  Day,
+  Money,
+  SignedMoney,
+  type Column,
+  RowList,
+} from '@cod/plugin-merchant-shell/shell-api';
+import { type CarrierCashView, signOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { CARRIER_TEST_ID } from '../constants';
 import type { Access } from '../model/access';
-import { signOf } from '../model/amount';
-import { CARRIER_BALANCE, CARRIER_CHARGES, Day, Money, SignedMoney } from './atoms';
+import { CARRIER_BALANCE, CARRIER_CHARGES } from './atoms';
 import { RowActions } from './row-actions';
-import { type Column, RowList } from './row-list';
 
 export type CarrierJob = 'collect' | 'pay' | 'open';
 type Row = CarrierCashView & { readonly id: string };

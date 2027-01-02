@@ -1,13 +1,11 @@
-import { Modal, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type CarrierCashView, isolateName } from '@cod/shared';
+import { Modal, type StoreScope, Day } from '@cod/plugin-merchant-shell/shell-api';
+import { type CarrierCashView, isolateName, HOME_CURRENCY } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { DIALOG_TEST_ID } from '../constants';
 import { type CollectionState, useCollectionForm } from '../hooks/use-collection-form';
 import { useWords } from '../hooks/use-words';
-import { HOME_CURRENCY } from '../model/amount';
 import { receivedAtOf } from '../model/collection-form';
-import { Day } from './atoms';
 import { CollectionOptions } from './collection-options';
 import { CollectionReasons } from './collection-reasons';
 import { CollectionSummary, HeldChanged, WorkingOut } from './collection-summary';

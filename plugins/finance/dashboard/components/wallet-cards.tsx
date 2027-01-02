@@ -1,12 +1,12 @@
-import type { WalletView } from '@cod/shared';
+import { SignedMoney } from '@cod/plugin-merchant-shell/shell-api';
+import { type WalletView, signOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { WALLET_TEST_ID } from '../constants';
 import type { Access } from '../model/access';
-import { signOf } from '../model/amount';
 import type { EntrySpec } from '../model/entry';
 import { archiveOf, bringBackOf, renameOf, setBalanceOf } from '../model/wallet-entries';
-import { SignedMoney, WALLET_BALANCE } from './atoms';
+import { WALLET_BALANCE } from './atoms';
 import { type RowAction, RowActions } from './row-actions';
 import { WalletName } from './wallet-name';
 

@@ -1,8 +1,8 @@
-import type { CarrierHeldOrderView, CollectionPreviewView } from '@cod/shared';
+import { Money } from '@cod/plugin-merchant-shell/shell-api';
+import { type CarrierHeldOrderView, type CollectionPreviewView, HOME_CURRENCY } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { HeldOrders } from '../hooks/use-held-orders';
-import { HOME_CURRENCY } from '../model/amount';
 import { DIFFERENCE_IDS } from '../model/charge-entries';
 import {
   type CollectionForm,
@@ -11,7 +11,6 @@ import {
   isOrderLeftOut,
   reasonsFor,
 } from '../model/collection-form';
-import { Money } from './atoms';
 import { AmountField } from './entry-fields';
 import { OrderTicks } from './held-order-picker';
 

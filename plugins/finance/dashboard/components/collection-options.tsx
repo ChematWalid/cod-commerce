@@ -1,8 +1,8 @@
+import { HOME_CURRENCY, signOf } from '@cod/shared';
 import { DateField } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { HomeWallet } from '../hooks/use-home-wallet';
-import { HOME_CURRENCY, signOf } from '../model/amount';
 import { isOrderLeftOut } from '../model/collection-form';
 import type { CollectionPartProps } from './collection-reasons';
 import { AmountField, NoteField, WalletField } from './entry-fields';

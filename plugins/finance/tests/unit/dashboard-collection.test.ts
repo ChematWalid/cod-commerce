@@ -1,7 +1,6 @@
-import { collectionBodySchema, collectionPreviewBodySchema } from '@cod/shared';
+import { collectionBodySchema, collectionPreviewBodySchema, signOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CHARGE_MOVES, jobOf } from '../../dashboard/model/charge-entries';
-import { signOf } from '../../dashboard/model/amount';
 import {
   collectionBodyOf,
   type CollectionForm,

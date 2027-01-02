@@ -1,4 +1,5 @@
 export * from './ad-spend';
+export * from './amount-text';
 export * from './charges';
 export * from './collections';
 export * from './compensations';

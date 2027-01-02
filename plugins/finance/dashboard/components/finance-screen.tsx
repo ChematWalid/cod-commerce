@@ -1,4 +1,4 @@
-import { type StoreScope, TabBar, useHeldPermissionsAnswer } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TabBar, useHeldPermissionsAnswer, Quiet } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { TabsContent } from '@vendure/dashboard';
 import type { ComponentType, ReactNode } from 'react';
@@ -7,7 +7,7 @@ import { useFinanceSearch } from '../hooks/use-finance-search';
 import { useOpensAtTabs } from '../hooks/use-opens-at-tabs';
 import { accessOf, type FinanceTab, tabShown, tabsFor } from '../model/access';
 import { CarrierTab } from './carrier-tab';
-import { Loaded, Quiet } from './list-states';
+import { Loaded } from './list-states';
 import { LostParcelsTab } from './lost-parcels-tab';
 import { MoneyMap } from './money-map';
 import { RefundsTab } from './refunds-tab';

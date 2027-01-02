@@ -1,5 +1,12 @@
-import { type DueMethod, localMinuteOf, type WalletCurrency, type WalletView, type Words } from '@cod/shared';
-import { HOME_CURRENCY, typedAmountOf } from './amount';
+import {
+  type DueMethod,
+  localMinuteOf,
+  type WalletCurrency,
+  type WalletView,
+  type Words,
+  HOME_CURRENCY,
+} from '@cod/shared';
+import { typedAmountOf } from './amount';
 import type { Write } from './write';
 
 export interface EntryForm {

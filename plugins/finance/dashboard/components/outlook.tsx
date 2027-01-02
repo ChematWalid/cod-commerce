@@ -1,4 +1,12 @@
-import { type StoreScope, NameText, TabBar } from '@cod/plugin-merchant-shell/shell-api';
+import {
+  type StoreScope,
+  NameText,
+  TabBar,
+  Day,
+  Money,
+  SignedMoney,
+  Section,
+} from '@cod/plugin-merchant-shell/shell-api';
 import { OUTLOOK_WINDOWS, type OutlookView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
@@ -8,8 +16,8 @@ import type { SearchState } from '../hooks/use-finance-search';
 import { useWords } from '../hooks/use-words';
 import { categoryLabelOf } from '../model/expense-category';
 import { useOutlook } from '../queries';
-import { Day, Money, SignedMoney, WALLET_BALANCE } from './atoms';
-import { Loaded, Section } from './list-states';
+import { WALLET_BALANCE } from './atoms';
+import { Loaded } from './list-states';
 
 const WINDOWS = OUTLOOK_WINDOWS.map(String);
 const [FIRST_WINDOW = ''] = WINDOWS;
