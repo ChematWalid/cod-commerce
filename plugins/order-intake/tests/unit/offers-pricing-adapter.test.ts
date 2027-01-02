@@ -25,7 +25,12 @@ const PAYLOAD: QuotePayload = {
     { variantId: '8', qty: 1, unitPrice: 0, originalPrice: 1_200, offerIds: ['62'], g: '62' },
   ],
   d: [],
-  o: [{ offerId: '61' }, { offerId: '62' }, { offerId: '63' }, { offerId: '64' }],
+  o: [
+    { offerId: '61', amount: 1_000 },
+    { offerId: '62', amount: 1_200, code: 'GIFT' },
+    { offerId: '63', amount: 300 },
+    { offerId: '64', amount: 0 },
+  ],
   a: [
     { offerId: '63', variantId: '9', qty: 1, unitPrice: 900, parentVariantId: '7' },
     { offerId: '64', variantId: '10', qty: 1, unitPrice: 900, parentVariantId: null },
@@ -111,6 +116,14 @@ describe('the verified token as intake reads it (#353)', () => {
         addon: { offerId: '64', parentVariantId: null },
       },
     ]);
+  });
+});
+
+describe('the offers of a verified token', () => {
+  it('keep what each of them took off, and its code', () => {
+    const verdict = adapter().verifySignature({ scope: SCOPE, token: 't', request: { lines: [] } as never });
+
+    expect(verdict.ok && verdict.token.applied).toEqual(PAYLOAD.o);
   });
 });
 

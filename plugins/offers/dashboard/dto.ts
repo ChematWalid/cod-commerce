@@ -26,7 +26,7 @@ export interface OfferRowDto {
   readonly startsAt: string | null;
   readonly endsAt: string | null;
   readonly codeCount: number;
-  readonly performance: OfferPerformance;
+  readonly performance: OfferPerformance | null;
   /** The moves the server allows the offer's status (D2543). */
   readonly allowedMoves: readonly OfferMoveDto[];
   /** Whether the server lets the offer be deleted (D2521). */

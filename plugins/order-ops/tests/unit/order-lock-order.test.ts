@@ -60,10 +60,13 @@ async function mergeRun(): Promise<{ locks: OrderLock[]; lockedUses: HeldOffer[]
   const orders = new InMemoryOrders();
   const older = aPendingOrder('9', { orderId: '99', createdAt: new Date('2026-12-01T10:00:00Z') });
   const newer = aPendingOrder('10', { orderId: '910', createdAt: new Date('2026-12-01T12:00:00Z') });
-  const keptUses = [{ offerId: '601', code: 'EID' }];
+  const keptUses = [{ offerId: '601', amount: 300, code: 'EID' }];
   const editable = new Map([
     [older.id, anEditableOrder({ id: older.id, orderId: older.orderId, appliedOffers: keptUses })],
-    [newer.id, anEditableOrder({ id: newer.id, orderId: newer.orderId, appliedOffers: [{ offerId: '602' }] })],
+    [
+      newer.id,
+      anEditableOrder({ id: newer.id, orderId: newer.orderId, appliedOffers: [{ offerId: '602', amount: 100 }] }),
+    ],
   ]);
   for (const order of [older, newer]) orders.add(A, order);
   orders.twins.set('10', ['9']).set('9', ['10']);

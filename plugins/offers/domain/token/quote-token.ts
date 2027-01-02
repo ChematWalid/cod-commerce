@@ -15,6 +15,7 @@ import { phoneKey } from './cart-hash';
 
 const wholeDzd = z.number().int().nonnegative();
 const decimalId = z.string().regex(PRICING_ID_PATTERN);
+const offerAmount = z.object({ amount: wholeDzd, offerId: decimalId, code: z.string().optional() });
 
 const quotePayloadSchema = z.object({
   v: z.literal(QUOTE_TOKEN_VERSION),
@@ -38,8 +39,8 @@ const quotePayloadSchema = z.object({
       g: decimalId.optional(),
     }),
   ),
-  d: z.array(z.object({ amount: wholeDzd, offerId: decimalId, code: z.string().optional() })),
-  o: z.array(z.object({ offerId: decimalId, code: z.string().optional() })),
+  d: z.array(offerAmount),
+  o: z.array(offerAmount),
   a: z.array(
     z.object({
       offerId: decimalId,
@@ -54,7 +55,7 @@ const quotePayloadSchema = z.object({
 
 /**
  * The signed payload of a quote token (ADR 0004, D2421): business `b`, store `s`, cart hash `h`, phone flag `p`,
- * total `t`, delivery price `sh`, lines `l`, order discounts `d`, applied offers with their codes `o` (D2445), add-on
+ * total `t`, delivery price `sh`, lines `l`, order discounts `d`, applied offers with what each took off and their codes `o` (D2445), add-on
  * lines `a` (D2506: offer, variant, quantity, price and parent, never also in `l`, so `t = Σ l + Σ a + sh − Σ d`),
  * expiry `exp` (epoch seconds), nonce `n` and buyer-history flag `bh` (D3403: 1 only when the quote read the buyer's
  * order count and per-buyer uses; absent on older tokens and read as 0) and delivery-resolved flag `dr` (#358: 1

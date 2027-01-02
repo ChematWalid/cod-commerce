@@ -11,13 +11,8 @@ export const QUOTE_TOKEN_VERSION = 1;
 export const QUOTE_TOKEN_PREFIX = 'qt1';
 /** Random bytes of the token nonce `n`. */
 export const QUOTE_NONCE_BYTES = 12;
-/**
- * Longest token `signQuote` issues and `verifyQuote` reads; a longer one is malformed before any decoding (D2421).
- * Sized for the worst quote the request and stacking bounds allow (D2429): `MAX_QUOTE_LINES` lines with the widest
- * ids, quantities and prices and `MAX_LINE_OFFERS_APPLIED` offers each, plus `MAX_ORDER_DISCOUNTS_APPLIED` order
- * discounts, is about 13 KB.
- */
-export const MAX_QUOTE_TOKEN_LENGTH = 16_384;
+/** Longest quote token that is signed or read: room for the widest cart the request and stacking bounds allow. */
+export const MAX_QUOTE_TOKEN_LENGTH = 30_720;
 /** Domain label of the keyed phone hash inside the cart hash (D2421). */
 export const QUOTE_PHONE_KEY_LABEL = 'qt1-phone:';
 

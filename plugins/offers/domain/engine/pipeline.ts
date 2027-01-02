@@ -62,13 +62,8 @@ function priceOffers({ registry, snapshot, cart }: PriceCartInput): PricedOffers
   return { lines, delivery, eligible: assessment.eligible, codeRejections: codes.rejected, addons, settled };
 }
 
-/** The order discounts as the token signs them (ADR 0004 `d`). */
-const tokenDiscountsOf = (discounts: readonly OrderDiscount[]): TokenDiscount[] =>
-  discounts.map(({ amount, offerId, code }) => ({ amount, offerId, ...(code === undefined ? {} : { code }) }));
-
-/** Every applied offer with its code, as the token signs them (ADR 0004 `o`, D2445). */
-const tokenUsesOf = (applied: readonly AppliedOffer[]): TokenUse[] =>
-  applied.map(({ offerId, code }) => ({ offerId, ...(code === undefined ? {} : { code }) }));
+const signedAmountsOf = (given: readonly (OrderDiscount | AppliedOffer)[]): (TokenDiscount & TokenUse)[] =>
+  given.map(({ amount, offerId, code }) => ({ amount, offerId, ...(code === undefined ? {} : { code }) }));
 
 /**
  * Prices a cart (ADR 0004, D2412): offers by stage, then delivery → totals → nudge and suggestions. Pure: everything
@@ -98,8 +93,8 @@ export function priceCart(input: PriceCartInput): PricedQuote {
     lineProblems: [],
     tokenLines: tokenLinesOf(quoteLines),
     tokenAddons: tokenAddonsOf(quoteLines),
-    tokenDiscounts: tokenDiscountsOf(discounts),
-    tokenUses: tokenUsesOf(settled.applied),
+    tokenDiscounts: signedAmountsOf(discounts),
+    tokenUses: signedAmountsOf(settled.applied),
     phoneUsed: settled.phoneUsed,
   };
 }
