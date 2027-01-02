@@ -431,3 +431,5 @@ The full text of D6700 to D6729 and D6745 to D6748 is in `docs/roadmap/plans/P6.
 | # | Decision | Why | Cost if wrong |
 |---|---|---|---|
 | D6920 | A parcel the carrier said, 15 minutes or more after its create, it does not have is left alone for six hours on the webhook path too (issue 699). | One rule in one SQL part for both checks; unknown numbers kept spending calls meant for dispatches. | If that "none" was wrong, the parcel is taken over up to six hours later. |
+| D6921 | At most two lookups of one carrier account stay unanswered in two minutes, over the timed check and the webhooks together (issue 698). A lookup is noted before it starts, under the account's lock, so two at once count each other and never ask about the same parcel. | The breaker stops every call of the account, dispatches too, at five. | One constant; a parcel of a silent carrier is asked about later. |
+| D6922 | In a timed run the accounts take turns for the 50 places. | One silent account with many parcels would hold back every other merchant's. | One clause in the query. |

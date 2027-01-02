@@ -2,7 +2,7 @@ import { CarrierNoAnswerError, DISPATCH_ROUTES } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
-import { ParcelRepository } from '../../infrastructure/parcel.repository';
+import { UnconfirmedParcelRepository } from '../../infrastructure/unconfirmed-parcel.repository';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
 import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
@@ -154,7 +154,7 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
     await planted(accountId);
     await kit.api().sql(`UPDATE parcel SET "foundNumber" = 'T-by-hand', "handledAt" = now() WHERE id = $1`, [parcelId]);
     const before = fakes.finds.finds;
-    const parcels = suite.app.get(ParcelRepository);
+    const parcels = suite.app.get(UnconfirmedParcelRepository);
     const scopeOfB = await kit.api().scopeOf(suite.fixtures.b);
 
     const heard = await service().byNumbers(await scopeOfA(), accountId, reportOf('T-by-hand'));

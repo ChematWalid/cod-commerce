@@ -62,13 +62,15 @@ const limitsAt = (at: number): [askedBefore: Date, waitingBefore: Date] => [
 ];
 
 // On the partial index `parcel_unconfirmed`.
-const UNCONFIRMED_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
+const UNCONFIRMED_SQL = `SELECT due."id"::text AS "id", due."businessId"::text AS "businessId"
+  FROM (SELECT "id", "businessId", "lookupAt",
+    row_number() OVER (PARTITION BY "carrierAccountId" ORDER BY "lookupAt" NULLS FIRST, "id") AS "turnOfAccount"
   FROM "parcel"
   WHERE ${parcelUnconfirmedSql('"parcel"')}
     AND "stateAt" > $1
     AND ("lookupAt" IS NULL OR "lookupAt" < $2)
-    AND NOT ${parcelSettledAsNoneSql('"parcel"', { answeredSince: '$3', settledAfterMs: '$4' })}
-  ORDER BY "lookupAt" NULLS FIRST, "id"
+    AND NOT ${parcelSettledAsNoneSql('"parcel"', { answeredSince: '$3', settledAfterMs: '$4' })}) due
+  ORDER BY due."turnOfAccount", due."lookupAt" NULLS FIRST, due."id"
   LIMIT $5`;
 
 const OLDEST_SQL = `SELECT min("stateAt") AS "oldest" FROM "parcel" WHERE "state" = 'dispatching'`;

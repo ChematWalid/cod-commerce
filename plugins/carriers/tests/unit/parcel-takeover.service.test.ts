@@ -57,11 +57,21 @@ describe('ParcelTakeoverService, a reported number we do not know (issue 662)', 
     { kind: 'bucket_empty', retryAfterSeconds: 3 },
     { kind: 'auth' },
   ])('hears the report again while a parcel could not be asked about (%j)', async (failure) => {
-    const { service, asked } = takeoverOf({ failure, left: [PARCEL] });
+    const { service, asked, givenBack } = takeoverOf({ failure, left: [PARCEL] });
 
     expect(await service.byNumbers(SCOPE, '9', REPORTED)).toBe('unanswered');
-    // Noted as asked only when a request reached the carrier.
-    expect(asked).toEqual(failure.kind === 'bucket_empty' ? [] : ['5']);
+    const reachedCarrier = failure.kind !== 'bucket_empty';
+    expect({ asked, givenBack }).toEqual({
+      asked: reachedCarrier ? ['5'] : [],
+      givenBack: reachedCarrier ? [] : ['5'],
+    });
+  });
+
+  it('asks nothing without a turn, and hears the report again', async () => {
+    const { service, adapter, asked } = takeoverOf({ hasTurn: false, left: [PARCEL] });
+
+    expect(await service.byNumbers(SCOPE, '9', REPORTED)).toBe('unanswered');
+    expect([adapter.finds, asked]).toEqual([0, []]);
   });
 
   it('is done with a number once every parcel it may be of was asked about', async () => {
@@ -230,6 +240,9 @@ describe('ParcelTakeoverService, the timed check (issue 662)', () => {
             ...ports.parcels,
             find: (_scope, id) => Promise.resolve(parcelOf(id)),
             ofOrders: (_scope, ids) => Promise.resolve(ids.map(parcelOf)),
+          },
+          unconfirmed: {
+            ...ports.unconfirmed,
             asked: (_scope, id) => (lookupAt.set(id, 1), Promise.resolve()),
           },
           due: {
@@ -256,6 +269,14 @@ describe('ParcelTakeoverService, the timed check (issue 662)', () => {
       expect(reached).toEqual(['up']);
     },
   );
+
+  it('leaves a parcel without a turn due, so the next run asks about it', async () => {
+    const { service, adapter, asked } = takeoverOf({ hasTurn: false });
+
+    await service.runDue();
+
+    expect([adapter.finds, asked]).toEqual([0, []]);
+  });
 
   it('notes a parcel as asked when the lookup throws, so it does not stay first', async () => {
     const { service, asked } = takeoverOf({

@@ -75,6 +75,9 @@ export const TAKEOVER_NONE_ASK_AGAIN_MS = 6 * 60 * 60_000;
 /** The most parcels one timed run asks about. */
 export const TAKEOVER_RUN_PARCELS = 50;
 
+export const LOOKUPS_UNANSWERED_MAX = 2;
+export const LOOKUPS_UNANSWERED_WINDOW_MS = 120_000;
+
 /** The detail of a parcel the carrier may have as an older version of the order, or under an older login (B1). */
 export const OUTDATED_DETAIL = 'outdated';
 /** The detail of a parcel taken over whose order could not follow it, so its cash is not expected yet. */

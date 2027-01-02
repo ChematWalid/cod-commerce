@@ -29,9 +29,10 @@ export interface UnconfirmedParcels {
   /** Which of the numbers a member already dealt with by hand. */
   handledAmong(scope: TenantScope, carrierAccountId: string, numbers: readonly string[]): Promise<readonly string[]>;
   asked(scope: TenantScope, id: string, at: Date, word: CarrierWord): Promise<void>;
+  lookupsUnansweredSince(scope: TenantScope, carrierAccountId: string, since: Date): Promise<number>;
 }
 
-/** Every business's unconfirmed parcels that are due, ids only, for the timed check. */
+/** Every business's unconfirmed parcels that are due, ids only, for the timed check; the accounts take turns. */
 export interface DueUnconfirmed {
   unconfirmedDue(query: UnconfirmedQuery): Promise<readonly { readonly id: string; readonly businessId: BusinessId }[]>;
 }
