@@ -1,0 +1,89 @@
+import {
+  confirmationRateOf,
+  deliveryRateOf,
+  type Figure,
+  type PerDelivered,
+  type Pnl,
+  type PnlCategory,
+  type PnlGroup,
+  type PnlPart,
+  PROFIT_LINES,
+  type ProfitGroup,
+  type ProfitLineKey,
+  wholePercentOf,
+  wholeQuotientOf,
+} from '@cod/shared';
+import type { OrderCounts, ReportRow } from './report-facts';
+import { seriesOf, sumOf } from './series';
+
+export interface PnlFacts {
+  readonly days: Pnl['days'];
+  readonly isOneStore: boolean;
+  readonly rows: readonly ReportRow[];
+  readonly orders: OrderCounts;
+  readonly missingCount: number;
+  readonly seesCategories: boolean;
+}
+
+const GROUPS: readonly ProfitGroup[] = [...new Set(PROFIT_LINES.map(({ group }) => group))];
+const AFTER_GROSS_PROFIT: readonly ProfitGroup[] = ['ads', 'expenses'];
+const SHOWN_WITH_AN_AMOUNT_ONLY: readonly ProfitGroup[] = ['carriers'];
+
+const figureOf = (amount: number, collected: number): Figure => ({
+  amount,
+  percent: collected > 0 ? wholePercentOf(amount, collected) : null,
+});
+
+function categoriesIn(rows: readonly ReportRow[]): readonly PnlCategory[] {
+  const keys = new Set(rows.flatMap(({ category }) => category ?? []));
+  return [...keys].sort().map((key) => ({ key, amount: sumOf(rows.filter(({ category }) => category === key)) }));
+}
+
+function partOf(line: ProfitLineKey, hasCategories: boolean, rows: readonly ReportRow[]): PnlPart {
+  const ofLine = rows.filter((row) => row.line === line);
+  return { line, amount: sumOf(ofLine), ...(hasCategories && { categories: categoriesIn(ofLine) }) };
+}
+
+function groupsOf(rows: readonly ReportRow[], seesCategories: boolean): readonly PnlGroup[] {
+  const groups = GROUPS.map((key) => {
+    const hasCategories = seesCategories && AFTER_GROSS_PROFIT.includes(key);
+    const lines = PROFIT_LINES.filter(({ group }) => group === key);
+    const parts = lines.map(({ key: line }) => partOf(line, hasCategories, rows));
+    return { key, amount: sumOf(parts), parts };
+  });
+  const collected = sumOf(groups.filter(({ key }) => key === 'collected'));
+  return groups.map((group) => ({ ...group, ...figureOf(group.amount, collected) }));
+}
+
+const isShown = ({ key, parts }: PnlGroup): boolean =>
+  !SHOWN_WITH_AN_AMOUNT_ONLY.includes(key) || parts.some(({ amount }) => amount !== 0);
+
+function perDeliveredOf(net: number, delivered: number, isIncomplete: boolean): PerDelivered {
+  if (delivered === 0) return { state: 'none' };
+  return isIncomplete ? { state: 'incomplete' } : { state: 'known', amount: wholeQuotientOf(net, delivered) };
+}
+
+export function pnlOf({ days, isOneStore, rows, orders, missingCount, seesCategories }: PnlFacts): Pnl {
+  const counted = rows.filter(({ isShared }) => !isShared);
+  const groups = groupsOf(counted, seesCategories);
+  const amountIn = (keys: readonly ProfitGroup[]) => sumOf(groups.filter(({ key }) => keys.includes(key)));
+  const [collected, net] = [amountIn(['collected']), sumOf(groups)];
+  const { delivered, cameBack, confirmed, placed } = orders;
+  return {
+    days,
+    groups: groups.filter(isShown),
+    grossProfit: figureOf(net - amountIn(AFTER_GROSS_PROFIT), collected),
+    netProfit: figureOf(net, collected),
+    sharedElsewhere: isOneStore ? sumOf(rows.filter(({ isShared }) => isShared)) : null,
+    missingCount,
+    perDelivered: perDeliveredOf(
+      net,
+      delivered,
+      counted.some(({ isUnknown }) => isUnknown),
+    ),
+    adCostPerDelivered: delivered === 0 ? null : wholeQuotientOf(0 - amountIn(['ads']), delivered),
+    deliveryRate: deliveryRateOf({ delivered, cameBack }),
+    confirmationRate: confirmationRateOf({ confirmed, all: placed }),
+    series: seriesOf(days, counted),
+  };
+}

@@ -1,0 +1,92 @@
+import { z } from 'zod';
+import { idSchema } from '../ids/id-schema';
+import type { ProfitGroup, ProfitLineKey } from './profit-line-rules';
+import type { Rate } from './rates';
+
+/** The profit routes under the Vendure server. */
+export const PROFIT_ROUTES = {
+  report: '/finance/pnl',
+  health: '/finance/health',
+} as const;
+
+/** The most days one report covers, the first and the last included. */
+export const PROFIT_RANGE_MAX_DAYS = 366;
+
+const DAY_MS = 86_400_000;
+
+const isReportRange = ({ from, to }: { readonly from: string; readonly to: string }): boolean => {
+  const days = (Date.parse(to) - Date.parse(from)) / DAY_MS + 1;
+  return days >= 1 && days <= PROFIT_RANGE_MAX_DAYS;
+};
+
+/** The days a report is asked for, both included, and the store it is limited to. */
+export const profitRangeQuerySchema = z
+  .strictObject({ from: z.iso.date(), to: z.iso.date(), storeId: idSchema.optional() })
+  .refine(isReportRange);
+export type ProfitRangeQuery = z.output<typeof profitRangeQuerySchema>;
+
+/** A signed amount in whole DZD: above 0 adds to profit. `percent` is of the goods collected; null when nothing was. */
+export interface Figure {
+  readonly amount: number;
+  readonly percent: number | null;
+}
+
+export interface PnlCategory {
+  readonly key: string;
+  readonly amount: number;
+}
+
+/** One line of a group; `categories` only for who may see what costs are for. */
+export interface PnlPart {
+  readonly line: ProfitLineKey;
+  readonly amount: number;
+  readonly categories?: readonly PnlCategory[];
+}
+
+export interface PnlGroup extends Figure {
+  readonly key: ProfitGroup;
+  readonly parts: readonly PnlPart[];
+}
+
+/** One day of the range: `net` is `collected` less `costs`. */
+export interface PnlDay {
+  readonly day: string;
+  readonly collected: number;
+  readonly costs: number;
+  readonly net: number;
+}
+
+/** Profit per delivered order: `incomplete` while a buy price is missing, `none` when nothing was delivered. */
+export type PerDelivered =
+  { readonly state: 'known'; readonly amount: number } | { readonly state: 'incomplete' } | { readonly state: 'none' };
+
+/** The profit report; while `missingCount` is above 0 the profit is at most what it says. */
+export interface Pnl {
+  readonly days: { readonly from: string; readonly to: string };
+  readonly groups: readonly PnlGroup[];
+  readonly grossProfit: Figure;
+  readonly netProfit: Figure;
+  /** What belongs to no single store and is not in the figures of the one asked for; null for the whole business. */
+  readonly sharedElsewhere: number | null;
+  readonly missingCount: number;
+  readonly perDelivered: PerDelivered;
+  readonly adCostPerDelivered: number | null;
+  readonly deliveryRate: Rate | null;
+  readonly confirmationRate: Rate | null;
+  readonly series: readonly PnlDay[];
+}
+
+/** What can be missing from a profit: products without a buy price, units nobody settled, refunds still owed. */
+export const PROFIT_HEALTH_KEYS = ['buy-prices', 'missing-units', 'refunds-owed'] as const;
+export type ProfitHealthKey = (typeof PROFIT_HEALTH_KEYS)[number];
+
+export interface ProfitHealthItem {
+  readonly key: ProfitHealthKey;
+  readonly count: number;
+}
+
+/** What is missing from the profit of a range; `missingCount` counts the items. */
+export interface ProfitHealthView {
+  readonly items: readonly ProfitHealthItem[];
+  readonly missingCount: number;
+}
