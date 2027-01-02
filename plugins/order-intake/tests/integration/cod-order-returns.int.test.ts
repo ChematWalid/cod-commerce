@@ -188,8 +188,7 @@ describe('cod order returns reader and writer', () => {
   it('links an exchange of an exchange without losing the first link', async () => {
     // Arrange
     const { a } = fixtures;
-    const ids: string[] = [];
-    for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const ids = await kit.seedOrders(a, 3);
     const [first = '', second = '', third = ''] = ids;
     const scope = await kit.scopeOf(a);
 
@@ -207,8 +206,7 @@ describe('cod order returns reader and writer', () => {
 
   it('leaves the current exchange of the original alone when it links another one beside it', async () => {
     const { a } = fixtures;
-    const ids: string[] = [];
-    for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const ids = await kit.seedOrders(a, 3);
     const [first = '', current = '', beside = ''] = ids;
     const scope = await kit.scopeOf(a);
 
@@ -221,8 +219,7 @@ describe('cod order returns reader and writer', () => {
 
   it('reads an order with every exchange before and after it, from any of them, and none of another business', async () => {
     const { a, b } = fixtures;
-    const ids: string[] = [];
-    for (let count = 0; count < 4; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const ids = await kit.seedOrders(a, 4);
     const [first = '', lost = '', second = '', third = ''] = ids;
     const scope = await kit.scopeOf(a);
     await writer().link(scope, { originalId: first, exchangeId: lost, credit: 3_000, isCurrent: true });
@@ -282,8 +279,7 @@ describe('cod order returns reader and writer', () => {
   it('never changes the credit of a linked exchange, nor links an order to itself (D5315)', async () => {
     // Arrange
     const { a } = fixtures;
-    const ids: string[] = [];
-    for (let count = 0; count < 3; count += 1) ids.push((await kit.seedOrder(a, a.stores[0])).id);
+    const ids = await kit.seedOrders(a, 3);
     const [original = '', exchange = '', other = ''] = ids;
     await linkInTransaction({ originalId: original, exchangeId: exchange, credit: 3_000, isCurrent: true });
     const before = await Promise.all(ids.map((id) => kit.rowOf(id)));
