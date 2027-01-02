@@ -8,9 +8,9 @@ export const productOrdersSql = ({ from, before, ...owner }: ProfitStoreParamete
   SELECT held."productId", o.id AS "codOrderId", (${endedIn} AND ${REACHED_BUYER}) AS "isDelivered",
     (${endedIn} AND ${CAME_BACK}) AS "isBack", ${placedIn} AS "isPlaced"
   FROM cod_order o
-  JOIN (
-    SELECT DISTINCT line."storeId", line."codOrderId", line."productId"
-    FROM cod_order_item line WHERE line."businessId" = ${owner.business}
-  ) held ON held."storeId" = o."storeId" AND held."codOrderId" = o.id
+  CROSS JOIN LATERAL (
+    SELECT DISTINCT line."productId" FROM cod_order_item line
+    WHERE line."businessId" = ${owner.business} AND line."storeId" = o."storeId" AND line."codOrderId" = o.id
+  ) held
   WHERE ${isSaleSql(owner)} AND (${endedIn} OR ${placedIn})`;
 };

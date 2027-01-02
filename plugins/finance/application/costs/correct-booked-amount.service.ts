@@ -21,7 +21,7 @@ export const AD_SPEND_CORRECTIONS: unique symbol = Symbol('AdSpendCorrections');
 
 export class CorrectBookedAmountService {
   constructor(
-    private readonly ports: Pick<CostPorts, 'keys' | 'ledger' | 'activity'>,
+    private readonly ports: Pick<CostPorts, 'keys' | 'ledger' | 'activity' | 'corrections'>,
     private readonly booked: BookedAmounts,
   ) {}
 
@@ -32,7 +32,7 @@ export class CorrectBookedAmountService {
     request: OperationRequest,
   ): Promise<BookedCorrection> {
     const { booked } = this;
-    const { keys, ledger, activity } = this.ports;
+    const { keys, ledger, activity, corrections } = this.ports;
     const { scope, actorId } = caller;
     const operation = await onceOrNothing(keys, scope, request, async () => {
       const { standing, walletId, currency, storeId } = await this.lockStanding(caller, id);
@@ -46,6 +46,7 @@ export class CorrectBookedAmountService {
         });
       }
       await activity.record(caller, booked.change, groupId);
+      await corrections.amountCorrected(scope, { kind: booked.kind, aboutId: id, correctionId: groupId });
       return groupId;
     });
     return { operation, walletId: (await this.lockStanding(caller, id)).walletId };

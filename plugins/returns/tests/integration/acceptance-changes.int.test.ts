@@ -23,12 +23,13 @@ const SQL = acceptanceChangesSql({ ...PARAMETERS, processedReturns: processedRet
 const DAY_MS = 86_400_000;
 
 describe('an acceptance corrected after the range of its order', { timeout: TEST_TIMEOUT_MS }, () => {
-  it('changes the delivery and the return that was processed, for its own business', async () => {
+  it('changes the day of the delivery and the day its return was processed, for its own business', async () => {
     const { a, b } = suite.fixtures;
     const { codOrderId } = await kit.aDelivered(3);
     await kit.api().asOwner(a);
     const first = await kit.accepted(codOrderId, { kept: await kit.keptOf(codOrderId, 2), cash: 3_000 });
     await processing.cameBack(first.refusedReturnId, 1, codOrderId);
+    await kit.set(codOrderId, `"deliveredAt" = "deliveredAt" - INTERVAL '1 day'`);
     const rangeEnd = new Date();
     const changes = async ({ businessId } = a) =>
       (
@@ -36,7 +37,7 @@ describe('an acceptance corrected after the range of its order', { timeout: TEST
           .api()
           .sql<{ codOrderId: string; kind: string; storeId: string }>(SQL, [
             businessId,
-            new Date(rangeEnd.getTime() - DAY_MS),
+            new Date(rangeEnd.getTime() - 2 * DAY_MS),
             rangeEnd,
           ])
       )

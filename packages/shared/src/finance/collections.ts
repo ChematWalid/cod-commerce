@@ -3,6 +3,7 @@ import { idSchema } from '../ids/id-schema';
 import differences from './collection-differences.json';
 import {
   amountOrNoneSchema,
+  daySchema,
   noteSchema,
   occurredAtSchema,
   once,
@@ -85,7 +86,7 @@ export const collectionBodySchema = z.strictObject({
 /** `deliveredBefore` is a day in the business's time zone, today at the latest. */
 export const openingBalanceBodySchema = z.strictObject({
   deliveryAgentId: idSchema,
-  deliveredBefore: z.iso.date(),
+  deliveredBefore: daySchema,
   heldKey: heldKeySchema,
   leaveOutOrderIds: orderIdsSchema.optional(),
   note: noteSchema,
@@ -115,7 +116,7 @@ export const collectionUndoBodySchema = z.strictObject({ note: noteSchema, ...on
 const { limit } = pageFields;
 
 export const heldOrdersQuerySchema = z.strictObject({
-  deliveredBefore: z.iso.date().optional(),
+  deliveredBefore: daySchema.optional(),
   cursor: idSchema.optional(),
   limit,
 });

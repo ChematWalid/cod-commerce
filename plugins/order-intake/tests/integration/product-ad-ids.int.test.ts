@@ -7,6 +7,7 @@ import { orderIntakeTestEnvironment } from './order-intake-test-plugins';
 const BOOT_TIMEOUT_MS = 120_000;
 const SNOWFLAKE_WORKER_ID = 983;
 const PRODUCT = '3';
+const MANY = 10;
 
 describe("the ads that brought a product's orders", () => {
   const { server, adminClient } = orderIntakeTestEnvironment(SNOWFLAKE_WORKER_ID, 'test-product-ad-ids');
@@ -40,9 +41,27 @@ describe("the ads that brought a product's orders", () => {
     await kit.sql('UPDATE cod_order_item SET "productId" = 4 WHERE "codOrderId" = $1', [other]);
 
     const adsOf = async (business: BusinessFixture) =>
-      server.app.get(ProductAdIdsReader).of(await kit.scopeOf(business), PRODUCT);
+      server.app.get(ProductAdIdsReader).of(await kit.scopeOf(business), PRODUCT, MANY);
 
     expect(await adsOf(a)).toEqual([{ adId: 'ad-1', campaign: 'Spring', orders: 2 }]);
     expect(await adsOf(b)).toEqual([{ adId: 'ad-b', campaign: null, orders: 1 }]);
+  });
+
+  it('are neither listed nor known by their spam orders, and are listed up to a number', async () => {
+    const { a } = fixtures;
+    const reader = server.app.get(ProductAdIdsReader);
+    const scope = await kit.scopeOf(a);
+    await orderFrom(a, { adId: 'ad-rare' }, '2026-03-01Z');
+    const spam = await orderFrom(a, { adId: 'ad-of-a-bot' }, '2026-03-01Z');
+    await kit.sql('UPDATE cod_order SET "isSpam" = true WHERE id = $1', [spam]);
+
+    expect((await reader.of(scope, PRODUCT, MANY)).map(({ adId }) => adId)).toEqual(['ad-1', 'ad-rare']);
+    expect((await reader.of(scope, PRODUCT, 1)).map(({ adId }) => adId)).toEqual(['ad-1']);
+    expect([
+      await reader.isOf(scope, PRODUCT, 'ad-rare'),
+      await reader.isOf(scope, PRODUCT, 'ad-of-a-bot'),
+      await reader.isOf(scope, PRODUCT, 'ad-2'),
+      await reader.isOf(await kit.scopeOf(fixtures.b), PRODUCT, 'ad-1'),
+    ]).toEqual([true, false, false, false]);
   });
 });

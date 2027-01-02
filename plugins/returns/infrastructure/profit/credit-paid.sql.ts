@@ -1,22 +1,21 @@
 import { type ProfitParameters, reachedBuyerSql } from '@cod/shared';
 
-const IS_ITS_EXCHANGE = `exchanged."storeId" = original."storeId" AND exchanged."exchangeOfOrderId" = original.id`;
+export interface CreditPaidParameters extends Pick<ProfitParameters, 'business'> {
+  /** A query of the exchanges to look at, each once: `codOrderId`. */
+  readonly exchanges: string;
+}
 
-/** The exchanges of a business whose credit was paid: every order before them in their chain reached the buyer (D6322). */
-export const creditPaidSql = ({ business }: Pick<ProfitParameters, 'business'>): string => `
-  WITH RECURSIVE exchanged AS MATERIALIZED (
-    SELECT o."storeId", o.id, o."exchangeOfOrderId" FROM cod_order o
-    WHERE o."businessId" = ${business} AND o."exchangeOfOrderId" IS NOT NULL
-  ), paid AS (
-    SELECT exchanged."storeId", exchanged.id AS "codOrderId"
-    FROM exchanged
-    JOIN cod_order original ON original."businessId" = ${business} AND ${IS_ITS_EXCHANGE}
-    WHERE original."exchangeOfOrderId" IS NULL AND ${reachedBuyerSql('original')}
+/** Those of some exchanges of a business whose credit was paid: every order before them in their chain reached the buyer (D6322). */
+export const creditPaidSql = ({ business, exchanges }: CreditPaidParameters): string => `
+  WITH RECURSIVE earlier AS (
+    SELECT o."storeId", o.id AS "codOrderId", o."exchangeOfOrderId" AS "originalId"
+    FROM (${exchanges}) asked
+    JOIN cod_order o ON o."businessId" = ${business} AND o.id = asked."codOrderId"
+    WHERE o."exchangeOfOrderId" IS NOT NULL
     UNION ALL
-    SELECT exchanged."storeId", exchanged.id
-    FROM paid
-    JOIN cod_order original ON original."businessId" = ${business} AND original."storeId" = paid."storeId"
-      AND original.id = paid."codOrderId" AND ${reachedBuyerSql('original')}
-    JOIN exchanged ON ${IS_ITS_EXCHANGE}
+    SELECT earlier."storeId", earlier."codOrderId", original."exchangeOfOrderId"
+    FROM earlier
+    JOIN cod_order original ON original."businessId" = ${business} AND original."storeId" = earlier."storeId"
+      AND original.id = earlier."originalId" AND ${reachedBuyerSql('original')}
   )
-  SELECT paid."storeId", paid."codOrderId" FROM paid`;
+  SELECT earlier."storeId", earlier."codOrderId" FROM earlier WHERE earlier."originalId" IS NULL`;

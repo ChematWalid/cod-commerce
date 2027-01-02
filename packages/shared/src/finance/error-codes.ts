@@ -56,6 +56,7 @@ export const FINANCE_ERROR_CODES = {
   EXPENSE_STOP_IN_PAST: 'finance.expense-stop-in-past',
   EXPENSE_ENDED: 'finance.expense-ended',
   AD_SPEND_NOT_FOUND: 'finance.ad-spend-not-found',
+  AD_SPEND_TOO_OLD: 'finance.ad-spend-too-old',
   AD_NOT_OF_PRODUCT: 'finance.ad-not-of-product',
   RATE_MISSING: 'finance.rate-missing',
   IDEMPOTENCY_KEY_REUSED: 'finance.idempotency-key-reused',

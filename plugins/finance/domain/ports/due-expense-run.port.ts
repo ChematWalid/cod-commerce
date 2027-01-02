@@ -27,4 +27,5 @@ export interface BookedExpense {
 export interface ExpenseSignals {
   booked(tx: TenantScope, expense: BookedExpense): Promise<void>;
   failed(expense: DueExpense, error: unknown): void;
+  traced<T>(run: () => Promise<T>): Promise<T>;
 }

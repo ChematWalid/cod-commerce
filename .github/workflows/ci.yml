@@ -316,8 +316,12 @@ jobs:
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-finance -- --shard=4/5
           - part: finance-5
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-finance -- --shard=5/5
-          - part: profit
-            command: pnpm exec turbo run test:integration --filter=@cod/plugin-profit
+          - part: profit-1
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-profit -- tests/integration/profit-size.int.test.ts tests/integration/profit-views-sums.int.test.ts
+          - part: profit-2
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-profit -- --exclude=tests/integration/profit-size.int.test.ts --exclude=tests/integration/profit-views-sums.int.test.ts --shard=1/2
+          - part: profit-3
+            command: pnpm exec turbo run test:integration --filter=@cod/plugin-profit -- --exclude=tests/integration/profit-size.int.test.ts --exclude=tests/integration/profit-views-sums.int.test.ts --shard=2/2
           - part: carrier-yalidine
             command: pnpm exec turbo run test:integration --filter=@cod/plugin-carrier-yalidine
           - part: carrier-ecotrack

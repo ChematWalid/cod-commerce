@@ -1,5 +1,6 @@
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
+import { type Span, SpanStatusCode, trace, type Tracer } from '@opentelemetry/api';
 import type { RequestContext } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InvalidAmountError } from '../../domain/errors';
@@ -46,6 +47,26 @@ describe('the signals of booked costs', () => {
         failure: 'InvalidAmountError (finance.invalid-amount)',
       },
     ]);
+  });
+
+  it('put the daily booking in a span that ends marked when it fails', async () => {
+    const { signals } = booted();
+    const span = { setStatus: vi.fn(), end: vi.fn() };
+    const names: string[] = [];
+    vi.spyOn(trace, 'getTracer').mockReturnValue({
+      startActiveSpan: (name: string, work: (active: Span) => unknown) => {
+        names.push(name);
+        return work(span as unknown as Span);
+      },
+    } as unknown as Tracer);
+
+    expect(await signals.traced(() => Promise.resolve(3))).toBe(3);
+    expect(span.setStatus).not.toHaveBeenCalled();
+    await expect(signals.traced(() => Promise.reject(new InvalidAmountError()))).rejects.toThrow(InvalidAmountError);
+
+    expect(names).toEqual(['finance.expenses.book_due', 'finance.expenses.book_due']);
+    expect(span.setStatus).toHaveBeenCalledWith({ code: SpanStatusCode.ERROR });
+    expect(span.end).toHaveBeenCalledTimes(2);
   });
 
   it('start every failure at 0, so that the first one is an increase', () => {

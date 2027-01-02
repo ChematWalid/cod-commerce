@@ -1,27 +1,34 @@
 import type { ProfitParameters } from '@cod/shared';
 
-const broughtBySql = (order: string): string =>
-  `${order}.id AS "firstOrderId", ${order}."attribution" ->> 'adId' AS "adId",
-      ${order}."attribution" ->> 'utmCampaign' AS campaign`;
+export interface OrderOriginsParameters extends Pick<ProfitParameters, 'business'> {
+  /** A query of the orders to read, each once: `codOrderId`. */
+  readonly orders: string;
+}
 
-/** The wilaya of each order of a business, and the ad and campaign that brought it, with the order they came with: for an exchange, and for the order of a found parcel, those of the first order of its chain (D6427, D6442). */
-export const orderOriginsSql = ({ business }: Pick<ProfitParameters, 'business'>): string => `
-  WITH RECURSIVE made AS MATERIALIZED (
-    SELECT o.id, COALESCE(o."exchangeOfOrderId", o."foundParcelOfOrderId") AS "madeFor" FROM cod_order o
-    WHERE o."businessId" = ${business}
-      AND (o."exchangeOfOrderId" IS NOT NULL OR o."foundParcelOfOrderId" IS NOT NULL)
-  ), later AS (
-    SELECT made.id, ${broughtBySql('first')}
-    FROM made
-    JOIN cod_order first ON first."businessId" = ${business} AND first.id = made."madeFor"
-    WHERE first."exchangeOfOrderId" IS NULL AND first."foundParcelOfOrderId" IS NULL
+const orderSql = (business: string, id: string): string => `
+    CROSS JOIN LATERAL (
+      SELECT one."wilayaCode", one."attribution" ->> 'adId' AS "adId",
+        COALESCE(one."exchangeOfOrderId", one."foundParcelOfOrderId") AS "madeFor"
+      FROM cod_order one WHERE one."businessId" = ${business} AND one.id = ${id} LIMIT 1
+    ) o`;
+
+/** The wilaya of each of some orders of a business, and the ad that brought it: for an exchange, and for the order of a found parcel, that of the first order of its chain (D6427, D6442). */
+export const orderOriginsSql = ({ business, orders }: OrderOriginsParameters): string => `
+  WITH RECURSIVE earlier AS (
+    SELECT asked."codOrderId", o."wilayaCode", o."adId", o."madeFor"
+    FROM (${orders}) asked${orderSql(business, 'asked."codOrderId"')}
     UNION ALL
-    SELECT made.id, later."firstOrderId", later."adId", later.campaign FROM later JOIN made ON made."madeFor" = later.id
+    SELECT earlier."codOrderId", earlier."wilayaCode", o."adId", o."madeFor"
+    FROM earlier${orderSql(business, 'earlier."madeFor"')}
   )
-  SELECT o.id AS "codOrderId", o."wilayaCode", later."firstOrderId", later."adId", later.campaign
-  FROM later
-  JOIN cod_order o ON o."businessId" = ${business} AND o.id = later.id
-  UNION ALL
-  SELECT o.id, o."wilayaCode", ${broughtBySql('o')}
-  FROM cod_order o
-  WHERE o."businessId" = ${business} AND o."exchangeOfOrderId" IS NULL AND o."foundParcelOfOrderId" IS NULL`;
+  SELECT earlier."codOrderId", earlier."wilayaCode", earlier."adId" FROM earlier WHERE earlier."madeFor" IS NULL`;
+
+/** The campaign name the newest order that the ad `ad` itself brought to a business came with, spam left out (D6427). */
+export const campaignOfAdSql = ({
+  business,
+  ad,
+}: Pick<ProfitParameters, 'business'> & { readonly ad: string }): string => `
+  SELECT brought."attribution" ->> 'utmCampaign' FROM cod_order brought
+  WHERE brought."businessId" = ${business} AND brought."attribution" ->> 'adId' = ${ad}
+    AND brought."exchangeOfOrderId" IS NULL AND brought."foundParcelOfOrderId" IS NULL AND NOT brought."isSpam"
+  ORDER BY brought.id DESC LIMIT 1`;

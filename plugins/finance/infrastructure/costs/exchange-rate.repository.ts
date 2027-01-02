@@ -35,6 +35,10 @@ export class ExchangeRateRepository implements ExchangeRates {
     return (await this.rates.count(scope, { currency, validFrom: LessThanOrEqual(day) })) > 0;
   }
 
+  async isAnyOf(scope: TenantScope, currency: WalletCurrency): Promise<boolean> {
+    return (await this.rates.count(scope, { currency })) > 0;
+  }
+
   async latestFirst(scope: TenantScope, window: PageWindow): Promise<readonly ListedExchangeRate[]> {
     const rows = await latestDayFirst(tenantQuery(scope, this.rates, 'rate'), 'rate.validFrom', window).getMany();
     return rows.map(({ id, currency, dzdPer100, validFrom, actorId, createdAt }) => ({

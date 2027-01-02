@@ -6,7 +6,7 @@ import {
   type PermissionKey,
   type RefundEntryKind,
 } from '@cod/shared';
-import type { ChangeRight, CostRight } from '../domain/costs/expense';
+import type { ChangeRight, CostRight } from '../domain/costs/rights';
 import type { AmountChange } from '../domain/dues/compensation';
 
 export { FINANCE_KEYS_OF, NAMES_A_WALLET };

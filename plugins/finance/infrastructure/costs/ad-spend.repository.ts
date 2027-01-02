@@ -5,7 +5,7 @@ import {
   TenantRepositoryFactory,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import type { TenantScope, WalletCurrency } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { NewAdSpend } from '../../domain/costs/ad-spend';
@@ -38,6 +38,7 @@ const spendOf = (row: AdSpendEntity): NewAdSpend => ({
 
 @Injectable()
 export class AdSpendRepository implements AdSpends, BookedAmounts {
+  readonly kind = 'ad-spend';
   readonly ledgerType = 'ad-spend-correction';
   readonly change = 'ad-spend-corrected';
   private readonly spends: TenantRepository<AdSpendEntity>;
@@ -61,6 +62,10 @@ export class AdSpendRepository implements AdSpends, BookedAmounts {
 
   async appendCorrection(tx: TenantScope, aboutId: string, correction: NewCorrection): Promise<string> {
     return this.append(tx, { ...spendOf(await this.locked(tx, aboutId)), ...correction }, aboutId);
+  }
+
+  async isAnyIn(scope: TenantScope, currency: WalletCurrency): Promise<boolean> {
+    return (await this.spends.count(scope, { currency })) > 0;
   }
 
   async latestFirst(scope: TenantScope, days: BookedDays, window: PageWindow): Promise<readonly ListedAdSpend[]> {

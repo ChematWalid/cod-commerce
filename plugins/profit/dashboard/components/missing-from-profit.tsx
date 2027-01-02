@@ -5,16 +5,13 @@ import type { ReactNode } from 'react';
 import { PROFIT_HEALTH_TEST_ID } from '../constants';
 import { useNoFixedCosts } from '../hooks/use-no-fixed-costs';
 import type { ReportAccess } from '../model/access';
-import type { ReportParams } from '../model/report-search';
-import { useProfitHealth } from '../queries';
 import { AddBuyPrices } from './add-buy-prices';
 import { GoTo } from './go-to';
-import { Loaded } from './list-states';
 
 interface MissingProps {
   readonly scope: StoreScope | null;
   readonly access: ReportAccess;
-  readonly params: ReportParams;
+  readonly items: readonly ProfitHealthItem[];
 }
 
 const ITEM_IDS: Readonly<Record<ProfitHealthKey, string>> = {
@@ -39,7 +36,7 @@ function FixedCostsAnswers({ scope }: Pick<MissingProps, 'scope'>): ReactNode {
   );
 }
 
-function Answers({ itemKey, scope, access }: Omit<MissingProps, 'params'> & { readonly itemKey: ProfitHealthKey }) {
+function Answers({ itemKey, scope, access }: Omit<MissingProps, 'items'> & { readonly itemKey: ProfitHealthKey }) {
   const answers: Readonly<Record<ProfitHealthKey, ReactNode>> = {
     'buy-prices': access.addsBuyPrices && <AddBuyPrices />,
     'fixed-costs': access.addsCosts && <FixedCostsAnswers scope={scope} />,
@@ -49,7 +46,7 @@ function Answers({ itemKey, scope, access }: Omit<MissingProps, 'params'> & { re
   return <div className="flex flex-wrap gap-2 empty:hidden">{answers[itemKey]}</div>;
 }
 
-function Item({ item, ...props }: Omit<MissingProps, 'params'> & { readonly item: ProfitHealthItem }): ReactNode {
+function Item({ item, ...props }: Omit<MissingProps, 'items'> & { readonly item: ProfitHealthItem }): ReactNode {
   const { i18n } = useLingui();
   return (
     <li
@@ -62,20 +59,15 @@ function Item({ item, ...props }: Omit<MissingProps, 'params'> & { readonly item
   );
 }
 
-export function MissingFromProfit({ params, ...props }: MissingProps): ReactNode {
+export function MissingFromProfit({ items, ...props }: MissingProps): ReactNode {
   const { i18n } = useLingui();
-  const health = useProfitHealth(props.scope, params);
   return (
     <Section titleId="profit.missing">
-      <Loaded answer={health}>
-        {({ items }) => (
-          <ul aria-label={i18n._('profit.missing')} className="grid grid-cols-1 gap-2">
-            {items.map((item) => (
-              <Item key={item.key} item={item} {...props} />
-            ))}
-          </ul>
-        )}
-      </Loaded>
+      <ul aria-label={i18n._('profit.missing')} className="grid grid-cols-1 gap-2">
+        {items.map((item) => (
+          <Item key={item.key} item={item} {...props} />
+        ))}
+      </ul>
     </Section>
   );
 }

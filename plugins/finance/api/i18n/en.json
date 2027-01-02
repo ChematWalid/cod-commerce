@@ -57,6 +57,7 @@
     "finance-expense-stop-in-past": "Choose today or a later day.",
     "finance-expense-ended": "This cost has ended, so nothing of it is still to come. Add a new one instead.",
     "finance-ad-spend-not-found": "This ad spend was not found.",
+    "finance-ad-spend-too-old": "Ad spend can be recorded at most one year back. Choose a later day.",
     "finance-ad-not-of-product": "No order of this product came from this ad. Choose another ad.",
     "finance-rate-missing": "This currency has no exchange rate for that day. Set the rate first, then save again.",
     "finance-idempotency-key-reused": "This form was already used for something else. Reload the page and try again.",

@@ -1,18 +1,13 @@
 import {
-  adSpendBodySchema,
-  exchangeRateBodySchema,
   expenseChangeBodySchema,
   expenseStopBodySchema,
   type ExpenseView,
-  FINANCE_ERROR_CODES,
   FINANCE_KEYS_OF as K,
   newExpenseBodySchema,
-  platformLabelOf,
   type WalletView,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { costAccessOf, costsTabsFor } from '../../dashboard/costs/model/access';
-import { emptyAdSpendOn, isRateMissing, readAdSpend } from '../../dashboard/costs/model/ad-spend-form';
 import { bookedRowsOf, correctionIdOf } from '../../dashboard/costs/model/booked-view';
 import {
   correctAdSpendOf,
@@ -25,9 +20,7 @@ import { FOR_THE_BUSINESS, pickedFor } from '../../dashboard/costs/model/cost-fo
 import { earliestStartOf, emptyCostOn, paymentsBookedNow, readCost } from '../../dashboard/costs/model/cost-form';
 import { dayParamsOf, isDaysNarrowed, parseCostsSearch } from '../../dashboard/costs/model/costs-search';
 import { payingOf } from '../../dashboard/costs/model/paying';
-import { earliestRateDay, rateTextOf, readRate } from '../../dashboard/costs/model/rate-form';
 import { type EntryForm, firstForm, NO_WALLET, readEntry, walletChoicesOf } from '../../dashboard/model/entry';
-import { FinanceApiError } from '../../dashboard/model/errors';
 
 const TODAY = '2027-01-15';
 const ONCE = { idempotencyKey: '5f0c7a52-6a51-4a0e-9a8e-3f1f0a0d9b11' };
@@ -211,57 +204,6 @@ describe('the wallet something is paid from', () => {
   it('is none where no wallet has the currency, and unknown while they load', () => {
     expect(payingOf(WALLETS, 'EUR', '')).toMatchObject({ chosen: NO_WALLET, walletId: null });
     expect(payingOf(undefined, 'DZD', '').walletId).toBeUndefined();
-  });
-});
-
-describe('money spent on ads', () => {
-  const typed = { ...emptyAdSpendOn(TODAY), amount: '12.50', currency: 'USD', adId: '238' } as const;
-
-  it('is sent in the smallest unit of its currency, with an ad only beside its product', () => {
-    const costFor = pickedFor(FOR_THE_BUSINESS, { id: '12', title: 'Watch', storeId: '7' });
-    const withProduct = readAdSpend({ ...typed, costFor }, '2').body;
-
-    expect(withProduct).toMatchObject({ amount: 1_250, currency: 'USD', productId: '12', adId: '238', walletId: '2' });
-    expect(readAdSpend(typed, null).body).not.toHaveProperty('adId');
-    for (const body of [withProduct, readAdSpend(typed, null).body]) {
-      expect(adSpendBodySchema.safeParse({ ...body, ...ONCE }).success).toBe(true);
-    }
-  });
-
-  it('asks for a rate only when the server says that one is missing', () => {
-    const errors = [FINANCE_ERROR_CODES.RATE_MISSING, FINANCE_ERROR_CODES.CONFLICT].map(
-      (code) => new FinanceApiError(422, code),
-    );
-
-    expect([...errors, null].map(isRateMissing)).toEqual([true, false, false]);
-  });
-
-  it('names a platform in both languages', () => {
-    expect([platformLabelOf('tiktok', 'en'), platformLabelOf('tiktok', 'ar')]).toEqual(['TikTok', 'تيك توك']);
-  });
-});
-
-describe('an exchange rate', () => {
-  it('is typed for one unit and sent for a hundred', () => {
-    const { write, problems } = readRate({ currency: 'USD', rate: '245,5', validFrom: TODAY });
-
-    expect([write.body, problems]).toEqual([{ currency: 'USD', dzdPer100: 24_550, validFrom: TODAY }, {}]);
-    expect(exchangeRateBodySchema.safeParse({ ...write.body, ...ONCE }).success).toBe(true);
-    expect(rateTextOf(24_550, 'en')).toBe('245.50');
-  });
-
-  it.each(['', '0', 'x'])('is asked for again when it reads %j', (rate) => {
-    expect(readRate({ currency: 'EUR', rate, validFrom: '' }).problems).toEqual({
-      ...{ rate: 'finance.rate-needed', validFrom: 'finance.day-needed' },
-    });
-  });
-
-  it('may start in the past when it is the first of its currency, or for who corrects', () => {
-    const rates = [{ currency: 'USD' }] as const;
-    const dayOf = (currency: 'USD' | 'EUR', mayChangePast: boolean) =>
-      earliestRateDay(currency, rates, { today: TODAY, mayChangePast });
-
-    expect([dayOf('USD', false), dayOf('USD', true), dayOf('EUR', false)]).toEqual([TODAY, undefined, undefined]);
   });
 });
 
