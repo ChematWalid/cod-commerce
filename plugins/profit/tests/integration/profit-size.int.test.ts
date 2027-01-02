@@ -1,8 +1,10 @@
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, expect, it } from 'vitest';
+import { costsKit } from '../../../finance/tests/integration/costs-kit';
 import { CHANGE_COUNT_SQL } from '../../infrastructure/profit-changes.sql';
 import { REPORT_ROWS_SQL } from '../../infrastructure/report-rows.sql';
 import { DELIVERY, GOODS, profitKit } from './profit-kit';
+import { viewsHttpKit } from './views-http-kit';
 
 const kit = profitKit(1014);
 const { a, b, cameBack, changes, placed, report, sql, store } = kit;
@@ -91,3 +93,27 @@ it.each([
 
   expect(lines.filter((line) => BIG_TABLES.some((table) => line.includes(`Seq Scan on ${table} `)))).toEqual([]);
 });
+
+it('shows the products, wilayas and ads of 30 000 orders, which add up to the report, within 6 seconds each', async () => {
+  const slowestMs = 6_000;
+  const views = viewsHttpKit(kit);
+  const productId = await costsKit(kit).productIn(a(), a().stores[0]);
+  await sql('UPDATE cod_order_item SET "productId" = $2 WHERE "businessId" = $1', [a().businessId, productId]);
+  const inTime = async <T>(what: string, work: () => Promise<T>): Promise<T> => {
+    const start = performance.now();
+    const answer = await work();
+    const took = Math.round(performance.now() - start);
+    process.stdout.write(`the ${what} of ${String(ORDERS)} orders in ${String(took)} ms\n`);
+    expect(took).toBeLessThan(slowestMs);
+    return answer;
+  };
+
+  const { rows, tiedToNoProduct = 0 } = await inTime('products', () => views.products(RANGE));
+  const wilayas = await inTime('wilayas', () => views.wilayas(productId, RANGE));
+  const ads = await inTime('ads', () => views.ads(productId, RANGE));
+
+  const [profit = 0] = rows.map((row) => row.profit);
+  expect(profit + tiedToNoProduct).toBe((await report(RANGE)).netProfit.amount);
+  expect(wilayas.rows.map(({ profitBeforeAds }) => profitBeforeAds)).toEqual([profit]);
+  expect(ads.rows.map(({ profitAfterAds }) => profitAfterAds)).toEqual([profit]);
+}, 90_000);
