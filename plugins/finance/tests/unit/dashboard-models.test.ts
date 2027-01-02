@@ -1,7 +1,7 @@
-import { FINANCE_KEYS_OF as K } from '@cod/shared';
+import { FINANCE_KEYS_OF as K, signOf, sizeOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { accessOf, FINANCE_TABS, tabShown, tabsFor } from '../../dashboard/model/access';
-import { amountTextOf, signOf, sizeOf, typedAmountOf } from '../../dashboard/model/amount';
+import { amountTextOf, typedAmountOf } from '../../dashboard/model/amount';
 import { isNarrowed, ledgerParamsOf, parseFinanceSearch } from '../../dashboard/model/finance-search';
 
 const holding = (...keys: string[]) => accessOf(new Set(keys));

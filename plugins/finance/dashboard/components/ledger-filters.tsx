@@ -1,8 +1,9 @@
-import { ChoiceField, DateField, ListToolbar } from '@cod/plugin-merchant-shell/shell-api';
+import { ChoiceField, ListToolbar } from '@cod/plugin-merchant-shell/shell-api';
 import { LEDGER_DIRECTIONS, LEDGER_TYPES, type WalletView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { SearchState } from '../hooks/use-finance-search';
+import { DayFilters } from './day-filters';
 import { DIRECTION_IDS, LEDGER_TYPE_IDS } from '../model/ledger-view';
 
 interface LedgerFiltersProps extends SearchState {
@@ -45,27 +46,11 @@ function ChoiceFilters({ wallets, search, change }: LedgerFiltersProps): ReactNo
 }
 
 export function LedgerFilters(props: LedgerFiltersProps): ReactNode {
-  const { i18n } = useLingui();
   const { search, change } = props;
   return (
     <ListToolbar>
       <ChoiceFilters {...props} />
-      <DateField
-        label={i18n._('finance.from')}
-        value={search.from}
-        max={search.to}
-        onChange={(from) => {
-          change({ from });
-        }}
-      />
-      <DateField
-        label={i18n._('finance.to')}
-        value={search.to}
-        min={search.from}
-        onChange={(to) => {
-          change({ to });
-        }}
-      />
+      <DayFilters search={search} change={change} />
     </ListToolbar>
   );
 }

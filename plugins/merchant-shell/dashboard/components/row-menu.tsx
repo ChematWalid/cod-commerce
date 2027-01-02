@@ -4,6 +4,7 @@ import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMe
 import type { ReactNode } from 'react';
 
 interface RowMenuProps<Action extends string> {
+  readonly labelId: string;
   readonly name: string;
   readonly actions: readonly Action[];
   readonly labelIds: Readonly<Record<Action, string>>;
@@ -11,10 +12,11 @@ interface RowMenuProps<Action extends string> {
   readonly onChoose: (action: Action) => void;
 }
 
+/** The rare actions of a row behind one button; `labelId` names the button after the row (`{name}`). */
 export function RowMenu<Action extends string>(props: RowMenuProps<Action>): ReactNode {
   const { i18n } = useLingui();
-  const { name, actions, labelIds, destructive, onChoose } = props;
-  const label = i18n._('inventory.more-of', { name: isolateName(name) });
+  const { labelId, name, actions, labelIds, destructive, onChoose } = props;
+  const label = i18n._(labelId, { name: isolateName(name) });
   if (actions.length === 0) return null;
   return (
     <DropdownMenu>

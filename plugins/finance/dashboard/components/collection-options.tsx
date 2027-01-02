@@ -1,10 +1,10 @@
+import { HOME_CURRENCY, signOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode, Ref } from 'react';
 import type { HomeWallet } from '../hooks/use-home-wallet';
-import { HOME_CURRENCY, signOf } from '../model/amount';
 import { isOrderLeftOut } from '../model/collection-form';
 import type { CollectionPartProps } from './collection-reasons';
-import { AmountField, WalletField } from './entry-fields';
+import { AmountField, WalletField } from './money-fields';
 import { OrderTicks } from './held-order-picker';
 import { ReceivedOnField } from './received-on';
 

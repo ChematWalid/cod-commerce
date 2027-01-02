@@ -15,8 +15,8 @@ cd "$(dirname "$0")/../.."
 export EV_SESSION=P6.S4 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
 TRANSCRIPT_COUNT=3
-SCREEN_COUNT=36
-SCREEN_PARTS=(team)
+SCREEN_COUNT=84
+SCREEN_PARTS=(team costs)
 ev_stack_env
 
 trap on_exit EXIT
@@ -29,10 +29,13 @@ ev_signins
 . scripts/evidence/lib/p4-rest.sh
 # shellcheck source=P6.S4-team-api.sh
 . scripts/evidence/P6.S4-team-api.sh
+# shellcheck source=P6.S4-costs-data.sh
+. scripts/evidence/P6.S4-costs-data.sh
 
 reset_limits
 team_setup
 team_api
+costs_setup
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 
 for part in "${SCREEN_PARTS[@]}"; do
@@ -48,13 +51,14 @@ transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
 shot_count=$(command ls "$out"/screens/*.png | command wc -l)
 ((shot_count == SCREEN_COUNT)) || fail "$shot_count screenshots, wanted $SCREEN_COUNT"
+if command grep 'px of horizontal overflow' "$work/screens.log"; then fail "a screen is wider than its window"; fi
 
 {
   command cat <<README
 # Evidence for P6.S4 (profit report, costs and ad spend)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S4.sh\` (with
-\`P6.S4-*-api.sh\`, \`P6.S4-*-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+\`P6.S4-*-api.sh\`, \`P6.S4-costs-data.sh\`, \`P6.S4-*-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
 
 - Image tagged \`$built_tag\`, last image-relevant commit \`$image_commit\`.
 

@@ -604,10 +604,6 @@ msgid "finance.col-last-collection"
 msgstr "Last collection"
 
 #. js-lingui-explicit-id
-msgid "finance.col-actions"
-msgstr "Actions"
-
-#. js-lingui-explicit-id
 msgid "finance.col-difference"
 msgstr "Difference"
 
@@ -1586,3 +1582,395 @@ msgstr "This lost parcel was not found."
 #. js-lingui-explicit-id
 msgid "finance.working-out"
 msgstr "Working out what is expected…"
+
+#. js-lingui-explicit-id
+msgid "finance.costs-title"
+msgstr "Costs"
+
+#. js-lingui-explicit-id
+msgid "finance.costs-tabs"
+msgstr "Parts of your costs"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-costs"
+msgstr "Costs"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-ad-spend"
+msgstr "Ad spend"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-rates"
+msgstr "Exchange rates"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cost"
+msgstr "Add a cost"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cost-body"
+msgstr "What you pay to run the business: rent, calls, packaging. Salaries you pay in Team are added by themselves."
+
+#. js-lingui-explicit-id
+msgid "finance.cost-added"
+msgstr "Cost added"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-saved"
+msgstr "Cost changed"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-stopped"
+msgstr "Cost stopped"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-corrected"
+msgstr "Amount corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.category"
+msgstr "What it is for"
+
+#. js-lingui-explicit-id
+msgid "finance.category-needed"
+msgstr "Choose what it is for."
+
+#. js-lingui-explicit-id
+msgid "finance.packaging-note"
+msgstr "Boxes and bags you count under Inventory, Packaging are already taken off your profit when parcels use them. Add only packaging you do not count there, such as tape."
+
+#. js-lingui-explicit-id
+msgid "finance.cost-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-name-hint"
+msgstr "For example: shop rent"
+
+#. js-lingui-explicit-id
+msgid "finance.how-often"
+msgstr "How often"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-once"
+msgstr "Once"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-weekly"
+msgstr "Every week"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-monthly"
+msgstr "Every month"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-yearly"
+msgstr "Every year"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-per-order"
+msgstr "On every delivered order"
+
+#. js-lingui-explicit-id
+msgid "finance.day"
+msgstr "Day"
+
+#. js-lingui-explicit-id
+msgid "finance.day-needed"
+msgstr "Choose a day."
+
+#. js-lingui-explicit-id
+msgid "finance.first-payment-on"
+msgstr "First payment on"
+
+#. js-lingui-explicit-id
+msgid "finance.counts-from"
+msgstr "Counts from"
+
+#. js-lingui-explicit-id
+msgid "finance.payments-booked-now"
+msgstr "{count, plural, one {# payment is recorded now.} other {# payments are recorded now.}}"
+
+#. js-lingui-explicit-id
+msgid "finance.per-order-note"
+msgstr "No wallet moves. When you pay, use Spend in Wallets."
+
+#. js-lingui-explicit-id
+msgid "finance.paid-from"
+msgstr "Paid from"
+
+#. js-lingui-explicit-id
+msgid "finance.without-wallet"
+msgstr "Not from a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.from-a-wallet"
+msgstr "From a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.no-wallet-moves"
+msgstr "No wallet moves"
+
+#. js-lingui-explicit-id
+msgid "finance.recorded-without-wallet"
+msgstr "It is recorded without taking money out of a wallet: that needs a permission you do not have."
+
+#. js-lingui-explicit-id
+msgid "finance.counts-for"
+msgstr "Counts for"
+
+#. js-lingui-explicit-id
+msgid "finance.whole-business"
+msgstr "The whole business"
+
+#. js-lingui-explicit-id
+msgid "finance.for-product-of"
+msgstr "one product of {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.a-store"
+msgstr "a store"
+
+#. js-lingui-explicit-id
+msgid "finance.only-for"
+msgstr "Only for"
+
+#. js-lingui-explicit-id
+msgid "finance.choose-product"
+msgstr "Only for one product"
+
+#. js-lingui-explicit-id
+msgid "finance.remove-product"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "finance.search-product"
+msgstr "Search for a product"
+
+#. js-lingui-explicit-id
+msgid "finance.products"
+msgstr "Products"
+
+#. js-lingui-explicit-id
+msgid "finance.no-product"
+msgstr "No product matches. Try another name."
+
+#. js-lingui-explicit-id
+msgid "finance.col-cost"
+msgstr "Cost"
+
+#. js-lingui-explicit-id
+msgid "finance.next-payment"
+msgstr "Next payment"
+
+#. js-lingui-explicit-id
+msgid "finance.until"
+msgstr "Until"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-ended"
+msgstr "Ended"
+
+#. js-lingui-explicit-id
+msgid "finance.every-amount"
+msgstr "Every amount"
+
+#. js-lingui-explicit-id
+msgid "finance.costs-empty"
+msgstr "No cost yet. Add your rent, calls and packaging, and your profit will count them."
+
+#. js-lingui-explicit-id
+msgid "finance.more-of"
+msgstr "More actions: {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.change-amount-of"
+msgstr "Change the amount of {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.change-amount-body"
+msgstr "What was already recorded stays as it is. To put a past payment right, use Correct under What was recorded."
+
+#. js-lingui-explicit-id
+msgid "finance.new-amount"
+msgstr "New amount"
+
+#. js-lingui-explicit-id
+msgid "finance.change-wallet"
+msgstr "Change the wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.change-wallet-of"
+msgstr "Which wallet pays {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.change-wallet-body"
+msgstr "It counts from the next payment on."
+
+#. js-lingui-explicit-id
+msgid "finance.change-category"
+msgstr "Change what it is for"
+
+#. js-lingui-explicit-id
+msgid "finance.change-category-of"
+msgstr "What is {name} for?"
+
+#. js-lingui-explicit-id
+msgid "finance.change-category-body"
+msgstr "What was already recorded moves with it, in past reports too."
+
+#. js-lingui-explicit-id
+msgid "finance.stop-cost"
+msgstr "Stop"
+
+#. js-lingui-explicit-id
+msgid "finance.stop-of"
+msgstr "Stop {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.stop-body"
+msgstr "Nothing is recorded after its last day. What was already recorded stays."
+
+#. js-lingui-explicit-id
+msgid "finance.last-day"
+msgstr "Last day it counts"
+
+#. js-lingui-explicit-id
+msgid "finance.booked"
+msgstr "What was recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.booked-empty"
+msgstr "Nothing recorded yet. Each payment of a cost shows here on its day."
+
+#. js-lingui-explicit-id
+msgid "finance.correct-of"
+msgstr "Correct {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.correct-cost-body"
+msgstr "Enter what it really was, or 0 to cancel it. It keeps its day, so the profit of that day changes. If it was paid from a wallet, the difference goes in or out of it."
+
+#. js-lingui-explicit-id
+msgid "finance.really-was"
+msgstr "It really was"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-cancelled"
+msgstr "Cancelled"
+
+#. js-lingui-explicit-id
+msgid "finance.corrections"
+msgstr "Corrections"
+
+#. js-lingui-explicit-id
+msgid "finance.first-recorded"
+msgstr "First recorded:"
+
+#. js-lingui-explicit-id
+msgid "finance.correction-added"
+msgstr "Corrected, added:"
+
+#. js-lingui-explicit-id
+msgid "finance.correction-taken-off"
+msgstr "Corrected, taken off:"
+
+#. js-lingui-explicit-id
+msgid "finance.salaries"
+msgstr "Salaries"
+
+#. js-lingui-explicit-id
+msgid "finance.see-payments"
+msgstr "See payments"
+
+#. js-lingui-explicit-id
+msgid "finance.hide-payments"
+msgstr "Hide payments"
+
+#. js-lingui-explicit-id
+msgid "finance.salary-payments"
+msgstr "Salaries paid"
+
+#. js-lingui-explicit-id
+msgid "finance.salaries-empty"
+msgstr "No salary was paid in this month."
+
+#. js-lingui-explicit-id
+msgid "finance.record-ad-spend"
+msgstr "Record ad spend"
+
+#. js-lingui-explicit-id
+msgid "finance.record-ad-spend-body"
+msgstr "What you paid for ads on one day. It counts in the profit of that day."
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend-recorded"
+msgstr "Ad spend recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend-empty"
+msgstr "No ad spend yet. Record what your ads cost to see what you really earn."
+
+#. js-lingui-explicit-id
+msgid "finance.ad-platform"
+msgstr "Where the ads ran"
+
+#. js-lingui-explicit-id
+msgid "finance.spent-on"
+msgstr "Day it was spent"
+
+#. js-lingui-explicit-id
+msgid "finance.col-ads"
+msgstr "Ads"
+
+#. js-lingui-explicit-id
+msgid "finance.ad"
+msgstr "Ad"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-of"
+msgstr "Ad {ad}"
+
+#. js-lingui-explicit-id
+msgid "finance.every-ad-of-product"
+msgstr "All ads of this product"
+
+#. js-lingui-explicit-id
+msgid "finance.no-ads-of-product"
+msgstr "No order of this product came from an ad yet, so it counts for the product as a whole."
+
+#. js-lingui-explicit-id
+msgid "finance.set-rate"
+msgstr "Set a rate"
+
+#. js-lingui-explicit-id
+msgid "finance.set-rate-body"
+msgstr "Ads paid in this currency are counted in dinars at this rate, until you set a newer one."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-saved"
+msgstr "Exchange rate saved"
+
+#. js-lingui-explicit-id
+msgid "finance.rate-for-one"
+msgstr "1 {currency} in dinars"
+
+#. js-lingui-explicit-id
+msgid "finance.rate-needed"
+msgstr "Enter the rate in digits, such as 245.50."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-from-day"
+msgstr "Rate from {day} on"
+
+#. js-lingui-explicit-id
+msgid "finance.col-rate"
+msgstr "Rate"
+
+#. js-lingui-explicit-id
+msgid "finance.rate-line"
+msgstr "1 {currency} = {rate} DA"
+
+#. js-lingui-explicit-id
+msgid "finance.rates-empty"
+msgstr "No exchange rate yet. You need one only for ads paid in dollars or euros."

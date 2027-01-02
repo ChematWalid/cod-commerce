@@ -1,4 +1,4 @@
-import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { TapButton, RowMenu } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateName, type PackagingView, separatorOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
@@ -7,7 +7,6 @@ import { PACKAGING_ACTION_IDS } from '../constants';
 import { useWords } from '../hooks/use-words';
 import { type PackagingAction, packagingActionsOf, type PackagingRights } from '../model/packaging';
 import { ItemName, Money } from './atoms';
-import { RowMenu } from './row-menu';
 
 export interface PackagingProps {
   readonly packaging: PackagingView;
@@ -63,6 +62,7 @@ export function PackagingActions({ packaging, rights, onOpen }: PackagingProps &
         </TapButton>
       )}
       <RowMenu
+        labelId="inventory.more-of"
         name={packaging.name}
         actions={inMenu}
         labelIds={PACKAGING_ACTION_IDS}

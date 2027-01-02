@@ -71,6 +71,13 @@ const WALLETS_PAGE_KEYS: readonly PermissionKey[] = [
   'finance.compensations.correct',
 ];
 
+const COSTS_PAGE_KEYS: readonly PermissionKey[] = [
+  'finance.expenses.view',
+  'finance.expenses.add',
+  'finance.ad-spend.view',
+  'finance.ad-spend.record',
+];
+
 function group<const Id extends ShellIconName, const Leaves extends readonly ShellLeaf[]>(
   id: Id,
   leaves: Leaves,
@@ -113,7 +120,7 @@ export const SHELL_TREE = [
   ]),
   group('finance', [
     leaf('finance.report', '/finance', ['finance.profit.view'], 'P6.S4'),
-    leaf('finance.costs', '/finance/costs', ['finance.expenses.view', 'finance.ad-spend.view'], 'P6.S4'),
+    leaf('finance.costs', '/finance/costs', COSTS_PAGE_KEYS, 'P6.S4'),
     leaf('finance.products', '/finance/products', ['finance.profit.view'], 'P6.S4'),
     leaf('finance.wilayas', '/finance/wilayas', ['finance.profit.view'], 'P6.S4'),
     leaf('finance.ads', '/finance/ads', ['finance.profit.view'], 'P6.S4'),

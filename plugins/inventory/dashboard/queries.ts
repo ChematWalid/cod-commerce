@@ -1,4 +1,4 @@
-import { type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
+import { type PickedProduct, type StoreScope, storeQuery } from '@cod/plugin-merchant-shell/shell-api';
 import {
   INVENTORY_ROUTES,
   LOCATION_ROUTES,
@@ -6,14 +6,13 @@ import {
   type MissingUnitsPage,
   PACKAGING_ROUTES,
   type PackagingView,
-  type ProductType,
   type StockHistoryPage,
   type StockListPage,
   type StockSummaryView,
 } from '@cod/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { inventoryRequest, type Write, writeFor } from './api';
-import { INVENTORY_QUERY_KEY, PRODUCT_MATCHES_LIMIT } from './constants';
+import { INVENTORY_QUERY_KEY } from './constants';
 
 const EVEN_OFFLINE = { networkMode: 'always' } as const;
 
@@ -47,22 +46,7 @@ export const usePackages = (scope: StoreScope | null) =>
 export const useMissingUnits = (scope: StoreScope | null, params: Params | null) =>
   useQuery(readOf<MissingUnitsPage>(scope, INVENTORY_ROUTES.missing, params));
 
-export interface PickedProduct {
-  readonly id: string;
-  readonly title: string;
-  readonly type: ProductType;
-  readonly variants: readonly { readonly id: string; readonly name: string; readonly sku: string }[];
-}
-
 const PRODUCTS_PATH = '/catalog/products';
-
-export const useProductMatches = (scope: StoreScope | null, text: string) =>
-  useQuery(
-    readOf<{ readonly items: readonly PickedProduct[] }>(scope, PRODUCTS_PATH, {
-      ...(text === '' ? {} : { q: text }),
-      take: String(PRODUCT_MATCHES_LIMIT),
-    }),
-  );
 
 export const useProduct = (scope: StoreScope | null, id: string) =>
   useQuery(readOf<PickedProduct>(scope, `${PRODUCTS_PATH}/${id}`, {}));

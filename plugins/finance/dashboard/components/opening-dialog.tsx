@@ -1,14 +1,14 @@
-import { DateField, Fact, Modal, CountText } from '@cod/plugin-merchant-shell/shell-api';
+import { DateField, Fact, Modal, CountText, Money, SignedMoney } from '@cod/plugin-merchant-shell/shell-api';
 import { BUSINESS_TIME_ZONE, type CollectionPreviewView, dayOf, FINANCE_ROUTES, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { DIALOG_TEST_ID } from '../constants';
 import { useWorkedOut } from '../hooks/use-worked-out';
 import { isOrderLeftOut, leftOutIdsOf } from '../model/collection-form';
-import { CARRIER_CHARGES, Money, SignedMoney } from './atoms';
+import { CARRIER_CHARGES } from './atoms';
 import type { CarrierDialogProps } from './collection-dialog';
 import { HeldChanged, WorkingOut } from './collection-summary';
-import { NoteField } from './entry-fields';
+import { NoteField } from './money-fields';
 import { OrderTicks } from './held-order-picker';
 import { WorkedOutFailure } from './worked-out-failure';
 

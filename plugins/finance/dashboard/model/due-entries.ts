@@ -6,8 +6,9 @@ import {
   isolateLtr,
   type RefundView,
   type Words,
+  HOME_CURRENCY,
 } from '@cod/shared';
-import { amountTextOf, HOME_CURRENCY } from './amount';
+import { amountTextOf } from './amount';
 import type { Entry, EntrySpec } from './entry';
 
 type EntryLabels = Readonly<Record<DueEntryKind, string>>;

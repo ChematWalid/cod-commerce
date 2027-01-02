@@ -1,10 +1,10 @@
+import { Day, Money } from '@cod/plugin-merchant-shell/shell-api';
 import type { CarrierHeldOrderView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Checkbox } from '@vendure/dashboard';
 import type { ReactNode, Ref } from 'react';
 import type { HeldOrders } from '../hooks/use-held-orders';
 import { useWords } from '../hooks/use-words';
-import { Day, Money } from './atoms';
 import { ShowMore } from './list-states';
 
 interface OrderTicksProps {
