@@ -3,6 +3,7 @@ import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { type Counter, metrics } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
 import { INVENTORY_METER_NAME, INVENTORY_METRICS } from '../domain/constants';
+import { CountTelemetry } from '../domain/ports/count-telemetry.port';
 import type { MovementEvents, RecordedMovement } from '../domain/ports/movement-recorder.port';
 import { contextOf } from './scope-context';
 
@@ -22,11 +23,15 @@ class MovementCommittedEvent extends VendureEvent {
 export class InventorySignals implements MovementEvents, OnApplicationBootstrap {
   private movements: Counter | undefined;
 
-  constructor(private readonly events: EventBus) {}
+  constructor(
+    private readonly events: EventBus,
+    private readonly counts: CountTelemetry,
+  ) {}
 
   onApplicationBootstrap(): void {
     this.events.ofType(MovementCommittedEvent).subscribe(({ businessId, movement }) => {
       this.tell(businessId, movement);
+      this.counts.answered(businessId, movement);
     });
   }
 

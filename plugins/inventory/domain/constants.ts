@@ -18,6 +18,7 @@ export const INVENTORY_METRICS = {
   stockTransfers: 'stock_transfers_total',
   holdMismatches: 'inventory_hold_mismatch_items',
   soldOutChanged: 'sold_out_changed_total',
+  countAnswers: 'inventory_count_answers_total',
   sheetRows: 'stock_sheet_rows_total',
   sheetDuration: 'stock_sheet_duration_seconds',
 } as const;

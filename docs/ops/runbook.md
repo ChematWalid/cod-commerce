@@ -482,7 +482,9 @@ that processes or reverses it: no delivery is involved, and a fault leaves the r
 Dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `stock_movements_total{reason,direction}` and
 `inventory.movement` tell each change of the shelf. The reason `found_after_count` puts back units that were found at
 the carrier after a count had already left them out, so that they are not taken from the shelf twice. A count
-beside an unconfirmed parcel says whether the parcel's units are in its number (`countedShipments` of its line; 6d-1).
+beside an unconfirmed parcel says whether the parcel's units are in its number (`countedShipments` of its line; 6d-1): `inventory_count_answers_total{outcome}` is `asked` per question shown, `counted`
+or `left_out` per answer saved, and `changed` per count refused because the units came back meanwhile;
+`inventory.count_answered` names the orders. No alert: the member sees the refusal and counts again.
 `stock_sheet_rows_total{outcome}` counts the rows of confirmed
 sheets, `stock_sheet_duration_seconds{step,outcome}` times each preview and each confirmed part (the proxy gives up after
 30 s), and `inventory.sheet_applied` names the sheet with its counts. `sold_out_changed_total{to}` counts counted variants

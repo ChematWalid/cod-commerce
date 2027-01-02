@@ -5,6 +5,7 @@ import { type EventBus, Logger, type RequestContext, type VendureEvent } from '@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INVENTORY_METRICS } from '../../domain/constants';
 import type { RecordedMovement } from '../../domain/ports/movement-recorder.port';
+import { CountSignals } from '../../infrastructure/count.signals';
 import { InventorySignals } from '../../infrastructure/inventory.signals';
 
 const SCOPE = new RequestTenantScope({} as RequestContext, toBusinessId('9'));
@@ -39,7 +40,7 @@ function booted() {
       return Promise.resolve();
     },
   } as unknown as EventBus;
-  const signals = new InventorySignals(bus);
+  const signals = new InventorySignals(bus, new CountSignals());
   signals.onApplicationBootstrap();
   const commit = () => {
     pending.forEach(deliver);
@@ -95,6 +96,30 @@ describe('inventory signals', () => {
         quantity: 3,
       },
     ]);
+  });
+
+  it('counts the answers of a count after the commit, and names the orders by their ids', async () => {
+    const { signals, commit } = booted();
+    const countedShipments = [
+      { codOrderId: '70', units: 2, isCounted: true },
+      { codOrderId: '71', units: 3, isCounted: false },
+    ];
+
+    await signals.recorded(SCOPE, { ...MOVEMENT, reason: 'stock_count', countedShipments });
+    const before = added.length;
+    commit();
+
+    expect([before, added.slice(1)]).toEqual([
+      0,
+      [
+        [INVENTORY_METRICS.countAnswers, 1, { outcome: 'counted' }],
+        [INVENTORY_METRICS.countAnswers, 1, { outcome: 'left_out' }],
+      ],
+    ]);
+    expect(lines[1]).toEqual({
+      ...{ event: 'inventory.count_answered', businessId: '9', storeId: '5', variantId: '42', movementId: '1' },
+      ...{ countedOrderIds: ['70'], leftOutOrderIds: ['71'] },
+    });
   });
 
   it('still logs when the meter fails', async () => {

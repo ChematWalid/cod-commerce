@@ -3,7 +3,9 @@ import type { Provider } from '@nestjs/common';
 import { CountBasis } from '../application/count-basis.service';
 import { LocationBook } from '../application/locations/location-book.service';
 import { MovementRecorder } from '../application/movement-recorder.service';
+import { CountTelemetry } from '../domain/ports/count-telemetry.port';
 import { CatalogStorefrontNews } from './catalog-storefront-news';
+import { CountSignals } from './count.signals';
 import { InventorySignals } from './inventory.signals';
 import { InventoryItemRepository } from './inventory-item.repository';
 import { ParcelOriginRepository } from './locations/parcel-origin.repository';
@@ -43,6 +45,7 @@ export const MOVEMENT_RECORDER_PROVIDERS: Provider[] = [
   InventoryItemRepository,
   MovementJournalRepository,
   MovementRecordedOutbox,
+  { provide: CountTelemetry, useClass: CountSignals },
   InventorySignals,
   SoldOutSignals,
   CatalogStorefrontNews,
