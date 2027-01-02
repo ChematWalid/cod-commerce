@@ -137,7 +137,10 @@ describe('what the parcel was sent with', { timeout: TEST_TIMEOUT_MS }, () => {
 
     expect(await found.ownOrdersOf(order)).toEqual([]);
     expect(await found.doubtsOf(order)).toMatchObject([
-      { parcelId, state: 'notAdopted', foundNumber: numberAtCarrier, blockedBy: 'productDeleted', answers: [] },
+      {
+        ...{ parcelId, state: 'notAdopted', foundNumber: numberAtCarrier },
+        ...{ blockedBy: 'productDeleted', answers: ['handledByHand'] },
+      },
     ]);
   });
 });

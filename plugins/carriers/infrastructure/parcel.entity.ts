@@ -21,6 +21,7 @@ const UNCONFIRMED = `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "tra
 @Check('CHK_parcel_never_sent_by', oneOf('neverSentBy', NEVER_SENT_BY))
 @Check('CHK_parcel_never_sent', '("neverSentAt" IS NULL) = ("neverSentBy" IS NULL)')
 @Check('CHK_parcel_own_order', '"ownOrderId" IS NULL OR "foundNumber" IS NOT NULL')
+@Check('CHK_parcel_handled', '"handledAt" IS NULL OR ("foundNumber" IS NOT NULL AND "ownOrderId" IS NULL)')
 @Index('parcel_own_order', ['businessId', 'ownOrderId'], { unique: true, where: '"ownOrderId" IS NOT NULL' })
 // Decides two dispatches of one order at once (D5109).
 @Index('parcel_live_order', ['businessId', 'codOrderId'], { unique: true, where: LIVE })
@@ -97,6 +98,9 @@ export class ParcelEntity extends TenantEntity {
     { name: 'ownOrderId', referencedColumnName: 'id' },
   ])
   ownOrder?: unknown;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  handledAt!: Date | null;
 
   /** The carrier's own id, when it has one beside the tracking number. */
   @Column({ type: 'text', nullable: true })

@@ -6,7 +6,7 @@ import type { FollowJournal, UnitsAsSent } from '../domain/ports/doubt.port';
 import type { MadeOrder } from '../domain/ports/found-parcel-orders.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { holdingUnitsOf, unconfirmedOf } from '../domain/unanswered';
-import { orderMayFollow } from './may-follow';
+import { aheadOf, noOrderCanEverFollow, orderMayFollow } from './may-follow';
 import type { OwnOrder } from './own-order';
 import { type LockedParcel, NO_LONGER_ATTEMPTED, type ParcelSteps } from './parcel-steps';
 
@@ -45,12 +45,13 @@ export type Adoption =
 const NOTHING_FOUND = { foundNumber: null, carrierParcelId: null, trackingStatus: null } as const;
 
 export class DoubtSettlement {
+  private readonly lockExchanged: NonNullable<LockedParcel['lockBefore']> = (tx, parcel) =>
+    this.ports.ownOrder.lockExchanged(tx, parcel);
+
   constructor(private readonly ports: DoubtPorts) {}
 
   carrierHasIt(scope: TenantScope, parcelId: string, found: FoundParcel): Promise<Adoption | null> {
-    const lockBefore: NonNullable<LockedParcel['lockBefore']> = (tx, parcel) =>
-      this.ports.ownOrder.lockExchanged(tx, parcel);
-    return this.withUnconfirmed(scope, { parcelId, lockBefore }, async (tx, parcel, ofOrder) => {
+    return this.withUnconfirmed(scope, { parcelId, lockBefore: this.lockExchanged }, async (tx, parcel, ofOrder) => {
       const isAnsweredOtherwise = parcel.neverSentAt !== null && parcel.foundNumber === null;
       if (found.by === 'member' && isAnsweredOtherwise) return null;
       if (!(await this.ports.accounts.share(tx, parcel.carrierAccountId))) return null;
@@ -98,6 +99,20 @@ export class DoubtSettlement {
       await this.ports.steps.releaseUnlessHeld(tx, parcel);
       return 'settled';
     });
+  }
+
+  handledByHand(scope: TenantScope, parcelId: string): Promise<'settled' | 'notByHand' | null> {
+    const { ports } = this.ports.steps;
+    return this.withUnconfirmed(
+      scope,
+      { parcelId, lockBefore: this.lockExchanged },
+      async (tx, parcel, ofOrder): Promise<'settled' | 'notByHand'> => {
+        if (parcel.foundNumber === null) return 'notByHand';
+        if (!noOrderCanEverFollow(await aheadOf(this.ports, tx, parcel, ofOrder))) return 'notByHand';
+        await ports.parcels.update(tx, parcel.id, { handledAt: ports.now(), sentOrder: null });
+        return 'settled';
+      },
+    );
   }
 
   private async firstAnswer(tx: TenantScope, parcel: ParcelRecord, by: NeverSentBy): Promise<ParcelPatch> {

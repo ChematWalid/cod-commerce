@@ -4,7 +4,10 @@ import { loginStampOf } from './login-stamp';
 import type { ParcelRecord } from './parcel';
 import type { CarrierAccountRecord } from './ports/account-store.port';
 
-type Called = Pick<ParcelRecord, 'id' | 'reference' | 'state' | 'callStartedAt' | 'trackingNumber' | 'ownOrderId'>;
+type Called = Pick<
+  ParcelRecord,
+  'id' | 'reference' | 'state' | 'callStartedAt' | 'trackingNumber' | 'ownOrderId' | 'handledAt'
+>;
 type Told = Called & Pick<ParcelRecord, 'foundNumber' | 'neverSentAt'>;
 
 export const canAskAgain = (adapter: Pick<CarrierAdapter, 'findParcel' | 'capabilities'> | undefined): boolean =>
@@ -20,8 +23,11 @@ export const neverMakesASecond = (
   parcel: { readonly isExchange: boolean },
 ): boolean => adapter !== undefined && (adapter.capabilities.idempotentReference || provesNotFound(adapter, parcel));
 
-const isUnconfirmed = ({ state, callStartedAt, trackingNumber, ownOrderId }: Called): boolean =>
-  state === 'failed' && callStartedAt !== null && trackingNumber === null && ownOrderId === null;
+const isSettled = ({ trackingNumber, ownOrderId, handledAt }: Called): boolean =>
+  trackingNumber !== null || ownOrderId !== null || handledAt !== null;
+
+const isUnconfirmed = (parcel: Called): boolean =>
+  parcel.state === 'failed' && parcel.callStartedAt !== null && !isSettled(parcel);
 
 export const unconfirmedOf = <P extends Called>(newestFirst: readonly P[]): readonly P[] =>
   newestFirst.filter(

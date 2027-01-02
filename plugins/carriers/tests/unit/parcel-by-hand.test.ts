@@ -1,0 +1,49 @@
+import { ORDER_CARRIER_ERROR_CODES as C, settleDoubtRequestSchema } from '@cod/shared';
+import { describe, expect, it } from 'vitest';
+import { BY_HAND, DELETED, FOUND_ROW, type Given, HAS_IT, ORDER_ID, serviceOf } from './settle-doubt-world';
+import { NOW, SENT } from './settlement-world';
+
+describe('a member deals by hand with a found parcel no order can follow', () => {
+  it('ends it for good, and keeps what was said of the goods', async () => {
+    const { service, settle, rows, ended, byHand } = serviceOf({ ...DELETED, row: { ...FOUND_ROW, sentOrder: SENT } });
+
+    const settled = await settle({ ...BY_HAND, note: '  Given back by the driver ' });
+
+    expect(settled).toEqual({ outcome: 'handledByHand', shortItems: [], ownOrder: null });
+    expect(rows.get('5')).toMatchObject({ state: 'failed', foundNumber: 'T-1', handledAt: NOW, sentOrder: null });
+    expect([ended, byHand]).toEqual([['handled_by_hand'], [{ ...BY_HAND, note: 'Given back by the driver' }]]);
+    expect(await service.doubts(null, ORDER_ID)).toEqual([]);
+  });
+
+  it('tells the second member it was dealt with, whatever they say of the goods', async () => {
+    const { settle, byHand } = serviceOf({ ...DELETED, row: FOUND_ROW });
+    await settle(BY_HAND);
+
+    for (const late of [BY_HAND, { ...BY_HAND, areGoodsBack: true }, HAS_IT]) {
+      await expect(settle(late)).rejects.toMatchObject({ code: C.PARCEL_ANSWERED, answer: 'handledByHand' });
+    }
+    expect(byHand).toHaveLength(1);
+  });
+
+  it.each<[string, Given]>([
+    ['nobody found yet', DELETED],
+    ['the order can follow', { row: FOUND_ROW }],
+    ['one can be made for', { row: FOUND_ROW, stillHeld: false, sent: SENT }],
+    [
+      'found beside one that is leaving',
+      { ...DELETED, row: FOUND_ROW, parcels: [{ id: '6', reference: 'r2', state: 'dispatching' }] },
+    ],
+  ])('not with a parcel %s', async (_name, given) => {
+    const { settle, patches, answered, ended } = serviceOf(given);
+
+    await expect(settle(BY_HAND)).rejects.toMatchObject({ code: C.PARCEL_NOT_BY_HAND });
+
+    expect([patches, answered, ended]).toEqual([[], [], []]);
+  });
+
+  it('never without saying whether the goods came back', () => {
+    const request = { parcelId: '5', answer: 'handledByHand' };
+
+    expect(settleDoubtRequestSchema.safeParse(request).success).toBe(false);
+  });
+});

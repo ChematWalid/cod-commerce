@@ -17,7 +17,7 @@ msgstr "It was answered that this parcel, sent on {date}, was never sent, but {n
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-not-followed"
-msgstr "{name} has a parcel of this order, sent on {date}. The order cannot follow it, and no order can be made for it. Ask the company to cancel it or send it back."
+msgstr "{name} has a parcel of this order, sent on {date}. The order cannot follow it, and no order can be made for it. Ask the company to cancel it or send it back, then deal with it by hand on the order page."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-own-order"
@@ -25,11 +25,63 @@ msgstr "{name} has this parcel, sent on {date}, but this order cannot follow it 
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-product-deleted"
-msgstr "{name} has a parcel of this order, sent on {date}, that no order follows: a product in it was deleted since. Ask the company to send it back."
+msgstr "{name} has a parcel of this order, sent on {date}, that no order follows: a product in it was deleted since. Ask the company to send it back, then deal with it by hand on the order page."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-sibling-leaving"
 msgstr "{name} has a parcel of this order, sent on {date}. Another parcel of the order is being sent now. Once that is settled, the order follows this one or an order is made for it."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-by-hand"
+msgstr "Deal with it by hand"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-by-hand-title"
+msgstr "Deal with this parcel by hand?"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-by-hand-hint"
+msgstr "No order will ever follow this parcel, and later reports about it are ignored. This can't be undone."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-question"
+msgstr "Did the goods come back?"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-back"
+msgstr "Yes, they came back"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-gone"
+msgstr "No, they did not come back"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-back-hint"
+msgstr "The stock stays as it is. If you counted these products before they came back, count them again."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-gone-hint"
+msgstr "The products leave the stock and count as a loss, unless another parcel of this order has them. If they come back later, add them with a correction."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-answer-needed"
+msgstr "Say whether the goods came back."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-money-add"
+msgstr "The app records no money for this parcel. If the customer paid, add it to a wallet with “Add cash”. It isn't counted in your profit."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-money-tell"
+msgstr "The app records no money for this parcel. If the customer paid, tell the owner or a colleague who manages the wallets."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-note"
+msgstr "Note (optional, no customer details)"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-by-hand"
+msgstr "Saved: the parcel was dealt with by hand."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-make-order"
@@ -182,6 +234,10 @@ msgstr "{parcels, plural, one {# parcel sent with this delivery agent was} other
 #. js-lingui-explicit-id
 msgid "carriers.error-order-cannot-follow"
 msgstr "The order changed since this parcel was sent, or another parcel carries it, so it cannot follow this one."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-parcel-not-by-hand"
+msgstr "An order can still follow this parcel, or another parcel of the order is being sent now. Reload the page."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-parcel-answered"

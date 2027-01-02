@@ -51,6 +51,8 @@ export const ORDER_CARRIER_ERROR_CODES = {
   TRACKING_NUMBER_TAKEN: 'carriers.tracking-number-taken',
   /** The order changed since the parcel was sent, so it cannot follow it (409). */
   ORDER_CANNOT_FOLLOW: 'carriers.order-cannot-follow',
+  /** An order can follow the parcel, or one may once another parcel of it has left, so it is not dealt with by hand (409). */
+  PARCEL_NOT_BY_HAND: 'carriers.parcel-not-by-hand',
 } as const;
 /** One of the {@link ORDER_CARRIER_ERROR_CODES}. */
 export type OrderCarrierErrorCode = (typeof ORDER_CARRIER_ERROR_CODES)[keyof typeof ORDER_CARRIER_ERROR_CODES];
@@ -101,7 +103,7 @@ export interface ReroutedUnits {
 export type ParcelCheck = 'amountUnsure' | 'orderNotShipped';
 
 /** What a member may say of a parcel its carrier never confirmed (D6140). */
-export const DOUBT_ANSWERS = ['neverSent', 'carrierHasIt'] as const;
+export const DOUBT_ANSWERS = ['neverSent', 'carrierHasIt', 'handledByHand'] as const;
 export type DoubtAnswer = (typeof DOUBT_ANSWERS)[number];
 
 /** A parcel the carrier never confirmed: nobody knows whether it has it, or it was found and the order does not follow it. */
@@ -125,9 +127,9 @@ export interface ParcelDoubtView {
   readonly needsCarrierParcelId: boolean;
 }
 
-/** `shipped`: the order follows its parcel. `ownOrder`: one made for it does. `ownOrderFailed`: making it failed and is tried again. `recorded`: only shown. */
+/** `shipped`: the order follows its parcel. `ownOrder`: one made for it does. `ownOrderFailed`: making it failed and is tried again. `recorded`: only shown. `handledByHand`: no order follows it, for good. */
 export interface SettledDoubtView {
-  readonly outcome: 'neverSent' | 'shipped' | 'ownOrder' | 'ownOrderFailed' | 'recorded';
+  readonly outcome: 'neverSent' | 'shipped' | 'ownOrder' | 'ownOrderFailed' | 'recorded' | 'handledByHand';
   readonly ownOrder: { readonly id: string; readonly orderNumber: string } | null;
   /** The products the shelf did not have enough of when the order shipped, by name. */
   readonly shortItems: readonly string[];

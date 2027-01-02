@@ -1,11 +1,14 @@
-import type { ParcelDoubtView } from '@cod/shared';
+import { readFileSync } from 'node:fs';
+import { FINANCE_KEYS_OF, type ParcelDoubtView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   answerBodyOf,
   answerTextsOf,
+  byHandBodyOf,
   doubtMessageIdOf,
   mayAllBeNeverSent,
   missingNumbersOf,
+  moneyMessageIdOf,
   settledMessageOf,
   unansweredOf,
   unfollowedOf,
@@ -93,9 +96,38 @@ describe('the notice of a parcel nobody confirmed', () => {
   });
 });
 
+describe('dealing with a parcel by hand', () => {
+  const LOST = { ...FOUND, answers: ['handledByHand'], leadsTo: null, blockedBy: 'productDeleted' } as const;
+  const SAID = { parcelId: '5', answer: 'handledByHand' } as const;
+
+  it('needs to hear whether the goods came back, and sends a note only when there is one', () => {
+    expect(byHandBodyOf(LOST, { goods: undefined, note: 'Lost' })).toBeNull();
+    expect(byHandBodyOf(LOST, { goods: 'back', note: ' ' })).toEqual({ ...SAID, areGoodsBack: true });
+    expect(byHandBodyOf(LOST, { goods: 'gone', note: ' Lost ' })).toEqual({
+      ...{ ...SAID, areGoodsBack: false, note: 'Lost' },
+    });
+  });
+
+  it('points to a wallet only who may add cash to one', () => {
+    expect(moneyMessageIdOf(new Set([FINANCE_KEYS_OF.recordEntries]))).toBe('carriers.by-hand-money-add');
+    expect(moneyMessageIdOf(new Set([FINANCE_KEYS_OF.viewWallets]))).toBe('carriers.by-hand-money-tell');
+  });
+
+  it.each(['ar', 'en'])('names the button of the wallets page as that page does (%s)', (language) => {
+    const textOf = (plugin: string, id: string): string => {
+      const path = new URL(`../../../../${plugin}/dashboard/i18n/${language}.po`, import.meta.url);
+      return new RegExp(`msgid "${id}"\\nmsgstr "(.*)"`).exec(readFileSync(path, 'utf8'))?.[1] ?? '';
+    };
+    const button = textOf('finance', 'finance.add-cash');
+
+    expect(button).not.toBe('');
+    expect(textOf('carriers', 'carriers.by-hand-money-add')).toMatch(new RegExp(`[«“]${button}[»”]`));
+  });
+});
+
 describe('the question before a cancel', () => {
   it('asks nothing about a found parcel the order cannot follow, and names it instead', () => {
-    const lost = { ...FOUND, answers: [] };
+    const lost = { ...FOUND, answers: ['handledByHand'], leadsTo: null } as const;
     const saidNeverSent = { ...lost, parcelId: '6', neverSentAt: DOUBT.sentAt };
 
     expect(unansweredOf([DOUBT, lost, saidNeverSent])).toEqual([DOUBT]);

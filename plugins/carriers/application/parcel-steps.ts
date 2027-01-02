@@ -28,8 +28,8 @@ export interface LockedParcel {
 
 export const NO_LONGER_ATTEMPTED = { claimedUntil: null, nextAttemptAt: null } as const;
 
-const isKnownAtCarrier = ({ trackingNumber, ownOrderId }: ParcelRecord): boolean =>
-  trackingNumber !== null || ownOrderId !== null;
+const isKnownAtCarrier = ({ trackingNumber, ownOrderId, handledAt }: ParcelRecord): boolean =>
+  trackingNumber !== null || ownOrderId !== null || handledAt !== null;
 
 const namedBy = (parcels: readonly ParcelRecord[]): ReadonlySet<string> =>
   new Set(parcels.flatMap(({ fulfilmentId }) => (fulfilmentId === null ? [] : [fulfilmentId])));

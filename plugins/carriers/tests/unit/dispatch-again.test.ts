@@ -36,6 +36,7 @@ const UNANSWERED = {
   foundNumber: null,
   neverSentAt: null,
   ownOrderId: null,
+  handledAt: null,
   reasonDetail: null,
   fulfilmentId: '70',
   loginStamp: loginStampOf(ACCOUNT),

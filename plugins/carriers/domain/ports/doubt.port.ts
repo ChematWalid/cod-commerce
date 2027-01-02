@@ -8,8 +8,16 @@ export interface UnitsAsSent {
   leftByHand(scope: TenantScope, order: OrderOfParcel & { readonly fulfilmentId: string }): Promise<boolean>;
 }
 
+export interface HandledByHand {
+  readonly answer: 'handledByHand';
+  readonly areGoodsBack: boolean;
+  readonly note: string | null;
+}
+
+export type AnswerSaid = { readonly answer: Exclude<DoubtAnswer, 'handledByHand'> } | HandledByHand;
+
 export interface DoubtJournal {
-  answered(scope: TenantScope, order: OrderOfParcel, answer: DoubtAnswer): Promise<void>;
+  answered(scope: TenantScope, order: OrderOfParcel, said: AnswerSaid): Promise<void>;
 }
 
 export interface FollowJournal {

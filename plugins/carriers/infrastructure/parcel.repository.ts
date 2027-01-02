@@ -8,7 +8,7 @@ import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
 import type { CarrierWord, UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
 import { LIVE_TRACKING_INDEX, ParcelEntity } from './parcel.entity';
-import { parcelInDoubtSql, parcelUnsettledSql } from './parcel-in-doubt.sql';
+import { parcelInDoubtSql, parcelUnconfirmedSql, parcelUnsettledSql } from './parcel-in-doubt.sql';
 
 type ParcelPredicate = (parcel: string) => string;
 
@@ -110,10 +110,8 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
   ): Promise<readonly ParcelRecord[]> {
     const { askedBefore, answeredBefore, since, limit, numbers } = query;
     // On the partial index `parcel_unconfirmed`.
-    const asked = tenantQuery(scope, this.parcels, 'parcel')
+    const asked = this.those(parcelUnconfirmedSql, scope)
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
-      .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)
-      .andWhere('parcel.ownOrderId IS NULL')
       .andWhere('parcel.stateAt > :since', { since })
       .andWhere('(parcel.foundNumber IS NULL OR parcel.foundNumber IN (:...numbers))', { numbers: [...numbers] })
       .andWhere(
@@ -131,6 +129,20 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
       .limit(limit)
       .getMany();
     return rows.map(recordOf);
+  }
+
+  async handledAmong(
+    scope: TenantScope,
+    carrierAccountId: string,
+    numbers: readonly string[],
+  ): Promise<readonly string[]> {
+    const rows = await tenantQuery(scope, this.parcels, 'parcel')
+      .select('parcel.foundNumber', 'foundNumber')
+      .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
+      .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)
+      .andWhere('parcel.handledAt IS NOT NULL AND parcel.foundNumber IN (:...numbers)', { numbers: [...numbers] })
+      .getRawMany<{ foundNumber: string }>();
+    return rows.map(({ foundNumber }) => foundNumber);
   }
 
   async asked(scope: TenantScope, id: string, at: Date, word: CarrierWord): Promise<void> {

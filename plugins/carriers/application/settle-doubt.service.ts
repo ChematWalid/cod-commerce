@@ -28,7 +28,7 @@ export interface SettleDoubtPorts<Ctx> {
   readonly parcels: Pick<ParcelStore, 'find' | 'lock'> & Pick<OrderParcels, 'ofOrders'>;
   readonly accounts: Pick<CarrierAccountStore, 'find'>;
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
-  readonly doubts: Pick<DoubtSettlement, 'carrierHasIt' | 'neverSent'>;
+  readonly doubts: Pick<DoubtSettlement, 'carrierHasIt' | 'neverSent' | 'handledByHand'>;
   readonly views: Pick<ParcelDoubtViews, 'of' | 'awaitAnswer'>;
   readonly version: Pick<SentVersion, 'isOutdated'>;
   readonly journal: DoubtJournal;
@@ -38,9 +38,11 @@ export interface SettleDoubtPorts<Ctx> {
 }
 
 type CarrierHasIt = Extract<SettleDoubtRequest, { answer: 'carrierHasIt' }>;
+type ByHand = Extract<SettleDoubtRequest, { answer: 'handledByHand' }>;
 type Settled = SettledDoubtView & { readonly end: DoubtEnd };
 
-const answerOf = ({ neverSentAt, trackingNumber, ownOrderId }: ParcelRecord): SettledAs | null => {
+const answerOf = ({ neverSentAt, trackingNumber, ownOrderId, handledAt }: ParcelRecord): SettledAs | null => {
+  if (handledAt !== null) return 'handledByHand';
   if (ownOrderId !== null) return 'ownOrder';
   if (neverSentAt !== null) return 'neverSent';
   return trackingNumber === null ? null : 'carrierHasIt';
@@ -75,9 +77,10 @@ export class SettleDoubtService<Ctx> {
   private answer(ctx: Ctx, codOrderId: string, request: SettleDoubtRequest, isNoteOnly: boolean): Promise<Settled> {
     return this.ports.reach.run(ctx, async (caller) => {
       await this.assertReached(caller, codOrderId);
-      return request.answer === 'neverSent'
-        ? this.neverSent(caller.scope, codOrderId, request.parcelId)
-        : this.carrierHasIt(caller.scope, codOrderId, request, isNoteOnly);
+      const { scope } = caller;
+      if (request.answer === 'neverSent') return this.neverSent(scope, codOrderId, request.parcelId);
+      if (request.answer === 'handledByHand') return this.handledByHand(scope, codOrderId, request);
+      return this.carrierHasIt(scope, codOrderId, request, isNoteOnly);
     });
   }
 
@@ -115,8 +118,21 @@ export class SettleDoubtService<Ctx> {
   }
 
   private async neverSentEnd(scope: TenantScope, parcel: ParcelRecord): Promise<DoubtEnd> {
-    await this.ports.journal.answered(scope, parcel, 'neverSent');
+    await this.ports.journal.answered(scope, parcel, { answer: 'neverSent' });
     return this.endOf(scope, parcel, 'member');
+  }
+
+  private async handledByHand(
+    scope: TenantScope,
+    codOrderId: string,
+    { parcelId, answer, areGoodsBack, note = null }: ByHand,
+  ): Promise<Settled> {
+    const parcel = await this.parcelOf(scope, codOrderId, parcelId);
+    const settled = await this.ports.doubts.handledByHand(scope, parcelId);
+    if (settled === null) throw await this.answeredAlready(scope, parcelId);
+    if (settled === 'notByHand') throw new OrderCarrierRefusalError(C.PARCEL_NOT_BY_HAND);
+    await this.ports.journal.answered(scope, parcel, { answer, areGoodsBack, note });
+    return { ...NOTHING_MORE, outcome: 'handledByHand', end: await this.endOf(scope, parcel, 'handled_by_hand') };
   }
 
   private async carrierHasIt(
@@ -133,7 +149,7 @@ export class SettleDoubtService<Ctx> {
     const found = { accepted, by: 'member', isOutdated, isNoteOnly } as const;
     const adoption = await this.ports.doubts.carrierHasIt(scope, parcel.id, found);
     const settled = await this.settledBy(scope, parcel, adoption);
-    await this.ports.journal.answered(scope, parcel, 'carrierHasIt');
+    await this.ports.journal.answered(scope, parcel, { answer: 'carrierHasIt' });
     if (adoption?.kind !== 'adopted') return settled;
     const lacking = [...short].filter((id) => !adoption.countedOutVariantIds.includes(id));
     return { ...settled, shortItems: await this.namesOf(scope, parcel, new Set(lacking)) };

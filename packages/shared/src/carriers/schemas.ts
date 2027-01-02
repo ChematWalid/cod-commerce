@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { MONEY_MAX_DZD } from '../catalog/money';
 import { isCleanLine } from '../delivery/schema-parts';
 import { idSchema } from '../ids/id-schema';
+import { textSchema } from '../orders/order-actions';
 import { DISPATCH_REASONS } from './dispatch';
 import { CARRIER_LIMITS } from './limits';
 
@@ -103,6 +104,12 @@ export const settleDoubtRequestSchema = z.discriminatedUnion('answer', [
     answer: z.literal('carrierHasIt'),
     trackingNumber: carrierIdSchema.optional(),
     carrierParcelId: carrierIdSchema.optional(),
+  }),
+  z.strictObject({
+    parcelId: idSchema,
+    answer: z.literal('handledByHand'),
+    areGoodsBack: z.boolean(),
+    note: textSchema(CARRIER_LIMITS.byHandNoteMax, true).optional(),
   }),
 ]);
 

@@ -17,13 +17,15 @@ describe("carriers' REST error mapping", () => {
     [O.LOCATION_NOT_FOUND, HttpStatus.NOT_FOUND],
     [O.LOCATION_UNAVAILABLE, HttpStatus.CONFLICT],
     [O.LOCATION_FORBIDDEN, HttpStatus.FORBIDDEN],
+    [O.PARCEL_NOT_BY_HAND, HttpStatus.CONFLICT],
   ])('answers %s with %d, in Arabic and in English', (code, status) => {
     expect(restStatusOf(new OrderCarrierRefusalError(code))).toBe(status);
     for (const texts of [ar, en]) expect(texts.error).toHaveProperty([code.replace('.', '-')]);
   });
 
-  it.each([ar, en])('says of a parcel settled by an order of its own that it has one', (texts) => {
+  it.each([ar, en])('says how a parcel was settled: by an order of its own, or by hand', (texts) => {
     expect(texts.error['carriers-parcel-answered']).toContain('ownOrder {');
+    expect(texts.error['carriers-parcel-answered']).toContain('handledByHand {');
   });
 
   it("answers 409 for order-ops' move conflict (#607, M10)", () => {

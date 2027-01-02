@@ -1,11 +1,11 @@
-import type { ParcelDoubtView, TenantScope } from '@cod/shared';
+import type { DoubtAnswer, ParcelDoubtView, TenantScope } from '@cod/shared';
 import { TAKEOVER_WINDOW_MS } from '../domain/constants';
 import type { ParcelRecord } from '../domain/parcel';
 import type { DispatchAccounts } from '../domain/ports/dispatch-request.port';
 import type { UnitsAsSent } from '../domain/ports/doubt.port';
 import { holdingUnitsOf, inDoubtOf, notAdoptedOf } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
-import { orderMayFollow } from './may-follow';
+import { type Ahead, aheadOf, noOrderCanEverFollow, orderMayFollow } from './may-follow';
 import type { OwnOrder } from './own-order';
 
 export interface ParcelDoubtViewPorts {
@@ -16,20 +16,24 @@ export interface ParcelDoubtViewPorts {
   readonly now: () => Date;
 }
 
+function answersFor(ahead: Ahead): readonly DoubtAnswer[] {
+  if (ahead.leadsTo !== null) return ['carrierHasIt'];
+  return noOrderCanEverFollow(ahead) ? ['handledByHand'] : [];
+}
+
 export class ParcelDoubtViews {
   constructor(private readonly ports: ParcelDoubtViewPorts) {}
 
   async of(scope: TenantScope, ofOrder: readonly ParcelRecord[]): Promise<readonly ParcelDoubtView[]> {
     const views: ParcelDoubtView[] = [];
     for (const parcel of inDoubtOf(ofOrder)) {
-      const { leadsTo, blockedBy } = await this.ahead(scope, parcel, ofOrder);
+      const { leadsTo, blockedBy } = await aheadOf(this.ports, scope, parcel, ofOrder);
       const answers = ['neverSent', 'carrierHasIt'] as const;
       views.push(await this.viewOf(scope, parcel, { state: 'inDoubt', answers, leadsTo, blockedBy }));
     }
     for (const parcel of notAdoptedOf(ofOrder)) {
-      const ahead = await this.ahead(scope, parcel, ofOrder);
-      const answers = ahead.leadsTo === null ? [] : (['carrierHasIt'] as const);
-      views.push(await this.viewOf(scope, parcel, { state: 'notAdopted', answers, ...ahead }));
+      const ahead = await aheadOf(this.ports, scope, parcel, ofOrder);
+      views.push(await this.viewOf(scope, parcel, { state: 'notAdopted', answers: answersFor(ahead), ...ahead }));
     }
     return views;
   }
@@ -39,18 +43,6 @@ export class ParcelDoubtViews {
       if (parcel.foundNumber === null || (await orderMayFollow(this.ports.units, scope, parcel, ofOrder))) return true;
     }
     return false;
-  }
-
-  private async ahead(
-    scope: TenantScope,
-    parcel: ParcelRecord,
-    ofOrder: readonly ParcelRecord[],
-  ): Promise<Pick<ParcelDoubtView, 'leadsTo' | 'blockedBy'>> {
-    if (await orderMayFollow(this.ports.units, scope, parcel, ofOrder))
-      return { leadsTo: 'thisOrder', blockedBy: null };
-    const { kind } = await this.ports.ownOrder.planFor(scope, parcel, ofOrder);
-    if (kind === 'possible') return { leadsTo: 'ownOrder', blockedBy: null };
-    return { leadsTo: null, blockedBy: kind === 'none' ? null : kind };
   }
 
   private async viewOf(

@@ -10,13 +10,7 @@ import {
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
 import { requestContextOf, SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
-import {
-  ACTIVITY_ACTIONS,
-  type DoubtAnswer,
-  ORDER_ACTIVITY_FIELDS,
-  type PermissionKey,
-  toSnowflake,
-} from '@cod/shared';
+import { ACTIVITY_ACTIONS, ORDER_ACTIVITY_FIELDS, type PermissionKey, toSnowflake } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
@@ -28,7 +22,7 @@ import { ParcelSteps } from '../application/parcel-steps';
 import { RegisteredReturnedGoods } from '../application/returned-goods-registry';
 import { SentVersion } from '../application/sent-version';
 import { SettleDoubtService } from '../application/settle-doubt.service';
-import type { DoubtJournal, FollowJournal, ShortItems } from '../domain/ports/doubt.port';
+import type { AnswerSaid, DoubtJournal, FollowJournal, ShortItems } from '../domain/ports/doubt.port';
 import { CarrierAccountRepository } from './carrier-account.repository';
 import { carrierSignals } from './carriers.signals';
 import { OutboxDispatchAnnouncer } from './dispatch-announcer';
@@ -39,31 +33,53 @@ import { TenantScopedTransactions } from './tenant-scoped-transactions';
 const SETTLE_DOUBT: PermissionKey = 'orders.parcels.settle-doubt';
 const now = (): Date => new Date();
 
-const FIELD_OF: Readonly<Record<DoubtAnswer, (typeof ORDER_ACTIVITY_FIELDS)[number]>> = {
-  neverSent: 'parcelNeverSent',
-  carrierHasIt: 'parcelAtCarrier',
+interface JournalEntry {
+  readonly field: (typeof ORDER_ACTIVITY_FIELDS)[number];
+  readonly summary: string;
+}
+
+const ENTRY_OF: Readonly<Record<Exclude<AnswerSaid['answer'], 'handledByHand'>, JournalEntry>> = {
+  neverSent: { field: 'parcelNeverSent', summary: 'Parcel said never sent' },
+  carrierHasIt: { field: 'parcelAtCarrier', summary: 'Parcel said at the carrier' },
 };
+const GOODS_BACK: JournalEntry = {
+  field: 'parcelHandledGoodsBack',
+  summary: 'Parcel dealt with by hand, its goods came back',
+};
+const GOODS_GONE: JournalEntry = {
+  field: 'parcelHandledGoodsGone',
+  summary: 'Parcel dealt with by hand, its goods did not come back',
+};
+
+function entryOf(said: AnswerSaid): JournalEntry {
+  if (said.answer !== 'handledByHand') return ENTRY_OF[said.answer];
+  return said.areGoodsBack ? GOODS_BACK : GOODS_GONE;
+}
+
+const noteIn = (said: AnswerSaid): { readonly note?: string } =>
+  said.answer === 'handledByHand' && said.note !== null ? { note: said.note } : {};
 
 const journalOf = (
   timeline: OrderTimelineWriter,
   activity: SettingsActivityAdapter,
   administrators: AdministratorService,
 ): DoubtJournal => ({
-  answered: async (scope, { codOrderId, storeId }, answer) => {
+  answered: async (scope, { codOrderId, storeId }, said) => {
     const ctx = requestContextOf(scope);
     if (ctx === undefined) throw new Error('A member answers for a parcel through a request');
-    const changedFields = [FIELD_OF[answer]];
+    const { field, summary } = entryOf(said);
+    const changedFields = [field];
     await timeline.append(scope, {
       codOrderId,
       storeId,
       kind: 'edit',
       actorKind: 'staff',
       actorId: await administratorIdOf(administrators, ctx),
-      payload: { changedFields },
+      payload: { changedFields, ...noteIn(said) },
     });
     await activity.recordOrder(scope, {
       action: ACTIVITY_ACTIONS.ORDER_UPDATED,
-      summary: answer === 'neverSent' ? 'Parcel said never sent' : 'Parcel said at the carrier',
+      summary,
       storeId,
       diff: { codOrderId: toSnowflake(codOrderId), from: null, to: null, changedFields },
     });

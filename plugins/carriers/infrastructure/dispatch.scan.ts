@@ -5,7 +5,7 @@ import { DISPATCH_GIVE_UP_MS, DISPATCH_OVERDUE_MARGIN_MS, DISPATCH_WAIT_MS } fro
 import type { OverdueParcel, OverdueParcels, OverdueQuery } from '../domain/ports/overdue-dispatch.port';
 import type { DueUnconfirmed } from '../domain/ports/takeover.port';
 import { askedByThisDispatchSql, waitingSinceSql } from './dispatch-wait.sql';
-import { parcelInDoubtSql, parcelNotAdoptedSql } from './parcel-in-doubt.sql';
+import { parcelInDoubtSql, parcelNotAdoptedSql, parcelUnconfirmedSql } from './parcel-in-doubt.sql';
 
 /** A parcel still dispatching that nobody touched for a while. */
 export interface StaleParcel {
@@ -58,7 +58,7 @@ const limitsAt = (at: number): [askedBefore: Date, waitingBefore: Date] => [
 // On the partial index `parcel_unconfirmed`.
 const UNCONFIRMED_SQL = `SELECT "id"::text AS "id", "businessId"::text AS "businessId"
   FROM "parcel"
-  WHERE "state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL AND "ownOrderId" IS NULL
+  WHERE ${parcelUnconfirmedSql('"parcel"')}
     AND "stateAt" > $1
     AND ("lookupAt" IS NULL OR "lookupAt" < $2)
     AND NOT COALESCE("foundNumber" IS NULL AND "nextAttemptAt" >= $3

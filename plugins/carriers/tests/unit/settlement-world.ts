@@ -21,6 +21,7 @@ export const PARCEL = {
   neverSentBy: null,
   sentOrder: null,
   ownOrderId: null,
+  handledAt: null,
   reasonDetail: null,
   fulfilmentId: '70',
   claimedUntil: null,

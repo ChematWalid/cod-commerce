@@ -1,5 +1,6 @@
 import {
   type DoubtAnswer,
+  FINANCE_KEYS_OF,
   isolateName,
   type ParcelDoubtView,
   type SettledDoubtView,
@@ -20,10 +21,10 @@ const BLOCKED_IDS: Readonly<Record<NonNullable<ParcelDoubtView['blockedBy']>, st
 };
 
 export const doubtMessageIdOf = (doubt: ParcelDoubtView): string => {
-  const { state, answers, neverSentAt, leadsTo, blockedBy } = doubt;
+  const { state, neverSentAt, leadsTo, blockedBy } = doubt;
   if (state === 'inDoubt') return 'carriers.doubt-unknown';
   if (blockedBy !== null) return BLOCKED_IDS[blockedBy];
-  if (answers.length === 0) return 'carriers.doubt-found-not-followed';
+  if (leadsTo === null) return 'carriers.doubt-found-not-followed';
   if (leadsTo === 'ownOrder') return 'carriers.doubt-found-own-order';
   return neverSentAt === null ? 'carriers.doubt-found' : 'carriers.doubt-found-after-never';
 };
@@ -45,6 +46,11 @@ const ANSWER_TEXTS: Readonly<Record<DoubtAnswer, AnswerTexts>> = {
     title: 'carriers.doubt-has-it-title',
     hint: 'carriers.doubt-has-it-hint',
   },
+  handledByHand: {
+    label: 'carriers.doubt-by-hand',
+    title: 'carriers.doubt-by-hand-title',
+    hint: 'carriers.doubt-by-hand-hint',
+  },
 };
 
 const OWN_ORDER_HINT = 'carriers.doubt-own-order-hint';
@@ -56,7 +62,7 @@ const MAKE_ORDER_TEXTS: AnswerTexts = {
 
 export function answerTextsOf({ state, leadsTo }: ParcelDoubtView, answer: DoubtAnswer): AnswerTexts {
   const texts = ANSWER_TEXTS[answer];
-  if (answer === 'neverSent' || leadsTo !== 'ownOrder') return texts;
+  if (answer !== 'carrierHasIt' || leadsTo !== 'ownOrder') return texts;
   return state === 'notAdopted' ? MAKE_ORDER_TEXTS : { ...texts, hint: OWN_ORDER_HINT };
 }
 
@@ -65,7 +71,9 @@ export const missingNumbersOf = (doubt: ParcelDoubtView, form: NumbersForm): rea
   ...(doubt.needsCarrierParcelId && form.carrierParcelId.trim() === '' ? (['carrierParcelId'] as const) : []),
 ];
 
-export function answerBodyOf(doubt: ParcelDoubtView, answer: DoubtAnswer, form: NumbersForm): SettleDoubtRequest {
+export type AnswerOfDoubt = Exclude<DoubtAnswer, 'handledByHand'>;
+
+export function answerBodyOf(doubt: ParcelDoubtView, answer: AnswerOfDoubt, form: NumbersForm): SettleDoubtRequest {
   const { needsTrackingNumber, needsCarrierParcelId } = doubt;
   const parcelId = toSnowflake(doubt.parcelId);
   if (answer === 'neverSent') return { parcelId, answer };
@@ -77,11 +85,41 @@ export function answerBodyOf(doubt: ParcelDoubtView, answer: DoubtAnswer, form: 
   };
 }
 
+export type GoodsAnswer = 'back' | 'gone';
+
+export interface ByHandForm {
+  readonly goods: GoodsAnswer | undefined;
+  readonly note: string;
+}
+
+export const NOTHING_SAID: ByHandForm = { goods: undefined, note: '' };
+
+export const GOODS_LABEL_IDS: Readonly<Record<GoodsAnswer, string>> = {
+  back: 'carriers.by-hand-back',
+  gone: 'carriers.by-hand-gone',
+};
+
+export const GOODS_HINT_IDS: Readonly<Record<GoodsAnswer, string>> = {
+  back: 'carriers.by-hand-back-hint',
+  gone: 'carriers.by-hand-gone-hint',
+};
+
+export const moneyMessageIdOf = (held: ReadonlySet<string>): string =>
+  held.has(FINANCE_KEYS_OF.recordEntries) ? 'carriers.by-hand-money-add' : 'carriers.by-hand-money-tell';
+
+export function byHandBodyOf({ parcelId }: ParcelDoubtView, { goods, note }: ByHandForm): SettleDoubtRequest | null {
+  if (goods === undefined) return null;
+  const said = { parcelId: toSnowflake(parcelId), answer: 'handledByHand', areGoodsBack: goods === 'back' } as const;
+  return note.trim() === '' ? said : { ...said, note: note.trim() };
+}
+
+const isUnfollowed = ({ state, leadsTo }: ParcelDoubtView): boolean => state === 'notAdopted' && leadsTo === null;
+
 export const unansweredOf = (doubts: readonly ParcelDoubtView[]): readonly ParcelDoubtView[] =>
-  doubts.filter(({ neverSentAt, answers }) => neverSentAt === null && answers.length > 0);
+  doubts.filter((doubt) => doubt.neverSentAt === null && !isUnfollowed(doubt));
 
 export const unfollowedOf = (doubts: readonly ParcelDoubtView[]): readonly ParcelDoubtView[] =>
-  doubts.filter(({ state, answers }) => state === 'notAdopted' && answers.length === 0);
+  doubts.filter(isUnfollowed);
 
 export const mayAllBeNeverSent = (doubts: readonly ParcelDoubtView[]): boolean =>
   doubts.every(({ answers }) => answers.includes('neverSent'));
@@ -92,6 +130,7 @@ const DONE_IDS: Readonly<Record<SettledDoubtView['outcome'], string>> = {
   ownOrder: 'carriers.doubt-toast-own-order',
   ownOrderFailed: 'carriers.doubt-toast-own-order-failed',
   recorded: 'carriers.doubt-toast-recorded',
+  handledByHand: 'carriers.doubt-toast-by-hand',
 };
 
 const SHORT_IDS = {

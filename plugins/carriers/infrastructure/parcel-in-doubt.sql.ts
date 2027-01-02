@@ -1,5 +1,8 @@
-const lastUnconfirmedSql = (parcel: string): string => `${parcel}."state" = 'failed'
+export const parcelUnconfirmedSql = (parcel: string): string => `${parcel}."state" = 'failed'
   AND ${parcel}."callStartedAt" IS NOT NULL AND ${parcel}."trackingNumber" IS NULL AND ${parcel}."ownOrderId" IS NULL
+  AND ${parcel}."handledAt" IS NULL`;
+
+const lastUnconfirmedSql = (parcel: string): string => `${parcelUnconfirmedSql(parcel)}
   AND NOT EXISTS (SELECT 1 FROM "parcel" later WHERE later."businessId" = ${parcel}."businessId"
     AND later."codOrderId" = ${parcel}."codOrderId" AND later."reference" = ${parcel}."reference"
     AND later."id" > ${parcel}."id")`;

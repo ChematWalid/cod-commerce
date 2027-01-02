@@ -21,6 +21,7 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
   'it was found after "never sent"': [
     `${UNKNOWN}, "foundNumber" = 'T-1', "neverSentAt" = now(), "neverSentBy" = 'member'`,
   ],
+  'it was dealt with by hand': [`${UNKNOWN}, "foundNumber" = 'T-1', "handledAt" = now()`],
   'a later parcel has its reference': [UNKNOWN, `state = 'failed'`],
   'a later parcel has another reference': [UNKNOWN, `state = 'failed', reference = reference || '-2'`],
 };

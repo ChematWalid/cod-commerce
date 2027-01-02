@@ -39,6 +39,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [O.CARRIER_PARCEL_ID_REQUIRED]: 'carriers.error-carrier-parcel-id-required',
   [O.TRACKING_NUMBER_TAKEN]: 'carriers.error-tracking-number-taken',
   [O.ORDER_CANNOT_FOLLOW]: 'carriers.error-order-cannot-follow',
+  [O.PARCEL_NOT_BY_HAND]: 'carriers.error-parcel-not-by-hand',
 };
 
 /** The message that says what went wrong and what to do; any other failure reads as generic. */
