@@ -59,6 +59,7 @@ export const RETURNS_PAGE_PATH = '/tracking/returns';
 export const ORDER_DETAIL_NOT_FOUND_TEST_ID = 'order-detail-not-found';
 export const ORDER_DETAIL_ERROR_TEST_ID = 'order-detail-error';
 export const ORDER_DISPATCH_TEST_ID = 'order-ops-detail-dispatch';
+export const UNMARK_SPAM_ACTION = 'unmark_spam';
 export const ORDER_CONFIRM_TEST_ID = 'order-detail-confirm';
 export const ORDER_MORE_ACTIONS_TEST_ID = 'order-detail-more-actions';
 export const ORDER_ITEMS_TEST_ID = 'order-detail-items-table';

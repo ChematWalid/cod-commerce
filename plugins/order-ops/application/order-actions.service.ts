@@ -119,7 +119,8 @@ export class OrderActionsService {
     if (transitionStep(order.status, 'Confirmed') === 'already-there') return this.resultOf(caller, id);
     const { warnings, blocked } = await this.ports.preConfirm.run(caller.scope, order);
     if (blocked !== undefined) throw new OrderConfirmBlockedError(blocked.reason);
-    await this.move(caller.scope, order, 'Confirmed', { details: {}, changed: ['status'] });
+    const changed: ChangedField[] = order.isSpam ? ['status', 'isSpam'] : ['status'];
+    await this.move(caller.scope, order, 'Confirmed', { details: {}, changed });
     return this.resultOf(caller, id, warnings);
   }
 
@@ -200,6 +201,14 @@ export class OrderActionsService {
     if (order.isSpam) return this.resultOf(caller, id);
     if (order.status !== 'Pending') throw new OrderNotPendingError();
     await this.flag(caller.scope, order, { isSpam: true }, { field: 'isSpam', summary: 'Order marked as spam' });
+    return this.resultOf(caller, id);
+  }
+
+  async unmarkSpam(caller: ActionCaller, id: string): Promise<OrderActionResult> {
+    const order = await this.orderOf(caller, id);
+    if (order.isSpam) {
+      await this.flag(caller.scope, order, { isSpam: false }, { field: 'isSpam', summary: 'Spam mark taken off' });
+    }
     return this.resultOf(caller, id);
   }
 

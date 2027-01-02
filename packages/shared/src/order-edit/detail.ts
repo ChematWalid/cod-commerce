@@ -41,6 +41,7 @@ export const ORDER_DETAIL_ACTIONS = [
   'unschedule',
   'set_custom_status',
   'mark_spam',
+  'unmark_spam',
   'trust_device',
   'duplicate',
   'exchange',

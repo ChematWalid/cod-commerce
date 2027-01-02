@@ -50,6 +50,7 @@ export const ORDERS_PERMISSIONS = [
   full('orders.customers.manage', 'Manage buyers', 'إدارة المشترين'),
   view('orders.spam.view', 'See held orders', 'عرض الطلبات المعلّقة'),
   full('orders.spam.manage', 'Review held orders and block buyers', 'مراجعة الطلبات المعلّقة وحظر المشترين'),
+  full('orders.spam.unmark', 'Take the spam mark off orders', 'إزالة علامة الإزعاج عن الطلبات'),
   sensitive(
     'orders.spam.view-phone',
     'See full phone numbers of held orders',

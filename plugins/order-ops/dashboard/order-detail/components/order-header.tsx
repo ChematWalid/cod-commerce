@@ -8,7 +8,7 @@ import { ConfirmCheckStatus } from '../../components/confirm-check-status';
 import type { ConfirmCheck } from '../../hooks/use-confirm-check';
 import { waitsForParcelAnswer } from '../../order-create/model/edit-access';
 import { statusColorOf } from '../../model/colors';
-import { ORDER_CONFIRM_TEST_ID, ORDER_DISPATCH_TEST_ID } from '../constants';
+import { ORDER_CONFIRM_TEST_ID, ORDER_DISPATCH_TEST_ID, UNMARK_SPAM_ACTION } from '../constants';
 import type { OrderDetailDto } from '../dto';
 import { formatDateTime } from '../model/format';
 import { useOrderMenu } from '../hooks/use-order-menu';
@@ -60,6 +60,15 @@ function Pills({ order }: { readonly order: OrderDetailDto }): ReactNode {
   );
 }
 
+function NotSpamButton({ disabled, onClick }: { readonly disabled: boolean; readonly onClick: () => void }) {
+  const { i18n } = useLingui();
+  return (
+    <Button type="button" variant="outline" className="min-h-11" disabled={disabled} onClick={onClick}>
+      {i18n._('order-ops.action-not-spam')}
+    </Button>
+  );
+}
+
 function DispatchButton({ disabled, onClick }: { readonly disabled: boolean; readonly onClick: () => void }) {
   const { i18n } = useLingui();
   return (
@@ -76,12 +85,26 @@ function DispatchButton({ disabled, onClick }: { readonly disabled: boolean; rea
   );
 }
 
+function EditLink({ order }: { readonly order: OrderDetailDto }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <Link
+      to={COD_ORDER_ROUTES.edit}
+      params={{ orderId: order.id }}
+      className={cn(buttonVariants({ variant: 'outline' }), 'min-h-11')}
+    >
+      {i18n._(waitsForParcelAnswer(order) ? 'order-ops.detail-edit-contact-note' : 'order-ops.detail-edit')}
+    </Link>
+  );
+}
+
 /** Confirm and Edit when the server lists them, Dispatch and the More actions menu. */
 function HeaderActions(props: OrderHeaderProps): ReactNode {
   const { order, scope, ready, busy, confirmPending, confirmCheck, onSelect, onDispatch } = props;
   const menu = useOrderMenu(scope, order);
   const { i18n } = useLingui();
   const allowed = new Set(order.allowedActions);
+  const disabled = !ready || busy;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {allowed.has('confirm') && (
@@ -89,24 +112,24 @@ function HeaderActions(props: OrderHeaderProps): ReactNode {
           type="button"
           className="min-h-11"
           data-testid={ORDER_CONFIRM_TEST_ID}
-          disabled={!ready || busy}
+          disabled={disabled}
           aria-busy={confirmPending || confirmCheck.checking}
           onClick={confirmCheck.start}
         >
           {i18n._('order-ops.detail-confirm')}
         </Button>
       )}
-      {(allowed.has('edit') || allowed.has('edit_items')) && (
-        <Link
-          to={COD_ORDER_ROUTES.edit}
-          params={{ orderId: order.id }}
-          className={cn(buttonVariants({ variant: 'outline' }), 'min-h-11')}
-        >
-          {i18n._(waitsForParcelAnswer(order) ? 'order-ops.detail-edit-contact-note' : 'order-ops.detail-edit')}
-        </Link>
+      {(allowed.has('edit') || allowed.has('edit_items')) && <EditLink order={order} />}
+      {allowed.has(UNMARK_SPAM_ACTION) && (
+        <NotSpamButton
+          disabled={disabled}
+          onClick={() => {
+            onSelect(UNMARK_SPAM_ACTION);
+          }}
+        />
       )}
-      {allowed.has('dispatch') && <DispatchButton disabled={!ready || busy} onClick={onDispatch} />}
-      <ActionMenu allowedActions={menu.actions} blocked={menu.blocked} disabled={!ready || busy} onSelect={onSelect} />
+      {allowed.has('dispatch') && <DispatchButton disabled={disabled} onClick={onDispatch} />}
+      <ActionMenu allowedActions={menu.actions} blocked={menu.blocked} disabled={disabled} onSelect={onSelect} />
       <ConfirmCheckStatus checking={confirmCheck.checking} />
     </div>
   );

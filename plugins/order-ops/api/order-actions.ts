@@ -121,6 +121,10 @@ export class OrderActions implements OrderCanceller<RequestContext> {
     return this.run(ctx, P.edit, id, (caller, orderId) => this.service.markSpam(caller, orderId));
   }
 
+  unmarkSpam(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
+    return this.run(ctx, P.unmarkSpam, id, (caller, orderId) => this.service.unmarkSpam(caller, orderId));
+  }
+
   trustDevice(ctx: RequestContext, id: unknown): Promise<OrderActionResult> {
     return this.run(ctx, P.edit, id, (caller, orderId) => this.service.trustDevice(caller, orderId));
   }

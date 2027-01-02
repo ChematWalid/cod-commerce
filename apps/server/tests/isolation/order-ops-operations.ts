@@ -123,6 +123,7 @@ const ACTION_ROUTES: readonly Route[] = [
   ),
   onOrder('POST', '/orders/:id/trust-device', (t) => `/orders/${t.orderId}/trust-device`),
   onOrder('POST', '/orders/:id/mark-spam', (t) => `/orders/${t.orderId}/mark-spam`),
+  onOrder('POST', '/orders/:id/unmark-spam', (t) => `/orders/${t.orderId}/unmark-spam`),
   onOrder('GET', '/orders/:id/timeline', (t) => `/orders/${t.orderId}/timeline`),
   onOrder('GET', '/orders/:id/comments', (t) => `/orders/${t.orderId}/comments`),
   onOrder(
@@ -217,6 +218,7 @@ const ACTION_OPERATIONS: readonly Operation[] = [
   onOrderOperation('scheduleCodOrder', 'cod order', action, { name: 'scheduleDate', value: tomorrow }),
   onOrderOperation('trustCodOrderDevice', 'cod order', action),
   onOrderOperation('markCodOrderSpam', 'cod order', action),
+  onOrderOperation('unmarkCodOrderSpam', 'cod order', action),
   onOrderOperation('codOrderTimeline', 'cod order', {
     type: 'query',
     selection: ' { statusHistory { date status duration } events { at kind from to actorKind actorId commentId } }',

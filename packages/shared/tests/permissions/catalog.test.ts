@@ -7,7 +7,7 @@ import {
 } from '../../src/permissions/index.js';
 
 const AREA_COUNTS: Record<string, number> = {
-  orders: 30,
+  orders: 31,
   tracking: 3,
   catalog: 8,
   offers: 4,
@@ -100,11 +100,11 @@ const ARABIC_SCRIPT = /[؀-ۿ]/;
 const GRAPHQL_NAME = /^[_A-Za-z][_0-9A-Za-z]*$/;
 
 describe('permission catalog', () => {
-  it('holds exactly 143 unique keys', () => {
+  it('holds exactly 144 unique keys', () => {
     const keys = PERMISSION_CATALOG.map((entry) => entry.key);
 
-    expect(keys).toHaveLength(143);
-    expect(new Set(keys).size).toBe(143);
+    expect(keys).toHaveLength(144);
+    expect(new Set(keys).size).toBe(144);
   });
 
   it('has the documented count per area and 12 ordered areas', () => {
@@ -224,7 +224,7 @@ describe('permission catalog', () => {
   it('gives each key a distinct English label inside its area', () => {
     const seen = new Set(PERMISSION_CATALOG.map((entry) => `${entry.area}|${entry.label.en}`));
 
-    expect(seen.size).toBe(143);
+    expect(seen.size).toBe(144);
   });
 });
 
@@ -245,7 +245,7 @@ describe('vendurePermissionName', () => {
     const names = PERMISSION_CATALOG.map((entry) => vendurePermissionName(entry.key));
 
     for (const name of names) expect(name).toMatch(GRAPHQL_NAME);
-    expect(new Set(names).size).toBe(143);
+    expect(new Set(names).size).toBe(144);
   });
 
   it('uses Cod plus PascalCase of the segments', () => {

@@ -14,6 +14,7 @@ const SCHEDULE = `mutation OrderOpsSchedule($id: String!, $scheduleDate: String!
   scheduleCodOrder(id: $id, scheduleDate: $scheduleDate) { ${ACTION_FIELDS} } }`;
 const TRUST_DEVICE = `mutation OrderOpsTrustDevice($id: String!) { trustCodOrderDevice(id: $id) { ${ACTION_FIELDS} } }`;
 const MARK_SPAM = `mutation OrderOpsMarkSpam($id: String!) { markCodOrderSpam(id: $id) { ${ACTION_FIELDS} } }`;
+const UNMARK_SPAM = `mutation OrderOpsUnmarkSpam($id: String!) { unmarkCodOrderSpam(id: $id) { ${ACTION_FIELDS} } }`;
 const ADD_COMMENT = `mutation OrderOpsAddComment($id: String!, $body: String!) {
   addCodOrderComment(id: $id, body: $body) { id } }`;
 const DELETE_COMMENT = `mutation OrderOpsDeleteComment($id: String!, $commentId: String!) {
@@ -56,6 +57,8 @@ export const scheduleOrder = (scope: StoreScope | null, id: string, scheduleDate
 export const trustOrderDevice = (scope: StoreScope | null, id: string): Write => mutate(scope, TRUST_DEVICE, { id });
 
 export const markOrderSpam = (scope: StoreScope | null, id: string): Write => mutate(scope, MARK_SPAM, { id });
+
+export const unmarkOrderSpam = (scope: StoreScope | null, id: string): Write => mutate(scope, UNMARK_SPAM, { id });
 
 export const addOrderComment = (scope: StoreScope | null, id: string, body: string): Write =>
   mutate(scope, ADD_COMMENT, { id, body });

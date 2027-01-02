@@ -400,6 +400,10 @@ msgid "order-ops.action-mark-spam"
 msgstr "Mark as spam"
 
 #. js-lingui-explicit-id
+msgid "order-ops.action-not-spam"
+msgstr "Not spam"
+
+#. js-lingui-explicit-id
 msgid "order-ops.action-restore"
 msgstr "Restore order"
 
@@ -874,6 +878,10 @@ msgstr "Order status"
 #. js-lingui-explicit-id
 msgid "order-ops.detail-restored"
 msgstr "Order restored to pending."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-not-spam-done"
+msgstr "The spam mark is off."
 
 #. js-lingui-explicit-id
 msgid "order-ops.detail-schedule-title"

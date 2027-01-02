@@ -400,6 +400,10 @@ msgid "order-ops.action-mark-spam"
 msgstr "تصنيف كرسائل مزعجة"
 
 #. js-lingui-explicit-id
+msgid "order-ops.action-not-spam"
+msgstr "ليس طلبًا مزعجًا"
+
+#. js-lingui-explicit-id
 msgid "order-ops.action-restore"
 msgstr "استعادة الطلب"
 
@@ -874,6 +878,10 @@ msgstr "حالة الطلب"
 #. js-lingui-explicit-id
 msgid "order-ops.detail-restored"
 msgstr "تمت إعادة الطلب إلى قيد الانتظار."
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-not-spam-done"
+msgstr "أُزيلت علامة الإزعاج."
 
 #. js-lingui-explicit-id
 msgid "order-ops.detail-schedule-title"
