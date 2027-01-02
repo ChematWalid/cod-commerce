@@ -2,6 +2,7 @@ import type { LocationDetails } from '@cod/shared';
 import { LocationAdminService } from '../../application/locations/location-admin.service';
 import { LocationBook } from '../../application/locations/location-book.service';
 import type { LocationActivity, LocationPorts } from '../../domain/ports/locations.port';
+import type { ShippingOrder } from '../../domain/ports/placed-moves.port';
 import type { StockRequest } from '../../domain/ports/stock-desk.port';
 import { LocationRows, MAIN_LOCATION } from './location-rows';
 import { RequestKeys } from './request-keys';
@@ -28,7 +29,8 @@ export class LocationWorld {
   readonly stored = this.rows.stored;
   readonly unitsAt = this.rows.setUnits.bind(this.rows);
   readonly changeLocation = this.rows.changeLocation.bind(this.rows);
-  isSending = false;
+  readonly shipping: ShippingOrder[] = [];
+  readonly visibleOrderIds = new Set<string>();
   unitsReads = 0;
   readonly admin = new LocationAdminService(this.ports, () => NOW);
   readonly book = new LocationBook(this.ports);
@@ -56,7 +58,8 @@ export class LocationWorld {
         levelsOf: (_scope, variantIds) =>
           Promise.resolve(new Map(variantIds.map((id) => [id, { onHand: this.onHand.get(id) ?? 0, allocated: 0 }]))),
       },
-      placed: { isSendingFrom: () => Promise.resolve(this.isSending) },
+      placed: { ordersShippingFrom: () => Promise.resolve(this.shipping) },
+      visibleOrders: { among: () => Promise.resolve(this.visibleOrderIds) },
       requests: this.requests,
       activity: {
         recordLocation: (_caller, activity) => {

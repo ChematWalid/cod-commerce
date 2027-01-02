@@ -7,6 +7,7 @@
   "weightKgMax": 1000,
   "detailMax": 200,
   "carrierIdMax": 100,
+  "byHandNoteMax": 500,
   "createGraceSeconds": 120,
   "dispatchGiveUpMinutes": 15,
   "dispatchWaitMinutes": 120,

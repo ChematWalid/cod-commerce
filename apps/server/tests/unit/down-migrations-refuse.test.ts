@@ -43,6 +43,8 @@ import { ParcelEndRecorded1800300000002 } from '../../src/migrations/18003000000
 import { CountedShipments1800400000000 } from '../../src/migrations/1800400000000-counted-shipments';
 import { StockEntryCorrections1800500000000 } from '../../src/migrations/1800500000000-stock-entry-corrections';
 import { MissingPricesFilled1800800000000 } from '../../src/migrations/1800800000000-missing-prices-filled';
+import { ParcelHandled1800900000000 } from '../../src/migrations/1800900000000-parcel-handled';
+import { CountDates1800900000002 } from '../../src/migrations/1800900000002-count-dates';
 import { statementsOf } from './finance-migration-parity';
 
 const MIGRATIONS = join(__dirname, '../../src/migrations');
@@ -139,6 +141,11 @@ const REFUSING: readonly (readonly [MigrationInterface, readonly string[]])[] = 
   [
     new MissingPricesFilled1800800000000(),
     ['inventory_movement', 'packaging_use', 'goods_out'].map((table) => `"${table}" WHERE "costFilledAt" IS NOT NULL`),
+  ],
+  [new ParcelHandled1800900000000(), ['"parcel" WHERE "handledAt" IS NOT NULL']],
+  [
+    new CountDates1800900000002(),
+    ['"inventory_item" WHERE "lastWholeCount" > 0', '"shelf_count" WHERE "lastCount" > 0'],
   ],
   [new ReturnItemComponent1799500000004(), ['"return_record_item" WHERE "componentId" IS NOT NULL']],
   [

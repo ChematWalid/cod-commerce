@@ -38,6 +38,7 @@ describe('the "Parcel in doubt" filter (D6144)', { timeout: TEST_TIMEOUT_MS }, (
     found = await withParcel(`${UNKNOWN}, "foundNumber" = 'T-1', ${NEVER_SENT}`);
     elsewhere = await withParcel(UNKNOWN, a().stores[1]);
     await withParcel(`${UNKNOWN}, ${NEVER_SENT}`);
+    await withParcel(`${UNKNOWN}, "foundNumber" = 'T-3', "handledAt" = now()`);
     await withParcel(`state = 'failed'`);
     await withParcel(`state = 'dispatched', "trackingNumber" = 'T-2'`);
     await kit.confirmed();

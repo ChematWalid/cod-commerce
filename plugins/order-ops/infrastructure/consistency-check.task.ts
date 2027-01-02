@@ -1,5 +1,6 @@
 import { type Counter, metrics } from '@opentelemetry/api';
 import { catchUpTask, quietly } from '@cod/plugin-platform-jobs';
+import { describeFailure } from '@cod/shared';
 import { Logger, type RuntimeVendureConfig, type ScheduledTask } from '@vendure/core';
 import {
   CONSISTENCY_CHECK_BATCH_SIZE,
@@ -9,6 +10,7 @@ import {
   CONSISTENCY_DRIFT_LOG_MAX,
   CONSISTENCY_DRIFT_METRIC,
   CONSISTENCY_METER_NAME,
+  NIGHTLY_CHECK_FAILURE_MAX_LENGTH,
 } from '../domain/constants';
 import { driftOf } from '../domain/drift';
 import { ConsistencyCheckReader } from './consistency-check.reader';
@@ -73,16 +75,31 @@ export async function checkConsistency(
   return { scanned, drifted };
 }
 
+const settled = async <T>(check: Promise<T>): Promise<PromiseSettledResult<T>> => {
+  const [result] = await Promise.allSettled([check]);
+  if (result.status === 'rejected') {
+    const failure = describeFailure(result.reason, NIGHTLY_CHECK_FAILURE_MAX_LENGTH);
+    Logger.error(JSON.stringify({ event: 'order_ops.nightly_check.failed', failure }), LOG_CONTEXT);
+  }
+  return result;
+};
+
+const valueOf = <T>(result: PromiseSettledResult<T>): T => {
+  if (result.status === 'rejected') throw result.reason;
+  return result.value;
+};
+
 /** Nightly: compares `cod_order.status` with the Vendure order state of every order, then the units in open orders' packs. */
 export const consistencyCheckTask: ScheduledTask = catchUpTask({
   id: CONSISTENCY_CHECK_TASK_ID,
   schedule: CONSISTENCY_CHECK_SCHEDULE,
   description: 'Compares the cod_order read model with the Vendure order states',
   timeoutMs: CONSISTENCY_CHECK_TIMEOUT_MS,
-  run: async (injector) => ({
-    ...(await checkConsistency(injector.get(ConsistencyCheckReader))),
-    ...(await checkPackUnits(injector.get(PackUnitsReader))),
-  }),
+  run: async (injector) => {
+    const states = await settled(checkConsistency(injector.get(ConsistencyCheckReader)));
+    const packs = await settled(checkPackUnits(injector.get(PackUnitsReader)));
+    return { ...valueOf(states), ...valueOf(packs) };
+  },
 });
 
 /** Registers {@link consistencyCheckTask} once, replacing an earlier registration of the same id. */

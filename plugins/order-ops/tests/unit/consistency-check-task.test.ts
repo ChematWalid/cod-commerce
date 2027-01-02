@@ -6,10 +6,12 @@ import { consistencyCheckTask } from '../../infrastructure/consistency-check.tas
 import { PackUnitsReader } from '../../infrastructure/pack-units.reader';
 import { OrderOpsPlugin } from '../../order-ops.plugin';
 
-const run = async (packs: Partial<PackUnitsReader>) => {
+const NO_PAIRS = () => Promise.resolve([]);
+
+const run = async (packs: Partial<PackUnitsReader>, pairsAfter: () => Promise<never[]> = NO_PAIRS) => {
   const recordSuccess = vi.fn(() => Promise.resolve());
   const fakes = new Map<unknown, unknown>([
-    [ConsistencyCheckReader, { pairsAfter: () => Promise.resolve([]) }],
+    [ConsistencyCheckReader, { pairsAfter }],
     [PackUnitsReader, packs],
   ]);
   const platform = { now: () => 0, recordSuccess };
@@ -44,5 +46,14 @@ describe('the nightly order check', () => {
     const storesAfter = () => Promise.reject(new Error('timeout'));
 
     expect(await run({ storesAfter })).toEqual({ answer: 'failed', heartbeats: 0 });
+  });
+
+  it('still checks the packs when the states could not be read, and fails', async () => {
+    const storesAfter = vi.fn(() => Promise.resolve([]));
+
+    const night = await run({ storesAfter }, () => Promise.reject(new Error('timeout')));
+
+    expect(night).toEqual({ answer: 'failed', heartbeats: 0 });
+    expect(storesAfter).toHaveBeenCalledOnce();
   });
 });

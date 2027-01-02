@@ -1,15 +1,17 @@
+import { CARRIER_ROUTES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { ParcelRecord } from '../../domain/parcel';
 import { holdingUnitsOf, inDoubtOf, notAdoptedOf } from '../../domain/unanswered';
 import { DispatchScan } from '../../infrastructure/dispatch.scan';
 import { parcelInDoubtSql, parcelNotAdoptedSql, parcelUnsettledSql } from '../../infrastructure/parcel-in-doubt.sql';
 import { ParcelRepository } from '../../infrastructure/parcel.repository';
-import { TEST_TIMEOUT_MS } from './carriers-kit';
+import { pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { dispatchKit, dispatchSuite } from './dispatch-kit';
 
 const suite = dispatchSuite(932);
 const kit = dispatchKit(suite);
 
+const ARCHIVE_STORE = 'mutation ($id: String!) { archiveStore(id: $id) { id status } }';
 const UNKNOWN = `state = 'failed', "callStartedAt" = now()`;
 const CASES: Readonly<Record<string, readonly string[]>> = {
   'nobody knows': [UNKNOWN],
@@ -21,6 +23,7 @@ const CASES: Readonly<Record<string, readonly string[]>> = {
   'it was found after "never sent"': [
     `${UNKNOWN}, "foundNumber" = 'T-1', "neverSentAt" = now(), "neverSentBy" = 'member'`,
   ],
+  'it was dealt with by hand': [`${UNKNOWN}, "foundNumber" = 'T-1', "handledAt" = now()`],
   'a later parcel has its reference': [UNKNOWN, `state = 'failed'`],
   'a later parcel has another reference': [UNKNOWN, `state = 'failed', reference = reference || '-2'`],
 };
@@ -83,3 +86,42 @@ describe(
     });
   },
 );
+
+describe('archiving a store with a parcel nobody answered for', { timeout: TEST_TIMEOUT_MS }, () => {
+  const archive = async (id: string) =>
+    (await kit.api().rest('POST', '/admin-api', { query: ARCHIVE_STORE, variables: { id } })).body;
+  const ARCHIVED = { data: { archiveStore: { status: 'archived' } } };
+  const REFUSED = { errors: [{ extensions: { code: 'carriers.store-awaits-parcel-answer' } }] };
+
+  const expectFoundLaterToHoldNothing = async (accountId: string, findIt: () => Promise<unknown>): Promise<void> => {
+    const scan = suite.app.get(DispatchScan);
+    const gauges = async () => [await scan.parcelsNotAdopted(), (await scan.parcelsInDoubt()).count];
+    const before = await gauges();
+    await findIt();
+    expect(await gauges()).toEqual(before);
+    const removed = await kit.api().rest('DELETE', pathOf(CARRIER_ROUTES.account, accountId));
+    expect(removed.status, removed.text).toBeLessThan(300);
+  };
+
+  it('is refused until it is answered, and one found after the archive holds no gauge and no account', async () => {
+    const { a, b } = suite.fixtures;
+    const order = await kit.confirmed(a.stores[1]);
+    const accountId = await kit.account('finds');
+    const id = await kit.parcel(order, accountId);
+    const change = (to: string) => kit.api().sql(`UPDATE parcel SET ${to} WHERE id = $1`, [id]);
+
+    const refusals = [await archive(order.storeId)];
+    for (const waiting of [UNKNOWN, `"foundNumber" = 'T-1', "neverSentAt" = now(), "neverSentBy" = 'member'`]) {
+      await change(waiting);
+      refusals.push(await archive(order.storeId));
+    }
+    await kit.api().asOwner(b);
+    const foreign = await archive(b.stores[1].id);
+    await kit.api().asOwner(a);
+    await change('"handledAt" = now()');
+
+    expect(refusals).toMatchObject([REFUSED, REFUSED, REFUSED]);
+    expect([foreign, await archive(order.storeId)]).toMatchObject([ARCHIVED, ARCHIVED]);
+    await expectFoundLaterToHoldNothing(accountId, () => change('"handledAt" = NULL'));
+  });
+});

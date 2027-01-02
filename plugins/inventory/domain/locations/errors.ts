@@ -56,6 +56,14 @@ export class LocationIsSendingError extends DomainError {
   }
 }
 
+export class LocationAwaitsAnswerError extends DomainError {
+  readonly code = C.LOCATION_AWAITS_ANSWER;
+
+  constructor(readonly orderNumber: string | null) {
+    super('A location with a parcel nobody has answered for cannot be closed');
+  }
+}
+
 export class TooManyLocationsError extends DomainError {
   readonly code = C.TOO_MANY_LOCATIONS;
 

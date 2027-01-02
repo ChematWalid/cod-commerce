@@ -48,6 +48,7 @@ export const PARCEL = {
   foundNumber: null,
   neverSentAt: null,
   ownOrderId: null,
+  handledAt: null,
   inputHash: CURRENT,
   reasonDetail: null,
 } as unknown as ParcelRecord;
@@ -57,6 +58,7 @@ export interface Given {
   readonly number?: string | null;
   readonly failure?: CarrierCallFailure;
   readonly known?: readonly ParcelRecord[];
+  readonly handled?: readonly string[];
   readonly later?: ParcelRecord;
   readonly capabilities?: Partial<CarrierCapabilities>;
   readonly adoption?: Adoption;
@@ -86,6 +88,7 @@ const sentVersionOf = (
 export function takeoverOf(given: Given = {}) {
   const { row, number = 'T-1', failure, known = [], left = [], exchange = null } = given;
   const { original, later, capabilities = {}, adoption } = given;
+  const handled = new Set(given.handled);
   const parcel = { ...PARCEL, ...row };
   const adapter = new DispatchingCarrier('finds', { supportsExchange: true, ...capabilities });
   if (number !== null) adapter.parcels.push({ input: { reference: 'r1' } as never, trackingNumber: number });
@@ -107,6 +110,7 @@ export function takeoverOf(given: Given = {}) {
       find: () => Promise.resolve(parcel),
       ofOrders,
       ofTracking: () => Promise.resolve(known),
+      handledAmong: (_scope, _account, numbers) => Promise.resolve(numbers.filter((number) => handled.has(number))),
       unconfirmed: (_scope, _account, { limit }) => Promise.resolve(limit === 1 ? left : [parcel]),
       asked: (_scope, id, _at, word) => (asked.push(id), words.push(word), Promise.resolve()),
     },

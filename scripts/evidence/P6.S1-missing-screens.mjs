@@ -51,6 +51,7 @@ async function openDialog(page) {
   return dialog;
 }
 
+const locationPick = (dialog) => dialog.getByRole('combobox', { name: t('inventory.location'), exact: true });
 const choose = (dialog, id) => dialog.getByRole('radio', { name: t(id), exact: true }).check();
 
 async function dialog(page) {
@@ -60,7 +61,19 @@ async function dialog(page) {
   await snap(page, 'dialog-asks');
   await choose(opened, 'inventory.outcome-restock');
   await opened.getByText(t('inventory.settle-choose')).waitFor({ state: 'detached' });
+  await locationPick(opened)
+    .filter({ hasText: t('inventory.location-origin') })
+    .waitFor();
   await snap(page, 'dialog');
+}
+
+async function dialogLocation(page) {
+  const opened = await openDialog(page);
+  await choose(opened, 'inventory.outcome-restock');
+  await locationPick(opened).click();
+  await page.getByRole('option', { name: facts.depot, exact: true }).click();
+  await locationPick(opened).filter({ hasText: facts.depot }).waitFor();
+  await snap(page, 'dialog-location');
 }
 
 async function settleOneElsewhere(page) {
@@ -119,7 +132,7 @@ async function noKey(page) {
 
 const RUNS = {
   owner: [
-    [facts.owner, facts.demo, [list, byCarrier, writtenOff, dialog, changed]],
+    [facts.owner, facts.demo, [list, byCarrier, writtenOff, dialog, dialogLocation, changed]],
     [facts.otherOwner, undefined, [empty]],
   ],
   'view-only': [[facts.member, facts.demo, [viewOnly]]],

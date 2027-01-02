@@ -3,7 +3,8 @@ import { isolateName, type MissingCarrierAccount, type MissingUnitsView } from '
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { daysSince, settleOfferOf, type SettleReach } from '../model/missing-view';
+import { daysSince, settleOfferOf } from '../model/missing-view';
+import type { StoreReach } from '../model/stock-view';
 import { ItemName, Money, RowStore, Sku } from './atoms';
 import { SwitchStore } from './switch-store';
 
@@ -12,7 +13,7 @@ export interface MissingProps {
 }
 
 export interface MissingActions {
-  readonly reach: SettleReach;
+  readonly reach: StoreReach;
   readonly isBusy: boolean;
   readonly showsStores: boolean;
   readonly onSwitch: (storeId: string) => void;

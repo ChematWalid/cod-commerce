@@ -153,6 +153,13 @@ export interface TimelineEventDto {
   readonly exchangeCode?: string | null;
   /** What happened to a return; null on every other row. */
   readonly returnState?: string | null;
+  readonly note?: string | null;
+  readonly atLastCount?: readonly GoodsAtCountDto[];
+}
+
+export interface GoodsAtCountDto {
+  readonly name: string;
+  readonly wasBack: boolean;
 }
 
 export interface OrderTimelineDto {

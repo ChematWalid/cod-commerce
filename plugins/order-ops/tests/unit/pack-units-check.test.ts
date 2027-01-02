@@ -76,4 +76,22 @@ describe('the nightly check of the units in packs', () => {
     expect(counts).toEqual({ packUnitsMismatched: 2 * CONSISTENCY_DRIFT_LOG_MAX });
     expect(lines).toHaveLength(CONSISTENCY_DRIFT_LOG_MAX);
   });
+
+  it('names a store it cannot read, checks all others, and fails without a figure', async () => {
+    const reader = readerOf({ '5': ['51'], '6': [], '7': ['71'], '8': ['81'] });
+    const read = reader.mismatchesIn.getMockImplementation() ?? (() => Promise.resolve([]));
+    reader.mismatchesIn.mockImplementation((storeIds) =>
+      storeIds.includes('6') ? Promise.reject(new Error('unreadable')) : read(storeIds),
+    );
+
+    await expect(checkPackUnits(reader, 2)).rejects.toThrow('The packs of 1 stores could not be read');
+
+    expect(recorded).toEqual([]);
+    expect(lines).toMatchObject([
+      { event: 'order_ops.pack_units.mismatch', storeId: '5', codOrderId: '51' },
+      { event: 'order_ops.pack_units.check_failed', storeId: '6' },
+      { event: 'order_ops.pack_units.mismatch', storeId: '7', codOrderId: '71' },
+      { event: 'order_ops.pack_units.mismatch', storeId: '8', codOrderId: '81' },
+    ]);
+  });
 });

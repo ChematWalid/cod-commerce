@@ -17,13 +17,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"99-jl2vIZ/JjiaClwyhXXtWLYpaHKQ"
-date: Fri, 01 Jan 2027 13:03:06 GMT
+etag: W/"99-27aI0KfwlJA7sRhyniY5BKALy1k"
+date: Sat, 02 Jan 2027 10:05:50 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-01T13:03:06.073Z",
+  "timestamp": "2027-01-02T10:05:50.560Z",
   "path": "/orders/<ORDER_UNSURE>/parcel-doubts/settle"
 }
 ```
@@ -43,8 +43,8 @@ Content-Type: application/json
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
-etag: W/"8a-eEV7jcNVyZ3bcvKNioalbVKPfQ4"
-date: Fri, 01 Jan 2027 13:03:06 GMT
+etag: W/"8a-IGMf7+n4tHQPDgBAPT36j4ESLtc"
+date: Sat, 02 Jan 2027 10:05:50 GMT
 
 {
   "statusCode": 404,
@@ -69,12 +69,13 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"27-FbPF4+bOWzxl5YBMmKii7pHztjE"
-date: Fri, 01 Jan 2027 13:03:06 GMT
+etag: W/"37-26Y1ysDRPxk2jjjXVnB10cV8lJ4"
+date: Sat, 02 Jan 2027 10:05:51 GMT
 
 {
-  "outcome": "neverSent",
-  "shortItems": []
+  "shortItems": [],
+  "ownOrder": null,
+  "outcome": "neverSent"
 }
 ```
 
@@ -101,8 +102,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"d8-LzolWP2OlLp471Hjo2VZiuxTqH4"
-date: Fri, 01 Jan 2027 13:03:06 GMT
+etag: W/"d8-tHhfLNfNAver/ax7juYUr4WuI7M"
+date: Sat, 02 Jan 2027 10:05:51 GMT
 
 {
   "statusCode": 409,
@@ -128,8 +129,8 @@ Content-Type: application/json
 
 HTTP/1.1 422 Unprocessable Entity
 content-type: application/json; charset=utf-8
-etag: W/"a6-uSXg2P3+axnhrkIXF/7pQ7THLLs"
-date: Fri, 01 Jan 2027 13:03:07 GMT
+etag: W/"a6-207d+1U6FwNrSl2s1/5pytDimSU"
+date: Sat, 02 Jan 2027 10:05:51 GMT
 
 {
   "statusCode": 422,
@@ -155,12 +156,13 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"25-Nxlf8vcjAuHdKyjSkq6R3fPt8qU"
-date: Fri, 01 Jan 2027 13:03:07 GMT
+etag: W/"35-YlziXDtq6m9yIUSHj+XrScKhVlM"
+date: Sat, 02 Jan 2027 10:05:52 GMT
 
 {
-  "outcome": "shipped",
-  "shortItems": []
+  "shortItems": [],
+  "ownOrder": null,
+  "outcome": "shipped"
 }
 ```
 
@@ -187,12 +189,13 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"25-Nxlf8vcjAuHdKyjSkq6R3fPt8qU"
-date: Fri, 01 Jan 2027 13:03:07 GMT
+etag: W/"35-YlziXDtq6m9yIUSHj+XrScKhVlM"
+date: Sat, 02 Jan 2027 10:05:52 GMT
 
 {
-  "outcome": "shipped",
-  "shortItems": []
+  "shortItems": [],
+  "ownOrder": null,
+  "outcome": "shipped"
 }
 ```
 

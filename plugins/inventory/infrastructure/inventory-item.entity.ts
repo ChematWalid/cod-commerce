@@ -38,6 +38,9 @@ export class InventoryItemEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   unitCost!: number | null;
 
+  @Column({ type: 'timestamptz', default: () => 'now()' })
+  lastWholeCountAt!: Date;
+
   @ManyToOne(() => ProductVariant, { nullable: false })
   @JoinColumn({ name: 'variantId' })
   variant?: ProductVariant;

@@ -9,7 +9,7 @@ export const timelineAdminApiSchema = gql`
     duration: Float!
   }
 
-  "One timeline row: API statuses, the acting administrator's id, and its ids, times and changed field names."
+  "One timeline row: API statuses, the acting administrator's id, and its ids, times, changed field names and note."
   type CodOrderTimelineEvent {
     at: DateTime!
     kind: String!
@@ -31,6 +31,15 @@ export const timelineAdminApiSchema = gql`
     exchangeCode: String
     "What a return's row says happened to it: open, processed, void, reversed, paid-first or refused-first; null on every other row."
     returnState: String
+    "What staff wrote when they dealt with a parcel by hand; null on every other row."
+    note: String
+    "The products of that parcel that were counted after it was sent: was each already back at its last count?"
+    atLastCount: [CodOrderGoodsAtCount!]!
+  }
+
+  type CodOrderGoodsAtCount {
+    name: String!
+    wasBack: Boolean!
   }
 
   type CodOrderTimeline {

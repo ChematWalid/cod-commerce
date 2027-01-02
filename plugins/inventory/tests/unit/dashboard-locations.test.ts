@@ -12,6 +12,7 @@ import {
   locationBodyOf,
   locationChangeOf,
   locationProblemsOf,
+  pickedAmong,
   runConsolidate,
   shelfAt,
 } from '../../dashboard/model/locations';
@@ -40,6 +41,18 @@ describe('the location a member is asked for', () => {
 
   it('is among the open ones once there are two', () => {
     expect(choicesAmong([MAIN, SHOP, location('3', { isOpen: false })])).toEqual([MAIN, SHOP]);
+  });
+});
+
+describe('a location nobody has to pick', () => {
+  it('is none until one is picked, never the default one', () => {
+    expect([pickedAmong([MAIN, SHOP], undefined), pickedAmong([MAIN, SHOP], SHOP.id)]).toEqual([undefined, SHOP]);
+  });
+
+  it('is none again once the picked one is no longer among the open ones', () => {
+    const choices = choicesAmong([MAIN, location('2', { isOpen: false }), location('3')]);
+
+    expect(pickedAmong(choices, '2')).toBeUndefined();
   });
 });
 

@@ -60,6 +60,17 @@ describe('settling the missing units of a return', { timeout: TEST_TIMEOUT_MS },
     await kit.expectBooksToAgree(variantId);
   });
 
+  it('works for a product that was deleted since, and its books still agree', async () => {
+    const { id, variantId } = await kit.missingAfter('Deleted since');
+    await kit.sql('UPDATE product_variant SET "deletedAt" = now() WHERE id = $1', [variantId]);
+
+    await kit.settled(id, { outcome: 'restock' });
+
+    expect(await kit.figuresOf(id)).toEqual({ restocked: 2, damaged: 0, missing: 1, writtenOff: 0 });
+    expect((await kit.levelOf(variantId)).onHand).toBe(4);
+    await kit.expectBooksToAgree(variantId);
+  });
+
   it('two awaited, one arrives, the other found a week later: it is told once, and nothing is out any more', async () => {
     const { id, order, returnId, variantId } = await kit.missingAfter('Found a week later', { sent: 2 });
     await kit.sql(`UPDATE goods_back SET "missingSince" = "missingSince" - interval '7 days' WHERE id = $1`, [id]);

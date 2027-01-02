@@ -1,8 +1,8 @@
-import type { SentOrder } from '@cod/shared';
+import type { CountedSinceView, SentOrder } from '@cod/shared';
 import { OwnOrder } from '../../application/own-order';
 import { ParcelSteps } from '../../application/parcel-steps';
 import type { ParcelPatch, ParcelRecord, SentParcel } from '../../domain/parcel';
-import type { FoundParcelUnits } from '../../domain/ports/dispatch-origins.port';
+import type { BackParcelUnits, FoundParcelUnits, GoneParcelUnits } from '../../domain/ports/dispatch-origins.port';
 import type { OrderFulfilments } from '../../domain/ports/dispatch-job.port';
 
 export const NOW = new Date('2026-12-22T10:00:00Z');
@@ -21,6 +21,7 @@ export const PARCEL = {
   neverSentBy: null,
   sentOrder: null,
   ownOrderId: null,
+  handledAt: null,
   reasonDetail: null,
   fulfilmentId: '70',
   claimedUntil: null,
@@ -40,6 +41,7 @@ export interface SettlementGiven {
   readonly leftByHand?: boolean;
   readonly making?: Error;
   readonly countedOut?: readonly string[];
+  readonly countedSince?: readonly CountedSinceView[];
 }
 
 export const SENT = { items: [], total: 900 } as unknown as SentOrder;
@@ -64,6 +66,7 @@ export function settlementWorld({
   productDeleted = false,
   making,
   countedOut = [],
+  countedSince = [],
 }: SettlementGiven = {}) {
   const rows = new Map(parcels.map((row) => ({ ...PARCEL, ...row })).map((row) => [row.id, row]));
   const steps: string[] = [];
@@ -95,6 +98,8 @@ export function settlementWorld({
       Promise.resolve([...rows.values()].filter(({ trackingNumber }) => numbers.includes(trackingNumber ?? ''))),
   };
   const kept: FoundParcelUnits[] = [];
+  const gone: GoneParcelUnits[] = [];
+  const back: BackParcelUnits[] = [];
   const outs: [string, string][] = [];
   const parcelSteps = new ParcelSteps({
     transactions: { run: (scope, work) => work(scope) },
@@ -116,6 +121,16 @@ export function settlementWorld({
     origins: {
       originOf: (_scope, { id }) => Promise.resolve(`origin of ${id}`),
       keepCounted: (_scope, found) => (kept.push(found), Promise.resolve(countedOut)),
+      goneForGood: (_scope, units) => Promise.resolve(void gone.push(units)),
+      countedSince: () => Promise.resolve(countedSince),
+      backOnShelf: (_scope, units) => {
+        const said = units.wereBackAtCount;
+        if (said.length !== countedSince.length)
+          return Promise.resolve({ kind: 'countedSince', products: countedSince });
+        back.push(units);
+        const products = said.map(({ wasBack }, index) => ({ name: countedSince[index]?.name ?? '', wasBack }));
+        return Promise.resolve({ kind: 'settled', products });
+      },
       wentOut: (_scope, { parcelId, fulfilmentId }) => Promise.resolve(void outs.push([parcelId, fulfilmentId])),
     },
     announcer: { dispatched: async () => (await step('announce'), { heldIn: null }) },
@@ -162,6 +177,8 @@ export function settlementWorld({
     journal,
     followed,
     kept,
+    gone,
+    back,
     outs,
     remembered,
     parcelSteps,

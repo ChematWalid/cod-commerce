@@ -24,6 +24,7 @@ export interface ParcelRecord {
   readonly neverSentBy: NeverSentBy | null;
   readonly sentOrder: SentOrder | null;
   readonly ownOrderId: string | null;
+  readonly handledAt: Date | null;
   readonly trackingStatus: TrackingStatus | null;
   readonly fulfilmentId: string | null;
   readonly openingAllowed: boolean;

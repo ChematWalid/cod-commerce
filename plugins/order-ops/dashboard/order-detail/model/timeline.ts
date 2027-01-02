@@ -1,4 +1,5 @@
-import type { OrderTimelineDto, TimelineEventDto } from '../dto';
+import { isolateName, type Words } from '@cod/shared';
+import type { GoodsAtCountDto, OrderTimelineDto, TimelineEventDto } from '../dto';
 
 /** The catalogue id of each field name an edit row lists (the server sends names, never values). */
 export const CHANGED_FIELD_IDS: Readonly<Record<string, string>> = {
@@ -20,6 +21,8 @@ export const CHANGED_FIELD_IDS: Readonly<Record<string, string>> = {
   status: 'order-ops.changed-status',
   parcelNeverSent: 'order-ops.changed-parcel-never-sent',
   parcelAtCarrier: 'order-ops.changed-parcel-at-carrier',
+  parcelHandledGoodsBack: 'order-ops.changed-parcel-by-hand-back',
+  parcelHandledGoodsGone: 'order-ops.changed-parcel-by-hand-gone',
   parcelFollowedAfterHand: 'order-ops.changed-parcel-followed-after-hand',
   foundParcelOrder: 'order-ops.changed-found-parcel-order',
   madeForFoundParcel: 'order-ops.changed-made-for-found-parcel',
@@ -67,7 +70,14 @@ export interface TimelineRow {
   readonly total: { readonly before: number; readonly after: number } | null;
   /** The other order of an exchange or a merge, which the row links. */
   readonly otherOrderId: string | null;
+  readonly note: string | null;
+  readonly atLastCount: readonly Words[];
 }
+
+const wordsAtCount = ({ name, wasBack }: GoodsAtCountDto): Words => ({
+  id: wasBack ? 'order-ops.goods-back-before-count' : 'order-ops.goods-back-after-count',
+  values: { name: isolateName(name) },
+});
 
 /** The link row of a merge is an edit row with no fields: it reads as the merge, not as an empty edit. */
 const kindIdOf = ({ kind, mergedWith, exchangeCode, returnState }: TimelineEventDto): string => {
@@ -93,6 +103,8 @@ function rowOf(event: TimelineEventDto, index: number): TimelineRow {
     fieldIds: event.kind === 'status' ? [] : [...knownFields, ...contentsIds],
     total: event.diff === null ? null : { before: event.diff.totalBefore, after: event.diff.totalAfter },
     otherOrderId: event.exchangeWith ?? event.mergedWith,
+    note: event.note ?? null,
+    atLastCount: (event.atLastCount ?? []).map(wordsAtCount),
   };
 }
 

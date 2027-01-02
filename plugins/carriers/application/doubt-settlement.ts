@@ -1,12 +1,12 @@
-import type { TenantScope } from '@cod/shared';
+import type { TenantScope, UnitsBackOutcome } from '@cod/shared';
 import { type NeverSentBy, OUTDATED_DETAIL } from '../domain/constants';
 import { isLiveParcel, type ParcelPatch, type ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, ShippedOrder } from '../domain/ports/dispatch-job.port';
-import type { FollowJournal, UnitsAsSent } from '../domain/ports/doubt.port';
+import type { FollowJournal, GoodsSaid, UnitsAsSent } from '../domain/ports/doubt.port';
 import type { MadeOrder } from '../domain/ports/found-parcel-orders.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { holdingUnitsOf, unconfirmedOf } from '../domain/unanswered';
-import { orderMayFollow } from './may-follow';
+import { aheadOf, noOrderCanEverFollow, orderMayFollow } from './may-follow';
 import type { OwnOrder } from './own-order';
 import { type LockedParcel, NO_LONGER_ATTEMPTED, type ParcelSteps } from './parcel-steps';
 
@@ -45,12 +45,13 @@ export type Adoption =
 const NOTHING_FOUND = { foundNumber: null, carrierParcelId: null, trackingStatus: null } as const;
 
 export class DoubtSettlement {
+  private readonly lockExchanged: NonNullable<LockedParcel['lockBefore']> = (tx, parcel) =>
+    this.ports.ownOrder.lockExchanged(tx, parcel);
+
   constructor(private readonly ports: DoubtPorts) {}
 
   carrierHasIt(scope: TenantScope, parcelId: string, found: FoundParcel): Promise<Adoption | null> {
-    const lockBefore: NonNullable<LockedParcel['lockBefore']> = (tx, parcel) =>
-      this.ports.ownOrder.lockExchanged(tx, parcel);
-    return this.withUnconfirmed(scope, { parcelId, lockBefore }, async (tx, parcel, ofOrder) => {
+    return this.withUnconfirmed(scope, { parcelId, lockBefore: this.lockExchanged }, async (tx, parcel, ofOrder) => {
       const isAnsweredOtherwise = parcel.neverSentAt !== null && parcel.foundNumber === null;
       if (found.by === 'member' && isAnsweredOtherwise) return null;
       if (!(await this.ports.accounts.share(tx, parcel.carrierAccountId))) return null;
@@ -98,6 +99,22 @@ export class DoubtSettlement {
       await this.ports.steps.releaseUnlessHeld(tx, parcel);
       return 'settled';
     });
+  }
+
+  handledByHand(scope: TenantScope, parcelId: string, said: GoodsSaid): Promise<UnitsBackOutcome | 'notByHand' | null> {
+    const { steps } = this.ports;
+    return this.withUnconfirmed(
+      scope,
+      { parcelId, lockBefore: this.lockExchanged },
+      async (tx, parcel, ofOrder): Promise<UnitsBackOutcome | 'notByHand'> => {
+        if (parcel.foundNumber === null) return 'notByHand';
+        if (!noOrderCanEverFollow(await aheadOf(this.ports, tx, parcel, ofOrder))) return 'notByHand';
+        const outcome = await steps.handledByHand(tx, parcel, said);
+        if (outcome.kind === 'countedSince') return outcome;
+        await steps.ports.parcels.update(tx, parcel.id, { handledAt: steps.ports.now(), sentOrder: null });
+        return outcome;
+      },
+    );
   }
 
   private async firstAnswer(tx: TenantScope, parcel: ParcelRecord, by: NeverSentBy): Promise<ParcelPatch> {

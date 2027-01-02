@@ -23,6 +23,7 @@ const DOUBT: ParcelDoubtView = {
   answers: ['neverSent', 'carrierHasIt'],
   leadsTo: 'thisOrder',
   blockedBy: null,
+  countedSince: [],
   needsTrackingNumber: true,
   needsCarrierParcelId: false,
 };

@@ -34,7 +34,7 @@ export class PlacedWorld {
       );
       return Promise.resolve();
     },
-    isSendingFrom: () => Promise.resolve(false),
+    ordersShippingFrom: () => Promise.resolve([]),
   };
   private readonly placer = new FulfilmentPlacer({
     locations: { lock: () => Promise.resolve([...this.locationWorld.locations.values()]) },

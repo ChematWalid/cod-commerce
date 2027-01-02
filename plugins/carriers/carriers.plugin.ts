@@ -42,6 +42,7 @@ import { RETURNED_GOODS_REGISTRAR } from './application/returned-goods-registry'
 import { STOCK_AVAILABILITY } from './domain/ports/stock-availability.port';
 import { CARRIER_SECRET_PROVIDER, CARRIER_SECRET_REF_PATTERN } from './domain/secret-ref';
 import { CarrierAdapterKit } from './infrastructure/adapter-kit/carrier-adapter-kit';
+import { ArchivedStoreHook } from './infrastructure/archived-store.hook';
 import { StoreCarrierProducts } from './infrastructure/adapter-kit/store-carrier-products';
 import { CARRIER_ACCOUNT_PROVIDERS } from './infrastructure/carrier-accounts.providers';
 import { CarrierAccounts } from './infrastructure/carrier-accounts';
@@ -112,6 +113,7 @@ export const CARRIERS_REST_CONTROLLERS = [
     StoreCarrierProducts,
     CarrierAdapterKit,
     StoreCarrierCheck,
+    ArchivedStoreHook,
     DispatchBatchRepository,
     ParcelRepository,
     CarriersTranslations,

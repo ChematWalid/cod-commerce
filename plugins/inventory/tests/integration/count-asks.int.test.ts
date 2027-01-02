@@ -249,7 +249,8 @@ describe('a parcel that left from another location than the default', { timeout:
 
     const closing = await stock.closeLocation(lost.shop);
 
-    expect([closing.status, closing.body['code']]).toEqual([409, 'inventory.location-is-sending']);
+    const { orderNumber } = await dispatching.orderRowOf(lost.order);
+    expect(closing).toMatchObject({ status: 409, body: { code: 'inventory.location-awaits-answer', orderNumber } });
     expect(await stock.questionsOf(lost.itemId, { locationId: lost.shop })).toHaveLength(1);
   });
 });

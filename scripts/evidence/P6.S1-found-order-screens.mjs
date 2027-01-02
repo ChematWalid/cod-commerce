@@ -46,7 +46,47 @@ async function customer(page) {
   await snap(page, 'customer');
 }
 
-const RUNS = { before: [notice, dialog], after: [first, made], customer: [customer] };
+async function byHandButton(page, orderId = facts.orders.byHand) {
+  await open(page, orderId);
+  const waiting = visible(byTestId(page, 'carriers-parcel-doubt'));
+  const button = waiting.getByRole('button', { name: t('carriers.doubt-by-hand'), exact: true });
+  await button.waitFor();
+  return button;
+}
+
+async function byHandNotice(page) {
+  await byHandButton(page);
+  await snap(page, 'by-hand-notice');
+}
+
+async function byHandDialog(page) {
+  await (await byHandButton(page)).click();
+  const asked = page.getByRole('dialog', { name: t('carriers.doubt-by-hand-title'), exact: true });
+  await asked.getByText(t('carriers.by-hand-gone'), { exact: true }).click();
+  await asked.getByText(t('carriers.by-hand-gone-hint'), { exact: true }).waitFor();
+  await snap(page, 'by-hand-dialog');
+}
+
+async function byHandCounted(page) {
+  await (await byHandButton(page, facts.orders.shelved)).click();
+  const asked = page.getByRole('dialog', { name: t('carriers.doubt-by-hand-title'), exact: true });
+  await asked.getByText(t('carriers.by-hand-back'), { exact: true }).click();
+  const counted = byTestId(page, 'carriers-by-hand-counted');
+  await counted.getByText(t('carriers.by-hand-back-later'), { exact: true }).click();
+  await snap(page, 'by-hand-counted');
+}
+
+async function byHandHistory(page) {
+  await open(page, facts.orders.byHand);
+  await visible(byTestId(page, 'order-detail-timeline-list')).getByText(facts.note, { exact: true }).waitFor();
+  await snap(page, 'by-hand-history');
+}
+
+const RUNS = {
+  before: [notice, dialog, byHandNotice, byHandDialog, byHandCounted],
+  after: [first, made, byHandHistory],
+  customer: [customer],
+};
 
 const browser = await chromium.launch();
 try {

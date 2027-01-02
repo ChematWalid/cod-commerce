@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { MISSING_PAGE_TEST_ID, STOCK_KEYS } from '../constants';
@@ -14,8 +14,8 @@ import { MissingTotals } from './missing-totals';
 export function MissingScreen({ scope }: { readonly scope: StoreScope | null }): ReactNode {
   const { i18n } = useLingui();
   const state = useMissingSearch();
+  const held = useHeldPermissions(scope);
   const stores = useStockStores(scope?.storeId, state.search.stores, STOCK_KEYS.viewMissing);
-  const settling = useStockStores(scope?.storeId, state.search.stores, STOCK_KEYS.settleMissing);
   const page = useMissingUnits(scope, missingParamsOf(state.search, scope?.storeId));
   return (
     <div data-testid={MISSING_PAGE_TEST_ID} className="@container grid grid-cols-1 gap-4">
@@ -26,12 +26,10 @@ export function MissingScreen({ scope }: { readonly scope: StoreScope | null }):
         key={kindOf(state.search)}
         {...state}
         scope={scope}
+        held={held}
         page={page}
         actions={{
-          reach: {
-            activeStoreId: scope?.storeId,
-            settleStoreIds: new Set(settling.stores.map(({ id }) => id)),
-          },
+          reach: { activeStoreId: scope?.storeId, held, heldElsewhere: stores.heldElsewhere },
           showsStores: state.search.stores === ALL_STORES,
           onSwitch: stores.switchTo,
         }}
