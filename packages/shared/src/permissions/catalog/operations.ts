@@ -161,8 +161,8 @@ export const TEAM_PERMISSIONS = [
     ar: 'تحديد راتب عضو، وعند دعوته أيضًا. لا أحد يحدد راتبه بنفسه، ولا راتب عضو لديه صلاحية لا يملكها هو. لا تُظهر الراتب الحالي.',
   }),
   team.sensitive('team.salaries.pay', 'Pay salaries', 'دفع الرواتب', {
-    en: 'Record that a member was paid their salary. Nobody pays themselves. The amount shows only with “See salaries”.',
-    ar: 'تسجيل دفع راتب عضو. لا أحد يدفع راتبه لنفسه. لا يظهر المبلغ إلا مع صلاحية «عرض الرواتب».',
+    en: 'Record that a member was paid their salary. The money leaves a wallet the whole business shares, so whoever records the payment needs this permission on every store. Nobody pays themselves. The amount shows only with “See salaries”.',
+    ar: 'تسجيل دفع راتب عضو. يخرج المال من محفظة يتشاركها النشاط كله، لذلك يحتاج من يسجّل الدفع إلى هذه الصلاحية في كل المتاجر. لا أحد يدفع راتبه لنفسه. لا يظهر المبلغ إلا مع صلاحية «عرض الرواتب».',
   }),
 ] as const;
 

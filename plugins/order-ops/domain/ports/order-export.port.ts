@@ -120,8 +120,8 @@ export interface OrderExportJobsPort<C> {
   /** The business's row `id`, or undefined. */
   byId(ctx: C, id: string): Promise<OrderExportJob | undefined>;
   markRunning(ctx: C, id: string, at: Date): Promise<void>;
-  finish(ctx: C, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<void>;
-  fail(ctx: C, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<void>;
+  finish(ctx: C, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<boolean>;
+  fail(ctx: C, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<boolean>;
 }
 
 /** Hands a stored `queued` row to the `imports-exports` worker, after its row committed. */

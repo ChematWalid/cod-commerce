@@ -53,6 +53,7 @@ const toJob = (row: DueInboundRow): DueInboundJob => ({
  */
 export class InboundReconcileSource {
   readonly name = INBOUND_RECONCILE_SOURCE;
+  readonly queues = [INBOUND_WEBHOOKS_QUEUE];
 
   constructor(
     private readonly scan: InboundDueScanPort,
@@ -74,17 +75,17 @@ export class InboundReconcileSource {
     await this.perBusiness(jobs, (scope, job) => this.ports.store.markReenqueued(scope, keyOf(job), now));
   }
 
-  async markExhausted(jobs: readonly DueInboundJob[], now: Date): Promise<void> {
-    await this.perBusiness(jobs, async (scope, job) => {
-      const key = keyOf(job);
-      await this.ports.store.finish(scope, key, { status: 'failed', lastError: INBOUND_EXHAUSTED_ERROR }, now);
-      this.environment.meter.ended(job.provider, 'failed', now.getTime() - key.receivedAt.getTime());
-    });
-    for (const job of jobs) {
-      this.environment.logger.error(
-        `Inbound webhook ${job.data.inboundId} of business ${job.data.businessId} failed: attempts exhausted`,
-      );
-    }
+  async markExhausted(job: DueInboundJob, now: Date): Promise<boolean> {
+    const { inboundId, businessId } = job.data;
+    const key = keyOf(job);
+    const outcome = { status: 'failed', lastError: INBOUND_EXHAUSTED_ERROR } as const;
+    const ended = await this.ports.scopes.plain(toBusinessId(businessId), (scope) =>
+      this.ports.store.finish(scope, key, outcome, now),
+    );
+    if (!ended) return false;
+    this.environment.meter.ended(job.provider, 'failed', now.getTime() - key.receivedAt.getTime());
+    this.environment.logger.error(`Inbound webhook ${inboundId} of business ${businessId} failed: attempts exhausted`);
+    return true;
   }
 
   private async perBusiness(

@@ -1,4 +1,21 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
+
+const COUNTED_OR_MENDED_AT_ONE_LOCATION = `"shelf_count" counted
+        JOIN "inventory_location" location ON location."businessId" = counted."businessId"
+          AND location."storeId" = counted."storeId" AND location."id" = counted."locationId"
+        WHERE counted."lastCount" > 0 OR (counted."mendedSinceCount" > 0 AND NOT location."holdsRest")`;
+
+const LOSSES_THAT_WOULD_COME_BACK_WITH_ANOTHER_COUNT = `"goods_lost_place" place
+        WHERE place."shelfCounts" IS DISTINCT FROM (
+          SELECT item."shelfCounts" FROM "inventory_item" item
+          WHERE item."businessId" = place."businessId" AND item."storeId" = place."storeId"
+            AND item."variantId" = place."variantId")
+        OR place."shelfCounts" <> COALESCE((
+          SELECT max(move."shelfCounts") FROM "goods_move" move
+          WHERE move."businessId" = place."businessId" AND move."storeId" = place."storeId"
+            AND move."codOrderId" = place."codOrderId" AND move."variantId" = place."variantId"
+            AND move."units" < 0 AND move."isCounted"), 0)`;
 
 const EARLIER_COUNTS_WERE_OF_EVERY_LOCATION_SQL = `
   UPDATE "inventory_item" SET "lastWholeCount" = "shelfCounts" WHERE "shelfCounts" > 0`;
@@ -56,6 +73,11 @@ export class CountsPerLocation1799660000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'CountsPerLocation1799660000000',
+      lost: 'the counts and mended units of single locations, and the counts that came before a loss',
+      when: [COUNTED_OR_MENDED_AT_ONE_LOCATION, LOSSES_THAT_WOULD_COME_BACK_WITH_ANOTHER_COUNT],
+    });
     await queryRunner.query(`ALTER TABLE "goods_lost_place" DROP COLUMN "shelfCounts"`);
     await queryRunner.query(`ALTER TABLE "inventory_item" ADD "mendedSinceCount" integer NOT NULL DEFAULT 0`);
     await queryRunner.query(MENDED_UNITS_OF_THE_ITEM_SQL);

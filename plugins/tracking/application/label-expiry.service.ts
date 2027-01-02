@@ -1,3 +1,4 @@
+import { attemptEach } from '@cod/shared';
 import files from '../domain/labels/label-files.json';
 import type { FinishedLabelJob, FinishedLabelJobs, LabelExpirySignals } from '../domain/ports/label-expiry.port';
 
@@ -27,29 +28,30 @@ export class LabelExpiryService {
   async run(now: Date): Promise<{ expired: number }> {
     const before = new Date(now.getTime() - files.expireAfterDays * DAY_MS);
     let expired = 0;
-    let failed = 0;
+    try {
+      await attemptEach(this.finishedBefore(before), {
+        work: async (job) => {
+          await this.jobs.forget(job);
+          expired += 1;
+        },
+        failed: (job, error) => {
+          this.signals.labelExpiryFailed({ businessId: job.businessId, jobId: job.id }, error);
+        },
+        error: (failures) => new LabelExpiryFailedError(failures),
+      });
+    } finally {
+      this.signals.labelsExpired(expired);
+    }
+    return { expired };
+  }
+
+  private async *finishedBefore(before: Date): AsyncGenerator<FinishedLabelJob> {
     let page: readonly FinishedLabelJob[];
     let after: FinishedLabelJob | undefined;
     do {
       page = await this.jobs.finishedBefore({ before, limit: PAGE, after });
-      for (const job of page) {
-        if (await this.forgotten(job)) expired += 1;
-        else failed += 1;
-      }
+      yield* page;
       after = page.at(-1);
     } while (page.length === PAGE);
-    this.signals.labelsExpired(expired);
-    if (failed > 0) throw new LabelExpiryFailedError(failed);
-    return { expired };
-  }
-
-  private async forgotten(job: FinishedLabelJob): Promise<boolean> {
-    try {
-      await this.jobs.forget(job);
-      return true;
-    } catch (error: unknown) {
-      this.signals.labelExpiryFailed({ businessId: job.businessId, jobId: job.id }, error);
-      return false;
-    }
   }
 }

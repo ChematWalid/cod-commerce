@@ -1,3 +1,4 @@
+import { answeredJsonRequired } from '@cod/plugin-tenancy';
 import { DomainError } from '@cod/shared';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { ConfigService, Logger, parseContext } from '@vendure/core';
@@ -32,6 +33,7 @@ export class TeamPublicRestFilter implements ExceptionFilter {
   constructor(private readonly config: ConfigService) {}
 
   catch(error: unknown, host: ArgumentsHost): void {
+    if (answeredJsonRequired(error, host)) return;
     if (error instanceof DomainError) {
       this.domainErrors.catch(error, host);
       return;

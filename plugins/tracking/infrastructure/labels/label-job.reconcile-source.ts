@@ -1,6 +1,7 @@
 import type { DueJob, ReconcileSource } from '@cod/plugin-platform-jobs';
 import { QUEUES, type TenantScope, toBusinessId, TRACKING_ERROR_CODES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
+import { trackingSignals } from '../tracking.signals';
 import { LABEL_JOB_REQUEUE_MS, LABEL_JOB_STALLED_MS } from '../../domain/constants';
 import { DOCUMENTS_QUEUE, labelJobDataOf } from './label-job.queue';
 import { LabelJobRepository } from './label-job.repository';
@@ -28,6 +29,7 @@ const rowOf = ({ data }: DueJob): { scope: TenantScope; id: string } => ({
 @Injectable()
 export class LabelJobReconcileSource implements ReconcileSource {
   readonly name = 'parcel-labels';
+  readonly queues = [DOCUMENTS_QUEUE] as const;
 
   constructor(
     private readonly scan: LabelJobScan,
@@ -48,8 +50,11 @@ export class LabelJobReconcileSource implements ReconcileSource {
     for (const { scope, id } of jobs.map(rowOf)) await this.jobs.touch(scope, id, now);
   }
 
-  async markExhausted(jobs: readonly DueJob[]): Promise<void> {
+  async markExhausted(job: DueJob): Promise<boolean> {
+    const { scope, id } = rowOf(job);
     const failed = { status: 'failed', errorCode: TRACKING_ERROR_CODES.LABELS_FAILED } as const;
-    for (const { scope, id } of jobs.map(rowOf)) await this.jobs.move(scope, id, failed);
+    if (!(await this.jobs.move(scope, id, failed))) return false;
+    trackingSignals.labelJobGivenUp({ businessId: scope.businessId, jobId: id });
+    return true;
   }
 }

@@ -2,7 +2,13 @@ import type { TenantScope } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { OutboxConsumerRegistry } from '../../application/consumer-registry';
 import { type DueDeliveryJob, OutboxReconcileSource } from '../../application/outbox-reconcile-source';
-import type { DeliveryResult, OutboxDueScanPort, OutboxEnvironment, OutboxPorts } from '../../application/ports';
+import type {
+  DeliveryResult,
+  DueDeliveryRow,
+  OutboxDueScanPort,
+  OutboxEnvironment,
+  OutboxPorts,
+} from '../../application/ports';
 import type { OutboxDeliveryKey } from '../../domain/outbox-event';
 
 const AT = new Date('2026-12-28T10:00:00.000Z');
@@ -31,34 +37,60 @@ function sourceOver(finish: (key: OutboxDeliveryKey) => Promise<boolean>) {
 }
 
 describe('deliveries whose last attempt never came back', () => {
-  it('are counted failed, once each, under their consumer', async () => {
+  it('are counted failed under their consumer', async () => {
     const { source, ends, errors } = sourceOver(() => Promise.resolve(true));
 
-    await source.markExhausted([jobOf('1', 'capi'), jobOf('2', 'inventory-orders')], AT);
+    const ended = await source.markExhausted(jobOf('2', 'inventory-orders'), AT);
 
-    expect(ends).toEqual([
-      ['capi', 'failed'],
-      ['inventory-orders', 'failed'],
-    ]);
-    expect(errors).toHaveLength(2);
+    expect(ended).toBe(true);
+    expect(ends).toEqual([['inventory-orders', 'failed']]);
+    expect(errors).toHaveLength(1);
   });
 
   it('are neither counted nor told when they ended meanwhile', async () => {
     const { source, ends, errors } = sourceOver(() => Promise.resolve(false));
 
-    await source.markExhausted([jobOf('1', 'capi')], AT);
+    const ended = await source.markExhausted(jobOf('1', 'capi'), AT);
 
-    expect([ends, errors]).toEqual([[], []]);
+    expect([ended, ends, errors]).toEqual([false, [], []]);
   });
 
   it('are not counted while their end cannot be saved, for the next run finds them again', async () => {
-    const { source, ends, errors } = sourceOver(({ outboxId }) =>
-      outboxId === '1' ? Promise.reject(new Error('away')) : Promise.resolve(true),
+    const { source, ends } = sourceOver(() => Promise.reject(new Error('away')));
+
+    await expect(source.markExhausted(jobOf('1', 'capi'), AT)).rejects.toThrow('away');
+
+    expect(ends).toEqual([]);
+  });
+});
+
+describe('open deliveries whose consumer is unknown here', () => {
+  it('are passed over with one warning per consumer and run', async () => {
+    const warnings: string[] = [];
+    const rowOf = (outboxId: string, consumer: string): DueDeliveryRow => ({
+      ...{ createdAt: AT, outboxId, consumer, businessId: '1', attempts: 0, stuckSince: AT, nextAttemptAt: null },
+    });
+    const rows = [rowOf('1', 'gone'), rowOf('2', 'gone'), rowOf('3', 'left')];
+    const source = new OutboxReconcileSource(
+      { dueDeliveries: () => Promise.resolve(rows) } as unknown as OutboxDueScanPort,
+      {} as OutboxPorts,
+      {
+        get: () => {
+          throw new Error('unknown');
+        },
+      } as unknown as OutboxConsumerRegistry,
+      {
+        logger: { error: () => undefined, warn: (message) => warnings.push(message) },
+        clock: { now: () => AT.getTime() },
+      },
     );
 
-    await source.markExhausted([jobOf('1', 'capi'), jobOf('2', 'capi')], AT);
+    const found = [await source.findDue(AT, 50), await source.findDue(AT, 50, jobOf('3', 'left'))];
+    const inOneRun = warnings.length;
+    await source.findDue(AT, 50);
 
-    expect(ends).toEqual([['capi', 'failed']]);
-    expect(errors[0]).toContain('could not be recorded');
+    expect(found).toEqual([[], []]);
+    expect(inOneRun).toBe(2);
+    expect(warnings).toHaveLength(4);
   });
 });

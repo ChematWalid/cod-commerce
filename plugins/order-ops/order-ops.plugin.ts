@@ -8,7 +8,7 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
-import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
+import type { MiddlewareConsumer, NestModule, OnApplicationBootstrap } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ActionStores } from './api/action-stores';
@@ -78,7 +78,7 @@ import { CarrierSilence } from './infrastructure/carrier-silence';
 import { LabelStatuses } from './infrastructure/label-statuses';
 import { FULFILMENT_PLACES_REGISTRAR } from './infrastructure/fulfilment-places.registry';
 import { LIVE_PARCEL_REGISTRAR } from './infrastructure/live-parcel.registry';
-import { configureConsistencyCheck } from './infrastructure/consistency-check.task';
+import { configureConsistencyCheck, startDriftCount } from './infrastructure/consistency-check.task';
 import { CLIENT_HISTORY_PROVIDERS } from './infrastructure/client-history/client-history.providers';
 import { CUSTOM_FIELDS_PROVIDERS } from './infrastructure/custom-fields/custom-fields.providers';
 import { BAN_CAPABILITY_REGISTRAR } from './infrastructure/detail/ban-capability.registry';
@@ -242,7 +242,11 @@ export const ORDER_OPS_REST_CONTROLLERS = [
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',
 })
-export class OrderOpsPlugin implements NestModule {
+export class OrderOpsPlugin implements NestModule, OnApplicationBootstrap {
+  onApplicationBootstrap(): void {
+    startDriftCount();
+  }
+
   /** REST refusals are translated, like GraphQL ones. */
   configure(consumer: MiddlewareConsumer): void {
     consumer.apply(RestI18nMiddleware).forRoutes(...ORDER_OPS_REST_CONTROLLERS);

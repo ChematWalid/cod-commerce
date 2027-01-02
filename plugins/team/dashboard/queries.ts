@@ -44,6 +44,7 @@ const MEMBERS_QUERY = /* GraphQL */ `
         inactive
       }
       total
+      canPaySalaries
     }
   }
 `;

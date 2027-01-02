@@ -17,8 +17,11 @@ describe('the migration that keeps the day of each last count', () => {
     expect(filled.map((sql) => /UPDATE "(\w+)"/u.exec(sql)?.[1])).toEqual(['inventory_item', 'shelf_count']);
   });
 
-  it('takes both away again', async () => {
-    expect(await statementsOf('down')).toEqual([
+  it('takes both away again, once it is sure that nothing was counted', async () => {
+    const [refusal, ...drops] = await statementsOf('down');
+
+    expect(refusal).toContain('RAISE EXCEPTION');
+    expect(drops).toEqual([
       'ALTER TABLE "shelf_count" DROP COLUMN "lastCountAt"',
       'ALTER TABLE "inventory_item" DROP COLUMN "lastWholeCountAt"',
     ]);

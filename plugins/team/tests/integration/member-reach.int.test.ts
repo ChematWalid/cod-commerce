@@ -39,13 +39,19 @@ async function everyActionOn(memberId: string): Promise<{ status: number; code: 
   return answers.map(({ status, body }) => ({ status, code: (body as { code?: unknown } | null)?.code }));
 }
 
-const NOT_FOUND = { status: 404, code: 'team.member-not-found' };
+interface Refusal {
+  readonly status: number;
+  readonly code?: string;
+}
+const NOT_FOUND: Refusal = { status: 404, code: 'team.member-not-found' };
 const ACTIONS = 7;
+const PAY = 3;
+const NEEDS_EVERY_STORE: Refusal = { status: 403 };
 /** rbac's refusals of an actor short of an Owner holder's privileges (D60.3, D60.7). */
 const OWNER_REFUSALS = ['rbac.owner-restricted', 'rbac.privilege-exceeded'];
 
 describe('store reach of member actions (D211, Review Focus 7)', () => {
-  it('answers member-not-found to a store-1 actor for every action on a member of store 2, and changes nothing', async () => {
+  it('answers member-not-found to a store-1 actor for every action on a member of store 2, refuses the pay before it looks (D6365), and changes nothing', async () => {
     // Arrange
     const { a } = businesses;
     const [s1, s2] = a.stores;
@@ -64,7 +70,7 @@ describe('store reach of member actions (D211, Review Focus 7)', () => {
     const answers = await everyActionOn(target.memberId);
 
     // Assert
-    expect(answers).toEqual(Array.from({ length: ACTIONS }, () => NOT_FOUND));
+    expect(answers).toEqual(Array.from({ length: ACTIONS }, () => NOT_FOUND).with(PAY, NEEDS_EVERY_STORE));
     const [row] = await kit.query<{ status: string; removedAt: Date | null }>(
       'SELECT status, "removedAt" FROM team_member WHERE id = $1',
       [target.memberId],

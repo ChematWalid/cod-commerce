@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const TABLES = ['goods_move', 'goods_out'] as const;
 
@@ -23,11 +24,11 @@ export class OrderCostsFilled1800300000001 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DO $$ BEGIN
-      IF EXISTS (SELECT 1 FROM "goods_move" WHERE "costFilledAt" IS NOT NULL) THEN
-        RAISE EXCEPTION 'Cannot revert OrderCostsFilled1800300000001: the buy prices set on past orders would be lost';
-      END IF;
-    END $$`);
+    await refuseToLose(queryRunner, {
+      migration: 'OrderCostsFilled1800300000001',
+      lost: 'the buy prices set on past orders',
+      when: ['"goods_move" WHERE "costFilledAt" IS NOT NULL'],
+    });
     await checkedBy(queryRunner, `"unitCost" IS NULL OR ("isCounted" AND "unitCost" >= 0)`);
     await queryRunner.query(`ALTER TABLE "goods_move" DROP COLUMN IF EXISTS "costFilledAt"`);
   }

@@ -11,7 +11,6 @@ export const INVITE_MEMBERS_KEY = 'team.members.invite';
 export const EDIT_MEMBERS_KEY = 'team.members.edit';
 export const VIEW_SALARIES_KEY = 'team.salaries.view';
 export const EDIT_SALARIES_KEY = 'team.salaries.edit';
-export const PAY_SALARIES_KEY = 'team.salaries.pay';
 export const REMOVE_MEMBERS_KEY = 'team.members.remove';
 export const VIEW_COMMISSIONS_KEY = 'team.commissions.view';
 export const SET_COMMISSIONS_KEY = 'team.commissions.set';

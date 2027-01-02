@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const KIND = 'CHK_return_record_kind';
 
@@ -13,6 +14,11 @@ export class PartlyAccepted1799700000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'PartlyAccepted1799700000000',
+      lost: 'which orders hold a recorded acceptance',
+      when: ['"cod_order" WHERE "acceptanceId" IS NOT NULL'],
+    });
     await queryRunner.query(
       `ALTER TABLE "return_record" DROP CONSTRAINT "${KIND}", ADD CONSTRAINT "${KIND}" CHECK ("kind" IN ('undelivered', 'after-delivery', 'exchange'))`,
     );

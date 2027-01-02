@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 export class PackagingUses1800000000001 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -11,6 +12,11 @@ export class PackagingUses1800000000001 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'PackagingUses1800000000001',
+      lost: 'the packaging each order used and its cost',
+      when: ['"packaging_use"'],
+    });
     await queryRunner.query(`DROP TABLE "packaging_use"`);
   }
 }

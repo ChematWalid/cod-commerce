@@ -184,15 +184,16 @@ rest() { # rest <method> <path> <body|-> <session|-> <channel|-> -> $status, $wo
   local -a args=(-sS -X "$1" -D "$work/h" -o "$work/b" --max-time 30)
   [[ "$4" != - ]] && args+=(-H "Authorization: Bearer $4")
   [[ "$5" != - ]] && args+=(-H "vendure-token: $5")
-  [[ "$3" != - ]] && args+=(-H "$json" --data "$3")
+  [[ "$1" != GET ]] && args+=(-H "$json")
+  [[ "$3" != - ]] && args+=(--data "$3")
   LAST_SESSION=$4 LAST_CHANNEL=$5
   status=$(curl "${args[@]}" -w '%{http_code}' "$api$2") || status=000
   [[ "$status" != 000 ]] || fail "no HTTP answer from $api$2"
 }
 emit_rest() { # emit_rest <file> <title> <method> <shown-path> <shown-body|->: the headers of the last `rest` call, redacted
-  local has_body=no
-  [[ "$5" != - ]] && has_body=yes
-  SHOWN_HEADERS=$(shown_headers "$LAST_SESSION" "$LAST_CHANNEL" "$has_body") SHOWN_BODY=$5 TITLE=$2 METHOD=$3 URL="$api$4" \
+  local says_json=no
+  [[ "$3" != GET ]] && says_json=yes
+  SHOWN_HEADERS=$(shown_headers "$LAST_SESSION" "$LAST_CHANNEL" "$says_json") SHOWN_BODY=$5 TITLE=$2 METHOD=$3 URL="$api$4" \
     node scripts/evidence/transcript.mjs "$work/h" "$work/b" "$1"
 }
 expect_status() { [[ "$status" == "$2" ]] || fail "$1: HTTP $status, wanted $2: $(command cat "$work/b")"; }

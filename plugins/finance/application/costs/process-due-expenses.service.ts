@@ -1,3 +1,4 @@
+import { attemptEach } from '@cod/shared';
 import { todayOf } from '../../domain/costs/business-day';
 import { ExpensesNotBookedError } from '../../domain/costs/cost-errors';
 import type {
@@ -29,16 +30,15 @@ export class ProcessDueExpensesService {
   private async bookAll(now: Date): Promise<{ readonly days: number }> {
     const today = todayOf(now);
     let days = 0;
-    let failed = 0;
-    for await (const expense of this.dueBy(today)) {
-      try {
+    await attemptEach(this.dueBy(today), {
+      work: async (expense) => {
         days += await this.book(expense, today);
-      } catch (error: unknown) {
-        failed += 1;
+      },
+      failed: (expense, error) => {
         this.ports.signals.failed(expense, error);
-      }
-    }
-    if (failed > 0) throw new ExpensesNotBookedError(failed);
+      },
+      error: (failures) => new ExpensesNotBookedError(failures),
+    });
     return { days };
   }
 

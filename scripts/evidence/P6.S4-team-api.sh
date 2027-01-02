@@ -49,9 +49,11 @@ team_api() {
   as_member "$team_editor"
   step "$d/members-list.md" "Without it: the field is absent" GET "$list" - 200 'b.items.length===1&&!("baseSalary" in b.items[0])'
 
-  begin "$d/pay-salary.md" "POST /employees/:id/pay" "Paying needs \`team.salaries.pay\`; the answer holds the amount only with \`team.salaries.view\`."
+  begin "$d/pay-salary.md" "POST /employees/:id/pay" "Paying needs \`team.salaries.pay\` on every store; the answer holds the amount only with \`team.salaries.view\`."
   as_member "$team_editor"
   step "$d/pay-salary.md" "With \`team.members.edit\` only: 403" POST "$member/pay" "$pay" 403
+  as_member "$owner"
+  json='Content-Type: text/plain' step "$d/pay-salary.md" "The owner, as a form on another site could send it: 415" POST "$member/pay" "$pay" 415 'b.code==="request.json-required"'
   as_member "$payroll_clerk"
   step "$d/pay-salary.md" "With \`team.salaries.pay\` and not \`.view\`: 200, no amount" POST "$member/pay" "$pay" 200 '!("amount" in b)'
   payment=$(js 'b.id' "$work/b"); remember_id PAYMENT "$payment"

@@ -25,6 +25,7 @@ import { CommissionActions } from './api/commission-actions';
 import { CommissionsController } from './api/commissions.controller';
 import { CommissionsResolver } from './api/commissions.resolver';
 import { SalaryController } from './api/salary.controller';
+import { SalaryPayers } from './api/salary-payers';
 import { SalaryResolver } from './api/salary.resolver';
 import { teamAdminApiSchema } from './api/schema';
 import { TeamThrottle } from './api/team-throttle';
@@ -116,6 +117,7 @@ function requireOptions(): TeamPluginOptions {
     MemberReadActions,
     CommissionActions,
     TeamRequestActors,
+    SalaryPayers,
     TeamThrottle,
     TeamTranslations,
     CatalogOrderManagerCheck,

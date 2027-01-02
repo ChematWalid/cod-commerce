@@ -11,7 +11,9 @@ export interface OwnJobRowsDeps {
 export function tableRowSource(table: JobTable, deps: OwnJobRowsDeps): JobRowSource {
   return {
     rowScopeOf: (recordId) => deps.scan.rowScopeOf({ table, id: recordId }),
-    markFailed: (scope, recordId, failure) => deps.jobs.markFailed(scope, { table, id: recordId }, failure),
+    markFailed: async (scope, recordId, failure) => {
+      await deps.jobs.markFailed(scope, { table, id: recordId }, failure);
+    },
   };
 }
 

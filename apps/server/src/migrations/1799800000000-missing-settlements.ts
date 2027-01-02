@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const MOVED = 'CHK_goods_back_moved';
 const MISSING_SINCE = 'CHK_goods_back_missing_since';
@@ -15,6 +16,11 @@ export class MissingSettlements1799800000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'MissingSettlements1799800000000',
+      lost: 'how missing units were settled',
+      when: ['"missing_settlement"'],
+    });
     await queryRunner.query(`ALTER TABLE "goods_back" DROP CONSTRAINT "${MISSING_SINCE}", ADD CONSTRAINT "${MISSING_SINCE}" CHECK ("missingQty" = 0 OR "missingSince" IS NOT NULL), DROP CONSTRAINT "${MOVED}", ADD CONSTRAINT "${MOVED}" CHECK ("shelfMoved" BETWEEN -("damagedQty" + "missingQty" + "writtenOffQty") AND "restockedQty" AND "damagedMoved" BETWEEN 0 AND "damagedQty") NOT VALID`);
     await queryRunner.query(`DROP TABLE "missing_settlement"`);
   }

@@ -31,10 +31,11 @@ function reconcilerOver(rows: FakeJobRow[]) {
     clock: { now: () => NOW.getTime() },
     logger: new RecordingLogger(),
   });
+  const signals = new RecordingSignals();
   reconciler.registerSource(
-    new ImportJobsReconcileSource({ scan: jobs, jobs, logger: new RecordingLogger(), signals: new RecordingSignals() }),
+    new ImportJobsReconcileSource({ scan: jobs, jobs, logger: new RecordingLogger(), signals }),
   );
-  return { reconciler, jobs, add };
+  return { reconciler, jobs, add, signals };
 }
 
 describe('ImportJobsReconcileSource (D2212)', () => {
@@ -88,6 +89,22 @@ describe('ImportJobsReconcileSource (D2212)', () => {
         failure: { errorCode: JOB_ERROR_CODES.STALLED, at: NOW },
       },
     ]);
+  });
+
+  it('counts only the stalled rows it really ended, though one failed and one was over already', async () => {
+    // Arrange
+    const rows = ['7301', '7302', '7303'].map((id) => row({ id, status: 'running', updatedAt: minutesAgo(31) }));
+    const { reconciler, jobs, signals } = reconcilerOver(rows);
+    vi.spyOn(jobs, 'markFailed').mockImplementation((_scope, { id }) =>
+      id === '7301' ? Promise.reject(new Error('away')) : Promise.resolve(id === '7303'),
+    );
+
+    // Act
+    const result = await reconciler.reconcile(NOW);
+
+    // Assert
+    expect(result).toEqual({ reenqueued: 0, exhausted: 1 });
+    expect(signals.ends).toHaveLength(1);
   });
 
   it('pages after the last row of the previous batch', async () => {

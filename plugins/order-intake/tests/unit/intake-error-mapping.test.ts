@@ -1,6 +1,8 @@
-import { HttpStatus } from '@nestjs/common';
+import { JsonRequiredError } from '@cod/plugin-tenancy';
+import { REQUEST_ERROR_CODES } from '@cod/shared';
+import { type ArgumentsHost, HttpStatus } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { intakeRefusalOf } from '../../api/intake-error-mapping';
+import { IntakeErrorFilter, intakeRefusalOf } from '../../api/intake-error-mapping';
 import { IntakeUnavailableError } from '../../domain/errors';
 import { postgresDown } from '../support/spool-ports';
 
@@ -27,5 +29,33 @@ describe('the intake error mapping (D3424)', () => {
 
     // Assert
     expect(refusal).toEqual({ status: HttpStatus.INTERNAL_SERVER_ERROR });
+  });
+
+  it('answers a write that does not say JSON with 415 and its code (D6363)', () => {
+    // Arrange
+    const written: { status?: number; body?: unknown } = {};
+    const request = { url: '/store/orders', method: 'POST', headers: { 'content-type': 'text/plain' } };
+    const response = {
+      status(status: number) {
+        written.status = status;
+        return this;
+      },
+      json(body: unknown) {
+        written.body = body;
+      },
+    };
+    const host = {
+      getType: () => 'http',
+      switchToHttp: () => ({ getRequest: () => request, getResponse: () => response }),
+    } as unknown as ArgumentsHost;
+
+    // Act
+    new IntakeErrorFilter().catch(new JsonRequiredError(), host);
+
+    // Assert
+    expect(written).toMatchObject({
+      status: HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+      body: { code: REQUEST_ERROR_CODES.JSON_REQUIRED },
+    });
   });
 });

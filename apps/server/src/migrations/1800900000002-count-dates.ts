@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const COUNTED = `movement.bucket = 'shelf' AND movement.reason IN ('stock_count', 'correction')`;
 const OF_ITEM = `movement."businessId" = counted."businessId" AND movement."storeId" = counted."storeId"
@@ -30,6 +31,11 @@ export class CountDates1800900000002 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'CountDates1800900000002',
+      lost: 'the days products were last counted',
+      when: ['"inventory_item" WHERE "lastWholeCount" > 0', '"shelf_count" WHERE "lastCount" > 0'],
+    });
     await queryRunner.query(`ALTER TABLE "shelf_count" DROP COLUMN "lastCountAt"`);
     await queryRunner.query(`ALTER TABLE "inventory_item" DROP COLUMN "lastWholeCountAt"`);
   }

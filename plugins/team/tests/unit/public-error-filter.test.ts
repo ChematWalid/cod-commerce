@@ -1,3 +1,5 @@
+import { JsonRequiredError } from '@cod/plugin-tenancy';
+import { REQUEST_ERROR_CODES } from '@cod/shared';
 import { type ArgumentsHost, HttpStatus, NotFoundException } from '@nestjs/common';
 import type { ConfigService } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
@@ -17,6 +19,7 @@ interface Answer {
 /** A REST host for a request to `url`, recording the answer the filter writes. */
 function restHost(url: string): { host: ArgumentsHost; answer: Answer } {
   const answer: Answer = { headers: {} };
+  const request = { url, method: 'POST', headers: { 'content-type': 'text/plain' } };
   const res = {
     setHeader: (name: string, value: string) => {
       answer.headers[name] = value;
@@ -32,7 +35,7 @@ function restHost(url: string): { host: ArgumentsHost; answer: Answer } {
   };
   const host = {
     getType: () => 'http',
-    switchToHttp: () => ({ getRequest: () => ({ url }), getResponse: () => res }),
+    switchToHttp: () => ({ getRequest: () => request, getResponse: () => res }),
   } as unknown as ArgumentsHost;
   return { host, answer };
 }
@@ -91,6 +94,23 @@ describe('TeamPublicRestFilter', () => {
       status: HttpStatus.BAD_REQUEST,
       body: { code: 'team.invitation-invalid', path: '/team/invitations/preview' },
     });
+    expect(handled).toEqual([]);
+  });
+
+  it('answers a write that does not say JSON with 415 and its code, no token, and no report of a fault (D6363)', () => {
+    // Arrange
+    const { filter, handled } = filterWithHandlers();
+    const { host, answer } = restHost(URL_WITH_TOKEN);
+
+    // Act
+    filter.catch(new JsonRequiredError(), host);
+
+    // Assert
+    expect(answer).toMatchObject({
+      status: HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+      body: { code: REQUEST_ERROR_CODES.JSON_REQUIRED, path: '/team/invitations/preview' },
+    });
+    expect(JSON.stringify(answer.body)).not.toContain(TOKEN);
     expect(handled).toEqual([]);
   });
 });
