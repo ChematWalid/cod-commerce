@@ -122,7 +122,7 @@ describe('the version a save is sent with (issue 360)', () => {
     // Arrange
     const communesSaved = groupOf({
       updatedAt: later,
-      communeRates: [communeRateOf(1601, '16', { homePrice: 450, overridden: true })],
+      communeRates: [communeRateOf(1601, '16', { homePrice: 450, homeSet: true })],
     });
 
     // Act and Assert

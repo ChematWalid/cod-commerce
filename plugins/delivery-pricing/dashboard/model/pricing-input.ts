@@ -30,8 +30,8 @@ export function pricingInputOf(form: PricingForm): PricingSubmit {
     overweightRate: priceOf(form.overweightRate),
     rates: form.rows.map((row) => ({
       provinceCode: row.provinceCode,
-      homePrice: priceOf(row.homePrice),
-      deskPrice: priceOf(row.deskPrice),
+      homePrice: row.homeSet ? priceOf(row.homePrice) : null,
+      deskPrice: row.deskSet ? priceOf(row.deskPrice) : null,
       deliveryEnabled: row.deliveryEnabled,
       deskEnabled: row.deskEnabled,
     })),

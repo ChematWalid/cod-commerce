@@ -47,8 +47,7 @@ export const STORE_B1: StoreScope = {
   storeId: toStoreId(toSnowflake('1000000000000000021')),
 };
 
-/** A fee-group input: one rate per wilaya at `price` home / 400 desk, everything enabled. */
-export function groupInput(fields: Partial<DeliveryFeeGroupInput> = {}, price = 600): DeliveryFeeGroupInput {
+export function groupInput(fields: Partial<DeliveryFeeGroupInput> = {}, price: number | null = 600): DeliveryFeeGroupInput {
   return {
     name: 'Standard',
     carrierId: null,
@@ -58,7 +57,7 @@ export function groupInput(fields: Partial<DeliveryFeeGroupInput> = {}, price = 
     rates: WILAYA_CODES.map((provinceCode: WilayaCode) => ({
       provinceCode,
       homePrice: price,
-      deskPrice: 400,
+      deskPrice: null,
       deliveryEnabled: true,
       deskEnabled: true,
     })),

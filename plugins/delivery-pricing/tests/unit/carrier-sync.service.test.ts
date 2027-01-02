@@ -80,7 +80,7 @@ describe('CarrierSyncService', () => {
     // Arrange
     const world = syncWorld([rate('16', null, 600, 400), rate('16', 1601, 600, 400)]);
     world.carrier.accounts.add(`${STORE_A1.businessId}:${ACCOUNT}`);
-    const group = await world.saving.create(ctx, STORE_A1, groupInput({ carrierId: ACCOUNT }, 500));
+    const group = await world.saving.create(ctx, STORE_A1, groupInput({ carrierId: ACCOUNT }, null));
     await world.sync.syncAccount(ctx, STORE_A1, ACCOUNT);
     world.carrier.rates = [rate('16', null, 900, 500)];
 
@@ -92,6 +92,20 @@ describe('CarrierSyncService', () => {
     const rows = await world.groups.quoteRows(ctx, STORE_A1, query);
     if (rows?.rate == null) throw new Error('the group holds no row for Alger');
     expect(methodPriceOf(rows.rate, rows.communeRate, 'home')).toEqual({ price: 900, source: 'wilaya' });
+  });
+
+  it("keeps charging a price the merchant set equal to the carrier's when the carrier's moves", async () => {
+    // Arrange
+    const world = syncWorld([rate('16', null, 700, 450)]);
+    world.carrier.accounts.add(`${STORE_A1.businessId}:${ACCOUNT}`);
+    const group = await world.saving.create(ctx, STORE_A1, groupInput({ carrierId: ACCOUNT }, 500));
+
+    // Act
+    await world.sync.syncAccount(ctx, STORE_A1, ACCOUNT);
+
+    // Assert
+    const alger = (await world.groups.find(ctx, STORE_A1, group.id))?.rates.find((row) => row.provinceCode === '16');
+    expect(alger).toMatchObject({ baseHome: 700, overrideHome: 500 });
   });
 
   it("writes an account's prices into every group of the business that names it, asking once", async () => {

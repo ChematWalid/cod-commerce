@@ -112,13 +112,13 @@ f="$out/api/fee-group-adjust.md"
 begin "$f" "Raise or lower the selected wilayas' prices" "\"Raise/lower by...\" (D3140): by whole DZD or a whole percent (rounded half up, ADR 0004), on the home and/or desk price of the listed wilayas, stored as overrides of the kept base (D3107). Run on the copy: Adrar (01) and Alger (16) +100 DZD home, then Chlef (02) +10% home and desk. \`delivery.pricing.edit\`."
 body='{"provinceCodes":["01","16"],"kind":"amount","value":100,"home":true,"desk":false,"includeCommunes":false}'
 rest POST "/delivery-fees/$copy_group/adjust" "$body" "$owner" "$demo"; expect_status "adjust amount" 200
-assert_js "amount" "(()=>{const r=(c)=>b.rates.find((x)=>x.provinceCode===c); return r('01').homePrice===r('01').baseHomePrice+100 && r('01').overridden===true && r('01').deskPrice===r('01').baseDeskPrice && r('16').homePrice===850 && r('02').overridden===false})()" "$work/b"
+assert_js "amount" "(()=>{const r=(c)=>b.rates.find((x)=>x.provinceCode===c); return r('01').homePrice===r('01').baseHomePrice+100 && r('01').homeSet===true && r('01').deskPrice===r('01').baseDeskPrice && r('16').homePrice===850 && r('02').homeSet===false})()" "$work/b"
 cut_big
 emit_rest "$f" "POST /delivery-fees/:id/adjust (+100 DZD home)" POST "/delivery-fees/$copy_group/adjust" "$body"
 Q="mutation (\$groupId: String!, \$input: DeliveryFeePriceAdjustmentInput!) { adjustDeliveryFeeGroupPrices(groupId: \$groupId, input: \$input) { $GROUP_FIELDS } }"
 vars_adjust="{\"groupId\":\"$copy_group\",\"input\":{\"provinceCodes\":[\"02\"],\"kind\":\"percent\",\"value\":10,\"home\":true,\"desk\":true}}"
 gql "$Q" "$vars_adjust" "$owner" "$demo"; expect_ok adjustDeliveryFeeGroupPrices
-assert_js "percent" "(()=>{const r=b.data.adjustDeliveryFeeGroupPrices.rates.find((x)=>x.provinceCode==='02'); return r.homePrice===Math.round(r.baseHomePrice*1.1) && r.deskPrice===Math.round(r.baseDeskPrice*1.1) && r.overridden===true})()" "$work/b"
+assert_js "percent" "(()=>{const r=b.data.adjustDeliveryFeeGroupPrices.rates.find((x)=>x.provinceCode==='02'); return r.homePrice===Math.round(r.baseHomePrice*1.1) && r.deskPrice===Math.round(r.baseDeskPrice*1.1) && r.homeSet===true})()" "$work/b"
 cut_big
 emit "$f" "adjustDeliveryFeeGroupPrices (+10% home and desk)" "$Q" "$vars_adjust" "$owner" "$demo"
 rest POST "/delivery-fees/$copy_group/adjust" '{"provinceCodes":[],"kind":"amount","value":100,"home":true,"desk":false}' "$owner" "$demo"; expect_rest_code "no wilaya" 400 delivery-pricing.invalid-input
@@ -132,7 +132,7 @@ rest PUT "/delivery-fees/$copy_group/communes/16/prices" "$body" "$owner" "$demo
 assert_js "every commune" "(()=>{const c=b.communeRates.filter((x)=>x.provinceCode==='16'); return c.length>3 && c.every((x)=>x.homePrice===500)})()" "$work/b"
 cut_big
 emit_rest "$f" "PUT /delivery-fees/:id/communes/16/prices" PUT "/delivery-fees/$copy_group/communes/16/prices" "$body"
-Q='mutation ($groupId: String!, $input: DeliveryFeeCommunePricesInput!) { setDeliveryFeeProvinceCommunePrices(groupId: $groupId, provinceCode: "16", input: $input) { id communeRates { codeOns provinceCode homePrice deskPrice deliveryEnabled overridden } } }'
+Q='mutation ($groupId: String!, $input: DeliveryFeeCommunePricesInput!) { setDeliveryFeeProvinceCommunePrices(groupId: $groupId, provinceCode: "16", input: $input) { id communeRates { codeOns provinceCode homePrice deskPrice deliveryEnabled homeSet deskSet } } }'
 gql "$Q" "{\"groupId\":\"$copy_group\",\"input\":{\"homePrice\":520}}" "$owner" "$demo"; expect_ok setDeliveryFeeProvinceCommunePrices
 assert_js "520 everywhere" "b.data.setDeliveryFeeProvinceCommunePrices.communeRates.every((x)=>x.homePrice===520)" "$work/b"
 cut_big
@@ -215,4 +215,4 @@ emit "$f" "adjustDeliveryFeeGroupPrices (B's option)" "$Q_ADJ" "$vars_b" "$owner
 rest GET /delivery-fees - "$second_owner" "$second"; expect_status "B list" 200
 assert_js "B has only its platform table" "b.totalItems===1 && b.items[0].isPlatformDefault===true" "$work/b"
 rest GET "/delivery-fees/$b_group" - "$second_owner" "$second"; expect_status "B unchanged" 200
-assert_js "B unchanged" "b.rates.every((r)=>r.overridden===false) && b.communeRates.length===0" "$work/b"
+assert_js "B unchanged" "b.rates.every((r)=>r.homeSet===false) && b.communeRates.length===0" "$work/b"

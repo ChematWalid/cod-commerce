@@ -6,7 +6,7 @@ import { ctx, groupInput, STORE_A1, STORE_A2, STORE_B1, world } from '../support
 const C = DELIVERY_PRICING_ERROR_CODES;
 
 describe('SaveFeeGroupService', () => {
-  it('creates a group over the platform default bases, storing overrides only where prices differ', async () => {
+  it('creates a group over the platform default bases, with the prices the merchant set as overrides', async () => {
     // Arrange
     const { saving } = world();
 
@@ -18,8 +18,25 @@ describe('SaveFeeGroupService', () => {
     const adrar = group.rates.find((row) => row.provinceCode === '01');
     expect(group.isPlatformDefault).toBe(false);
     expect(group.rates).toHaveLength(WILAYA_CODES.length);
-    expect(alger).toMatchObject({ baseHome: 500, overrideHome: null, overrideDesk: null });
-    expect(adrar).toMatchObject({ baseHome: 1100, baseDesk: 600, overrideHome: 500, overrideDesk: 400 });
+    expect(alger).toMatchObject({ baseHome: 500, overrideHome: 500, overrideDesk: null });
+    expect(adrar).toMatchObject({ baseHome: 1100, baseDesk: 600, overrideHome: 500, overrideDesk: null });
+  });
+
+  it("starts a new group from the prices of the store's own default table, which its form shows", async () => {
+    // Arrange
+    const { saving, defaults, groups } = world();
+    const tableId = await defaults.ensureFor(ctx, STORE_A1);
+    const table = await groups.find(ctx, STORE_A1, tableId);
+    if (table === undefined) throw new Error('the default table was not stored');
+    const alger = table.rates.find((row) => row.provinceCode === '16');
+    if (alger === undefined) throw new Error('the default table has no row for Alger');
+    await groups.update(ctx, STORE_A1, tableId, { settings: table, rates: [{ ...alger, baseHome: 620 }] });
+
+    // Act
+    const created = await saving.create(ctx, STORE_A1, groupInput({}, null));
+
+    // Assert
+    expect(created.rates.find((row) => row.provinceCode === '16')).toMatchObject({ baseHome: 620, overrideHome: null });
   });
 
   it("keeps an edited group's stored bases and its commune rows", async () => {
@@ -29,7 +46,7 @@ describe('SaveFeeGroupService', () => {
     await communes.set(ctx, STORE_A1, created.id, { provinceCode: '16', rows: [commune(1601, 450)] });
 
     // Act
-    const updated = await saving.update(ctx, STORE_A1, created.id, groupInput({ name: 'Renamed' }, 500));
+    const updated = await saving.update(ctx, STORE_A1, created.id, groupInput({ name: 'Renamed' }, null));
 
     // Assert
     expect(updated.name).toBe('Renamed');

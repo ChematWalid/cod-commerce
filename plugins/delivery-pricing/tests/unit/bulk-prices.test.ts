@@ -214,7 +214,7 @@ describe('setCommunePrices', () => {
     });
   });
 
-  it('stores no override where the price equals the commune base (D3125)', () => {
+  it("sets a price equal to the carrier's as the merchant's", () => {
     // Arrange
     const stored = [commune(1601, { baseHome: 450, overrideHome: 500 })];
 
@@ -222,7 +222,7 @@ describe('setCommunePrices', () => {
     const { upserts } = setCommunePrices([1601], '16', stored, { homePrice: 450 });
 
     // Assert
-    expect(upserts).toEqual([commune(1601, { baseHome: 450, overrideHome: null })]);
+    expect(upserts).toEqual([commune(1601, { baseHome: 450, overrideHome: 450 })]);
   });
 
   it('keeps a stored override that equals both the asked price and the base', () => {

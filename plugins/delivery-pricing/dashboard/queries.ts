@@ -24,9 +24,9 @@ import { listInputOf, type PricingListQuery } from './model/list-view';
 import { findPlatformDefaultId } from './model/template';
 
 const RATE_FIELDS =
-  'provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled overridden';
+  'provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled deskEnabled homeSet deskSet';
 const COMMUNE_FIELDS = `codeOns provinceCode homePrice deskPrice baseHomePrice baseDeskPrice deliveryEnabled
-  deskEnabled overridden`;
+  deskEnabled homeSet deskSet`;
 /** Every field of a fee group the editor reads. */
 const GROUP_FIELDS = `id name carrierId chargeOverweight overweightAllowanceKg overweightRate isPlatformDefault
   createdAt updatedAt rates { ${RATE_FIELDS} } communeRates { ${COMMUNE_FIELDS} }`;

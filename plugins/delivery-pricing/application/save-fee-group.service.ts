@@ -1,6 +1,6 @@
 import { type DeliveryFeeGroupInput, isSnowflake, type Snowflake } from '@cod/shared';
 import { DeliveryCarrierNotFoundError, DeliveryFeeGroupNotFoundError } from '../domain/errors';
-import { type FeeGroupRecord, settingsOfGroup } from '../domain/fee-group';
+import { type FeeGroupRecord, settingsOfGroup, type WilayaRateRow } from '../domain/fee-group';
 import { groupIdOf } from '../domain/group-id';
 import { wilayaRowsOf } from '../domain/override-rules';
 import type { CarrierPriceSyncPort } from '../domain/ports/carrier-price-sync.port';
@@ -9,12 +9,6 @@ import type { StoreScope } from '../domain/store-scope';
 import type { FeeGroupPorts } from './fee-group-ports';
 import { assertCurrent } from './locked-group';
 
-/**
- * Creates and edits the active store's fee groups (one rate per wilaya, checked by the input schema). A merchant price
- * is stored as an override of its wilaya base only where it differs (D3107): a new group's bases are the platform
- * defaults (D3124), an edited group keeps its own. The commune rows are never touched here. A group may name one of
- * the business's own carrier accounts (issue 622).
- */
 export class SaveFeeGroupService {
   constructor(
     private readonly ports: FeeGroupPorts,
@@ -26,10 +20,10 @@ export class SaveFeeGroupService {
    * @throws {DeliveryCarrierNotFoundError} for a carrier that is not a live account of the business.
    */
   async create(ctx: OperationContext, scope: StoreScope, input: DeliveryFeeGroupInput): Promise<FeeGroupRecord> {
-    const rates = wilayaRowsOf(input.rates, []);
     return this.ports.transaction.run(ctx, scope, async (tx) => {
       const carrierId = await this.carrierOf(tx, scope, input.carrierId, null);
       const settings = settingsOfGroup({ ...input, carrierId });
+      const rates = wilayaRowsOf(input.rates, await this.defaultRatesOf(tx, scope));
       const id = await this.ports.groups.insert(tx, scope, { ...settings, isPlatformDefault: false, rates });
       return this.reread(tx, scope, id);
     });
@@ -60,6 +54,11 @@ export class SaveFeeGroupService {
       await this.ports.groups.update(tx, scope, id, { settings, rates });
       return this.reread(tx, scope, id);
     });
+  }
+
+  private async defaultRatesOf(tx: OperationContext, scope: StoreScope): Promise<readonly WilayaRateRow[]> {
+    const tableId = await this.ports.groups.platformDefaultId(tx, scope);
+    return tableId === undefined ? [] : (await this.reread(tx, scope, tableId)).rates;
   }
 
   /** The carrier to store. Only a change is checked, so a group whose account was deleted since can still be saved. */

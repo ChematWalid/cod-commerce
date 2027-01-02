@@ -74,7 +74,7 @@ describe('planCsvImport: wilaya rows', () => {
     ]);
   });
 
-  it('clears an override when the typed price equals the base', () => {
+  it("sets a price typed equal to the carrier's over another one the merchant had set", () => {
     // Arrange
     const ctx = context({ rates: [wilaya('16', { overrideHome: 700 })] });
 
@@ -82,7 +82,7 @@ describe('planCsvImport: wilaya rows', () => {
     const result = plan([['wilaya', '16', '', '500', '400', 'true', 'true']], ctx);
 
     // Assert
-    expect(result.wilayaRows).toEqual([wilaya('16')]);
+    expect(result.wilayaRows).toEqual([wilaya('16', { overrideHome: 500 })]);
   });
 
   it('answers no change for a row as stored', () => {
@@ -150,7 +150,7 @@ describe('planCsvImport: commune rows', () => {
     expect(result.communeChange.upserts.map((row) => row.codeOns)).toEqual([1652]);
   });
 
-  it('stores no override for a typed price equal to the commune base', () => {
+  it('answers no change for a commune at the price the export shows', () => {
     // Arrange
     const ctx = context({ communeRates: [commune(1601, { baseHome: 450 })] });
 
@@ -159,6 +159,24 @@ describe('planCsvImport: commune rows', () => {
 
     // Assert
     expect(result).toMatchObject({ changes: [], communeChange: { upserts: [], removals: [] } });
+  });
+
+  it("charges the town price of the file, also when it is the carrier's under a wilaya price the file sets", () => {
+    // Arrange
+    const ctx = context({ communeRates: [commune(1601, { baseHome: 450 })] });
+
+    // Act
+    const result = plan(
+      [
+        ['commune', '16', '1601', '450', '', '', ''],
+        ['wilaya', '16', '', '650', '400', 'true', 'true'],
+      ],
+      ctx,
+    );
+
+    // Assert
+    expect(result.communeChange.upserts).toEqual([commune(1601, { baseHome: 450, overrideHome: 450 })]);
+    expect(result.changes.map(({ level }) => level)).toEqual(['commune', 'wilaya']);
   });
 });
 

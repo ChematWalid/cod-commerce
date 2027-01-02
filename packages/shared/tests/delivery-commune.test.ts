@@ -83,7 +83,7 @@ describe('deliveryFeeCommuneRatesInputSchema', () => {
 });
 
 describe('deliveryFeeRateSchema', () => {
-  it('requires the overridden flag on a stored wilaya row', () => {
+  it('requires a stored wilaya row to say which prices the merchant set', () => {
     const stored = {
       provinceCode: '16',
       homePrice: 500,
@@ -95,7 +95,7 @@ describe('deliveryFeeRateSchema', () => {
     };
 
     expect(deliveryFeeRateSchema.safeParse(stored).success).toBe(false);
-    expect(deliveryFeeRateSchema.parse({ ...stored, overridden: false }).overridden).toBe(false);
+    expect(deliveryFeeRateSchema.parse({ ...stored, homeSet: true, deskSet: false }).homeSet).toBe(true);
   });
 });
 

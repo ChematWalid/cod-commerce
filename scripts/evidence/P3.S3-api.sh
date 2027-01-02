@@ -46,7 +46,7 @@ Q_CREATE_OFFER='mutation ($input: CreateOfferInput!) { createOffer(input: $input
 Q_ADD_CODES='mutation ($offerId: String!, $codes: [OfferCodeInput!]!) { addOfferCodes(offerId: $offerId, codes: $codes) { code } }'
 Q_PUBLISH_OFFER='mutation ($id: String!) { publishOffer(id: $id) { id status } }'
 Q_FEE_GROUPS='query { deliveryFeeGroups(options: { take: 50 }) { items { id isPlatformDefault } } }'
-Q_FEE_GROUP='query ($id: String!) { deliveryFeeGroup(id: $id) { id name carrierId chargeOverweight overweightAllowanceKg overweightRate rates { provinceCode homePrice deskPrice deliveryEnabled deskEnabled } } }'
+Q_FEE_GROUP='query ($id: String!) { deliveryFeeGroup(id: $id) { id name carrierId chargeOverweight overweightAllowanceKg overweightRate rates { provinceCode deliveryEnabled deskEnabled } } }'
 Q_UPDATE_FEE_GROUP='mutation ($id: String!, $input: DeliveryFeeGroupInput!) { updateDeliveryFeeGroup(id: $id, input: $input) { id } }'
 
 asset_of() { # asset_of <png> <session> <channel> -> asset id
@@ -84,7 +84,7 @@ close_wilaya() { # close_wilaya <session> <channel>
   group=$(js 'b.data.deliveryFeeGroups.items.find((g)=>g.isPlatformDefault).id' "$work/b")
   [[ -n "$group" && "$group" != undefined ]] || fail "the store has no platform-default fee table"
   gql "$Q_FEE_GROUP" "$(vars "{id:'$group'}")" "$1" "$2"; expect_ok "fee group $group"
-  input=$(js "(({name,carrierId,chargeOverweight,overweightAllowanceKg,overweightRate,rates})=>({id:'$group',input:{name,carrierId,chargeOverweight,overweightAllowanceKg,overweightRate,rates:rates.map((r)=>r.provinceCode==='$CLOSED_WILAYA'?{...r,deliveryEnabled:false,deskEnabled:false}:r)}}))(b.data.deliveryFeeGroup)" "$work/b")
+  input=$(js "(({name,carrierId,chargeOverweight,overweightAllowanceKg,overweightRate,rates})=>({id:'$group',input:{name,carrierId,chargeOverweight,overweightAllowanceKg,overweightRate,rates:rates.map((r)=>r.provinceCode==='$CLOSED_WILAYA'?{...r,homePrice:null,deskPrice:null,deliveryEnabled:false,deskEnabled:false}:{...r,homePrice:null,deskPrice:null})}}))(b.data.deliveryFeeGroup)" "$work/b")
   gql "$Q_UPDATE_FEE_GROUP" "$input" "$1" "$2"; expect_ok "close wilaya $CLOSED_WILAYA"
 }
 

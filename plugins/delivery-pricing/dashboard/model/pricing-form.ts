@@ -1,10 +1,6 @@
 import { WILAYAS, type WilayaCode } from '@cod/shared';
 import type { FeeGroupDto, FeeRateDto } from '../dto';
 
-/**
- * One wilaya of the form: the prices as typed (text, so a half-typed value stays on screen), its switches, and the
- * base prices (platform default or carrier sync) a typed price is compared with (D3107).
- */
 export interface PricingRow {
   readonly provinceCode: WilayaCode;
   readonly homePrice: string;
@@ -13,6 +9,8 @@ export interface PricingRow {
   readonly deskEnabled: boolean;
   readonly baseHomePrice: number;
   readonly baseDeskPrice: number;
+  readonly homeSet: boolean;
+  readonly deskSet: boolean;
 }
 
 /** The pricing option editor's state; numbers stay text until the save parses them. */
@@ -26,12 +24,19 @@ export interface PricingForm {
   readonly rows: readonly PricingRow[];
 }
 
-type RowPrices = (rate: FeeRateDto) => Pick<PricingRow, 'homePrice' | 'deskPrice'>;
+type RowPrices = (rate: FeeRateDto) => Pick<PricingRow, 'homePrice' | 'deskPrice' | 'homeSet' | 'deskSet'>;
 
-const effectivePrices: RowPrices = (rate) => ({ homePrice: String(rate.homePrice), deskPrice: String(rate.deskPrice) });
-const basePrices: RowPrices = (rate) => ({
+const effectivePrices: RowPrices = (rate) => ({
+  homePrice: String(rate.homePrice),
+  deskPrice: String(rate.deskPrice),
+  homeSet: rate.homeSet,
+  deskSet: rate.deskSet,
+});
+const basePrices = (rate: Pick<FeeRateDto, 'baseHomePrice' | 'baseDeskPrice'>): ReturnType<RowPrices> => ({
   homePrice: String(rate.baseHomePrice),
   deskPrice: String(rate.baseDeskPrice),
+  homeSet: false,
+  deskSet: false,
 });
 
 /** The rows of `group` in the order of `WILAYAS`; a wilaya the answer lacks is left out (the save then refuses). */
@@ -78,21 +83,29 @@ export function priceOf(text: string): number {
   return /^-?\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
 }
 
-/** Whether saving the row stores an override: a typed price differs from its base (D3107). */
-export const rowOverridden = (row: PricingRow): boolean =>
-  priceOf(row.homePrice) !== row.baseHomePrice || priceOf(row.deskPrice) !== row.baseDeskPrice;
+export const rowHasSetPrice = (row: PricingRow): boolean => row.homeSet || row.deskSet;
 
 /** What one row's edit may change. */
 export type RowChange = Partial<Pick<PricingRow, 'homePrice' | 'deskPrice' | 'deliveryEnabled' | 'deskEnabled'>>;
 
-/** `form` with the row of `provinceCode` changed. */
-export function withRow(form: PricingForm, provinceCode: WilayaCode, change: RowChange): PricingForm {
-  return { ...form, rows: form.rows.map((row) => (row.provinceCode === provinceCode ? { ...row, ...change } : row)) };
-}
+export const withTyped = (row: PricingRow, change: RowChange): PricingRow => ({
+  ...row,
+  ...change,
+  homeSet: row.homeSet || change.homePrice !== undefined,
+  deskSet: row.deskSet || change.deskPrice !== undefined,
+});
 
-/** `form` with the row of `provinceCode` back at its base prices: saving it clears the override. */
-export function withRowReset(form: PricingForm, provinceCode: WilayaCode): PricingForm {
-  const row = form.rows.find((candidate) => candidate.provinceCode === provinceCode);
-  if (row === undefined) return form;
-  return withRow(form, provinceCode, { homePrice: String(row.baseHomePrice), deskPrice: String(row.baseDeskPrice) });
-}
+const withRowMapped = (
+  form: PricingForm,
+  provinceCode: WilayaCode,
+  change: (row: PricingRow) => PricingRow,
+): PricingForm => ({
+  ...form,
+  rows: form.rows.map((row) => (row.provinceCode === provinceCode ? change(row) : row)),
+});
+
+export const withRow = (form: PricingForm, provinceCode: WilayaCode, change: RowChange): PricingForm =>
+  withRowMapped(form, provinceCode, (row) => withTyped(row, change));
+
+export const withRowReset = (form: PricingForm, provinceCode: WilayaCode): PricingForm =>
+  withRowMapped(form, provinceCode, (row) => ({ ...row, ...basePrices(row) }));

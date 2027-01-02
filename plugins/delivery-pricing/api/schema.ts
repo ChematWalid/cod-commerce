@@ -14,8 +14,9 @@ export const deliveryPricingAdminApiSchema = gql`
     baseDeskPrice: Int!
     deliveryEnabled: Boolean!
     deskEnabled: Boolean!
-    "A merchant override is stored (never inferred from price and base)."
-    overridden: Boolean!
+    "The merchant set the price themselves, so a carrier's price list never changes it."
+    homeSet: Boolean!
+    deskSet: Boolean!
   }
 
   type DeliveryFeeCommuneRate {
@@ -27,7 +28,8 @@ export const deliveryPricingAdminApiSchema = gql`
     baseDeskPrice: Int
     deliveryEnabled: Boolean
     deskEnabled: Boolean
-    overridden: Boolean!
+    homeSet: Boolean!
+    deskSet: Boolean!
   }
 
   type DeliveryFeeGroup {
@@ -63,10 +65,11 @@ export const deliveryPricingAdminApiSchema = gql`
     take: Int
   }
 
+  "A price is one the merchant sets, also when it equals the carrier's; null keeps the carrier's or the default."
   input DeliveryFeeRateInput {
     provinceCode: String!
-    homePrice: Int!
-    deskPrice: Int!
+    homePrice: Int
+    deskPrice: Int
     deliveryEnabled: Boolean!
     deskEnabled: Boolean!
   }

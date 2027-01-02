@@ -1,7 +1,6 @@
 import { MAX_DELIVERY_PRICE, PERCENT_BASE, type PriceAdjustmentKind, roundHalfUp, type WilayaCode } from '@cod/shared';
 import { isEmptyCommuneRow, sameCommuneRow } from './commune-rows';
 import type { CommuneRateRow, WilayaRateRow } from './fee-group';
-import { communeOverrideOf, wilayaOverrideOf } from './override-rules';
 import type { CommuneRowsChange } from './ports/fee-group-repository.port';
 
 /** One "Raise/lower by…" (D3140): by whole DZD or a whole percent, on the home and/or the desk price. */
@@ -32,13 +31,9 @@ export function adjustedPrice(price: number, change: Pick<PriceChange, 'kind' | 
   return clampPrice(moved);
 }
 
-/**
- * A wilaya's override after the change: the merchant's own stays one wherever it lands, or a carrier's commune price
- * would apply instead (issue 359); a base moved onto itself stores none (D3107).
- */
 function movedWilayaOverride(base: number, override: number | null, change: PriceChange): number | null {
   const moved = adjustedPrice(override ?? base, change);
-  return override === null ? wilayaOverrideOf(base, moved, null) : moved;
+  return override === null && moved === base ? null : moved;
 }
 
 /**
@@ -64,11 +59,6 @@ export function adjustPrices(
     });
 }
 
-/**
- * A commune's override after the change. What moves is the price the buyer pays there: the merchant's own, which stays
- * an override wherever it lands, else the carrier's base unless the merchant's wilaya price already beats it (issue
- * 359). Under a moved wilaya price a moved base is stored even when it equals itself, or the wilaya's would apply.
- */
 function movedCommuneOverride(
   base: number | null,
   override: number | null,
@@ -78,7 +68,8 @@ function movedCommuneOverride(
   if (override !== null) return adjustedPrice(override, change);
   if (base === null || wilaya.override !== null) return null;
   const moved = adjustedPrice(base, change);
-  return movedWilayaOverride(wilaya.base, null, change) === null ? communeOverrideOf(base, moved, null) : moved;
+  const carrierPriceStillCharged = movedWilayaOverride(wilaya.base, null, change) === null;
+  return carrierPriceStillCharged && moved === base ? null : moved;
 }
 
 /**
@@ -106,10 +97,6 @@ export function adjustCommunePrices(
   });
 }
 
-/** The override a commune price ends with: the stored one when no price is asked, else the asked one over `base`. */
-const priceOverride = (base: number | null, stored: number | null, asked: number | null | undefined): number | null =>
-  asked === undefined ? stored : communeOverrideOf(base, asked, stored);
-
 /** One commune with the asked prices: bases and switches as stored, an absent price keeping its stored override. */
 function communeWithPrices(
   codeOns: number,
@@ -131,8 +118,8 @@ function communeWithPrices(
     ...own,
     codeOns,
     provinceCode,
-    overrideHome: priceOverride(own.baseHome, own.overrideHome, prices.homePrice),
-    overrideDesk: priceOverride(own.baseDesk, own.overrideDesk, prices.deskPrice),
+    overrideHome: prices.homePrice === undefined ? own.overrideHome : prices.homePrice,
+    overrideDesk: prices.deskPrice === undefined ? own.overrideDesk : prices.deskPrice,
   };
 }
 

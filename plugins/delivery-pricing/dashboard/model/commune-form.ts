@@ -23,13 +23,6 @@ export interface CommuneRow {
   readonly baseDeskPrice: number | null;
 }
 
-/**
- * The override a stored row holds for one method: its price when that differs from the commune base (the API answers no
- * base for an override equal to it), else none.
- */
-const overrideTextOf = (price: number | null, base: number | null): string =>
-  price === null || price === base ? '' : String(price);
-
 /** Every commune of the wilaya (`towns`, the public reference data) with what the group stores for it. */
 export function communeRowsOf(towns: readonly Town[], stored: readonly CommuneRateDto[]): CommuneRow[] {
   const byCommune = new Map(stored.map((row) => [row.codeOns, row]));
@@ -43,13 +36,15 @@ export function communeRowsOf(towns: readonly Town[], stored: readonly CommuneRa
 }
 
 /** What a commune without a stored row holds: it inherits everything. */
-const NOTHING_STORED: Omit<CommuneRateDto, 'codeOns' | 'provinceCode' | 'overridden'> = {
+const NOTHING_STORED: Omit<CommuneRateDto, 'codeOns' | 'provinceCode'> = {
   homePrice: null,
   deskPrice: null,
   baseHomePrice: null,
   baseDeskPrice: null,
   deliveryEnabled: null,
   deskEnabled: null,
+  homeSet: false,
+  deskSet: false,
 };
 
 type StoredPart = Pick<
@@ -59,8 +54,8 @@ type StoredPart = Pick<
 
 /** The editable part of a commune row from what the group stores for it. */
 const storedPartOf = (row: typeof NOTHING_STORED): StoredPart => ({
-  homePrice: overrideTextOf(row.homePrice, row.baseHomePrice),
-  deskPrice: overrideTextOf(row.deskPrice, row.baseDeskPrice),
+  homePrice: row.homeSet ? String(row.homePrice) : '',
+  deskPrice: row.deskSet ? String(row.deskPrice) : '',
   deliveryEnabled: row.deliveryEnabled,
   deskEnabled: row.deskEnabled,
   baseHomePrice: row.baseHomePrice,
@@ -74,12 +69,8 @@ export const communeOverridden = (row: CommuneRow): boolean =>
   row.deliveryEnabled !== null ||
   row.deskEnabled !== null;
 
-/**
- * The price a blank commune price falls back to: the merchant's own wilaya price (one that differs from its base),
- * else the commune base, then the wilaya's (issue 359).
- */
-export const fallbackPriceOf = (base: number | null, wilayaPrice: string, wilayaBase: number): string =>
-  base === null || Number(wilayaPrice) !== wilayaBase ? wilayaPrice : String(base);
+export const fallbackPriceOf = (base: number | null, wilaya: { price: string; isSet: boolean }): string =>
+  base === null || wilaya.isSet ? wilaya.price : String(base);
 
 /** A commune switch as it acts: its own value, else the wilaya's (D3125). */
 export const effectiveSwitchOf = (own: boolean | null, wilaya: boolean): boolean => own ?? wilaya;

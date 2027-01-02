@@ -267,7 +267,7 @@ describe('the prices of an Ecotrack account (P5.S5)', { timeout: TEST_TIMEOUT_MS
     await kit.api().asOwner(suite.fixtures.a);
     const { id: carrierId } = await kit.api().connect(generic('a'));
     const enabled = { deliveryEnabled: true, deskEnabled: true };
-    const rates = WILAYA_CODES.map((provinceCode) => ({ provinceCode, homePrice: 650, deskPrice: 400, ...enabled }));
+    const rates = WILAYA_CODES.map((provinceCode) => ({ provinceCode, homePrice: 650, deskPrice: null, ...enabled }));
     const input = { name: 'Synced', carrierId, rates };
     const overweight = { chargeOverweight: false, overweightAllowanceKg: 5, overweightRate: 50 };
     const { id } = await groupOf(

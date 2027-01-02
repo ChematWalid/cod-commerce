@@ -74,7 +74,8 @@ describe('carrier price sync (D3107, D3136)', () => {
       baseDeskPrice: 450,
       deliveryEnabled: true,
       deskEnabled: true,
-      overridden: true,
+      homeSet: true,
+      deskSet: false,
     });
     expect(communes.find((row) => row.codeOns === ALGER_CENTRE)).toMatchObject({
       homePrice: 450,
@@ -82,14 +83,14 @@ describe('carrier price sync (D3107, D3136)', () => {
       baseHomePrice: 300,
       baseDeskPrice: 200,
       deskEnabled: false,
-      overridden: true,
+      homeSet: true,
     });
     // The merchant's wilaya price (650) beats the carrier's commune price, which the buyer does not pay (issue 359).
     expect(communes.find((row) => row.codeOns === ALGER_OTHER)).toMatchObject({
       homePrice: null,
       baseHomePrice: 350,
       deskEnabled: null,
-      overridden: false,
+      homeSet: false,
     });
     expect(after?.rates.filter((rate) => rate.provinceCode !== '16')).toEqual(
       group.rates.filter((rate) => rate.provinceCode !== '16'),

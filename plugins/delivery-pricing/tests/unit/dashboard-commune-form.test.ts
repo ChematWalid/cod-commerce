@@ -22,8 +22,8 @@ describe('commune rows of a wilaya (D3125)', () => {
     // Arrange
     const towns = [townOf(1601, '16'), townOf(1602, '16'), townOf(1603, '16', false)];
     const stored = [
-      communeRateOf(1601, '16', { homePrice: 550, baseHomePrice: 500, deskPrice: 300, baseDeskPrice: 300 }),
-      communeRateOf(1602, '16', { homePrice: 620, overridden: true, deliveryEnabled: false }),
+      communeRateOf(1601, '16', { homePrice: 550, homeSet: true, baseHomePrice: 500, deskPrice: 300, baseDeskPrice: 300 }),
+      communeRateOf(1602, '16', { homePrice: 620, homeSet: true, deliveryEnabled: false }),
     ];
 
     // Act
@@ -40,14 +40,14 @@ describe('commune rows of a wilaya (D3125)', () => {
   it('falls back to the commune base, then the wilaya, and inherits a switch the commune leaves unset', () => {
     // Act
     const fallbacks = [
-      fallbackPriceOf(500, '700', 700),
-      fallbackPriceOf(null, '700', 700),
-      fallbackPriceOf(500, '650', 700),
+      fallbackPriceOf(500, { price: '700', isSet: false }),
+      fallbackPriceOf(null, { price: '700', isSet: false }),
+      fallbackPriceOf(500, { price: '700', isSet: true }),
     ];
     const switches = [effectiveSwitchOf(null, true), effectiveSwitchOf(false, true), effectiveSwitchOf(true, false)];
 
     // Assert
-    expect(fallbacks).toEqual(['500', '700', '650']);
+    expect(fallbacks).toEqual(['500', '700', '700']);
     expect(switches).toEqual([true, false, true]);
   });
 
@@ -68,7 +68,7 @@ describe('commune rows of a wilaya (D3125)', () => {
     // Assert
     const saved = submit.ok ? submit.input.rows.map((edit, index) => mergeCommuneRow(stored[index], '16', edit)) : [];
     expect(rows.map((row) => row.homePrice)).toEqual(['450', '']);
-    expect(fallbackPriceOf(rows[1]?.baseHomePrice ?? null, '500', 500)).toBe('500');
+    expect(fallbackPriceOf(rows[1]?.baseHomePrice ?? null, { price: '500', isSet: true })).toBe('500');
     expect(saved).toEqual(stored);
   });
 
@@ -187,10 +187,10 @@ describe('commune editor reload key', () => {
   it('changes when a bulk write changes the stored commune prices, even with the same updatedAt', () => {
     // Arrange
     const updatedAt = '2026-11-20T10:00:00.000Z';
-    const before = [communeRateOf(1601, '16', { homePrice: 450, overridden: true })];
+    const before = [communeRateOf(1601, '16', { homePrice: 450, homeSet: true })];
     const after = [
-      communeRateOf(1601, '16', { homePrice: 800, overridden: true }),
-      communeRateOf(1652, '16', { homePrice: 800, overridden: true }),
+      communeRateOf(1601, '16', { homePrice: 800, homeSet: true }),
+      communeRateOf(1652, '16', { homePrice: 800, homeSet: true }),
     ];
 
     // Act
@@ -203,7 +203,7 @@ describe('commune editor reload key', () => {
   it('stays the same when nothing stored changed', () => {
     // Arrange
     const updatedAt = '2026-11-20T10:00:00.000Z';
-    const rows = [communeRateOf(1601, '16', { homePrice: 450, overridden: true })];
+    const rows = [communeRateOf(1601, '16', { homePrice: 450, homeSet: true })];
 
     // Act
     const keys = [communeEditorKeyOf(updatedAt, rows), communeEditorKeyOf(updatedAt, [...rows])];

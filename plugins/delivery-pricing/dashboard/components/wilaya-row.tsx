@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { COMMUNES_SAVE_FIRST_TEST_ID, WILAYA_ROW_TEST_ID, WILAYA_SELECT_TEST_ID } from '../constants';
 import { communePanelOf } from '../model/commune-form';
 import { wilayaNameOf } from '../model/place-names';
-import { type PricingRow, type RowChange, rowOverridden } from '../model/pricing-form';
+import { type PricingRow, type RowChange, rowHasSetPrice } from '../model/pricing-form';
 import { CommunePanel } from './commune-panel';
 
 /** The shared grid of the wilaya rows and their header: stacked on a phone, one line from `md` up. */
@@ -80,7 +80,7 @@ type NameCellProps = Pick<WilayaRowProps, 'row' | 'disabled' | 'selected' | 'onS
 
 function NameCell({ row, disabled, selected, onSelect, onReset }: NameCellProps): ReactNode {
   const { i18n } = useLingui();
-  const overridden = rowOverridden(row);
+  const overridden = rowHasSetPrice(row);
   const name = wilayaNameOf(row.provinceCode, i18n.locale);
   return (
     <div className="flex flex-wrap items-center gap-2">

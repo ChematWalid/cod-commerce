@@ -1,4 +1,4 @@
-import type { PricingForm, PricingRow } from './pricing-form';
+import { type PricingForm, type PricingRow, withTyped } from './pricing-form';
 
 /** The prices typed in the "Apply to all" row; a blank one leaves that price of every row as it is. */
 export interface ApplyToAll {
@@ -15,11 +15,8 @@ const mapRows = (form: PricingForm, change: (row: PricingRow) => PricingRow): Pr
 export function withApplyToAll(form: PricingForm, prices: ApplyToAll): PricingForm {
   const home = prices.home.trim();
   const desk = prices.desk.trim();
-  return mapRows(form, (row) => ({
-    ...row,
-    homePrice: home === '' ? row.homePrice : home,
-    deskPrice: desk === '' ? row.deskPrice : desk,
-  }));
+  const typed = { ...(home === '' ? {} : { homePrice: home }), ...(desk === '' ? {} : { deskPrice: desk }) };
+  return mapRows(form, (row) => withTyped(row, typed));
 }
 
 /** "Deliver to every wilaya": on when every row delivers. */

@@ -77,14 +77,14 @@ accounts_api() {
 Q_CREATE_GROUP='mutation ($input: DeliveryFeeGroupInput!) { createDeliveryFeeGroup(input: $input) { id name carrierId } }'
 group_vars() { # group_vars <name> <account-id>: at the platform's default prices, so no price is the merchant's
   N="$1" C="$2" node -e '
-const { rates } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).data.deliveryFeeGroup;
+const rates = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).data.deliveryFeeGroup.rates.map((rate) => ({ ...rate, homePrice: null, deskPrice: null }));
 console.log(JSON.stringify({ input: { name: process.env.N, carrierId: process.env.C, chargeOverweight: false, overweightAllowanceKg: 5, overweightRate: 50, rates } }));' "$work/defaults.json"
 }
 read_defaults() {
   local id
   gql 'query { deliveryFeeGroups { items { id isPlatformDefault } } }' '{}' "$owner" "$demo"; expect_ok groups
   id=$(js 'b.data.deliveryFeeGroups.items.find((g)=>g.isPlatformDefault).id' "$work/b")
-  gql 'query ($id: String!) { deliveryFeeGroup(id: $id) { rates { provinceCode homePrice deskPrice deliveryEnabled deskEnabled } } }' \
+  gql 'query ($id: String!) { deliveryFeeGroup(id: $id) { rates { provinceCode deliveryEnabled deskEnabled } } }' \
     "$(vars "{id:'$id'}")" "$owner" "$demo"; expect_ok "default prices"
   command cp "$work/b" "$work/defaults.json"
 }

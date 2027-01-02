@@ -11,7 +11,7 @@ import {
   newPricingFormOf,
   type PricingForm,
   pricingFormOf,
-  rowOverridden,
+  rowHasSetPrice,
   withRow,
   withRowReset,
 } from '../../dashboard/model/pricing-form';
@@ -30,7 +30,7 @@ describe('pricing option form', () => {
   it('has one row per wilaya of WILAYAS, in code order, with the effective prices of an edited group', () => {
     // Arrange
     const group = groupOf({ isPlatformDefault: false, name: 'Express' }, [
-      rateOf('16', { homePrice: 450, overridden: true, deskEnabled: false }),
+      rateOf('16', { homePrice: 450, homeSet: true, deskEnabled: false }),
     ]);
 
     // Act
@@ -50,7 +50,7 @@ describe('pricing option form', () => {
   it('starts a new option from the template table at its base prices, with no name and no override', () => {
     // Arrange
     const template = groupOf({ chargeOverweight: true, overweightAllowanceKg: 3, overweightRate: 80 }, [
-      rateOf('31', { homePrice: 300, overridden: true }),
+      rateOf('31', { homePrice: 300, homeSet: true }),
     ]);
 
     // Act
@@ -61,15 +61,15 @@ describe('pricing option form', () => {
     expect(form.carrierId).toBeNull();
     expect(form).toMatchObject({ chargeOverweight: true, overweightAllowanceKg: '3', overweightRate: '80' });
     expect(rowOf(form, '31')?.homePrice).toBe(String(FIXTURE_BASE_HOME));
-    expect(form.rows.some(rowOverridden)).toBe(false);
+    expect(form.rows.some(rowHasSetPrice)).toBe(false);
   });
 
-  it('marks a row whose typed price differs from its base, and reset brings back the base prices', () => {
+  it('marks a row with a typed price, also one equal to its base, and reset brings back the base prices', () => {
     // Arrange
-    const form = withRow(pricingFormOf(groupOf()), '05', { homePrice: '999', deskPrice: '1' });
+    const form = withRow(pricingFormOf(groupOf()), '05', { homePrice: String(FIXTURE_BASE_HOME) });
 
     // Act
-    const marked = rowOverridden(requiredRow(form, '05'));
+    const marked = rowHasSetPrice(requiredRow(form, '05'));
     const reset = withRowReset(form, '05');
 
     // Assert
@@ -78,7 +78,7 @@ describe('pricing option form', () => {
       homePrice: String(FIXTURE_BASE_HOME),
       deskPrice: String(FIXTURE_BASE_DESK),
     });
-    expect(rowOverridden(requiredRow(reset, '05'))).toBe(false);
+    expect(rowHasSetPrice(requiredRow(reset, '05'))).toBe(false);
   });
 });
 
@@ -145,7 +145,7 @@ describe('pricing option input', () => {
     expect(submit.input.rates[0]).toEqual({
       provinceCode: '01',
       homePrice: 800,
-      deskPrice: FIXTURE_BASE_DESK,
+      deskPrice: null,
       deliveryEnabled: true,
       deskEnabled: true,
     });

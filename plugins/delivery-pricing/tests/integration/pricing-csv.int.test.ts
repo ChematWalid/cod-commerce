@@ -20,7 +20,7 @@ const IMPORT = `mutation ($groupId: String!, $file: Upload!, $dryRun: Boolean) {
     changes { level provinceCode codeOns before { homePrice deskPrice deliveryEnabled deskEnabled }
       after { homePrice deskPrice deliveryEnabled deskEnabled } }
     issues { row column issue }
-    group { id communeRates { codeOns homePrice } rates { provinceCode homePrice overridden } }
+    group { id communeRates { codeOns homePrice } rates { provinceCode homePrice homeSet } }
   }
 }`;
 const FILE_PRICE = /9137/;
