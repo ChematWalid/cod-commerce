@@ -24,7 +24,6 @@ export interface OperationEntry {
   /** Names a second call of the same operation the isolation sweep also makes (the import's dry run). */
   readonly variant?: string;
   readonly access: PermissionKey;
-  /** Keys the handler checks besides its `@Allow` one (the copy answers the source's prices, so it needs view). */
   readonly alsoRequires?: readonly PermissionKey[];
   readonly foreign: ForeignOutcome;
   readonly notFound: string;
@@ -75,6 +74,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   {
     operation: 'createDeliveryFeeGroup',
     access: 'delivery.pricing.create',
+    alsoRequires: ['delivery.pricing.view'],
     foreign: 'none',
     notFound: D.NOT_FOUND,
     document: 'mutation ($input: DeliveryFeeGroupInput!) { createDeliveryFeeGroup(input: $input) { id } }',
@@ -83,6 +83,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   {
     operation: 'updateDeliveryFeeGroup',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     foreign: 'not-found',
     notFound: D.NOT_FOUND,
     document:
@@ -100,6 +101,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   {
     operation: 'setDeliveryFeeCommuneRates',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     foreign: 'not-found',
     notFound: D.NOT_FOUND,
     document: `mutation ($groupId: String!, $rows: [DeliveryFeeCommuneRateInput!]!) {
@@ -110,6 +112,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   {
     operation: 'adjustDeliveryFeeGroupPrices',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     foreign: 'not-found',
     notFound: D.NOT_FOUND,
     document: `mutation ($groupId: String!, $input: DeliveryFeePriceAdjustmentInput!) {
@@ -120,6 +123,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   {
     operation: 'setDeliveryFeeProvinceCommunePrices',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     foreign: 'not-found',
     notFound: D.NOT_FOUND,
     document: `mutation ($groupId: String!, $input: DeliveryFeeCommunePricesInput!) {
@@ -147,6 +151,7 @@ export const OPERATION_REGISTRY: readonly OperationEntry[] = [
   {
     operation: 'importDeliveryFeeGroupCsv',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     foreign: 'not-found',
     notFound: D.NOT_FOUND,
     document: `mutation ($groupId: String!, $file: Upload!) {
@@ -171,6 +176,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     method: 'POST',
     route: '/delivery-fees',
     access: 'delivery.pricing.create',
+    alsoRequires: ['delivery.pricing.view'],
     byId: false,
     url: () => '/delivery-fees',
     body: () => groupInput('Created over REST'),
@@ -179,6 +185,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     method: 'PUT',
     route: '/delivery-fees/:id',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     byId: true,
     url: (ids) => `/delivery-fees/${ids.groupId}`,
     body: () => groupInput('Updated over REST', 650),
@@ -187,6 +194,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     method: 'PUT',
     route: '/delivery-fees/:id/communes/:provinceCode',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     byId: true,
     url: (ids) => `/delivery-fees/${ids.groupId}/communes/16`,
     body: () => ({ rows: [communeRow(1601, 450)] }),
@@ -195,6 +203,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     method: 'POST',
     route: '/delivery-fees/:id/adjust',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     byId: true,
     url: (ids) => `/delivery-fees/${ids.groupId}/adjust`,
     body: () => priceAdjustment(),
@@ -203,6 +212,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     method: 'PUT',
     route: '/delivery-fees/:id/communes/:provinceCode/prices',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     byId: true,
     url: (ids) => `/delivery-fees/${ids.groupId}/communes/16/prices`,
     body: () => ({ homePrice: 450 }),
@@ -227,6 +237,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     method: 'POST',
     route: '/delivery-fees/:id/import',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     byId: true,
     url: (ids) => `/delivery-fees/${ids.groupId}/import?dryRun=false`,
     csv: importedCsv,
@@ -250,6 +261,7 @@ export const DRY_RUN_OPERATIONS: readonly OperationEntry[] = [
     operation: 'importDeliveryFeeGroupCsv',
     variant: 'dry run',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     foreign: 'not-found',
     notFound: D.NOT_FOUND,
     document: `mutation ($groupId: String!, $file: Upload!) {
@@ -269,6 +281,7 @@ export const DRY_RUN_ROUTES: readonly RouteEntry[] = [
     route: '/delivery-fees/:id/import',
     variant: 'dry run',
     access: 'delivery.pricing.edit',
+    alsoRequires: ['delivery.pricing.view'],
     byId: true,
     url: (ids) => `/delivery-fees/${ids.groupId}/import`,
     csv: importedCsv,

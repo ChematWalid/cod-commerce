@@ -7,6 +7,7 @@ import { InvalidDeliveryFeeInputError } from '../domain/errors';
 import { asOperationContext } from '../domain/ports/operation-context';
 import { type DeliveryFeeCsvImportDto, toCsvImportDto } from './csv-dto';
 import { FeeGroupCsvUseCases } from './fee-group-use-cases';
+import { assertReadsPrices } from './price-readers';
 import { readAtMost } from './read-upload';
 import { idArgOf, parseDryRun, parseExpectedUpdatedAt } from './request-body';
 import { scopeOf } from './store-scope-of';
@@ -61,6 +62,7 @@ export class FeeGroupCsvActions {
     bytes: Uint8Array,
     options: CsvImportOptions,
   ): Promise<DeliveryFeeCsvImportDto> {
+    assertReadsPrices(ctx);
     const request = {
       bytes,
       dryRun: parseDryRun(options.dryRun),
