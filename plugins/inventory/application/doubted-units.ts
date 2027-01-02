@@ -13,7 +13,8 @@ export class DoubtedUnits {
   async of(scope: TenantScope, storeIds: readonly string[], variantIds: readonly string[]): Promise<DoubtsByVariant> {
     if (variantIds.length === 0) return NONE;
     const { shipments, visibleOrders } = this.ports;
-    const inDoubt = await shipments.inDoubtOf(scope, storeIds, variantIds);
+    const open = await shipments.openOrAnswered(scope, storeIds, variantIds);
+    const inDoubt = open.filter(({ isInDoubt }) => isInDoubt);
     const visible = await ordersSeenAmong(visibleOrders, { scope }, inDoubt);
     const ofVariant = new Map<string, readonly UnitsInDoubtView[]>();
     for (const shipment of inDoubt) {

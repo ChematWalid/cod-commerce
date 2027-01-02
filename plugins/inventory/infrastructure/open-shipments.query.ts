@@ -1,4 +1,5 @@
 import { askedByThisDispatchSql, parcelUnsettledSql } from '@cod/plugin-carriers';
+import { UNFINISHED_ORDER_STATES } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { FulfillmentLine, TransactionalConnection } from '@vendure/core';
 import type { OpenShipment, PackedParcel } from '../domain/open-shipment';
@@ -13,15 +14,25 @@ type FlatShipment = Omit<OpenShipment, 'parcel'> & {
 
 const DISPATCHING_SQL = `p."businessId" = o."businessId" AND p."codOrderId" = o.id AND p.state = 'dispatching'`;
 
-const openShipmentsSql = (among = ''): string => `
-  WITH open AS (
-    SELECT f.id, line."productVariantId" AS "variantId", line."orderId", sum(sent.quantity)::int AS units
-    FROM order_line line
+const ORDER_OF_STORES_SQL = `o."businessId" = $1 AND o."storeId" = ANY($2::bigint[])`;
+
+const OPEN_SHIPMENTS_SQL = `
+  WITH reached AS (
+    SELECT o.id, o."orderId" FROM cod_order o WHERE ${ORDER_OF_STORES_SQL} AND o.status = ANY($5::text[])
+    UNION
+    SELECT o.id, o."orderId"
+    FROM order_line_reference sent
+    JOIN order_line line ON line.id = sent."orderLineId"
+    JOIN cod_order o ON o."orderId" = line."orderId" AND ${ORDER_OF_STORES_SQL}
+    WHERE sent."fulfillmentId" = ANY($4::int[])
+  ), open AS (
+    SELECT f.id, line."productVariantId" AS "variantId", reached.id AS "codOrderId", sum(sent.quantity)::int AS units
+    FROM reached
+    JOIN order_line line ON line."orderId" = reached."orderId" AND line."productVariantId" = ANY($3::int[])
     JOIN order_line_reference sent ON sent."orderLineId" = line.id
     JOIN fulfillment f ON f.id = sent."fulfillmentId"
       AND (f.state = 'Pending' OR f.id = ANY($4::int[]) AND f.state <> 'Cancelled')
-    WHERE line."productVariantId" = ANY($3::int[]) ${among}
-    GROUP BY f.id, line."productVariantId", line."orderId"
+    GROUP BY f.id, line."productVariantId", reached.id
   )
   SELECT open.id::text AS "fulfilmentId", open."variantId"::text AS "variantId", open.units,
     o.id::text AS "codOrderId", o."orderNumber",
@@ -31,7 +42,7 @@ const openShipmentsSql = (among = ''): string => `
       WHERE p."businessId" = o."businessId" AND p."codOrderId" = o.id AND ${parcelUnsettledSql('p')}) AS "isInDoubt",
     packed."createdAt" AS "packedAt", account.name AS company, origin."locationId"::text AS "originId"
   FROM open
-  JOIN cod_order o ON o."orderId" = open."orderId" AND o."businessId" = $1 AND o."storeId" = ANY($2::bigint[])
+  JOIN cod_order o ON o."businessId" = $1 AND o.id = open."codOrderId"
   LEFT JOIN LATERAL (
     SELECT p.id, p."createdAt", p."carrierAccountId" FROM parcel p
     WHERE p."businessId" = o."businessId" AND p."codOrderId" = o.id AND p."fulfilmentId" = open.id
@@ -44,9 +55,12 @@ const openShipmentsSql = (among = ''): string => `
     WHERE ${DISPATCHING_SQL} AND p."trackingNumber" IS NOT NULL AND p."fulfilmentId" = open.id)
   ORDER BY o.id, open.id, open."variantId"`;
 
-const OPEN_SHIPMENTS_SQL = openShipmentsSql();
-export const SHIPMENTS_IN_DOUBT_SQL = openShipmentsSql(`AND line."orderId" IN (
-      SELECT held."orderId" FROM parcel held WHERE held."businessId" = $1 AND ${parcelUnsettledSql('held')})`);
+export const openShipmentsStatement = (
+  ...[scope, storeIds, variantIds, answeredIds = []]: ShipmentsAsked
+): [string, unknown[]] => [
+  OPEN_SHIPMENTS_SQL,
+  [scope.businessId, storeIds, variantIds, answeredIds, UNFINISHED_ORDER_STATES],
+];
 
 const parcelOf = ({ originId, packedAt, company }: FlatShipment): PackedParcel | null =>
   packedAt === null || company === null ? null : { originId, packedAt, company };
@@ -55,21 +69,10 @@ const parcelOf = ({ originId, packedAt, company }: FlatShipment): PackedParcel |
 export class OpenShipmentsQuery implements OpenShipments {
   constructor(private readonly connection: TransactionalConnection) {}
 
-  ofVariants(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]> {
-    return this.read(OPEN_SHIPMENTS_SQL, asked);
-  }
-
-  inDoubtOf(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]> {
-    return this.read(SHIPMENTS_IN_DOUBT_SQL, asked);
-  }
-
-  private async read(
-    sql: string,
-    [scope, storeIds, variantIds, answeredIds = []]: ShipmentsAsked,
-  ): Promise<readonly OpenShipment[]> {
+  async openOrAnswered(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]> {
     const rows = await this.connection
-      .getRepository(contextOf(scope), FulfillmentLine)
-      .query<FlatShipment[]>(sql, [scope.businessId, storeIds, variantIds, answeredIds]);
+      .getRepository(contextOf(asked[0]), FulfillmentLine)
+      .query<FlatShipment[]>(...openShipmentsStatement(...asked));
     return rows.map((row) => ({
       fulfilmentId: row.fulfilmentId,
       variantId: row.variantId,

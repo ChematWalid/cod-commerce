@@ -11,14 +11,10 @@ export const openShipment = (more: Partial<OpenShipment> = {}): OpenShipment => 
 export const shipmentsAmong = (
   rows: readonly OpenShipment[],
   leftMeanwhile: readonly OpenShipment[] = [],
-): OpenShipments => {
-  const ofVariants = (ids: readonly string[]) => rows.filter(({ variantId }) => ids.includes(variantId));
-  return {
-    ofVariants: (_scope, _storeIds, ids, answeredIds = []) =>
-      Promise.resolve([
-        ...ofVariants(ids),
-        ...leftMeanwhile.filter(({ fulfilmentId }) => answeredIds.includes(fulfilmentId)),
-      ]),
-    inDoubtOf: (_scope, _storeIds, ids) => Promise.resolve(ofVariants(ids).filter(({ isInDoubt }) => isInDoubt)),
-  };
-};
+): OpenShipments => ({
+  openOrAnswered: (_scope, _storeIds, ids, answeredIds = []) =>
+    Promise.resolve([
+      ...rows.filter(({ variantId }) => ids.includes(variantId)),
+      ...leftMeanwhile.filter(({ fulfilmentId }) => answeredIds.includes(fulfilmentId)),
+    ]),
+});

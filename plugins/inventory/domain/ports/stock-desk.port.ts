@@ -128,9 +128,7 @@ export type ShipmentsAsked = readonly [
 ];
 
 export interface OpenShipments {
-  /** With the answered ones whose units are still off the shelf, though they left meanwhile. */
-  ofVariants(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]>;
-  inDoubtOf(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]>;
+  openOrAnswered(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]>;
 }
 
 export interface AwaitingPickup {

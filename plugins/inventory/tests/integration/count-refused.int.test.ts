@@ -106,8 +106,8 @@ describe('what may change while the dialog is open', { timeout: TEST_TIMEOUT_MS 
   it('still has its question when the answer comes between the two reads', async () => {
     const lost = await tenOnTheShelf('Answered between the reads', false);
     const query = suite.app.get(OpenShipmentsQuery);
-    const read = query.ofVariants.bind(query);
-    const reading = vi.spyOn(query, 'ofVariants').mockImplementationOnce(async (...of) => {
+    const read = query.openOrAnswered.bind(query);
+    const reading = vi.spyOn(query, 'openOrAnswered').mockImplementationOnce(async (...of) => {
       const open = await read(...of);
       await neverSent(lost);
       return open;

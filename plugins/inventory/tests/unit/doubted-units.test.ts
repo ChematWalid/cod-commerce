@@ -15,10 +15,7 @@ const ROWS: readonly OpenShipment[] = [
 function doubtsOf(rows: readonly OpenShipment[], visibleIds: readonly string[]) {
   const asked: string[] = [];
   const doubts = new DoubtedUnits({
-    shipments: {
-      ...shipmentsAmong(rows),
-      inDoubtOf: (...of) => (asked.push('units'), shipmentsAmong(rows).inDoubtOf(...of)),
-    },
+    shipments: { openOrAnswered: (...of) => (asked.push('units'), shipmentsAmong(rows).openOrAnswered(...of)) },
     visibleOrders: { among: () => (asked.push('orders'), Promise.resolve(new Set(visibleIds))) },
   });
   return { doubts, asked };

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
-import { OpenShipmentsQuery, SHIPMENTS_IN_DOUBT_SQL } from '../../infrastructure/open-shipments.query';
+import { OpenShipmentsQuery, openShipmentsStatement } from '../../infrastructure/open-shipments.query';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { parcelDoubtKit } from './parcel-doubt-kit';
 import { planOf, rowsRead } from './plan-kit';
@@ -68,7 +68,7 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     expect(answer.text).not.toContain(await numberOf(order));
   });
 
-  it('are found without reading every sale of a product often sold', async () => {
+  it('are found, for the page and for a count, without reading every sale of a product often sold', async () => {
     const { variantId, order } = await inDoubt('Often sold');
     const copied = (id: string) => `'id', 1000000000 + n, '${id}', 1000000000 + n`;
     await kit.sql(`
@@ -82,14 +82,13 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
       INSERT INTO fulfillment SELECT (jsonb_populate_record(f, jsonb_build_object('id', 1000000000 + n,
         'state', 'Delivered'))).*
         FROM fulfillment f, generate_series(1, ${String(SOLD_BEFORE)}) n WHERE f.id = (SELECT max(id) FROM fulfillment);
+      ANALYZE cod_order;
       ANALYZE order_line;
       ANALYZE order_line_reference;
       ANALYZE fulfillment;`);
 
-    const plan = await planOf(kit.sql, [
-      SHIPMENTS_IN_DOUBT_SQL,
-      [kit.a().businessId, [kit.storeOf(kit.a()).id], [variantId], []],
-    ]);
+    const scope = await dispatching.api().scopeOf(kit.a());
+    const plan = await planOf(kit.sql, openShipmentsStatement(scope, [kit.storeOf(kit.a()).id], [variantId]));
 
     expect((await listed(variantId))?.inDoubt).toMatchObject([{ units: 2 }]);
     expect(rowsRead(plan, 'order_line')).toBeLessThan(200);
@@ -101,7 +100,7 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     const query = suite.app.get(OpenShipmentsQuery);
     const askedAs = async (business: ReturnType<typeof kit.a>) => {
       const scope = await dispatching.api().scopeOf(business);
-      return query.ofVariants(scope, [kit.storeOf(kit.a()).id], [variantId]);
+      return query.openOrAnswered(scope, [kit.storeOf(kit.a()).id], [variantId]);
     };
 
     expect(await askedAs(kit.a())).toMatchObject([

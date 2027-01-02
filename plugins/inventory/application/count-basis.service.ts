@@ -20,7 +20,7 @@ import type { OpenShipments, StockPlaces, StoreScope, VisibleOrders } from '../d
 import { ordersSeenAmong } from './open-shipments';
 
 export interface CountBasisPorts {
-  readonly shipments: Pick<OpenShipments, 'ofVariants'>;
+  readonly shipments: Pick<OpenShipments, 'openOrAnswered'>;
   readonly visibleOrders: VisibleOrders;
   readonly locations: Pick<StoreLocations, 'ofStore'>;
   readonly places: Pick<StockPlaces, 'unitsAt'>;
@@ -42,7 +42,7 @@ export class CountBasis implements CountBooks {
   async shipmentsAt(store: StoreScope, { variantId, at, answers = [] }: CountPlace): Promise<readonly AskedShipment[]> {
     const { shipments, locations } = this.ports;
     const answeredIds = answers.map(({ shipmentId }) => shipmentId);
-    const open = await shipments.ofVariants(store.scope, [store.storeId], [variantId], answeredIds);
+    const open = await shipments.openOrAnswered(store.scope, [store.storeId], [variantId], answeredIds);
     if (open.length === 0) return [];
     const { openOrDefault } = storePlacesOf(await locations.ofStore(store));
     const here = open.filter(({ parcel }) => at === null || openOrDefault(parcel?.originId ?? null) === at);

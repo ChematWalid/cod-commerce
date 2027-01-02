@@ -27,7 +27,7 @@ export async function assertNoOpenShipment(
   caller: StockCaller,
   lockedVariantIds: readonly string[],
 ): Promise<void> {
-  const open = await shipments.ofVariants(caller.scope, [caller.storeId], lockedVariantIds);
+  const open = await shipments.openOrAnswered(caller.scope, [caller.storeId], lockedVariantIds);
   const refusal = refusalOf(open, await ordersSeenAmong(visibleOrders, caller, open));
   if (refusal !== undefined) throw refusal;
 }
@@ -38,7 +38,7 @@ export async function openShipmentsOf(
   variantIds: readonly string[],
 ): Promise<ReadonlyMap<string, ShipmentOpenError>> {
   if (variantIds.length === 0) return new Map();
-  const open = await shipments.ofVariants(caller.scope, [caller.storeId], variantIds);
+  const open = await shipments.openOrAnswered(caller.scope, [caller.storeId], variantIds);
   const visible = await ordersSeenAmong(visibleOrders, caller, open);
   return new Map(
     variantIds.flatMap((variantId) => {
