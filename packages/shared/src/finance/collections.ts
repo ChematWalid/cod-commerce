@@ -4,6 +4,7 @@ import differences from './collection-differences.json';
 import {
   amountOrNoneSchema,
   noteSchema,
+  occurredAtSchema,
   once,
   pageFields,
   signedAmountOrNoneSchema,
@@ -66,7 +67,7 @@ export type CollectionDifferenceInput = z.output<typeof collectionDifferenceSche
 
 const heldKeySchema = z.string().min(1).max(HELD_KEY_MAX_LENGTH);
 
-/** `amount` is what the carrier handed over, by default what is expected; `charges` the part of the open charges settled in it. */
+/** `amount` is what the carrier handed over, by default what is expected; `charges` the part of the open charges settled in it; `occurredAt` when the money was received, by default now. */
 export const collectionBodySchema = z.strictObject({
   deliveryAgentId: idSchema,
   walletId: idSchema.nullable(),
@@ -75,6 +76,7 @@ export const collectionBodySchema = z.strictObject({
   charges: signedAmountOrNoneSchema.optional(),
   leaveOutOrderIds: orderIdsSchema.optional(),
   differences: differencesOf(collectionDifferenceSchema).optional(),
+  occurredAt: occurredAtSchema.optional(),
   note: noteSchema.optional(),
   ...once,
 });
@@ -116,7 +118,7 @@ export const heldOrdersQuerySchema = z.strictObject({
   limit,
 });
 
-export const collectionsQuerySchema = z.strictObject({ cursor: idSchema.optional(), limit });
+export const collectionsQuerySchema = z.strictObject(pageFields);
 
 /** What a carrier holds and is owed now; sums are decimal text, whole DZD. */
 export interface CarrierHeldView {
@@ -139,8 +141,8 @@ export interface CarrierCashView extends CarrierHeldView {
   /** `held` less `openCharges`: above 0 the carrier owes you. */
   readonly balance: string;
   readonly paidToday: string;
-  /** The latest payout that was not undone, an opening balance left out. */
-  readonly lastCollection: { readonly id: string; readonly createdAt: string; readonly receivedAmount: number } | null;
+  /** The payout received last that was not undone, an opening balance left out. */
+  readonly lastCollection: { readonly id: string; readonly occurredAt: string; readonly receivedAmount: number } | null;
 }
 
 export interface CarrierCashSummaryView {
@@ -193,6 +195,9 @@ export interface CollectionView {
   readonly isOpeningBalance: boolean;
   readonly note: string | null;
   readonly actorId: string | null;
+  /** When the money was received. */
+  readonly occurredAt: string;
+  /** When it was typed. */
   readonly createdAt: string;
   readonly undoneAt: string | null;
   readonly undoneById: string | null;

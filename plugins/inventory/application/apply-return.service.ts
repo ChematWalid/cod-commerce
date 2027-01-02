@@ -17,6 +17,7 @@ import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
 import type { ShelfPlacer } from './locations/shelf-placer.service';
 import type { HeardOrder } from './order-stock-sync.service';
+import type { PackagingFollower } from './packaging/packaging-follower.service';
 
 export interface ProcessedReturn extends HeardOrder {
   readonly returnId: string;
@@ -35,6 +36,7 @@ export interface ApplyReturnPorts extends CountedPorts {
   readonly placer: Pick<ShelfPlacer, 'give' | 'take' | 'originOf'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
   readonly settlement: Pick<GoodsSettlement, 'settle'>;
+  readonly packaging: Pick<PackagingFollower, 'follow'>;
 }
 
 interface ReturnedVariant {
@@ -64,7 +66,7 @@ export class ApplyReturnService {
 
   async apply(scope: TenantScope, processed: ProcessedReturn): Promise<void> {
     await this.ports.orders.sync(scope, processed, variantIdsOf(processed));
-    const { names, place } = await this.ports.locks.order(scope, processed);
+    const { names, ...standing } = await this.ports.locks.order(scope, processed);
     for (const variant of await this.returnedVariants(scope, processed, names)) {
       const counts = await countsNow(this.ports, scope, variant.item);
       const effect = this.effectOf(variant, counts);
@@ -72,7 +74,8 @@ export class ApplyReturnService {
       await this.keepFigures(scope, processed, variant.line, { ...effect, counts, parts });
       await this.moveStock(scope, processed, variant, { ...effect, counts, parts });
     }
-    await this.ports.settlement.settle(scope, processed, place);
+    await this.ports.settlement.settle(scope, processed, standing.place);
+    await this.ports.packaging.follow(scope, processed, standing);
   }
 
   private async returnedVariants(

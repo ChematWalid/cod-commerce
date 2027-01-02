@@ -26,7 +26,7 @@ export function returnStockKit(
   const returns = returnsKit(suite, dispatching);
   const processing = processKit(dispatching);
   const { takenOver } = takeoverKit(suite, dispatching);
-  consumerKit(suite, dispatching);
+  const { moveOrder } = consumerKit(suite, dispatching);
 
   const sent = async (variantId: string, quantity: number) => {
     const order = await kit.ordered(variantId, quantity);
@@ -107,7 +107,7 @@ export function returnStockKit(
   return {
     ...{ markLost: returns.markLost, returnsOf: returns.returnsOf, askToCorrect, correctEnd, undoReturn },
     ...{ processAll: processing.processAll, processedEventsOf: processing.processedEventsOf, askToProcess, process },
-    ...{ sent, sentAndHeard, cameBack, plannedFor, takenOver },
+    ...{ moveOrder, sent, sentAndHeard, cameBack, plannedFor, takenOver },
     ...{ opened, cancelFulfilment, goodsBackOf, damagedOf, atCarrier, returnMovesOf },
   };
 }

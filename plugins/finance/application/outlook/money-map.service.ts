@@ -18,10 +18,15 @@ export interface MoneyMapSight {
   readonly seesBalances: boolean;
 }
 
+type Last = NonNullable<CarrierCashView['lastCollection']>;
+
+const isLater = (one: Last, other: Last): boolean =>
+  one.occurredAt === other.occurredAt ? BigInt(one.id) > BigInt(other.id) : one.occurredAt > other.occurredAt;
+
 const newest = (carriers: readonly CarrierCashView[]): CarrierCashView['lastCollection'] =>
   carriers
     .map(({ lastCollection }) => lastCollection)
-    .reduce((last, one) => (last === null || (one !== null && one.createdAt > last.createdAt) ? one : last), null);
+    .reduce((last, one) => (last === null || (one !== null && isLater(one, last)) ? one : last), null);
 
 export class MoneyMapService {
   constructor(private readonly ports: MoneyMapPorts) {}

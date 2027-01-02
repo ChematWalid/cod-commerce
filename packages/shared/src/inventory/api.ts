@@ -54,16 +54,24 @@ export const addStockBodySchema = z.strictObject({
   isAlreadyPaid: alreadyPaidSchema,
 });
 
+export const adjustmentFields = {
+  delta: z.int().min(-STOCK_QUANTITY_MAX).max(STOCK_QUANTITY_MAX),
+  reason: z.enum(MANUAL_STOCK_REASONS),
+  note: stockNoteSchema.optional(),
+  isAlreadyPaid: alreadyPaidSchema,
+};
+
+interface AdjustedUnits {
+  readonly delta: number;
+  readonly reason: (typeof MANUAL_STOCK_REASONS)[number];
+}
+export const isAChangeOrACount = ({ delta, reason }: AdjustedUnits): boolean => delta !== 0 || isCountReason(reason);
+export const isReceivedAsMore = ({ delta, reason }: AdjustedUnits): boolean => reason !== 'received' || delta > 0;
+
 export const adjustStockBodySchema = z
-  .strictObject({
-    delta: z.int().min(-STOCK_QUANTITY_MAX).max(STOCK_QUANTITY_MAX),
-    reason: z.enum(MANUAL_STOCK_REASONS),
-    note: stockNoteSchema.optional(),
-    ...atLocation,
-    isAlreadyPaid: alreadyPaidSchema,
-  })
-  .refine(({ delta, reason }) => delta !== 0 || isCountReason(reason))
-  .refine(({ delta, reason }) => reason !== 'received' || delta > 0);
+  .strictObject({ ...adjustmentFields, ...atLocation })
+  .refine(isAChangeOrACount)
+  .refine(isReceivedAsMore);
 export type AdjustStockBody = z.output<typeof adjustStockBodySchema>;
 
 export const editStockItemBodySchema = z

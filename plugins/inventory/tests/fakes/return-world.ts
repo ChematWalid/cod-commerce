@@ -46,6 +46,7 @@ export const back = (returnId: string, change: Partial<GoodsBack> = {}): GoodsBa
 
 export class ReturnWorld {
   readonly calls: string[] = [];
+  readonly followed: unknown[] = [];
   readonly out = new Map<string, GoodsOut>([['42', OUT]]);
   readonly back: GoodsBack[] = [];
   readonly journal: MovementDraft[] = [];
@@ -70,7 +71,10 @@ export class ReturnWorld {
       },
     },
     locks: {
-      order: () => this.called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null, place: 'back' }),
+      order: () =>
+        this.called('order', {
+          ...{ names: new Map([['42', 'Kaftan']]), lostEndId: null, place: 'back', hasReachedBuyer: false },
+        }),
       dispatchedParcel: () => this.called('parcel', { id: '70', dispatchedAt: AT, fulfilmentId: '31' }),
       stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
@@ -102,6 +106,12 @@ export class ReturnWorld {
       },
     },
     settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
+    packaging: {
+      follow: (_scope, _order, { place, hasReachedBuyer }) => {
+        this.followed.push([place, hasReachedBuyer]);
+        return Promise.resolve();
+      },
+    },
   });
 
   arrived = (returnId: string, ...lines: ReturnLine[]) => this.arrivedAt(null, returnId, ...lines);

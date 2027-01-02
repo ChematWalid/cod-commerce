@@ -44,6 +44,19 @@ export interface RecordedMovement extends MovementDraft {
   readonly recordedAt: Date;
 }
 
+export interface PackagingRef {
+  readonly storeId: string;
+  readonly packagingId: string;
+  readonly name: string;
+}
+
+export interface RecordedPackagingMovement extends Omit<RecordedMovement, 'item' | 'productId'> {
+  readonly item: PackagingRef;
+  readonly productId: null;
+}
+
+export type JournalledMovement = RecordedMovement | RecordedPackagingMovement;
+
 export interface ShelfVariant {
   readonly productId: string;
   readonly isCounted: boolean;
@@ -88,11 +101,11 @@ export interface StockItems {
 
 export interface MovementJournal {
   inTransaction(scope: TenantScope): boolean;
-  append(scope: TenantScope, movement: RecordedMovement): Promise<void>;
+  append(scope: TenantScope, movement: JournalledMovement): Promise<void>;
 }
 
 export interface MovementEvents {
-  recorded(scope: TenantScope, movement: RecordedMovement): Promise<void>;
+  recorded(scope: TenantScope, movement: JournalledMovement): Promise<void>;
 }
 
 interface PlacedStore {

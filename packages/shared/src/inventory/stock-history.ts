@@ -50,15 +50,16 @@ export interface StockEntryLocation {
   readonly closed: string | null;
 }
 
-/** `location` needs `inventory.locations.view` and a store with two locations. `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. */
+/** An entry is of a variant or, with `inventory.packaging.view`, of a packaging. `location` needs `inventory.locations.view` and a store with two locations. `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. */
 export interface StockEntryView {
   readonly id: string;
   readonly recordedAt: string;
   readonly storeId: string;
-  readonly productId: string;
-  readonly variantId: string;
+  readonly productId: string | null;
+  readonly variantId: string | null;
+  readonly packagingId: string | null;
   readonly itemName: string;
-  readonly itemSku: string;
+  readonly itemSku: string | null;
   readonly kind: StockEntryKind;
   readonly reason: StockReason;
   readonly bucket: StockMovementRecordedPayload['bucket'];

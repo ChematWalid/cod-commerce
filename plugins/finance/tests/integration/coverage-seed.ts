@@ -8,8 +8,8 @@ export async function aCoverage(
   const [collectionId, coverageId] = [newId(), newId()];
   await sql(
     `INSERT INTO carrier_collection ("businessId", id, "carrierAccountId", "coveredAmount", charges, "expectedAmount",
-       "receivedAmount", difference, "orderCount", "isOpeningBalance", "createdAt")
-       VALUES ($1, $2, $3, 1, 0, 1, 1, 0, 1, false, now())`,
+       "receivedAmount", difference, "orderCount", "isOpeningBalance", "occurredAt", "createdAt")
+       VALUES ($1, $2, $3, 1, 0, 1, 1, 0, 1, false, now(), now())`,
     [businessId, collectionId, carrierAccountId],
   );
   await sql(

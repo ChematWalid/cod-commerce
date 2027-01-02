@@ -2,31 +2,23 @@ import {
   type OutboxConsumer,
   OutboxConsumerRegistry,
   type OutboxDelivery,
-  OutboxParkError,
+  payloadOf,
 } from '@cod/plugin-platform-outbox';
 import {
   type OutboxTopic,
   parcelEndCorrectedPayloadSchema,
   parcelStatusChangedPayloadSchema,
-  type QueueName,
   type TenantScope,
 } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import type { z } from 'zod';
 import { LostParcelService } from '../../application/dues/lost-parcel.service';
 import { EndedParcelsAdapter } from '../ended-parcels.adapter';
+import { FINANCE_EVENTS_QUEUE, handleFinanceEvent } from '../finance-event.handling';
 import { type FinanceEventOutcome, FinanceEventSignals } from '../finance-event.signals';
 
 export const FINANCE_LOST_PARCEL_CONSUMER = 'finance-lost-parcel';
-const ORDER_EFFECTS_QUEUE: QueueName = 'order-effects';
 const SOURCE = 'lost-parcel';
 const END_CORRECTED: OutboxTopic = 'parcel.end_corrected';
-
-function heardIn<T>(schema: z.ZodType<T>, { topic, payload }: OutboxDelivery): T {
-  const { data } = schema.safeParse(payload);
-  if (data === undefined) throw new OutboxParkError(`the ${topic} delivery is malformed`);
-  return data;
-}
 
 @Injectable()
 export class LostParcelConsumer implements OnModuleInit {
@@ -41,32 +33,28 @@ export class LostParcelConsumer implements OnModuleInit {
     const consumer: OutboxConsumer = {
       name: FINANCE_LOST_PARCEL_CONSUMER,
       topics: ['parcel.status_changed', END_CORRECTED],
-      queue: ORDER_EFFECTS_QUEUE,
+      queue: FINANCE_EVENTS_QUEUE,
       handle: (delivery, scope) => this.handle(delivery, scope),
     };
     this.registry.register(consumer);
   }
 
-  async handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
-    try {
-      const isCorrection = delivery.topic === END_CORRECTED;
-      const outcome = await (isCorrection ? this.corrected(delivery, scope) : this.moved(delivery, scope));
-      await this.signals.handled(scope, SOURCE, outcome);
-    } catch (error: unknown) {
-      this.signals.failed(SOURCE, delivery, error);
-      throw error;
-    }
+  handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
+    const heard = { signals: this.signals, source: SOURCE, delivery, scope } as const;
+    return handleFinanceEvent(heard, () =>
+      delivery.topic === END_CORRECTED ? this.corrected(delivery, scope) : this.moved(delivery, scope),
+    );
   }
 
   private async moved(delivery: OutboxDelivery, scope: TenantScope): Promise<FinanceEventOutcome> {
-    const { to, at, parcelId, codOrderId, storeId, endId } = heardIn(parcelStatusChangedPayloadSchema, delivery);
+    const { to, at, parcelId, codOrderId, storeId, endId } = payloadOf(parcelStatusChangedPayloadSchema, delivery);
     if (to !== 'lost') return 'ignored';
     const lost = await this.parcels.lost(scope, { parcelId, codOrderId, storeId, endId, lostAt: new Date(at) });
     return lost === null ? 'ignored' : this.compensations.open(scope, lost);
   }
 
   private async corrected(delivery: OutboxDelivery, scope: TenantScope): Promise<FinanceEventOutcome> {
-    const { from, endId, recordedAt, endedAt, ...named } = heardIn(parcelEndCorrectedPayloadSchema, delivery);
+    const { from, endId, recordedAt, endedAt, ...named } = payloadOf(parcelEndCorrectedPayloadSchema, delivery);
     if (from !== 'lost') return 'ignored';
     const { parcelId, codOrderId, storeId } = named;
     const carrierAccountId = await this.parcels.carrierOf(scope, { parcelId, codOrderId, storeId });

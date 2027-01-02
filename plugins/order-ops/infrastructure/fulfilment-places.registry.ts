@@ -25,4 +25,8 @@ export class RegisteredFulfilmentPlaces implements FulfilmentPlaces, FulfilmentP
   async take(store: FulfilmentStore, fulfilmentId: string, origin: FulfilmentOrigin): Promise<void> {
     await this.places?.take(store, fulfilmentId, origin);
   }
+
+  async changeOrigin(store: FulfilmentStore, fulfilmentId: string, origin: FulfilmentOrigin): Promise<void> {
+    await this.places?.changeOrigin(store, fulfilmentId, origin);
+  }
 }

@@ -231,17 +231,21 @@ describe('cod order returns reader and writer', () => {
     await kit.sql(`UPDATE cod_order SET "orderNumber" = 'R-1' WHERE id = $1`, [first]);
     const refunds = server.app.get(CodOrderRefundsReader);
 
-    const families = [first, lost, third].map((id) => refunds.familyOf(scope, id));
+    const alone = (await kit.seedOrder(a, a.stores[0])).id;
+    const familiesAsked = [[first], [lost], [third], [third, alone, lost]];
 
-    for (const family of await Promise.all(families)) {
-      expect(family.map(({ id, exchangeCredit }) => [id, exchangeCredit])).toEqual([
+    for (const asked of familiesAsked) {
+      const family = (await refunds.familiesOf(scope, asked)).get(asked[0] ?? '');
+      expect(family?.map(({ id, exchangeCredit }) => [id, exchangeCredit])).toEqual([
         [first, null],
         [lost, 3_000],
         [second, 2_000],
         [third, 0],
       ]);
     }
-    expect(await refunds.familyOf(await kit.scopeOf(b), first)).toEqual([]);
+    const together = await refunds.familiesOf(scope, [third, alone]);
+    expect(together.get(alone)?.map(({ id }) => id)).toEqual([alone]);
+    expect(await refunds.familiesOf(await kit.scopeOf(b), [first])).toEqual(new Map());
     expect([...(await refunds.numbersOf(scope, [first, lost]))].sort()).toEqual([
       [first, 'R-1'],
       [lost, null],

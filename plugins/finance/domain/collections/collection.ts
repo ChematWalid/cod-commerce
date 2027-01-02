@@ -20,6 +20,7 @@ export interface Collection extends CollectionAmounts {
   readonly isOpeningBalance: boolean;
   readonly note: string | null;
   readonly actorId: string | null;
+  readonly occurredAt: Date;
   readonly createdAt: Date;
   readonly undoneAt: Date | null;
   readonly undoneById: string | null;
@@ -35,5 +36,6 @@ export interface NewCollection extends CollectionAmounts {
   readonly isOpeningBalance: boolean;
   readonly note?: string;
   readonly actorId?: number;
+  readonly occurredAt: Date;
   readonly createdAt: Date;
 }

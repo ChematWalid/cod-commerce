@@ -1,36 +1,14 @@
-import type { CompensationEntryKind, MovementKind, PermissionKey, RefundEntryKind } from '@cod/shared';
+import {
+  type CompensationEntryKind,
+  FINANCE_KEYS_OF,
+  type MovementKind,
+  type PermissionKey,
+  type RefundEntryKind,
+} from '@cod/shared';
 import type { ChangeRight, CostRight } from '../domain/costs/expense';
 import type { AmountChange } from '../domain/dues/compensation';
 
-export const FINANCE_KEYS_OF = {
-  viewCarrierCash: 'finance.carrier-cash.view',
-  viewWallets: 'finance.wallets.view',
-  manageWallets: 'finance.wallets.manage',
-  correctWallets: 'finance.wallets.correct',
-  recordEntries: 'finance.entries.record',
-  recordTransfers: 'finance.transfers.record',
-  recordCollections: 'finance.collections.record',
-  payCharges: 'finance.carrier-charges.pay',
-  undoCollections: 'finance.collections.undo',
-  correctCarrierBalance: 'finance.carrier-balance.correct',
-  editSettings: 'finance.settings.edit',
-  viewRefunds: 'finance.refunds.view',
-  recordRefunds: 'finance.refunds.record',
-  correctRefunds: 'finance.refunds.correct',
-  recordCompensations: 'finance.compensations.record',
-  correctCompensations: 'finance.compensations.correct',
-  viewExpenses: 'finance.expenses.view',
-  addExpenses: 'finance.expenses.add',
-  editExpenses: 'finance.expenses.edit',
-  correctExpenses: 'finance.expenses.correct',
-  viewAdSpend: 'finance.ad-spend.view',
-  recordAdSpend: 'finance.ad-spend.record',
-  correctAdSpend: 'finance.ad-spend.correct',
-  editRates: 'finance.exchange-rates.edit',
-  correctRates: 'finance.exchange-rates.correct',
-  viewSalaries: 'team.salaries.view',
-  viewBuyPrices: 'inventory.buy-prices',
-} as const satisfies Record<string, PermissionKey>;
+export { FINANCE_KEYS_OF };
 
 const K = FINANCE_KEYS_OF;
 

@@ -5,7 +5,7 @@
 ### The hub closed since: the unit goes to the default location
 
 ```http
-POST http://127.0.0.1:23100/orders/returns/process/263626074120781824
+POST http://127.0.0.1:23100/orders/returns/process/264925215589400576
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
@@ -22,11 +22,11 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"76-OVyU+Uz0mXK3zkFYCXyieoWcG68"
-date: Tue, 29 Dec 2026 11:15:54 GMT
+etag: W/"76-j1NFKzaAL2WhXs6Msiyngxa4LMM"
+date: Sat, 02 Jan 2027 01:18:13 GMT
 
 {
-  "id": "263626074120781824",
+  "id": "264925215589400576",
   "lines": [
     {
       "productId": "45",

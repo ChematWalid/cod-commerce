@@ -29,7 +29,7 @@ const byCarrier = <T extends { readonly carrierAccountId: string }>(rows: readon
   new Map(rows.map((row) => [row.carrierAccountId, row]));
 
 const lastCollectionOf = ({ latest }: Pick<CarrierRecap, 'latest'>): CarrierCashView['lastCollection'] =>
-  latest === null ? null : { ...latest, createdAt: latest.createdAt.toISOString() };
+  latest === null ? null : { ...latest, occurredAt: latest.occurredAt.toISOString() };
 
 export class HeldCashService {
   constructor(private readonly ports: CollectionPorts) {}

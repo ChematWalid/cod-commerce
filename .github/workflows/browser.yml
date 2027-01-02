@@ -14,7 +14,23 @@ on:
       evidence:
         type: choice
         options:
-          [none, P5.S2, P5.S4, P5.S5, P5.S6, P5.S7, P5.guards, P5.polish, P6.S1, P6.S2, P6.S4, P6.S5, P6.S6, P6.S7]
+          [
+            none,
+            P5.S2,
+            P5.S4,
+            P5.S5,
+            P5.S6,
+            P5.S7,
+            P5.guards,
+            P5.polish,
+            P6.S1,
+            P6.S2,
+            P6.S3,
+            P6.S4,
+            P6.S5,
+            P6.S6,
+            P6.S7,
+          ]
         default: none
 
 permissions:

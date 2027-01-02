@@ -37,19 +37,25 @@ export class CodOrderRefundsReader {
     this.orders = repositories.for(CodOrderEntity);
   }
 
-  /** The order with every order it exchanges or that exchanges it, however far; none when the business has no such order. */
-  async familyOf(scope: TenantScope, codOrderId: string): Promise<readonly RefundOrder[]> {
-    const first = await this.firstOf(scope, codOrderId);
-    const family: CodOrderEntity[] = [];
-    let generation = first === null ? [] : [first];
+  /** For each order, itself with every order it exchanges or that exchanges it, however far; none for an order the business doesn't have. */
+  async familiesOf(
+    scope: TenantScope,
+    codOrderIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly RefundOrder[]>> {
+    const familyOf = new Map<string, RefundOrder[]>();
+    let generation = await this.firstsOf(scope, codOrderIds);
     while (generation.length > 0) {
-      family.push(...generation);
+      for (const row of generation) {
+        const family = familyOf.get(row.exchangeOfOrderId ?? row.id) ?? [];
+        family.push(orderOf(row));
+        familyOf.set(row.id, family);
+      }
       generation = await this.orders.find(scope, {
         where: { exchangeOfOrderId: In(generation.map(({ id }) => id)) },
         order: { id: 'ASC' },
       });
     }
-    return family.map(orderOf);
+    return familyOf;
   }
 
   async numbersOf(scope: TenantScope, codOrderIds: readonly string[]): Promise<ReadonlyMap<string, string | null>> {
@@ -60,11 +66,14 @@ export class CodOrderRefundsReader {
     return new Map(rows.map(({ id, orderNumber }) => [id, orderNumber]));
   }
 
-  private async firstOf(scope: TenantScope, codOrderId: string): Promise<CodOrderEntity | null> {
-    let order = await this.orders.findOne(scope, { id: codOrderId });
-    while (order !== null && order.exchangeOfOrderId !== null) {
-      order = await this.orders.findOne(scope, { id: order.exchangeOfOrderId });
+  private async firstsOf(scope: TenantScope, codOrderIds: readonly string[]): Promise<readonly CodOrderEntity[]> {
+    const firsts = new Map<string, CodOrderEntity>();
+    let earlierIds = codOrderIds;
+    while (earlierIds.length > 0) {
+      const orders = await this.orders.find(scope, { where: { id: In([...earlierIds]) } });
+      for (const order of orders) if (order.exchangeOfOrderId === null) firsts.set(order.id, order);
+      earlierIds = orders.flatMap(({ exchangeOfOrderId }) => exchangeOfOrderId ?? []);
     }
-    return order;
+    return [...firsts.values()];
   }
 }

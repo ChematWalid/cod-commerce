@@ -4,6 +4,7 @@ import { LocationBook } from '../application/locations/location-book.service';
 import { ShelfPlacer } from '../application/locations/shelf-placer.service';
 import { MissingListService } from '../application/missing-list.service';
 import { MovementRecorder } from '../application/movement-recorder.service';
+import { PackagingFollower } from '../application/packaging/packaging-follower.service';
 import { SettleMissingService } from '../application/settle-missing.service';
 import { GoodsBookRepository } from './goods-book.repository';
 import { InventoryItemRepository } from './inventory-item.repository';
@@ -29,6 +30,7 @@ type SettleDependencies = [
   MissingSettledOutbox,
   StockActivityAdapter,
   GoodsSettlement,
+  PackagingFollower,
 ];
 
 export const MISSING_UNITS_PROVIDERS: Provider[] = [
@@ -44,10 +46,10 @@ export const MISSING_UNITS_PROVIDERS: Provider[] = [
   {
     provide: SettleMissingService,
     useFactory: (...[requests, missing, locks, goods, items, shelf, places, placer, ...rest]: SettleDependencies) => {
-      const [movements, events, activity, settlement] = rest;
+      const [movements, events, activity, settlement, packaging] = rest;
       return new SettleMissingService({
         ...{ requests, missing, locks, goods, items, shelf, places, placer },
-        ...{ movements, events, activity, settlement },
+        ...{ movements, events, activity, settlement, packaging },
         now: () => new Date(),
       });
     },
@@ -64,6 +66,7 @@ export const MISSING_UNITS_PROVIDERS: Provider[] = [
       MissingSettledOutbox,
       StockActivityAdapter,
       GoodsSettlement,
+      PackagingFollower,
     ],
   },
 ];

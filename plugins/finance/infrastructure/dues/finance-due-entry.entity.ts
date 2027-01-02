@@ -27,6 +27,7 @@ const ABOVE_ZERO = 'COALESCE("amount", 0) > 0';
 @Index('finance_due_entry_scope', ['businessId', 'id'], { unique: true })
 @Index('finance_due_entry_of', ['businessId', 'dueId', 'id'], { unique: true })
 @Index('finance_due_entry_sequence', ['businessId', 'dueId', 'sequence'], { unique: true })
+@Index('finance_due_entry_day', ['businessId', 'occurredAt'])
 @Index('finance_due_entry_reversed_once', ['businessId', 'dueId'], { unique: true, where: `"kind" = 'reversed'` })
 export class FinanceDueEntryEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })

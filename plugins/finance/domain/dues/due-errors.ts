@@ -17,11 +17,14 @@ export class RefundPaymentNotFoundError extends DomainError {
   }
 }
 
-export class MoreThanOwedError extends DomainError {
+export class MoreThanOwedError extends DetailedError {
   readonly code = C.MORE_THAN_OWED;
 
-  constructor() {
-    super('A payment is at most what is still owed');
+  readonly details: { readonly refund: RefundView };
+
+  constructor(refund: RefundView) {
+    super('A payment is at most what is still owed once the other refunds of the order are counted');
+    this.details = { refund };
   }
 }
 

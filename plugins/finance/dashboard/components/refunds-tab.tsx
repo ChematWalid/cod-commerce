@@ -9,6 +9,7 @@ import { Money, SignedMoney } from './atoms';
 import { DueDialog } from './due-dialog';
 import { NothingHere, Section } from './list-states';
 import { PagedList } from './paged-list';
+import { RefundElsewhere } from './refund-elsewhere';
 import { REFUND_LEFT, type RefundJob, RefundList } from './refund-list';
 import type { TabProps } from './tab-props';
 
@@ -38,6 +39,23 @@ function RefundFigures({ refund }: { readonly refund: RefundView }): ReactNode {
       <Money amount={refund.paid} />
     </p>
   );
+}
+
+function LeftToPay({ refund }: { readonly refund: RefundView }): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <p role="status" className="grid gap-1 text-sm">
+      <span>
+        {i18n._('finance.col-left')} <Money amount={refund.left} />
+      </span>
+      <RefundElsewhere refund={refund} />
+    </p>
+  );
+}
+
+function JobFigures({ kind, refund }: { readonly kind: RefundJob['kind']; readonly refund: RefundView }): ReactNode {
+  if (kind === 'correct') return null;
+  return kind === 'pay' ? <LeftToPay refund={refund} /> : <RefundFigures refund={refund} />;
 }
 
 interface RefundPagesProps extends Pick<TabProps, 'scope' | 'access'> {
@@ -93,7 +111,7 @@ export function RefundsTab({ scope, access, search, change }: TabProps): ReactNo
           nowOf={refundNowOf}
           onClose={close}
         >
-          {(refund) => job.kind === 'change' && <RefundFigures refund={refund} />}
+          {(refund) => <JobFigures kind={job.kind} refund={refund} />}
         </DueDialog>
       )}
     </Section>

@@ -151,7 +151,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Add stock (product picker), adjust stock, import stock sheet (xlsx/csv, preview), export | C | |
 | [ ] | Auto movements: −1 on dispatch, +1 on restocked return, damaged bucket | C | |
 | [ ] | Movements history: type, item, direction, reason, note, price, date, link to order | C | `?tab=movements` |
-| [ ] | Packaging inventory: name, quantity, unit price, low-stock threshold, linked products; available/transit/delivered/damaged | S | `?tab=packaging` |
+| [x] | Packaging inventory: name, quantity, unit price, low-stock threshold, linked products; available/transit/delivered/damaged | S | `?tab=packaging` |
 | [x] | Stock locations: warehouse / shop / carrier hub, wilaya, address, ships from here | S | settings `?tab=locations` |
 | [ ] | Buy-price history (cost frozen at time of sale) | C | |
 | [ ] | Plan gate: 25 tracked items on Starter/Basic | C | |

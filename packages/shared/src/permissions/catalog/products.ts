@@ -57,6 +57,18 @@ export const INVENTORY_PERMISSIONS = [
     en: 'Moves units from one location to another. The total stock does not change. Also needs “See stock locations”.',
     ar: 'ينقل الوحدات من موقع إلى آخر دون تغيير المخزون الإجمالي. يلزم أيضًا «عرض مواقع المخزون».',
   }),
+  inventory.view('inventory.packaging.view', 'See packaging', 'عرض مواد التغليف', {
+    en: 'Shows the boxes and bags your parcels use, and how many are left. Their price also needs “See purchase prices”.',
+    ar: 'يعرض العلب والأكياس التي تستعملها طرودك وكم بقي منها. لرؤية سعرها يلزم أيضًا «الاطلاع على أسعار الشراء».',
+  }),
+  inventory.full('inventory.packaging.edit', 'Manage packaging', 'إدارة مواد التغليف', {
+    en: 'Add, edit and archive packaging, and choose the products that use it. Entering a first count also needs “Correct packaging counts”, and a price “Set purchase prices”.',
+    ar: 'إضافة مواد التغليف وتعديلها وأرشفتها، واختيار المنتجات التي تستعملها. لإدخال أول عدد يلزم أيضًا «تصحيح كميات التغليف»، ولإدخال السعر «ضبط أسعار الشراء».',
+  }),
+  inventory.full('inventory.packaging.adjust', 'Correct packaging counts', 'تصحيح كميات التغليف', {
+    en: 'Records packaging you received, counted, damaged or lost. Also needs “See packaging”.',
+    ar: 'يسجّل مواد التغليف المستلمة أو المعدودة أو التالفة أو الضائعة. يلزم أيضًا «عرض مواد التغليف».',
+  }),
   inventory.view('inventory.missing.view', 'See missing units', 'عرض القطع الناقصة', {
     en: 'Shows the units that did not come back with a return, and those given up. Their value also needs “See purchase prices”.',
     ar: 'يعرض القطع التي لم ترجع مع المرتجعات، والقطع المشطوبة. لرؤية قيمتها يلزم أيضًا «الاطلاع على أسعار الشراء».',

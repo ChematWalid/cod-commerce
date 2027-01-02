@@ -12,19 +12,19 @@ Content-Type: application/json
 
 {
   "ids": [
-    "263626046425796608"
+    "264925188565504000"
   ],
-  "agentId": "263626044680966144",
-  "locationId": "263626030206423040"
+  "agentId": "264925186816479232",
+  "locationId": "264925160534970368"
 }
 
 HTTP/1.1 202 Accepted
 content-type: application/json; charset=utf-8
-etag: W/"3f-AlRbapuTN8CEL6af/rcKgC2CR7I"
-date: Tue, 29 Dec 2026 11:15:48 GMT
+etag: W/"3f-oUrLgMaZvlt4QRy/cvuSc0dTlMU"
+date: Sat, 02 Jan 2027 01:18:08 GMT
 
 {
-  "dispatchBatchId": "263626050922090496",
+  "dispatchBatchId": "264925193007271936",
   "preflightFailures": []
 }
 ```
@@ -39,19 +39,46 @@ Content-Type: application/json
 
 {
   "ids": [
-    "263626048359370752"
+    "264925190364860416"
   ],
-  "agentId": "263626044680966144",
-  "locationId": "263626029178818560"
+  "agentId": "264925186816479232",
+  "locationId": "264925159498977280"
 }
 
 HTTP/1.1 202 Accepted
 content-type: application/json; charset=utf-8
-etag: W/"3f-8rt4ex6a9l+/XxajNGz6x0Ku28w"
-date: Tue, 29 Dec 2026 11:15:50 GMT
+etag: W/"3f-VT8KY+l3WjC5/tfPSk8rwm7lf4g"
+date: Sat, 02 Jan 2027 01:18:10 GMT
 
 {
-  "dispatchBatchId": "263626060401217536",
+  "dispatchBatchId": "264925202285072384",
+  "preflightFailures": []
+}
+```
+
+### Send the kept order from a chosen location
+
+```http
+POST http://127.0.0.1:23100/orders/dispatch
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+Content-Type: application/json
+
+{
+  "ids": [
+    "264925221918609408"
+  ],
+  "agentId": "264925186816479232",
+  "locationId": "<STORE_DEMO>"
+}
+
+HTTP/1.1 202 Accepted
+content-type: application/json; charset=utf-8
+etag: W/"3f-uNAVSaDvn4Hb3dIY6rgsJeGZBQw"
+date: Sat, 02 Jan 2027 01:18:15 GMT
+
+{
+  "dispatchBatchId": "264925222493229056",
   "preflightFailures": []
 }
 ```
@@ -66,27 +93,27 @@ Content-Type: application/json
 
 {
   "ids": [
-    "263626050255196160"
+    "264925192373932032"
   ],
-  "agentId": "263626044680966144"
+  "agentId": "264925186816479232"
 }
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"103-WzFxcZM34JGOhJv3Ee8WwwjygP0"
-date: Tue, 29 Dec 2026 11:15:56 GMT
+etag: W/"103-JEbTn+VM+6jpZlTJQxAoN9WzGms"
+date: Sat, 02 Jan 2027 01:18:18 GMT
 
 {
   "preflightFailures": [
     {
-      "codOrderId": "263626050255196160",
+      "codOrderId": "264925192373932032",
       "reason": "locationShort",
       "detail": null,
       "unitsAt": [
         {
           "item": "Synthetic linen bag - Red",
           "location": "Demo Store",
-          "quantity": 12
+          "quantity": 11
         },
         {
           "item": "Synthetic linen bag - Red",
@@ -109,19 +136,19 @@ Content-Type: application/json
 
 {
   "ids": [
-    "263626050255196160"
+    "264925192373932032"
   ],
-  "agentId": "263626044680966144",
+  "agentId": "264925186816479232",
   "locationId": "<STORE_DEMO>"
 }
 
 HTTP/1.1 202 Accepted
 content-type: application/json; charset=utf-8
-etag: W/"3f-/XyaI3QxRGwuXpukH7NMWJw+ZH0"
-date: Tue, 29 Dec 2026 11:18:14 GMT
+etag: W/"3f-Tq8+xz4uvZMbB01kk2EOswnjTI8"
+date: Sat, 02 Jan 2027 01:21:59 GMT
 
 {
-  "dispatchBatchId": "263626661457563648",
+  "dispatchBatchId": "264926165146275840",
   "preflightFailures": []
 }
 ```

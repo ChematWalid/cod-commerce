@@ -16,7 +16,6 @@ import { CarriersAdapter } from '../charges/carriers.adapter';
 import { ChargesRepository } from '../charges/charges.repository';
 import { PgCarrierLock } from '../charges/pg-carrier-lock';
 import { FinanceActivityAdapter } from '../finance-activity.adapter';
-import { CollectionRecordedOutbox } from './collection-recorded.outbox';
 import { OtelCollectionSignals } from './collection.signals';
 import { CollectionsRepository } from './collections.repository';
 import { EndCorrectedConsumer } from './end-corrected.consumer';
@@ -39,7 +38,6 @@ type Ports = [
   CollectionPorts['cash'],
   CollectionPorts['ends'],
   CollectionPorts['collections'],
-  CollectionPorts['events'],
   CollectionPorts['signals'],
   CollectionPorts['carriers'],
   CollectionPorts['lock'],
@@ -53,7 +51,6 @@ type Ports = [
 export const COLLECTION_PROVIDERS: Provider[] = [
   HeldCashAdapter,
   CollectionsRepository,
-  CollectionRecordedOutbox,
   OtelCollectionSignals,
   ParcelEndsAdapter,
   EndCorrectedConsumer,
@@ -65,15 +62,13 @@ export const COLLECTION_PROVIDERS: Provider[] = [
   {
     provide: COLLECTION_PORTS,
     useFactory: (...ports: Ports): CollectionPorts => {
-      const [cash, ends, collections, events, signals, carriers, lock, charges, wallets, ledger, keys, activity] =
-        ports;
-      return { cash, ends, collections, events, signals, carriers, lock, charges, wallets, ledger, keys, activity };
+      const [cash, ends, collections, signals, carriers, lock, charges, wallets, ledger, keys, activity] = ports;
+      return { cash, ends, collections, signals, carriers, lock, charges, wallets, ledger, keys, activity };
     },
     inject: [
       HeldCashAdapter,
       ParcelEndsAdapter,
       CollectionsRepository,
-      CollectionRecordedOutbox,
       OtelCollectionSignals,
       CarriersAdapter,
       PgCarrierLock,

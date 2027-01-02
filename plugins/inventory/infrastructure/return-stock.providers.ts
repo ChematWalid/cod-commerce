@@ -6,6 +6,7 @@ import { GoodsSettlement } from '../application/goods-settlement.service';
 import { ShelfPlacer } from '../application/locations/shelf-placer.service';
 import { MovementRecorder } from '../application/movement-recorder.service';
 import { OrderStockSync } from '../application/order-stock-sync.service';
+import { PackagingFollower } from '../application/packaging/packaging-follower.service';
 import { ReverseReturnService } from '../application/reverse-return.service';
 import { foundUnitsOf } from '../domain/found-units';
 import { GoodsBackRepository } from './goods-back.repository';
@@ -49,6 +50,7 @@ type ReturnDependencies = [
   MovementRecorder,
   GoodsSettlement,
   ShelfPlacer,
+  PackagingFollower,
 ];
 
 const RETURN_DEPENDENCIES = [
@@ -61,20 +63,22 @@ const RETURN_DEPENDENCIES = [
   MovementRecorder,
   GoodsSettlement,
   ShelfPlacer,
+  PackagingFollower,
 ];
 
 export const RETURN_STOCK_PROVIDERS: Provider[] = [
   GoodsBackRepository,
   {
     provide: ApplyReturnService,
-    useFactory: (...[orders, locks, goods, back, items, shelf, movements, settlement, placer]: ReturnDependencies) =>
-      new ApplyReturnService({ orders, locks, goods, back, items, shelf, movements, settlement, placer }),
+    useFactory: (
+      ...[orders, locks, goods, back, items, shelf, movements, settlement, placer, packaging]: ReturnDependencies
+    ) => new ApplyReturnService({ orders, locks, goods, back, items, shelf, movements, settlement, placer, packaging }),
     inject: RETURN_DEPENDENCIES,
   },
   {
     provide: ReverseReturnService,
-    useFactory: (...[orders, locks, goods, back, items, shelf, movements, , placer]: ReturnDependencies) =>
-      new ReverseReturnService({ orders, locks, goods, back, items, shelf, movements, placer }),
+    useFactory: (...[orders, locks, goods, back, items, shelf, movements, , placer, packaging]: ReturnDependencies) =>
+      new ReverseReturnService({ orders, locks, goods, back, items, shelf, movements, placer, packaging }),
     inject: RETURN_DEPENDENCIES,
   },
   ReturnedStockRegistration,

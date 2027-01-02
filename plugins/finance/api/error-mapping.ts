@@ -2,6 +2,7 @@ import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import { DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
+import { MoreThanOwedError } from '../domain/dues/due-errors';
 import { DetailedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'FinanceApi';
@@ -69,6 +70,9 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
 
 export const messageKeyOf = (code: string): string => `error.${code.replace('.', '-')}`;
 
+const variablesOf = (error: DomainError): Readonly<Record<string, number>> =>
+  error instanceof MoreThanOwedError ? { given: error.details.refund.heldElsewhere } : {};
+
 @Catch()
 export class FinanceRestErrorFilter extends ServerFaultFilter {
   override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
@@ -79,7 +83,8 @@ export class FinanceRestErrorFilter extends ServerFaultFilter {
     if (status === undefined) Logger.error(`Domain error with no REST status: ${code}`, LOG_CONTEXT);
     const statusCode = status ?? HttpStatus.INTERNAL_SERVER_ERROR;
     const translate = (req as Partial<I18nRequest>).t;
-    const message = status === undefined ? INTERNAL_MESSAGE : (translate?.(messageKeyOf(code)) ?? code);
+    const message =
+      status === undefined ? INTERNAL_MESSAGE : (translate?.(messageKeyOf(code), variablesOf(error)) ?? code);
     const details = error instanceof DetailedError ? error.details : {};
     res.status(statusCode).json({ ...details, statusCode, code, message });
     return undefined;

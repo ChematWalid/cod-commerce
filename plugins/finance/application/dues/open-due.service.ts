@@ -3,29 +3,21 @@ import { proposedIn } from '../../domain/dues/due';
 import { RefundOrderNotFoundError } from '../../domain/dues/due-errors';
 import { exchangeProposalOf, owedOnExchange, type Proposal, type RefundOrder } from '../../domain/dues/proposal';
 import type { DuePorts } from './due-ports';
+import { lockFamilyOf } from './refund-family';
 
 export class OpenDueService {
   constructor(private readonly ports: Pick<DuePorts, 'dues' | 'sources'>) {}
 
   async refresh(tx: TenantScope, codOrderId: string): Promise<'posted' | 'repeated'> {
     let isChanged = false;
-    for (const order of await this.lockedFamily(tx, codOrderId)) {
+    const family = await lockFamilyOf(this.ports.sources, tx, codOrderId);
+    if (family.length === 0) throw new RefundOrderNotFoundError(codOrderId);
+    for (const order of family) {
       for (const proposal of await this.proposalsOf(tx, order)) {
         if (await this.propose(tx, proposal)) isChanged = true;
       }
     }
     return isChanged ? 'posted' : 'repeated';
-  }
-
-  private async lockedFamily(tx: TenantScope, codOrderId: string): Promise<readonly RefundOrder[]> {
-    const { sources } = this.ports;
-    const family = await sources.familyOf(tx, codOrderId);
-    if (family.length === 0) throw new RefundOrderNotFoundError(codOrderId);
-    await sources.lockOrders(
-      tx,
-      family.map(({ id }) => id),
-    );
-    return sources.familyOf(tx, codOrderId);
   }
 
   private async proposalsOf(tx: TenantScope, order: RefundOrder): Promise<readonly Proposal[]> {

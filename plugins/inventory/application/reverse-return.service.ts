@@ -11,6 +11,7 @@ import { lossUndoneBy, movementsOfReversal, type Reversal } from '../domain/retu
 import { type CountedPorts, countsNow } from './counts-now';
 import type { ShelfPlacer } from './locations/shelf-placer.service';
 import type { HeardOrder } from './order-stock-sync.service';
+import type { PackagingFollower } from './packaging/packaging-follower.service';
 
 export interface ReversedReturn extends HeardOrder {
   readonly returnId: string;
@@ -28,6 +29,7 @@ export interface ReverseReturnPorts extends CountedPorts {
     Pick<StockItems, 'mended'> & { damagedOf(scope: TenantScope, item: ItemRef): Promise<DamagedGoods> };
   readonly placer: Pick<ShelfPlacer, 'give' | 'take'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
+  readonly packaging: Pick<PackagingFollower, 'lockAll'>;
 }
 
 export class ReverseReturnService {
@@ -54,6 +56,7 @@ export class ReverseReturnService {
           variantIds.push(...moves.map(({ variantId }) => variantId));
         }
         await locks.stock(scope, variantIds);
+        await this.ports.packaging.lockAll(scope, reversals);
       },
     });
   }
