@@ -19,7 +19,7 @@ export const countBasisAmong = (
   new CountBasis({
     ...ports,
     origins: {
-      outsOfOrders: (_scope, orderIds) =>
+      lockedOutsOfOrders: (_scope, orderIds) =>
         Promise.resolve(
           new Map(
             [...parcels]

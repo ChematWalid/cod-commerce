@@ -24,7 +24,7 @@ export interface CountBasisPorts {
   readonly visibleOrders: VisibleOrders;
   readonly locations: Pick<StoreLocations, 'ofStore'>;
   readonly places: Pick<StockPlaces, 'unitsAt'>;
-  readonly origins: Pick<ParcelOrigins, 'outsOfOrders' | 'setOuts'>;
+  readonly origins: Pick<ParcelOrigins, 'lockedOutsOfOrders' | 'setOuts'>;
   readonly items: Pick<StockItems, 'countsOf'>;
 }
 
@@ -72,7 +72,7 @@ export class CountBasis implements CountBooks {
     const counted = new Set(answers.filter(({ isCounted }) => isCounted).map(({ shipmentId }) => shipmentId));
     const { origins, items } = this.ports;
     const count = (await items.countsOf(scope, item))?.shelf ?? 0;
-    for (const [parcelId, outs] of await origins.outsOfOrders(scope, orderIds)) {
+    for (const [parcelId, outs] of await origins.lockedOutsOfOrders(scope, orderIds)) {
       if (leftWithAny(outs, counted)) await origins.setOuts(scope, parcelId, countedIn(outs, item.variantId, count));
     }
   }

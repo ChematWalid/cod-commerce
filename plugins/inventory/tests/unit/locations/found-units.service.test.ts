@@ -34,7 +34,7 @@ function worldOf({ counts = countsAt({ [DEPOT]: 2 }), isCountedNow = true, other
   const units = new FoundUnits({
     placed: { ofFulfilment: (_store, id) => Promise.resolve(id === '70' ? earlier : taken) },
     origins: {
-      outsOf: (_scope, ids) => Promise.resolve(new Map([...remembered].filter(([id]) => ids.includes(id)))),
+      lockedOutsOf: (_scope, ids) => Promise.resolve(new Map([...remembered].filter(([id]) => ids.includes(id)))),
       setOuts: (_scope, id, next) => Promise.resolve(void remembered.set(id, next)),
     },
     locks: {

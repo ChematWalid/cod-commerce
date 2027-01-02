@@ -11,7 +11,7 @@ import { type CountedPorts, countsNow } from '../counts-now';
 
 export interface FoundUnitsPorts extends CountedPorts {
   readonly placed: Pick<PlacedMoves, 'ofFulfilment'>;
-  readonly origins: Pick<ParcelOrigins, 'outsOf' | 'setOuts'>;
+  readonly origins: Pick<ParcelOrigins, 'lockedOutsOf' | 'setOuts'>;
   readonly locks: Pick<OrderStockLocks, 'order' | 'stock'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
 }
@@ -59,7 +59,7 @@ export class FoundUnits {
 
   async wentOut(scope: TenantScope, { parcelId, storeId, fulfilmentId }: ParcelOutWith): Promise<void> {
     const { origins, placed, items } = this.ports;
-    const outs = (await origins.outsOf(scope, [parcelId])).get(parcelId) ?? [];
+    const outs = (await origins.lockedOutsOf(scope, [parcelId])).get(parcelId) ?? [];
     if (outs.at(-1)?.fulfilmentId === fulfilmentId) return;
     const shelfCounts: Record<string, number> = {};
     for (const variantId of variantsOf(await placed.ofFulfilment({ scope, storeId }, fulfilmentId))) {
@@ -90,7 +90,7 @@ export class FoundUnits {
     scope: TenantScope,
     { parcelId, storeId, otherParcelIds }: FoundUnitsOfParcel,
   ): Promise<ParcelOuts> {
-    const outsOf = await this.ports.origins.outsOf(scope, [parcelId, ...otherParcelIds]);
+    const outsOf = await this.ports.origins.lockedOutsOf(scope, [parcelId, ...otherParcelIds]);
     const outs = outsOf.get(parcelId) ?? [];
     const store: StoreScope = { scope, storeId };
     const moves = new Map<string, readonly PlacedMove[]>();

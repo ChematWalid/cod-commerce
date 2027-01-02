@@ -32,11 +32,11 @@ export class ParcelOriginRepository implements ParcelOrigins {
     return (await this.origins.findOne(scope, { parcelId }))?.locationId ?? null;
   }
 
-  outsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<OutsByParcel> {
+  lockedOutsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<OutsByParcel> {
     return this.lockedOuts(scope, { parcelId: In([...parcelIds]) });
   }
 
-  outsOfOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<OutsByParcel> {
+  lockedOutsOfOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<OutsByParcel> {
     return this.lockedOuts(scope, { codOrderId: In([...codOrderIds]) });
   }
 
