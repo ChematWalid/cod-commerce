@@ -13,6 +13,7 @@ import {
 import { carrierSystemOf } from '../domain/catalogue';
 import { CIRCUIT_OPEN_CODE, RATE_LIMITED_DEFAULT_DELAY_SECONDS, RETRY_AFTER_MAX_SECONDS } from '../domain/constants';
 import type { CarrierAccountStore } from '../domain/ports/account-store.port';
+import { silenceAfter } from '../domain/silence';
 import type {
   ActiveBusinesses,
   CallAccounts,
@@ -68,12 +69,13 @@ export interface CarrierCallPorts {
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly businesses: ActiveBusinesses;
   readonly accounts: CallAccounts;
-  readonly store: Pick<CarrierAccountStore, 'lock' | 'update'>;
+  readonly store: Pick<CarrierAccountStore, 'lock' | 'update' | 'note'>;
   readonly transactions: ScopedTransactions;
   readonly limiter: CallLimiter;
   readonly breaker: CallBreaker;
   readonly signals: CarrierCallSignals;
   readonly settings: CallSettings;
+  readonly now: () => Date;
 }
 
 type Refused = Extract<CarrierCallResult<never>, { ok: false }>;
@@ -134,6 +136,7 @@ export class CarrierCalls {
       return answer;
     };
     const result = await this.guarded(scope, account, { adapter, ask });
+    if (adapter.capabilities.usesNetwork) await this.noteSilence(scope, account, result);
     if (!result.ok && result.failure.kind === 'auth') await this.markRefused(scope, account, adapter.system);
     return result;
   }
@@ -200,6 +203,22 @@ export class CarrierCalls {
     const { accountId, system } = ref;
     this.ports.signals.callFaulted({ accountId, system, error: error instanceof Error ? error.name : 'unknown' });
     return 'no_answer';
+  }
+
+  /** The carrier may have done what was asked, so a note that fails must not cost the caller its answer. */
+  private async noteSilence(
+    scope: TenantScope,
+    { accountId, system, silence, credentialsVersion }: CarrierCallAccount,
+    result: CarrierCallResult<unknown>,
+  ): Promise<void> {
+    const next = silenceAfter(silence, result.ok ? null : result.failure, this.ports.now());
+    if (next === null) return;
+    const guard = next.silentSince === null ? {} : { credentialsVersion, unansweredAt: silence.unansweredAt };
+    try {
+      await this.ports.store.note(scope, accountId, next, guard);
+    } catch (error: unknown) {
+      this.ports.signals.callFaulted({ accountId, system, error: error instanceof Error ? error.name : 'unknown' });
+    }
   }
 
   /** Only while the refused credentials are still the saved ones (M4). */

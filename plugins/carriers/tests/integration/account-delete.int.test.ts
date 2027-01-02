@@ -228,6 +228,7 @@ describe('CarrierAccounts, for the other delivery plugins (M8)', { timeout: TEST
       config: { baseUrl: 'https://api.example.dz' },
       status: 'active',
       credentialsVersion: 0,
+      silence: { silentSince: null, unansweredAt: null },
     });
     expect(foreign).toBeNull();
   });

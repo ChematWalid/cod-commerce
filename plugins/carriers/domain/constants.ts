@@ -26,6 +26,8 @@ export const RATE_LIMITED_DEFAULT_DELAY_SECONDS = 30;
  * the time a breaker stays open, or one open period would use up two tries (D5712).
  */
 export const NOT_REACHED_DELAY_SECONDS = 60;
+export const SILENCE_NOTE_MS = 3_600_000;
+export const SILENCE_GAP_MAX_MS = 3 * 86_400_000;
 /** The code platform-jobs' breaker refuses a call with while it is open (D103). */
 export const CIRCUIT_OPEN_CODE = 'jobs.circuit-open';
 

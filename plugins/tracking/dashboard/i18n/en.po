@@ -724,6 +724,10 @@ msgid "tracking.deliver-account-deleted-body"
 msgstr "This delivery agent was deleted, so nobody tells us where the parcel is any more. Check with the company first that order {number} was delivered: the money then counts as collected. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
+msgid "tracking.deliver-silent-body"
+msgstr "The delivery company has answered none of our requests for {days, plural, one {# day} other {# days}}, so nobody tells us where the parcel is. Check with the company or the buyer first that order {number} was delivered: the money then counts as collected. You can correct it later if it is wrong."
+
+#. js-lingui-explicit-id
 msgid "tracking.deliver-gone-body"
 msgstr "The delivery company says it no longer has this parcel, so we stopped asking about it. Check with the company first that order {number} was delivered: the money then counts as collected. You can correct it later if it is wrong."
 
@@ -762,6 +766,10 @@ msgstr "The delivery company refuses this account's login, so it no longer tells
 #. js-lingui-explicit-id
 msgid "tracking.return-account-deleted-body"
 msgstr "This delivery agent was deleted, so nobody tells us where the parcel is any more. Check first that the items of order {number} are back with you: it is then returned, and its items wait under Returns to be processed. You can correct it later if it is wrong."
+
+#. js-lingui-explicit-id
+msgid "tracking.return-silent-body"
+msgstr "The delivery company has answered none of our requests for {days, plural, one {# day} other {# days}}, so nobody tells us where the parcel is. Check first that the items of order {number} are back with you: it is then returned, and its items wait under Returns to be processed. You can correct it later if it is wrong."
 
 #. js-lingui-explicit-id
 msgid "tracking.return-gone-body"

@@ -39,24 +39,27 @@ const NO_PARCEL = { carrierDeletedAt: null, reopenedAt: null, rawStatus: null } 
 function movesOf({ row, capabilities, parcel }: TrackedOrder) {
   const { trackingStatus } = row;
   if (trackingStatus === null || isParcelEnd(trackingStatus))
-    return { mayMove: () => false, isOpen: false, unheard: null };
+    return { mayMove: () => false, isOpen: false, unheard: null, silentDays: null };
   const { carrierDeletedAt, reopenedAt, rawStatus } = parcel ?? NO_PARCEL;
   const isReopened = reopenedAt !== null;
   const mayMove = (to: TrackingStatus): boolean =>
     movesByHand(capabilities, { carrierDeletedAt, rawStatus }, to) || (isReopened && isParcelEnd(to));
-  return { mayMove, isOpen: true, unheard: unheardOf(capabilities, carrierDeletedAt) };
+  const unheard = unheardOf(capabilities, carrierDeletedAt);
+  const silentDays = unheard === 'carrier-silent' ? capabilities.silentDays : null;
+  return { mayMove, isOpen: true, unheard, silentDays };
 }
 
 /** What the drawer offers: the carrier must allow it, the parcel must be at a stage for it and the member permitted. */
 function offers(order: TrackedOrder, grants: TrackingGrants) {
   const { row } = order;
-  const { mayMove, isOpen, unheard } = movesOf(order);
+  const { mayMove, isOpen, unheard, silentDays } = movesOf(order);
   return {
     canUpdateStatus: mayMove('in-transit') && grants.update,
     canDeliver: mayMove('delivered') && grants.deliver,
     canReturn: mayMove('returned') && grants.update,
     canMarkLost: isOpen && grants.markLost && (row.status === 'Shipped' || row.status === 'Cancelled'),
     unheard,
+    silentDays,
     canRecordAcceptance: grants.recordAcceptance && order.takesAcceptance && order.acceptance === null,
     canCloseOrder: orderLeftOpen(row) && grants.deliver,
     canPrint: grants.print,

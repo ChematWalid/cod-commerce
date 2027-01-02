@@ -80,6 +80,8 @@ export function accountsWorld({ experimental = false, prices = false, manualStat
           credentialsVersion: 0,
           pricesSyncedAt: null,
           pricesProblem: null,
+          silentSince: null,
+          unansweredAt: null,
           createdAt: at,
           updatedAt: at,
         });

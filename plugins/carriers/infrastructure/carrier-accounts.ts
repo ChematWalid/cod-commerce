@@ -4,6 +4,7 @@ import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierAccountRefusalError, CarrierFieldsError } from '../domain/errors';
 import { isSameSave } from '../domain/ports/account-store.port';
 import { loginStampOf } from '../domain/login-stamp';
+import { ANSWERS_AGAIN } from '../domain/silence';
 import type { CallAccounts, CarrierCallAccount } from '../domain/ports/carrier-call.port';
 import { TenantAccountSecrets } from './account-secrets.adapter';
 import { CarrierAccountDirectory, type CarrierAccountRef, type PollableAccount } from './carrier-account-directory';
@@ -66,7 +67,7 @@ export class CarrierAccounts implements CallAccounts {
       const reread = await this.accounts.find(scope, accountId);
       if (reread === null) return null;
       if (!isSameSave(reread, account)) continue;
-      const { system, autoValidate, config, status, credentialsVersion } = account;
+      const { system, autoValidate, config, status, credentialsVersion, silentSince, unansweredAt } = account;
       return {
         accountId,
         system,
@@ -76,9 +77,17 @@ export class CarrierAccounts implements CallAccounts {
         status,
         credentialsVersion,
         loginStamp: loginStampOf(account),
+        silence: { silentSince, unansweredAt },
       };
     }
     throw new CarrierAccountRefusalError(CARRIER_ACCOUNT_ERROR_CODES.CHANGED);
+  }
+
+  /** A webhook the carrier signed proves that it was up when it came, so a silence begun before it is over. */
+  async heardFrom(scope: TenantScope, accountId: string, at: Date): Promise<void> {
+    const account = await this.accounts.find(scope, accountId);
+    if (account === null || account.silentSince === null || account.silentSince > at) return;
+    await this.accounts.note(scope, accountId, ANSWERS_AGAIN);
   }
 
   /**

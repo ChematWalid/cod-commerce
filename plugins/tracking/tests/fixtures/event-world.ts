@@ -42,7 +42,7 @@ export const PARCEL: TrackedParcel = {
 };
 
 export const REPORTING: HandMoves = {
-  ...{ manualStatus: false, loginRefused: false, accountDeleted: false },
+  ...{ manualStatus: false, loginRefused: false, accountDeleted: false, silentDays: null },
   readsAsPartlyAccepted: () => false,
 };
 

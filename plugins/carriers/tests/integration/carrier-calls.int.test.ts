@@ -100,6 +100,48 @@ describe('CarrierCalls on the real limiter, breaker and accounts', { timeout: TE
     expect(results).toEqual([failure('breaker_open'), { ok: true, value: 'T-1' }]);
   });
 
+  it('notes since when the carrier of one account is silent, until it answers or signs a webhook (issue 746)', async () => {
+    // Arrange
+    const [id, other] = [await connect(), await connect()];
+    const scope = await kit.scopeOf(fixtures.a);
+    const scopeOfB = await kit.scopeOf(fixtures.b);
+    const silenceOf = (account: string) =>
+      kit.sql<{ silentSince: Date | null; unansweredAt: Date | null }>(
+        'SELECT "silentSince", "unansweredAt" FROM carrier_account WHERE id = $1',
+        [account],
+      );
+    const away = () => Promise.reject(new CarrierUnavailableError());
+    const began = new Date(Date.now() - 20 * 86_400_000);
+    const last = new Date(Date.now() - 7_200_000);
+    const silent = () =>
+      kit.sql('UPDATE carrier_account SET "silentSince" = $2, "unansweredAt" = $3 WHERE id = $1', [id, began, last]);
+    const accounts = server.app.get(CarrierAccounts);
+
+    // Act
+    await calls.call(scope, id, away);
+    const [first] = await silenceOf(id);
+    await silent();
+    await Promise.all([calls.call(scope, id, away), calls.call(scope, id, away)]);
+    const [goesOn] = await silenceOf(id);
+    await calls.call(scope, id, answer);
+    const [answered] = await silenceOf(id);
+    await silent();
+    await accounts.heardFrom(scopeOfB, id, new Date());
+    await accounts.heardFrom(scope, id, new Date(began.getTime() - 1));
+    const [unheard] = await silenceOf(id);
+    await accounts.heardFrom(scope, id, new Date());
+
+    // Assert
+    const none = { silentSince: null, unansweredAt: null };
+    expect(first?.silentSince).toBeInstanceOf(Date);
+    expect(first?.unansweredAt).toEqual(first?.silentSince);
+    expect(goesOn?.silentSince).toEqual(began);
+    expect(goesOn?.unansweredAt?.getTime()).toBeGreaterThan(last.getTime());
+    expect(answered).toEqual(none);
+    expect(unheard).toEqual({ silentSince: began, unansweredAt: last });
+    expect([await silenceOf(id), await silenceOf(other)]).toEqual([[none], [none]]);
+  });
+
   it("holds an account to its system's rate from the catalogue", async () => {
     // Arrange
     const id = await connect();

@@ -19,6 +19,7 @@ import { type CarrierAccountRecord, type CarrierAccountStore, isSameSave } from 
 import type { CarrierAccountSignals, CarrierActivity, CarrierActivityLog } from '../domain/ports/carrier-activity.port';
 import type { ExperimentalGate } from '../domain/ports/experimental-gate.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
+import { ANSWERS_AGAIN } from '../domain/silence';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import type { CredentialCheck } from './credential-check';
 
@@ -121,10 +122,9 @@ export class CarrierAccountsService {
         ...(isNewLogin
           ? { credentialsVersion: locked.credentialsVersion + 1, status: 'active', credentialsUnchecked: !checked }
           : {}),
+        ...(mayBeOtherStore ? ANSWERS_AGAIN : {}),
         // Any field may change what the carrier bills, such as the departure wilaya.
-        ...(plan !== undefined && this.givesPrices(before.system)
-          ? { pricesDueAt: new Date(), pricesProblem: null }
-          : {}),
+        ...(plan !== undefined && this.givesPrices(before.system) && { pricesDueAt: new Date(), pricesProblem: null }),
       });
       await this.ports.secrets.put(tx, id, credentials);
       if (mayBeOtherStore) await this.ports.products.removeAll(tx, id);

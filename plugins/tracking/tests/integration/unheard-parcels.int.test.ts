@@ -1,3 +1,4 @@
+import { CarrierCalls } from '@cod/plugin-carriers';
 import {
   CARRIER_ROUTES,
   TRACKING_ERROR_CODES as C,
@@ -37,10 +38,18 @@ const setLogin = ({ accountId }: Made, status: 'active' | 'auth_failed') =>
 const setGone = ({ parcelId }: Made, gone: boolean) =>
   kit.api().sql(`UPDATE parcel SET "carrierDeletedAt" = ${gone ? 'now()' : 'NULL'} WHERE id = $1`, [parcelId]);
 
+const setSilent = ({ accountId }: Made, days: number) =>
+  kit.api().sql(
+    `UPDATE carrier_account SET "silentSince" = now() - make_interval(days => $2::int), "unansweredAt" = now()
+     WHERE id = $1`,
+    [accountId, days],
+  );
+
 /** What silences the carrier for good, as it happens. */
 const SILENCED: Readonly<Record<UnheardReason, (made: Made) => Promise<unknown>>> = {
   'login-refused': (made) => setLogin(made, 'auth_failed'),
   'parcel-gone': (made) => setGone(made, true),
+  'carrier-silent': (made) => setSilent(made, 15),
   // Refused while the parcel is on the road, so only one that is gone lets its account be deleted (D5105).
   'account-deleted': async (made) => {
     await setGone(made, true);
@@ -186,6 +195,31 @@ describe('a parcel its carrier reports no more (D5126, D5127)', { timeout: TEST_
     // Assert
     expect(codeOf(asked)).toEqual([422, C.NOT_MANUAL_CARRIER]);
     expect(await historyOf(made.parcelId)).toEqual([]);
+  });
+
+  it('takes 14 days without an answer, and begins again after one (issue 746)', async () => {
+    const [made, other] = [await dispatched(), await dispatched()];
+    const id = made.order.codOrderId;
+    const shown = async (codOrderId = id) => {
+      const { canDeliver, unheard, silentDays } = (await kit.api().rest('GET', pathOf(R.parcel, codOrderId))).body;
+      return { canDeliver, unheard, silentDays };
+    };
+    const open = { canDeliver: false, unheard: null, silentDays: null };
+    const scope = await kit.api().scopeOf(suite.fixtures.a);
+
+    const unasked = await shown();
+    await setSilent(made, 13);
+    const early = [await shown(), codeOf(await call('POST', R.deliver, id))];
+    await setSilent(made, 15);
+    const late = await shown();
+    const beside = await shown(other.order.codOrderId);
+    await suite.app.get(CarrierCalls).call(scope, made.accountId, () => Promise.resolve('up'));
+    const answered = [await shown(), codeOf(await call('POST', R.deliver, id))];
+
+    const refused = [open, [422, C.NOT_MANUAL_CARRIER]];
+    expect([unasked, beside]).toEqual([open, open]);
+    expect([early, answered]).toEqual([refused, refused]);
+    expect(late).toEqual({ canDeliver: true, unheard: 'carrier-silent', silentDays: 15 });
   });
 
   it('tells the slower of two members that the parcel is finished, and moves it once', async () => {

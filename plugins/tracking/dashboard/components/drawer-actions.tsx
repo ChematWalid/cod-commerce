@@ -26,7 +26,8 @@ function buttonsOf({ detail, actions, onDialog }: DrawerActionsProps) {
     onDialog(dialog);
   };
   const move = (type: 'status' | 'close') => open({ type, id, number });
-  const end = (type: 'deliver' | 'return') => open({ type, id, number, unheard: detail.unheard });
+  const end = (type: 'deliver' | 'return') =>
+    open({ type, id, number, unheard: detail.unheard, silentDays: detail.silentDays });
   const ask = (kind: 'validate' | 'refresh') => () => {
     actions.start(kind, numbers);
   };

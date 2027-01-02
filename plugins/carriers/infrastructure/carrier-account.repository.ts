@@ -85,10 +85,19 @@ export class CarrierAccountRepository implements CarrierAccountStore, SharedAcco
     id: string,
   ): Promise<Pick<
     CarrierAccountEntity,
-    'id' | 'name' | 'system' | 'status' | 'deletedAt' | 'returnFeeHome' | 'returnFeeDesk'
+    | 'id'
+    | 'name'
+    | 'system'
+    | 'status'
+    | 'deletedAt'
+    | 'returnFeeHome'
+    | 'returnFeeDesk'
+    | 'silentSince'
+    | 'unansweredAt'
   > | null> {
+    const silence = { silentSince: true, unansweredAt: true };
     const fees = { returnFeeHome: true, returnFeeDesk: true };
-    const select = { id: true, name: true, system: true, status: true, deletedAt: true, ...fees };
+    const select = { id: true, name: true, system: true, status: true, deletedAt: true, ...fees, ...silence };
     const [row] = await this.accounts.find(scope, { select, where: { id: In([id]) } });
     return row ?? null;
   }
@@ -101,9 +110,10 @@ export class CarrierAccountRepository implements CarrierAccountStore, SharedAcco
     scope: TenantScope,
     id: string,
     note: CarrierAccountNote,
-    guard: CarrierAccountNoteGuard = {},
+    { unansweredAt, ...guard }: CarrierAccountNoteGuard = {},
   ): Promise<boolean> {
-    return (await this.accounts.update(scope, { id, deletedAt: IsNull(), ...guard }, note)) === 1;
+    const still = unansweredAt === undefined ? {} : { unansweredAt: unansweredAt ?? IsNull() };
+    return (await this.accounts.update(scope, { id, deletedAt: IsNull(), ...guard, ...still }, note)) === 1;
   }
 
   async markDeleted(scope: TenantScope, id: string): Promise<void> {
