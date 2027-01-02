@@ -71,5 +71,6 @@ export const E2E_PORTS = {
   p6StockLocationsMigration: 3101,
   p6StockEntryCorrections: 3102,
   jsonWrites: 3103,
+  p4Sweep: 3104,
   websocketUpgrade: 3110,
 } as const;

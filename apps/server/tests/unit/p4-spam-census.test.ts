@@ -1,16 +1,9 @@
 import { SpamPlugin } from '@cod/plugin-spam';
-import { getMetadataArgsStorage } from 'typeorm';
 import { describe, expect, it } from 'vitest';
+import { sweptKey } from '../isolation/carriers-sweep';
+import { SPAM_SWEEP } from '../isolation/p4-sweep';
+import { declaredRoutesOf, tablesOf } from '../isolation/plugin-census';
 import { P2_TENANT_TABLES, P3_TENANT_TABLES, SPAM_TABLES } from '../isolation/tenant-tables';
-
-type Class = abstract new (...args: never[]) => object;
-
-/** The tables of the entities `plugin` registers. */
-function tablesOf(plugin: Class): string[] {
-  const entities = Reflect.getMetadata('entities', plugin) as Class[];
-  const tables = getMetadataArgsStorage().tables;
-  return entities.map((entity) => tables.find((table) => table.target === entity)?.name ?? entity.name);
-}
 
 describe('P4 spam census', () => {
   it('counts every table the spam plugin registers, and leaves them out of P2 and P3', () => {
@@ -20,5 +13,9 @@ describe('P4 spam census', () => {
     // Assert
     expect(counted).toEqual(tablesOf(SpamPlugin).sort());
     expect([...P2_TENANT_TABLES, ...P3_TENANT_TABLES].filter((table) => counted.includes(table))).toEqual([]);
+  });
+
+  it('attacks every route the spam plugin declares as another business', () => {
+    expect(SPAM_SWEEP.map(sweptKey).sort()).toEqual(declaredRoutesOf(SpamPlugin).sort());
   });
 });
