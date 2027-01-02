@@ -40,6 +40,16 @@ export class DoubtAnsweredError extends OrderCarrierRefusalError {
   }
 }
 
+export class StoreAwaitsParcelAnswerError extends DomainError {
+  readonly code = 'carriers.store-awaits-parcel-answer';
+
+  constructor() {
+    super(
+      'A parcel of this store is being sent or waits for an answer. Answer on the page of its order (the orders list has the filter "Parcel in doubt"), then archive the store.',
+    );
+  }
+}
+
 export class OwnOrderFailedError extends DomainError {
   readonly code = 'carriers.own-order-failed';
 

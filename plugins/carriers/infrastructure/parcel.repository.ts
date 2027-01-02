@@ -8,7 +8,12 @@ import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
 import type { CarrierWord, UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
 import { LIVE_TRACKING_INDEX, ParcelEntity } from './parcel.entity';
-import { parcelInDoubtSql, parcelUnconfirmedSql, parcelUnsettledSql } from './parcel-in-doubt.sql';
+import {
+  parcelAwaitsAnswerSql,
+  parcelInDoubtSql,
+  parcelUnconfirmedSql,
+  parcelUnsettledSql,
+} from './parcel-in-doubt.sql';
 
 type ParcelPredicate = (parcel: string) => string;
 
@@ -79,10 +84,16 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     return (await naming.getCount()) > 0;
   }
 
-  inDoubtAt(scope: TenantScope, carrierAccountId: string): Promise<number> {
-    return this.those(parcelInDoubtSql, scope)
+  awaitingAnswerAt(scope: TenantScope, carrierAccountId: string): Promise<number> {
+    return this.those(parcelAwaitsAnswerSql, scope)
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .getCount();
+  }
+
+  async isUnsettledIn(scope: TenantScope, storeId: string): Promise<boolean> {
+    if ((await this.parcels.count(scope, { storeId, state: 'dispatching' })) > 0) return true;
+    const awaiting = this.those(parcelAwaitsAnswerSql, scope).andWhere('parcel.storeId = :storeId', { storeId });
+    return (await awaiting.getCount()) > 0;
   }
 
   async ofOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<readonly ParcelRecord[]> {
