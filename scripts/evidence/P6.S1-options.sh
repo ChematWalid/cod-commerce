@@ -12,10 +12,10 @@ counted_option() {
   remember_id "ITEM_${key^^}" "${OPTION_ITEMS[$key]}"
 }
 
-product_of_variant() { sql_one "SELECT \"productId\" FROM product_variant WHERE id = $1"; }
+made_size() { js "b.product.variants.find((made)=>made.optionValues[0]==='$1').id" "$work/made"; }
 
 options_setup() {
-  local first second third done
+  local done
   as_owner
   reset_limits
   new_product 'Synthetic polo'
@@ -25,15 +25,15 @@ options_setup() {
   OPTION_PRODUCTS[tunic]=$PRODUCT_ID
   counted_option tunic "$VARIANT_ID" 40 900
   sold_product "$owner" "$demo" 'Synthetic gilet' Size '["S","M","L"]'
-  read -r first second third <<<"$VARIANT_IDS"
-  OPTION_PRODUCTS[gilet]=$(product_of_variant "$first")
-  counted_option small "$first" 40 900
-  counted_option medium "$second" 0 ''
-  counted_option large "$third" 10 1000
+  command cp "$work/b" "$work/made"
+  OPTION_PRODUCTS[gilet]=$PRODUCT_ID
+  counted_option small "$(made_size S)" 40 900
+  counted_option medium "$(made_size M)" 0 ''
+  counted_option large "$(made_size L)" 10 1000
   sold_product "$owner" "$demo" 'Synthetic fleece' Size '["S","M"]'
-  read -r first second <<<"$VARIANT_IDS"
-  counted_option gone "$first" 7 900
-  counted_option stays "$second" 2 900
+  command cp "$work/b" "$work/made"
+  counted_option gone "$(made_size S)" 7 900
+  counted_option stays "$(made_size M)" 2 900
   done=$(sql_one "UPDATE product_variant SET \"deletedAt\" = now() WHERE id = ${OPTION_VARIANTS[gone]}")
   [[ "$done" == 'UPDATE 1' ]] || fail "remove the small fleece: $done"
 }

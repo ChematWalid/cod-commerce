@@ -179,9 +179,10 @@ The order of a found parcel, \`screens/found-order-<screen>-{ar,en}-{desktop,mob
 | Screen | What it shows |
 | --- | --- |
 | \`notice\`, \`dialog\` | A cancelled order whose parcel the carrier has after all, and the question before an order is made for it |
-| \`by-hand-notice\`, \`by-hand-dialog\` | A parcel no order can follow, because its product was deleted: the way to deal with it by hand, and the question whether the goods came back |
+| \`by-hand-notice\`, \`by-hand-dialog\` | A parcel no order can follow, because its product was deleted (in the database: the catalogue refuses it while there is stock): the way to deal with it by hand, and the question whether the goods came back |
 | \`by-hand-counted\` | The same dialog when a product was counted since: was it back at that count already? |
 | \`by-hand-history\` | The order's history afterwards: the answer, who gave it, when, and the note |
+| \`by-hand-removed\` | The stock list afterwards: the unit of a deleted product that came back, as a removed option |
 | \`first\`, \`made\` | The first order and the order made for the parcel, each with the way to the other |
 | \`customer\` | The buyer's page once that parcel was paid for: how much of "Spent" came from it, and the way to its order |
 
