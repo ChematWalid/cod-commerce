@@ -6,6 +6,7 @@ import { forbiddenLintExceptions } from '../gates/lint-exceptions';
 
 const repoRoot = resolve(__dirname, '../../..');
 const OFF = 'eslint-disable';
+const INLINE = 'eslint';
 
 describe('a comment that switches a lint rule off', () => {
   it.each([
@@ -17,7 +18,7 @@ describe('a comment that switches a lint rule off', () => {
     [`// ${OFF}-next-line`, ['switches off every rule']],
     [`/* ${OFF} */`, ['switches off every rule']],
     [`/* ${OFF} -- a reason but no rule */`, ['switches off every rule']],
-    [`/* ${'eslint'} max-lines: "off" */`, ['sets rules in a comment']],
+    [`/* ${INLINE} max-lines: "off" */`, ['sets rules in a comment']],
   ])('is refused: %s', (source, problems) => {
     expect(forbiddenLintExceptions(source)).toEqual(problems);
   });

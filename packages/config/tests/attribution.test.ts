@@ -12,7 +12,7 @@ const PERSON = { name: 'Sara Merchant', email: 'sara@example.test' };
 
 const ATTRIBUTIONS = [
   `Co-Authored-By: ${AI} <noreply@example.test>`,
-  `co-authored-by: Someone <noreply@${'anthropic'}.com>`,
+  'co-authored-by: Someone <noreply@anthropic.com>',
   `Signed-off-by: ${AI} <bot@example.test>`,
   `Assisted-by: ${AI} Opus`,
   `  Reviewed-By: ${AI}`,
@@ -88,7 +88,7 @@ describe('AI attribution', () => {
 
   it.each([
     ['author', { GIT_AUTHOR_NAME: AI }],
-    ['author address', { GIT_AUTHOR_EMAIL: `noreply@${'anthropic'}.com` }],
+    ['author address', { GIT_AUTHOR_EMAIL: 'noreply@anthropic.com' }],
     ['committer', { GIT_COMMITTER_NAME: `${AI} Code` }],
   ])('is refused as the %s of a commit', (_what, changed) => {
     const env = { ...identity(PERSON), ...changed };

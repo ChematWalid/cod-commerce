@@ -33,6 +33,13 @@ const isKey = (key, computed, name) =>
 /** @param {import('estree').Node | null | undefined} node */
 const isGlobalObject = (node) => node?.type === 'Identifier' && GLOBAL_OBJECTS.has(node.name);
 
+/** @param {import('estree').Node | undefined} specifier */
+const opensConnection = (specifier) => CONNECTING_MODULE.test(textOf(specifier) ?? '');
+
+/** @param {import('estree').MemberExpression} node */
+const readsConnection = ({ object, property, computed }) =>
+  (isGlobalObject(object) && isKey(property, computed, 'fetch')) || isKey(property, computed, 'getBuiltinModule');
+
 /** @param {import('estree').VariableDeclarator} node */
 const fetchTakenFromGlobal = ({ id, init }) =>
   id.type === 'ObjectPattern' && isGlobalObject(init)
@@ -67,17 +74,11 @@ const noOwnConnection = {
     };
     /** @param {{ source?: import('estree').Node | null }} node */
     const checkStatic = ({ source }) => {
-      if (source && CONNECTING_MODULE.test(textOf(source) ?? '')) report(source);
+      if (source && opensConnection(source)) report(source);
     };
-    /**
-     * A name only known at run time is refused too: nothing could be said about it.
-     *
-     * @param {import('estree').Node} node
-     * @param {import('estree').Node | undefined} specifier
-     */
+    /** @param {import('estree').Node} node @param {import('estree').Node | undefined} specifier */
     const checkLoaded = (node, specifier) => {
-      const name = textOf(specifier);
-      if (name === undefined || CONNECTING_MODULE.test(name)) report(node);
+      if (textOf(specifier) === undefined || opensConnection(specifier)) report(node);
     };
     return {
       ImportDeclaration: checkStatic,
@@ -94,9 +95,7 @@ const noOwnConnection = {
         checkLoaded(node, node.expression);
       },
       MemberExpression(node) {
-        const { object, property, computed } = node;
-        const isGlobalFetch = isGlobalObject(object) && isKey(property, computed, 'fetch');
-        if (isGlobalFetch || isKey(property, computed, 'getBuiltinModule')) report(node);
+        if (readsConnection(node)) report(node);
       },
       VariableDeclarator(node) {
         const fetched = fetchTakenFromGlobal(node);
