@@ -174,6 +174,12 @@ export function isWilayaCode(value: string): value is WilayaCode {
   return (WILAYA_CODES as readonly string[]).includes(value);
 }
 
+/** A wilaya's name for a reader of `language`: Arabic in Arabic, else its Latin one; its code when it has no name. */
+export function wilayaNameOf(code: string, language: string): string {
+  const names = WILAYAS.find((wilaya) => wilaya.code === code)?.names;
+  return names?.[language.startsWith('ar') ? 'ar' : 'fr'] ?? code;
+}
+
 /** A wilaya code as a URL path writes it: one or two decimal digits, `1`, `01` or `16`. */
 const WILAYA_CODE_PARAM = /^\d{1,2}$/;
 
