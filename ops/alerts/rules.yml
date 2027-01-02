@@ -944,15 +944,29 @@ groups:
           description: 'An outbox consumer is slow or behind (SLO, p95 < 5 min). See docs/ops/runbook.md "Platform alerts".'
       - alert: OutboxConsumerFailingRatio
         expr: |
-          sum by (consumer) (increase(outbox_deliveries_total{result!="ok"}[15m]))
-            / sum by (consumer) (increase(outbox_deliveries_total[15m])) > 0.2
-          and sum by (consumer) (increase(outbox_deliveries_total[15m])) >= 10
+          sum by (consumer) (increase(outbox_deliveries_total{consumer!="unknown", result!="ok"}[15m]))
+            / sum by (consumer) (increase(outbox_deliveries_total{consumer!="unknown"}[15m])) > 0.2
+          and sum by (consumer) (increase(outbox_deliveries_total{consumer!="unknown"}[15m])) >= 10
         for: 10m
         labels:
           severity: notify
         annotations:
           summary: "More than 20 % of an outbox consumer's attempts have failed for 10 minutes"
           description: 'A consumer is failing, before or after its attempts run out. See docs/ops/runbook.md "Platform alerts".'
+      - alert: OutboxEventsFailing
+        expr: sum by (consumer) (increase(outbox_deliveries_total{consumer!~"inventory-.*|finance-.*", result="failed"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: 'An event was given up'
+          description: 'What its consumer does for that event did not happen. See docs/ops/runbook.md "Platform alerts".'
+      - alert: JobsGivenUp
+        expr: sum by (queue, source) (increase(job_reconciler_exhausted_total{source!~"outbox-delivery|inbound-webhook"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Work whose worker was lost was given up'
+          description: 'It ended as failed and will not run again by itself. See docs/ops/runbook.md "Platform alerts".'
 
   - name: cod-storefront
     rules:
