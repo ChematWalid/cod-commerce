@@ -7,11 +7,12 @@ import {
   FINANCE_ERROR_CODES,
   FINANCE_KEYS_OF as K,
   newExpenseBodySchema,
+  platformLabelOf,
   type WalletView,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { costAccessOf, costsTabsFor } from '../../dashboard/costs/model/access';
-import { emptyAdSpendOn, isRateMissing, platformLabelOf, readAdSpend } from '../../dashboard/costs/model/ad-spend-form';
+import { emptyAdSpendOn, isRateMissing, readAdSpend } from '../../dashboard/costs/model/ad-spend-form';
 import { bookedRowsOf, correctionIdOf } from '../../dashboard/costs/model/booked-view';
 import {
   correctAdSpendOf,

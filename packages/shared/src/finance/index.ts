@@ -11,6 +11,7 @@ export * from './finance-defaults';
 export * from './error-codes';
 export * from './exchange-rates';
 export * from './ledger';
+export * from './labels';
 export * from './limits';
 export * from './members';
 export * from './money-map';

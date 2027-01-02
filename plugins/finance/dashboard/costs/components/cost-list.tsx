@@ -1,12 +1,18 @@
 import { Day, Money, NameText, RowList, RowMenu, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type ExpensesView, type ExpenseView, FINANCE_ROUTES, isPerOrder, type WalletView } from '@cod/shared';
+import {
+  categoryLabelOf,
+  type ExpensesView,
+  type ExpenseView,
+  FINANCE_ROUTES,
+  isPerOrder,
+  type WalletView,
+} from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { useEntryDialog } from '../../hooks/use-entry-dialog';
 import { NothingHere, PagedList } from '../../components/list-states';
 import { COST_TEST_ID } from '../../constants';
 import type { EntrySpec } from '../../model/entry';
-import { categoryLabelOf } from '../../model/expense-category';
 import { usePages } from '../../queries';
 import { useToday } from '../hooks/use-today';
 import type { CostAccess } from '../model/access';

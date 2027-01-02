@@ -7,14 +7,13 @@ import {
   SignedMoney,
   Section,
 } from '@cod/plugin-merchant-shell/shell-api';
-import { COSTS_LINK, OUTLOOK_WINDOWS, type OutlookView } from '@cod/shared';
+import { categoryLabelOf, COSTS_LINK, OUTLOOK_WINDOWS, type OutlookView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { OUTLOOK_TEST_ID } from '../constants';
 import type { SearchState } from '../hooks/use-finance-search';
 import { useWords } from '../hooks/use-words';
-import { categoryLabelOf } from '../model/expense-category';
 import { useOutlook } from '../queries';
 import { WALLET_BALANCE } from './atoms';
 import { Loaded } from './list-states';

@@ -1,5 +1,5 @@
 import { Modal, type StoreScope, SelectField } from '@cod/plugin-merchant-shell/shell-api';
-import { FINANCE_ROUTES } from '@cod/shared';
+import { FINANCE_ROUTES, platformLabelOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { Problem } from '../../components/atoms';
@@ -17,7 +17,6 @@ import {
   emptyAdSpendOn,
   isRateMissing,
   NO_AD,
-  platformLabelOf,
   readAdSpend,
 } from '../model/ad-spend-form';
 import { AdField } from './ad-field';

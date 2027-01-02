@@ -1,10 +1,10 @@
 import {
   type CarrierHeldView,
   type CompensationView,
+  FAILURE_TEXT_IDS,
   FINANCE_ERROR_CODES as C,
   isolateLtr,
   type RefundView,
-  type RequestFailure,
   requestFailureOf,
   type Words,
 } from '@cod/shared';
@@ -89,23 +89,13 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
 
 export const SHOWN_CODES: readonly string[] = Object.keys(CODE_MESSAGE_IDS);
 
-const GENERIC_ERROR: Words = { id: 'finance.error-generic' };
-const FAILURE_MESSAGE_IDS: Readonly<Record<RequestFailure, string>> = {
-  offline: 'finance.error-offline',
-  'no-answer': 'finance.error-no-answer',
-  'store-switched': 'finance.error-store-switched',
-  'too-many': 'finance.error-too-many',
-  forbidden: 'finance.error-forbidden',
-};
-
 export const isForbidden = (error: unknown): boolean => requestFailureOf(error) === 'forbidden';
 
 export function errorWordsOf(error: unknown): Words {
   const failure = requestFailureOf(error);
-  if (failure !== undefined) return { id: FAILURE_MESSAGE_IDS[failure] };
+  if (failure !== undefined) return { id: FAILURE_TEXT_IDS[failure] };
   const code = error instanceof FinanceApiError ? error.code : undefined;
-  const id = code === undefined ? undefined : CODE_MESSAGE_IDS[code];
-  return id === undefined ? GENERIC_ERROR : { id };
+  return { id: CODE_MESSAGE_IDS[code ?? ''] ?? FAILURE_TEXT_IDS.unknown };
 }
 
 const detailOf = (error: unknown, code: string, name: string): unknown =>

@@ -16,7 +16,7 @@ import { type CostFor, WHOLE_BUSINESS } from '../model/cost-for';
 
 const PICKER_TEXTS = {
   ...{ searchId: 'finance.search-product', listId: 'finance.products', noneId: 'finance.no-product' },
-  ...{ loadingId: 'finance.loading', retryId: 'finance.retry' },
+  ...{ loadingId: 'shell.loading', retryId: 'shell.retry' },
 } as const;
 
 interface CostForProps {

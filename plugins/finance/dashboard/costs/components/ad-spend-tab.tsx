@@ -5,6 +5,7 @@ import {
   FINANCE_ROUTES,
   HOME_CURRENCY,
   isolateLtr,
+  platformLabelOf,
   type WalletView,
 } from '@cod/shared';
 import { useLingui } from '@lingui/react';
@@ -18,7 +19,6 @@ import { useWords } from '../../hooks/use-words';
 import type { EntrySpec } from '../../model/entry';
 import { usePages } from '../../queries';
 import type { CostAccess } from '../model/access';
-import { platformLabelOf } from '../model/ad-spend-form';
 import { correctAdSpendOf } from '../model/cost-entries';
 import { dayParamsOf, EVERY_DAY, isDaysNarrowed } from '../model/costs-search';
 import { AdSpendDialog } from './ad-spend-dialog';

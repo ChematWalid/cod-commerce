@@ -1,5 +1,5 @@
 import { Day, ListToolbar, NameText, RowList, Section, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type ExpenseEntriesView, type ExpenseEntryView, FINANCE_ROUTES } from '@cod/shared';
+import { categoryLabelOf, type ExpenseEntriesView, type ExpenseEntryView, FINANCE_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { ActionButton } from '../../components/action-button';
@@ -9,7 +9,6 @@ import { NothingHere, PagedList } from '../../components/list-states';
 import { COST_ENTRY_TEST_ID } from '../../constants';
 import { useWords } from '../../hooks/use-words';
 import type { EntrySpec } from '../../model/entry';
-import { categoryLabelOf } from '../../model/expense-category';
 import { usePages } from '../../queries';
 import type { CostAccess } from '../model/access';
 import { type BookedRow, bookedRowsOf } from '../model/booked-view';
