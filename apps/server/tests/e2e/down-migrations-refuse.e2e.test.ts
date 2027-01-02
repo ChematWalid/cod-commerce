@@ -9,12 +9,16 @@ import { connectTo, createDatabase, dropDatabase } from './support/test-database
 const DATABASE_NAME = `cod_downrefuses_${String(process.pid)}`;
 const WALLETS = 1799200000000;
 const CHARGES = 1799300000000;
+const ITEMS_KEY = 1799500000003;
 const LOCATIONS = 1799600000000;
 const LOST_PLACES = 1799650000000;
 const COUNTS = 1799660000000;
+const SALARY_AND_FINANCE_KEYS = 1799900000011;
 const [A, B] = ['7620000000000000100', '7620000000000000200'] as const;
 const SECOND_LOCATION = '7620000000000000201';
 const VARIANT = 900_042;
+const ROLE = '7620000000000000301';
+const SALARY_KEYS = ['team.salaries.view', 'team.salaries.edit', 'team.salaries.pay'];
 const NO_TABLE = { code: '42P01' };
 
 async function migrateUp(env: AppEnv): Promise<void> {
@@ -49,6 +53,38 @@ describe('going back past what was recorded', () => {
     await dropDatabase(DATABASE_NAME);
   });
 
+  const permissionsOfRole = async (): Promise<string[] | undefined> =>
+    (await client.query<{ permissions: string[] }>('SELECT permissions FROM "business_role" WHERE id = $1', [ROLE]))
+      .rows[0]?.permissions;
+  const giveRole = (permissions: readonly string[]) =>
+    client.query('UPDATE "business_role" SET "permissions" = $2 WHERE id = $1', [ROLE, permissions]);
+
+  it('keeps the rights an owner gave a custom role or took from it, and lets go of those every role was given', async () => {
+    await client.query(
+      `INSERT INTO "business_role" ("id", "businessId", "name", "nameKey", "permissions", "createdAt", "updatedAt")
+       VALUES ($1, $2, 'Synthetic', 'synthetic', '{}', now(), now())`,
+      [ROLE, A],
+    );
+
+    for (const permissions of [['finance.profit.view'], ['team.members.edit'], ['team.salaries.view']]) {
+      await giveRole(permissions);
+      await expect(revertThrough(env, SALARY_AND_FINANCE_KEYS)).rejects.toThrow('FinanceAndSalaryPermissions');
+      expect(await permissionsOfRole()).toEqual(permissions);
+    }
+
+    await giveRole(['team.members.edit', ...SALARY_KEYS, 'orders.edit']);
+    await expect(revertThrough(env, ITEMS_KEY)).rejects.toThrow('Cannot revert OrderItemsPermission1799500000003');
+    expect(await permissionsOfRole()).toEqual(['team.members.edit', 'orders.edit']);
+
+    await giveRole(['orders.items.edit']);
+    await expect(revertThrough(env, ITEMS_KEY)).rejects.toThrow('Cannot revert OrderItemsPermission1799500000003');
+
+    await giveRole(['orders.edit', 'orders.items.edit']);
+    await revertThrough(env, ITEMS_KEY);
+    expect(await permissionsOfRole()).toEqual(['orders.edit']);
+    await client.query('DELETE FROM "business_role" WHERE id = $1', [ROLE]);
+  });
+
   async function plantACountAndALossOfStoreA(): Promise<void> {
     await client.query('SET session_replication_role = replica');
     await client.query(
@@ -71,10 +107,16 @@ describe('going back past what was recorded', () => {
          "shelfCounts") VALUES ($1, $1, 75, 74, $2, $1, 3, 1)`,
       [A, VARIANT],
     );
+    await client.query(
+      `INSERT INTO "goods_move" ("businessId", "storeId", "movementId", "codOrderId", "variantId", "fulfilmentId", "units",
+         "isCounted", "countedVariantId", "shelfCounts") VALUES ($1, $1, 900074, 74, $2, 900075, -4, true, $2, 1)`,
+      [A, VARIANT],
+    );
     await client.query('SET session_replication_role = origin');
   }
 
   it('keeps the counts of one location and the place of a loss, and drops what the way there makes again', async () => {
+    await migrateUp(env);
     await plantACountAndALossOfStoreA();
 
     await expect(revertThrough(env, COUNTS)).rejects.toThrow('Cannot revert CountsPerLocation1799660000000');
@@ -85,6 +127,10 @@ describe('going back past what was recorded', () => {
     expect(await idsIn('goods_lost_place')).toEqual(['75']);
 
     await client.query('UPDATE "goods_lost_place" SET "shelfCounts" = 2');
+    await expect(revertThrough(env, COUNTS)).rejects.toThrow('Cannot revert CountsPerLocation1799660000000');
+    expect(await idsIn('goods_lost_place')).toEqual(['75']);
+
+    await client.query('UPDATE "goods_move" SET "shelfCounts" = 2');
     await expect(revertThrough(env, LOST_PLACES)).rejects.toThrow('Cannot revert LostPlaces1799650000000');
     await expect(idsIn('shelf_count')).rejects.toMatchObject(NO_TABLE);
     const { rows } = await client.query('SELECT "mendedSinceCount" FROM "inventory_item"');
@@ -95,6 +141,7 @@ describe('going back past what was recorded', () => {
     await revertThrough(env, LOST_PLACES);
     await expect(idsIn('goods_lost_place')).rejects.toMatchObject(NO_TABLE);
 
+    await client.query('DELETE FROM "goods_move"');
     await client.query('DELETE FROM "goods_out"');
     await client.query('DELETE FROM "inventory_item"');
   });
