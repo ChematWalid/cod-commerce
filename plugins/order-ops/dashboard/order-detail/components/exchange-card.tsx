@@ -13,7 +13,7 @@ import {
 } from '../constants';
 import type { OrderDetailDto } from '../dto';
 import { useExchangeReturn } from '../exchange-queries';
-import { LinkedOrder } from './linked-order';
+import { LINK, LinkedOrder } from './linked-order';
 
 /** The exchange was delivered but its return could not reopen: staff check the goods and the cash by hand. */
 function Conflict({ otherOrderId }: { readonly otherOrderId: string }): ReactNode {
