@@ -7,7 +7,7 @@ import { ActionDialog, type ActionSubmit } from '../../../components/action-dial
 import { ACCEPTANCE_BLOCK_MESSAGE_IDS, ACCEPTANCE_FORBIDDEN_MESSAGE_ID } from '../../../model/return-messages';
 import { ACCEPTANCE_DIALOG_TEST_ID } from '../../constants';
 import { type AcceptanceDialogProps, type AcceptanceState, useAcceptance } from '../../hooks/use-acceptance';
-import { asksCash, canClear, isCorrection, refusedCountOf, typedCashOf } from '../../model/acceptance';
+import { asksCash, canClear, isCorrection, isShut, refusedCountOf, typedCashOf } from '../../model/acceptance';
 import { FocusOnOpen } from '../focus-on-open';
 import { CardError, CardSkeleton } from '../states';
 import { AcceptanceMoney } from './acceptance-money';
@@ -101,28 +101,43 @@ function RecordFields(state: Filled): ReactNode {
   );
 }
 
-function Fields(state: Filled): ReactNode {
+function Blocked({ form }: Pick<Filled, 'form'>): ReactNode {
   const { i18n } = useLingui();
-  const { form, isUndoing, errorId, contradiction, refusedAt, waitId } = state;
-  const isRefused = errorId !== null || contradiction !== null;
-  if (form.blocked !== null) {
-    return (
-      <FocusOnOpen label={i18n._(TEXT_IDS[form.asks].ask[0])}>
+  return (
+    <FocusOnOpen label={i18n._(TEXT_IDS[form.asks].ask[0])}>
+      {form.blocked !== null && (
         <p role="alert" className="text-sm text-pretty">
           {i18n._(ACCEPTANCE_BLOCK_MESSAGE_IDS[form.blocked])}
         </p>
-      </FocusOnOpen>
-    );
-  }
+      )}
+      {form.onlyEverything && (
+        <p className="text-sm text-pretty">{i18n._('order-ops.acceptance-only-everything')}</p>
+      )}
+    </FocusOnOpen>
+  );
+}
+
+function StepFields(state: Filled): ReactNode {
+  const { i18n } = useLingui();
+  const { form, isUndoing } = state;
+  if (form.onlyEverything) return <Blocked form={form} />;
+  if (!isUndoing) return <RecordFields {...state} />;
+  return (
+    <FocusOnOpen key="undo" label={i18n._(TEXT_IDS[form.asks].undo[0])}>
+      {isCorrection(form) && <ReasonField {...state} />}
+    </FocusOnOpen>
+  );
+}
+
+function Fields(state: Filled): ReactNode {
+  const { i18n } = useLingui();
+  const { form, errorId, contradiction, refusedAt, waitId } = state;
+  const isSaidAbove = form.blocked !== null && errorId === ACCEPTANCE_BLOCK_MESSAGE_IDS[form.blocked];
+  const isRefused = (errorId !== null && !isSaidAbove) || contradiction !== null;
+  if (isShut(form)) return <Blocked form={form} />;
   return (
     <>
-      {isUndoing ? (
-        <FocusOnOpen key="undo" label={i18n._(TEXT_IDS[form.asks].undo[0])}>
-          {isCorrection(form) && <ReasonField {...state} />}
-        </FocusOnOpen>
-      ) : (
-        <RecordFields {...state} />
-      )}
+      <StepFields {...state} />
       {waitId !== null && (
         <p role="status" className="text-muted-foreground text-sm text-pretty">
           {i18n._(waitId)}
@@ -150,7 +165,7 @@ function Body({ state }: { readonly state: AcceptanceState }): ReactNode {
 function useSubmit(state: AcceptanceState): ActionSubmit | undefined {
   const { i18n } = useLingui();
   const { form, contradiction, isUndoing, isAllowed, isPending, waitId, send } = state;
-  if (!isAllowed || form === undefined || form.blocked !== null || contradiction?.mayReverse === false)
+  if (!isAllowed || form === undefined || isShut(form) || contradiction?.mayReverse === false)
     return undefined;
   const plainId = isUndoing ? TEXT_IDS[form.asks].undoButton : 'order-ops.save';
   return {
@@ -171,15 +186,16 @@ export function AcceptanceDialog(props: AcceptanceDialogProps): ReactNode {
     form === undefined || !isAllowed
       ? ['order-ops.acceptance-title', 'order-ops.acceptance-body']
       : TEXT_IDS[form.asks][isUndoing ? 'undo' : 'ask'];
-  const closeId = isUndoing ? 'order-ops.acceptance-back' : 'order-ops.cancel';
+  const canGoBack = isUndoing && form?.onlyEverything !== true;
+  const closeId = canGoBack ? 'order-ops.acceptance-back' : 'order-ops.cancel';
   return (
     <ActionDialog
       testId={ACCEPTANCE_DIALOG_TEST_ID}
       title={i18n._(titleId)}
       description={i18n._(bodyId)}
-      closeLabel={i18n._(submit === undefined && !isUndoing ? 'order-ops.goods-back-close' : closeId)}
+      closeLabel={i18n._(submit === undefined && !canGoBack ? 'order-ops.goods-back-close' : closeId)}
       onClose={() => {
-        if (isUndoing) state.undo(false);
+        if (canGoBack) state.undo(false);
         else state.close();
       }}
       {...(submit === undefined ? {} : { submit })}

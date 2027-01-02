@@ -9,6 +9,7 @@ import {
 import { type Browser, chromium, type Locator, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  ACCEPTANCE_SCREENS,
   ACCEPTANCE_TEXTS,
   acceptanceCard,
   acceptanceDialog,
@@ -177,6 +178,25 @@ describe('what a buyer kept, when it cannot be saved', () => {
     expect(await save().count()).toBe(0);
     await shootAcceptance(page, `blocked-${blocked}`, SCREEN);
   });
+
+  it.each(ACCEPTANCE_SCREENS)(
+    'takes only that everything was kept on a collected order: $language, $device',
+    async (screen) => {
+      const sent: unknown[] = [];
+      await refuseSave({ code: acceptanceBlockCodeOf('collected') }, sent);
+      await answerForm({ blocked: 'collected', onlyEverything: true });
+      await showIn(page, screen);
+      await page.goto(`${DASHBOARD_URL}/cod-orders/${order.id}?ask=kept`, { waitUntil: 'domcontentloaded' });
+      await dialog.getByRole('alert').waitFor();
+      await shootAcceptance(page, 'only-everything', screen);
+
+      expect(await dialog.getByRole('spinbutton').count()).toBe(0);
+      await dialog.getByRole('button', { name: ACCEPTANCE_TEXTS[screen.language].took, exact: true }).click();
+      await expect.poll(() => sent.length).toBe(1);
+      expect(sent[0]).toMatchObject({ seen: null, kept: [{ quantity: 3 }] });
+      expect(await dialog.getByRole('alert').count()).toBe(1);
+    },
+  );
 
   it('shows the block a save meets only then', async () => {
     await refuseSave({ code: acceptanceBlockCodeOf('collected') });

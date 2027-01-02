@@ -27,6 +27,10 @@ describe('who and what may stop the record of what a buyer kept', { timeout: TES
 
   const twoOfThree = async (codOrderId: string) => ({ kept: await kit.keptOf(codOrderId, 2), cash: 4_000 });
 
+  const everythingOf = async (codOrderId: string) => ({
+    ...{ seen: null, kept: await kit.keptOf(codOrderId), cash: (await kit.formOf(codOrderId)).total },
+  });
+
   it('is refused when a collection took the order while the form was open', async () => {
     const order = await kit.aDelivered(3);
     const { codOrderId } = order;
@@ -58,6 +62,52 @@ describe('who and what may stop the record of what a buyer kept', { timeout: TES
     expect(others[0]?.body['blocked']).toBe('not-now');
     expect(others[1]?.body['code']).toBe('returns.acceptance-not-now');
     for (const { text } of others) expect(text).not.toMatch(/collect|payout|withdrawn|paid|finance/i);
+  });
+
+  it('takes a first "everything was kept and paid" on a collected order, and nothing else (issue 878)', async () => {
+    const order = await kit.aDelivered(3);
+    const { codOrderId } = order;
+    const before = await kit.storedOf(codOrderId);
+    const everything = await everythingOf(codOrderId);
+    await kit.inCollection(order);
+
+    const form = await kit.formOf(codOrderId);
+    const part = await kit.send(codOrderId, { seen: null, ...(await twoOfThree(codOrderId)) });
+    await kit.api().asMember(a(), [...SEES_ALL, RECORD]);
+    const hidden = await kit.formAnswer(codOrderId);
+    const { version } = await kit.accepted(codOrderId, everything);
+    await kit.api().asOwner(a());
+    const again = await kit.send(codOrderId, everything);
+    const corrected = await kit.send(codOrderId, {
+      ...{ seen: version, ...(await twoOfThree(codOrderId)), reason: 'Counted again' },
+    });
+    const undone = await kit.undo(codOrderId, { seen: version, reason: 'Wrong order' });
+
+    expect(form).toMatchObject({ blocked: 'collected', onlyEverything: true });
+    expect(hidden.body).toMatchObject({ blocked: 'not-now', onlyEverything: true });
+    expect(hidden.text).not.toMatch(/collect|payout|withdrawn|paid|finance/i);
+    expect([part, corrected, undone].map(codeOf)).toEqual(Array(3).fill([409, 'returns.acceptance-collected']));
+    expect([again.status, again.body['version']]).toEqual([200, version]);
+    expect(await kit.storedOf(codOrderId)).toMatchObject({
+      ...{ cash: before?.cash, acceptedTotal: null, returnedCash: null, acceptanceVersion: version },
+    });
+    expect(await kit.formOf(codOrderId)).toMatchObject({ blocked: 'collected', onlyEverything: false });
+  });
+
+  it('takes "everything" also when the collection came while the form was open, and only from its own business', async () => {
+    const order = await kit.aDelivered(3);
+    const { codOrderId } = order;
+    const everything = await everythingOf(codOrderId);
+
+    const [answer] = await kit.whileHeld(
+      codOrderId,
+      () => [kit.send(codOrderId, everything)],
+      (sql) => sql(`UPDATE cod_order SET "payoutState" = 'withdrawn' WHERE id = $1`, [codOrderId]),
+    );
+    await kit.api().asOwner(suite.fixtures.b);
+    const theirs = await kit.send(codOrderId, everything);
+
+    expect([answer?.status, theirs.status]).toEqual([200, 404]);
   });
 
   it('stores why it was corrected or undone though the order is at its comment limit (issue 840)', async () => {

@@ -3152,6 +3152,10 @@ msgid "order-ops.acceptance-collected"
 msgstr "This order is in a carrier collection. Undo that collection in Finance, record this, then collect again."
 
 #. js-lingui-explicit-id
+msgid "order-ops.acceptance-only-everything"
+msgstr "If the buyer took and paid for everything, you can still record that: it changes no amount."
+
+#. js-lingui-explicit-id
 msgid "order-ops.acceptance-not-now"
 msgstr "This can't be changed on this order now. Ask the business owner."
 

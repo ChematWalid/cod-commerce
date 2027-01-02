@@ -1,5 +1,5 @@
-import { exchangeOutcomeOf, type TenantScope } from '@cod/shared';
-import { acceptanceBlockOf } from '../domain/acceptance-rules';
+import { type AcceptanceForm, exchangeOutcomeOf, type TenantScope } from '@cod/shared';
+import { acceptanceBlockOf, type AcceptanceStanding, takesOnlyEverything } from '../domain/acceptance-rules';
 import type { AcceptanceMember, AcceptedParcels } from '../domain/ports/acceptance.port';
 import type { ReturnedOrder, ReturnedOrders } from '../domain/ports/returned-orders.port';
 import type { ReturnRecord } from '../domain/ports/returns-store.port';
@@ -39,15 +39,22 @@ export class AcceptanceStandingReader {
     return { order, returns: await this.settlement.settlePlanned(scope, order) };
   }
 
-  async blockOf({ caller, seesPayout }: AcceptanceMember, { order, returns }: FoundOrder) {
+  async limitsOf(
+    { caller, seesPayout }: AcceptanceMember,
+    { order, returns }: FoundOrder,
+  ): Promise<Pick<AcceptanceForm, 'blocked' | 'onlyEverything'>> {
     const { scope } = caller;
-    const block = acceptanceBlockOf({
+    const standing: AcceptanceStanding = {
       order,
       returns,
       mayStillArrive: await this.ports.parcels.mayStillArrive(scope, order.id),
       hasLiveExchange: await this.hasLiveExchange(scope, returns),
-    });
-    return block === 'collected' && !seesPayout ? 'not-now' : block;
+    };
+    const block = acceptanceBlockOf(standing);
+    return {
+      blocked: block === 'collected' && !seesPayout ? 'not-now' : block,
+      onlyEverything: takesOnlyEverything(standing),
+    };
   }
 
   private async hasLiveExchange(scope: TenantScope, returns: readonly ReturnRecord[]): Promise<boolean> {

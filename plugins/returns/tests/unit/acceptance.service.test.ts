@@ -1,5 +1,6 @@
 import {
   ACCEPTANCE_ERROR_CODES as A,
+  type AcceptanceForm,
   clearAcceptanceBodySchema,
   type PermissionKey,
   recordAcceptanceBodySchema,
@@ -14,7 +15,8 @@ const BODY = { kept: [{ itemId: '101', componentId: null, quantity: 1 }], cash: 
 const EVERY_KEY: readonly PermissionKey[] = ['orders.acceptance.record', 'orders.acceptance.correct'];
 
 function acceptanceWorld() {
-  const state = { order: anOrder('5', { status: 'Delivered', deliveredAt: NOW }), keys: EVERY_KEY };
+  const limits: Pick<AcceptanceForm, 'blocked' | 'onlyEverything'> = { blocked: null, onlyEverything: false };
+  const state = { order: anOrder('5', { status: 'Delivered', deliveredAt: NOW }), keys: EVERY_KEY, limits };
   const written: AcceptanceAction[] = [];
   const noted: [string, string][] = [];
   const counted: [AcceptanceAction, string][] = [];
@@ -52,7 +54,10 @@ function acceptanceWorld() {
     now: () => NOW,
   };
   const flows = {
-    standing: { locked: () => Promise.resolve({ order: state.order, returns: [] }), blockOf: () => null },
+    standing: {
+      locked: () => Promise.resolve({ order: state.order, returns: [] }),
+      limitsOf: () => Promise.resolve(state.limits),
+    },
     goods: { follow: () => Promise.resolve({ refusedReturnId: null, reversed: [] }) },
     reversal: {},
     settlement: { openWaiting: () => Promise.resolve() },
@@ -163,5 +168,20 @@ describe('an acceptance asked for again (issue 841)', () => {
       ['correct', 'ok'],
       ['correct', 'refused'],
     ]);
+  });
+
+  it('takes only "everything was kept and paid" on a collected order, and writes nothing else (issue 878)', async () => {
+    world.state.limits = { blocked: 'collected', onlyEverything: true };
+    const [{ quantity, itemId } = { quantity: 0, itemId: '' }] = world.state.order.items;
+    const everything = { kept: [{ itemId, componentId: null, quantity }], cash: world.state.order.total };
+
+    await expect(record()).rejects.toMatchObject({ code: 'returns.acceptance-collected' });
+    const { version } = await record(everything);
+    world.state.limits = { blocked: 'collected', onlyEverything: false };
+    await expect(undo(version)).rejects.toMatchObject({ code: 'returns.acceptance-collected' });
+
+    expect(await record(everything)).toMatchObject({ version });
+    expect(world.written).toEqual(['record']);
+    expect(world.state.order).toMatchObject({ acceptedTotal: null, returnedCash: null, keptEverything: true });
   });
 });

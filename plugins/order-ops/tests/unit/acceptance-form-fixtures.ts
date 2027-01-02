@@ -13,7 +13,7 @@ export const PACK = { itemId: '20', packLabel: 'Duo', ordered: 1, kept: 1 };
 export const CAP = { ...PACK, componentId: '21', label: 'Cap' };
 export const BELT = { ...PACK, componentId: '22', label: 'Belt' };
 export const FORM: AcceptanceForm = {
-  ...{ blocked: null, asks: 'kept-units', acceptanceId: null, version: null, isExchange: false },
+  ...{ blocked: null, onlyEverything: false, asks: 'kept-units', acceptanceId: null, version: null, isExchange: false },
   ...{ cash: null, total: 3_500, shipping: 500, units: [SHIRT, CAP, BELT] },
 };
 export const CORRECTION: AcceptanceForm = {

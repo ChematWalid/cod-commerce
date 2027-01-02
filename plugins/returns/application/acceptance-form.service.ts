@@ -14,7 +14,7 @@ import type { AcceptanceStandingReader } from './acceptance-standing';
 export class AcceptanceFormService<Ctx> {
   constructor(
     private readonly members: AcceptanceMembers<Ctx>,
-    private readonly standing: Pick<AcceptanceStandingReader, 'shown' | 'blockOf'>,
+    private readonly standing: Pick<AcceptanceStandingReader, 'shown' | 'limitsOf'>,
   ) {}
 
   form(ctx: Ctx, orderId: string): Promise<AcceptanceForm> {
@@ -25,7 +25,7 @@ export class AcceptanceFormService<Ctx> {
       const asks = asksOf(order);
       const kept = keptOf(order);
       return {
-        blocked: await this.standing.blockOf(member, found),
+        ...(await this.standing.limitsOf(member, found)),
         ...{ asks, acceptanceId, version, total, shipping, isExchange: isExchange(order) },
         cash: acceptanceId === null ? null : collectedCashOf(order),
         units: order.items.map(({ id, itemId, componentId, label, pack, quantity: ordered }) => ({
