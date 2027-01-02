@@ -21,6 +21,9 @@ export const ofStoreSql = (store: string, alias: string): string =>
 export const inRangeSql = ({ from, before }: Pick<ProfitParameters, 'from' | 'before'>, at: string): string =>
   `(${at} >= ${from} AND ${at} < ${before})`;
 
+/** The values of a list of our own keys, quoted for an `IN (...)`. */
+export const quotedListSql = (values: readonly string[]): string => values.map((value) => `'${value}'`).join(', ');
+
 /** How an amount that names no product is shared over those of its order: by the worth of the `accepted` or the `ordered` units, or of those that arrived with its `returned` goods (D6408). */
 export type ProfitSplit = 'accepted' | 'ordered' | 'returned';
 
@@ -43,6 +46,9 @@ export interface ProfitRowColumns {
 /** The day (`YYYY-MM-DD`) of the business that `at`, a `timestamptz`, falls on. */
 export const businessDaySql = (at: string): string =>
   `to_char((${at}) AT TIME ZONE '${BUSINESS_TIME_ZONE}', 'YYYY-MM-DD')`;
+
+/** {@link businessDaySql} as a `date`, to join or compare on. */
+export const businessDateSql = (at: string): string => `((${at}) AT TIME ZONE '${BUSINESS_TIME_ZONE}')::date`;
 
 /** The instant the day `day`, a `date`, starts for the business. */
 export const dayStartSql = (day: string): string => `((${day})::timestamp AT TIME ZONE '${BUSINESS_TIME_ZONE}')`;

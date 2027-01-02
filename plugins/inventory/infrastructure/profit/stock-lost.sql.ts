@@ -1,7 +1,5 @@
-import { businessDaySql, type ProfitParameters, profitRowSql } from '@cod/shared';
+import { businessDaySql, type ProfitParameters, profitRowSql, quotedListSql } from '@cod/shared';
 import { STOCK_LOST_REASONS } from '../../domain/constants';
-
-const REASONS = STOCK_LOST_REASONS.map((reason) => `'${reason}'`).join(', ');
 
 /** Profit rows of units stolen, spoiled or given away on the shelf between two instants, each at the price of its own movement. */
 export const stockLostSql = ({ business, from, before }: ProfitParameters): string => `
@@ -15,5 +13,5 @@ export const stockLostSql = ({ business, from, before }: ProfitParameters): stri
     isUnknown: 'movement."unitCost" IS NULL',
   })}
   FROM inventory_movement movement
-  WHERE movement."businessId" = ${business} AND movement.bucket = 'shelf' AND movement.reason IN (${REASONS})
+  WHERE movement."businessId" = ${business} AND movement.bucket = 'shelf' AND movement.reason IN (${quotedListSql(STOCK_LOST_REASONS)})
     AND movement."recordedAt" >= ${from} AND movement."recordedAt" < ${before}`;

@@ -6,18 +6,17 @@ import {
   inRangeSql,
   type ProfitParameters,
   profitRowSql,
+  quotedListSql,
 } from '@cod/shared';
 import { CORRECTED_ENTRY_SQL } from '../dues/entry-figures.sql';
 import { collectionLinesSql } from './collection-lines.sql';
-
-const listed = (values: readonly string[]): string => values.map((value) => `'${value}'`).join(', ');
 
 const RETURN_FEE_KINDS = [
   'return-fee',
   'fee-correction',
   'fee-reversed',
 ] as const satisfies readonly CarrierChargeKind[];
-export const IS_RETURN_FEE = `entry.kind IN (${listed(RETURN_FEE_KINDS)})`;
+export const IS_RETURN_FEE = `entry.kind IN (${quotedListSql(RETURN_FEE_KINDS)})`;
 
 const returnFeesSql = (parameters: ProfitParameters): string => `
   ${profitRowSql({
@@ -41,7 +40,7 @@ const HELD = `(CASE entry.kind WHEN 'correction' THEN -entry.amount ELSE entry.a
 export const countedDueEntriesSql = (kind: DueKind): string => `FROM finance_due_entry entry
   JOIN finance_due due ON due."businessId" = entry."businessId" AND due.id = entry."dueId" AND due.kind = '${kind}'
   ${CORRECTED_ENTRY_SQL}
-  WHERE ${ENTRY_OR_CORRECTED} IN (${listed(COUNTED_DUE_ENTRIES[kind])})`;
+  WHERE ${ENTRY_OR_CORRECTED} IN (${quotedListSql(COUNTED_DUE_ENTRIES[kind])})`;
 
 const dueLinesSql = (
   parameters: ProfitParameters,

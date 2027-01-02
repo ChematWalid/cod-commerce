@@ -6,6 +6,7 @@ import {
   type ProfitLineKey,
   type ProfitParameters,
   profitRowSql,
+  quotedListSql,
   shareSql,
 } from '@cod/shared';
 import { receivedAtSql } from '../collections/collected-at.sql';
@@ -22,12 +23,16 @@ const ofCollection = (table: string): string =>
 
 const differencesOn = (line: ProfitLineKey): string => {
   const categories = COLLECTION_DIFFERENCE_CATEGORIES.filter((key) => COLLECTION_DIFFERENCES[key].profitLine === line);
-  return `difference.category IN (${categories.map((category) => `'${category}'`).join(', ')})`;
+  return `difference.category IN (${quotedListSql(categories)})`;
 };
 
-export const COLLECTION_OF_CORRECTION = `JOIN carrier_charge_entry owed ON owed."businessId" = correction."businessId"
+export const COVERAGE_OF_CORRECTION = `JOIN carrier_charge_entry owed ON owed."businessId" = correction."businessId"
     AND owed.id = correction."aboutEntryId"
-  JOIN carrier_collection_order covered ON covered."businessId" = owed."businessId" AND covered.id = owed."coverageId"
+  JOIN carrier_collection_order covered ON covered."businessId" = owed."businessId" AND covered.id = owed."coverageId"`;
+
+export const IS_OWED_BACK_CORRECTION = `correction.kind = 'payout-owed-back-correction'`;
+
+export const COLLECTION_OF_CORRECTION = `${COVERAGE_OF_CORRECTION}
   JOIN carrier_collection collection ON collection."businessId" = covered."businessId"
     AND collection.id = covered."collectionId"`;
 
@@ -75,7 +80,7 @@ const leftWithYouSql = (parameters: ProfitParameters): string => `
   })}
   FROM carrier_charge_entry correction
   ${COLLECTION_OF_CORRECTION}
-  WHERE correction."businessId" = ${parameters.business} AND correction.kind = 'payout-owed-back-correction'
+  WHERE correction."businessId" = ${parameters.business} AND ${IS_OWED_BACK_CORRECTION}
     AND ${standingCollectionsSql(parameters)}`;
 
 export const collectionLinesSql = (parameters: ProfitParameters): string =>
