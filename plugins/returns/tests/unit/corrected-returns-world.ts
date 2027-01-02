@@ -63,6 +63,7 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
   const locked: string[] = [];
   const told: string[] = [];
   const standingChanged: string[] = [];
+  const madeCurrent: string[] = [];
   const tell = (what: string) =>
     vi.fn((_tx: unknown, { id, state }: ReturnRecord) => {
       told.push(`${what} ${id} ${state}`);
@@ -116,6 +117,12 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
     },
     stock: { reversed: vi.fn(() => Promise.resolve()) },
     signals: { openFailed: () => undefined, conflicted: () => Promise.resolve(), reversed: () => Promise.resolve() },
+    links: {
+      makeCurrent: (_tx: unknown, { originalId, exchangeId }: { originalId: string; exchangeId: string }) => {
+        madeCurrent.push(`${exchangeId} of ${originalId}`);
+        return Promise.resolve();
+      },
+    },
     now: () => NOW,
   };
   const settlement = new ReturnSettlement(ports as never);
@@ -123,6 +130,8 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
   const opening = new OpenReturnService(ports as never, settlement);
   const states = () => records.map(({ id, state, conflictAt }) => [id, state, conflictAt !== null]);
   return {
+    orders: ports.orders,
+    settlement,
     service,
     opening,
     records,
@@ -130,6 +139,7 @@ export function world(orders: readonly ReturnedOrder[], given: readonly ReturnRe
     locked,
     told,
     standingChanged,
+    madeCurrent,
     reversed: ports.events.reversed,
     stock: ports.stock.reversed,
   };

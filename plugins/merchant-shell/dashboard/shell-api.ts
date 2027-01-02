@@ -47,6 +47,7 @@ export { AssigneeField } from './components/assignee-field';
 export { type Choice, ChoiceField, CommitField } from './components/filter-fields';
 export { FilterSheet } from './components/filter-sheet';
 export { useAssignableMembers } from './store-bound/use-assignable-members';
+export { OrderLink } from './components/order-link';
 export { PackContents } from './components/pack-contents';
 export { PhoneDetails } from './components/phone-details';
 export { ThumbnailPlaceholder } from './components/thumbnail-placeholder';

@@ -169,6 +169,17 @@ describe('the return of an exchange whose own end is corrected', () => {
   });
 
   it.each([
+    ['again on its way', 'void', ['6 of 5']],
+    ['still on its way', 'planned', []],
+  ] as const)('when it is %s, its original names it: %s before, %j', async (_when, before, named) => {
+    const { service, madeCurrent } = world([original, travelling], [aReturn('exchange', before, ofParcel)]);
+
+    await service.settle(TX, correction('6', 'on_the_way'));
+
+    expect(madeCurrent).toEqual(named);
+  });
+
+  it.each([
     ['on its way', travelling, 'on_the_way', 'planned'],
     ['back', cameBack, 'returned', 'void'],
   ] as const)('when it was processed and is %s, reverses it and puts another in its place', async (...given) => {
@@ -182,6 +193,23 @@ describe('the return of an exchange whose own end is corrected', () => {
       ['2', after, false],
     ]);
     expect(records[1]).toMatchObject({ exchangeOrderId: '6', items: [ITEM], openedAt: null });
+  });
+
+  it.each([
+    ['on its way', travelling, 'on_the_way', ['6 of 5']],
+    ['back', cameBack, 'returned', []],
+  ] as const)('when it was processed and is %s, its original names it only if goods are awaited', async (...given) => {
+    const [, exchange, to, named] = given;
+    const failed = aReturn('exchange', 'void', { id: '2', exchangeOrderId: '7' });
+    const secondBack = { ...cameBack, id: '7' };
+    const { service, madeCurrent } = world(
+      [original, exchange, secondBack],
+      [aReturn('exchange', 'processed', ofParcel), failed],
+    );
+
+    await service.settle(TX, correction('6', to, ['1']));
+
+    expect(madeCurrent).toEqual(named);
   });
 
   it('warns when the units of its original were taken meanwhile', async () => {
@@ -224,6 +252,7 @@ describe('a return that waited for others', () => {
           },
         },
         journal: { moved: () => Promise.resolve() },
+        links: { makeCurrent: () => Promise.resolve() },
         now: () => NOW,
       } as never).openWaiting(TX, original),
   });

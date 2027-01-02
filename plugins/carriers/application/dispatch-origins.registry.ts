@@ -41,6 +41,10 @@ export class RegisteredDispatchOrigins implements DispatchOrigins, DispatchOrigi
     return (await this.origins?.keepCounted(...found)) ?? [];
   }
 
+  async neverLeft(...parcel: Parameters<DispatchOrigins['neverLeft']>): Promise<void> {
+    await this.origins?.neverLeft(...parcel);
+  }
+
   async openAt(
     ...asked: Parameters<DispatchOrigins['openAt']>
   ): Promise<ReadonlyMap<string, readonly DispatchOriginView[]>> {

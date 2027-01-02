@@ -23,14 +23,11 @@ const kit = {
 describe('an unconfirmed exchange parcel', { timeout: TEST_TIMEOUT_MS }, () => {
   beforeEach(() => kit.api().asOwner(suite.fixtures.a));
 
-  const anExchange = async () => {
-    const original = await kit.aDelivered(2);
-    const itemId = await kit.lineOf(original.codOrderId);
-    const exchange = await kit.exchange(original.codOrderId, [{ itemId, quantity: 2 }]);
-    await kit.confirm(exchange);
-    return { original, itemId, exchange };
-  };
-  const cancelledAndOneUnitBack = async ({ original, itemId, exchange }: Awaited<ReturnType<typeof anExchange>>) => {
+  const cancelledAndOneUnitBack = async ({
+    original,
+    itemId,
+    exchange,
+  }: Awaited<ReturnType<typeof kit.confirmedExchange>>) => {
     await kit.cancelAsStaff(exchange);
     await kit.process(await kit.opened(original.codOrderId, { itemId, quantity: 1 }));
   };
@@ -42,7 +39,7 @@ describe('an unconfirmed exchange parcel', { timeout: TEST_TIMEOUT_MS }, () => {
     ['after-delivery', 'processed'],
   ];
   const followedByP5 = async () => {
-    const made = await anExchange();
+    const made = await kit.confirmedExchange();
     const { parcelId } = await takenOver(() => cancelledAndOneUnitBack(made), made.exchange);
     return { ...made, parcelId };
   };
@@ -53,9 +50,9 @@ describe('an unconfirmed exchange parcel', { timeout: TEST_TIMEOUT_MS }, () => {
     }
   };
 
-  it('found after "never sent" blocks another exchange and is not followed', async () => {
+  it('found after "never sent" blocks another exchange until a member has its order made', async () => {
     // Arrange
-    const made = await anExchange();
+    const made = await kit.confirmedExchange();
     const { parcelId, numberAtCarrier } = await unconfirmed(true, made.exchange);
     await saidNeverSent(parcelId);
     await cancelledAndOneUnitBack(made);

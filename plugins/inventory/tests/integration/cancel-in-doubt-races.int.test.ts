@@ -95,10 +95,10 @@ describe('cancelling an order in doubt at the same time as another flow', { time
   });
 
   it.each([
-    ['the adjustment', ['count', 'release']],
-    ['the release', ['release', 'count']],
-  ] as const)('an adjustment and the units coming back both finish, %s first', async (first, turns) => {
-    const { variantId, itemId, order, parcelId } = await inDoubt(`Adjusted while released, ${first}`);
+    ['the count', ['count', 'release'], 2],
+    ['the release', ['release', 'count'], 4],
+  ] as const)('a count of one less and the units coming back both finish, %s first', async (first, turns, onHand) => {
+    const { variantId, itemId, order, parcelId } = await inDoubt(`Counted while released, ${first}`);
     const sides = {
       count: async (): Promise<unknown> => (await stock.adjust(itemId, { delta: -1, reason: 'stock_count' })).status,
       release: async (): Promise<unknown> => (await settle(order, { parcelId, answer: 'neverSent' })).status,
@@ -111,7 +111,7 @@ describe('cancelling an order in doubt at the same time as another flow', { time
     );
 
     expect(finished).toEqual([200, 200].map((value) => ({ status: 'fulfilled', value })));
-    expect(await kit.levelOf(variantId)).toEqual({ onHand: 4, allocated: 2 });
+    expect(await kit.levelOf(variantId)).toEqual({ onHand, allocated: 2 });
     await kit.expectBooksToAgree(variantId);
   });
 });
