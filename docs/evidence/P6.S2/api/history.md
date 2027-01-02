@@ -5,22 +5,23 @@ The movements at one location, with both ends of a transfer and the closed locat
 ### At the depot
 
 ```http
-GET http://127.0.0.1:23100/inventory/history?locationId=263626029178818560
+GET http://127.0.0.1:23100/inventory/history?locationId=264925159498977280
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"839-Y7FH1drzK8MNIz51JT1Qb72+nZs"
-date: Tue, 29 Dec 2026 11:18:18 GMT
+etag: W/"885-xmHKnsrjgSboi2ucEXvAcgP4x4w"
+date: Sat, 02 Jan 2027 01:22:03 GMT
 
 {
   "items": [
     {
-      "id": "263626671523893248",
+      "id": "264926174822535168",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -28,7 +29,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T11:18:16.438Z",
+      "recordedAt": "2027-01-02T01:22:02.168Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -45,10 +46,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626670945079296",
+      "id": "264926174507962368",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -56,7 +58,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T11:18:16.300Z",
+      "recordedAt": "2027-01-02T01:22:02.093Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -73,10 +75,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626061126828032",
+      "id": "264925204252196864",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -84,13 +87,13 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:50.908Z",
+      "recordedAt": "2027-01-02T01:18:10.766Z",
       "quantity": 1,
       "member": null,
       "order": {
-        "id": "263626048359370752",
+        "id": "264925190364860416",
         "orderNumber": "#00000002",
-        "parcelId": "263626060401217537",
+        "parcelId": "264925202285072385",
         "returnId": null
       },
       "location": {
@@ -103,10 +106,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626037496123392",
+      "id": "264925166310526976",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -114,7 +118,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:45.274Z",
+      "recordedAt": "2027-01-02T01:18:01.716Z",
       "quantity": 8,
       "member": {
         "id": "2",
@@ -135,8 +139,8 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T11:18:16.438Z_263626671523893248",
-    "endCursor": "2026-12-29T11:15:45.274Z_263626037496123392",
+    "startCursor": "2027-01-02T01:22:02.168Z_264926174822535168",
+    "endCursor": "2027-01-02T01:18:01.716Z_264925166310526976",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -152,16 +156,17 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1b7b-3zDsHMff58AdsSbwP4OKCYljqQg"
-date: Tue, 29 Dec 2026 11:18:18 GMT
+etag: W/"1eab-k+cf2PjBH5bmaGT05tmThGOpiW8"
+date: Sat, 02 Jan 2027 01:22:03 GMT
 
 {
   "items": [
     {
-      "id": "263626671536476160",
+      "id": "264926174839312384",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -169,7 +174,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "damaged",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T11:18:16.441Z",
+      "recordedAt": "2027-01-02T01:22:02.172Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -181,10 +186,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626671523893248",
+      "id": "264926174822535168",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -192,7 +198,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T11:18:16.438Z",
+      "recordedAt": "2027-01-02T01:22:02.168Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -209,10 +215,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626670945079296",
+      "id": "264926174507962368",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -220,7 +227,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T11:18:16.300Z",
+      "recordedAt": "2027-01-02T01:22:02.093Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -237,10 +244,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626662392889344",
+      "id": "264926166186459136",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -248,13 +256,13 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T11:18:14.261Z",
+      "recordedAt": "2027-01-02T01:22:00.109Z",
       "quantity": 1,
       "member": null,
       "order": {
-        "id": "263626050255196160",
+        "id": "264925192373932032",
         "orderNumber": "#00000003",
-        "parcelId": "263626661457563649",
+        "parcelId": "264926165146275841",
         "returnId": null
       },
       "location": {
@@ -267,10 +275,42 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626076050165760",
+      "id": "264925223193673728",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
+      "itemName": "Synthetic linen bag - Red",
+      "itemSku": "",
+      "kind": "units",
+      "reason": "order_dispatched",
+      "bucket": "shelf",
+      "direction": "out",
+      "note": null,
+      "recordedAt": "2027-01-02T01:18:15.282Z",
+      "quantity": 1,
+      "member": null,
+      "order": {
+        "id": "264925221918609408",
+        "orderNumber": "#00000004",
+        "parcelId": "264925222493229057",
+        "returnId": null
+      },
+      "location": {
+        "name": "Demo Store",
+        "transfer": null,
+        "closed": null
+      },
+      "price": null,
+      "previousPrice": null,
+      "isAlreadyPaid": false
+    },
+    {
+      "id": "264925216981913600",
+      "storeId": "<STORE_DEMO>",
+      "productId": "45",
+      "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -278,14 +318,14 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:54.466Z",
+      "recordedAt": "2027-01-02T01:18:13.801Z",
       "quantity": 1,
       "member": null,
       "order": {
-        "id": "263626046425796608",
+        "id": "264925188565504000",
         "orderNumber": "#00000001",
-        "parcelId": "263626050922090497",
-        "returnId": "263626074120781824"
+        "parcelId": "264925193007271937",
+        "returnId": "264925215589400576"
       },
       "location": {
         "name": "Demo Store",
@@ -297,10 +337,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626069729349632",
+      "id": "264925211676119040",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -308,7 +349,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:52.959Z",
+      "recordedAt": "2027-01-02T01:18:12.533Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -328,10 +369,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626069720961024",
+      "id": "264925211667730432",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -339,7 +381,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:52.957Z",
+      "recordedAt": "2027-01-02T01:18:12.533Z",
       "quantity": 1,
       "member": {
         "id": "2",
@@ -359,10 +401,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626061126828032",
+      "id": "264925204252196864",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -370,13 +413,13 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:50.908Z",
+      "recordedAt": "2027-01-02T01:18:10.766Z",
       "quantity": 1,
       "member": null,
       "order": {
-        "id": "263626048359370752",
+        "id": "264925190364860416",
         "orderNumber": "#00000002",
-        "parcelId": "263626060401217537",
+        "parcelId": "264925202285072385",
         "returnId": null
       },
       "location": {
@@ -389,10 +432,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626051937107968",
+      "id": "264925193930014720",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -400,13 +444,13 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:48.717Z",
+      "recordedAt": "2027-01-02T01:18:08.305Z",
       "quantity": 1,
       "member": null,
       "order": {
-        "id": "263626046425796608",
+        "id": "264925188565504000",
         "orderNumber": "#00000001",
-        "parcelId": "263626050922090497",
+        "parcelId": "264925193007271937",
         "returnId": null
       },
       "location": {
@@ -419,10 +463,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626037848444928",
+      "id": "264925166608322560",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -430,7 +475,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:45.358Z",
+      "recordedAt": "2027-01-02T01:18:01.787Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -450,10 +495,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626037835862016",
+      "id": "264925166595739648",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -461,7 +507,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:45.355Z",
+      "recordedAt": "2027-01-02T01:18:01.787Z",
       "quantity": 2,
       "member": {
         "id": "2",
@@ -481,10 +527,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626037496123392",
+      "id": "264925166310526976",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -492,7 +539,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:45.274Z",
+      "recordedAt": "2027-01-02T01:18:01.716Z",
       "quantity": 8,
       "member": {
         "id": "2",
@@ -512,10 +559,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626037483540480",
+      "id": "264925166297944064",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -523,7 +571,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "out",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:45.271Z",
+      "recordedAt": "2027-01-02T01:18:01.716Z",
       "quantity": 8,
       "member": {
         "id": "2",
@@ -543,10 +591,11 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "isAlreadyPaid": false
     },
     {
-      "id": "263626028100882432",
+      "id": "264925158681088000",
       "storeId": "<STORE_DEMO>",
       "productId": "45",
       "variantId": "73",
+      "packagingId": null,
       "itemName": "Synthetic linen bag - Red",
       "itemSku": "",
       "kind": "units",
@@ -554,7 +603,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "bucket": "shelf",
       "direction": "in",
       "note": null,
-      "recordedAt": "2026-12-29T11:15:43.034Z",
+      "recordedAt": "2027-01-02T01:17:59.901Z",
       "quantity": 20,
       "member": {
         "id": "2",
@@ -572,8 +621,8 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
     }
   ],
   "pageInfo": {
-    "startCursor": "2026-12-29T11:18:16.441Z_263626671536476160",
-    "endCursor": "2026-12-29T11:15:43.034Z_263626028100882432",
+    "startCursor": "2027-01-02T01:22:02.172Z_264926174839312384",
+    "endCursor": "2027-01-02T01:17:59.901Z_264925158681088000",
     "hasNextPage": false,
     "hasPreviousPage": false
   }
@@ -583,14 +632,14 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
 ### Another business names the location: nothing
 
 ```http
-GET http://127.0.0.1:23100/inventory/history?locationId=263626029178818560
+GET http://127.0.0.1:23100/inventory/history?locationId=264925159498977280
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"69-4x9o2SxvxMRgsZiVWa63wktb8WQ"
-date: Tue, 29 Dec 2026 11:18:18 GMT
+date: Sat, 02 Jan 2027 01:22:03 GMT
 
 {
   "items": [],

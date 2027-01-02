@@ -14,7 +14,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S2 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-SCREEN_COUNT=136
+SCREEN_COUNT=208
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -36,11 +36,15 @@ ev_signins
 . scripts/evidence/P6.S1-stock-sheet.sh
 # shellcheck source=P6.S2-api.sh
 . scripts/evidence/P6.S2-api.sh
+# shellcheck source=P6.S2-packaging-api.sh
+. scripts/evidence/P6.S2-packaging-api.sh
 
 setup_people
 begin_transcripts
 seed_locations
+seed_packaging
 seed_parcels_from_places
+follow_packaging
 short_default
 one_location_store
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
@@ -49,31 +53,38 @@ write_facts() {
   F="$work/facts.json" node -e 'require("fs").writeFileSync(process.env.F, process.argv[1])' "$(vars "{
     owner:'$OWNER',member:'$CLERK',channelToken:'$demo',storeId:'$demo_store',oneChannelToken:'$en',oneStoreId:'$en_store',
     product:'$BAG',oneProduct:'$TOTE',red:'$red',blue:'$blue',depot:'$depot',shop:'$shop',depotName:'$DEPOT_NAME',shopName:'$SHOP_NAME',
+    boxName:'$BOX_NAME',giftName:'$GIFT_NAME',paperName:'$PAPER_NAME',scarf:'$SCARF',
     hub:'$HUB_NAME',account:'Places courier',returnId:'$waiting_return',short:{id:'${IDS[short]}',number:'${NUMBERS[short]}'}}")"
 }
 
 screens() {
-  local group=$1 tag
+  local script=$1 group=$2 tag
   for tag in ar-desktop ar-mobile en-desktop en-mobile; do
     reset_limits
-    timeout 600 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/evidence/P6.S2-screens.mjs \
+    timeout 600 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "scripts/evidence/$script.mjs" \
       "$api/dashboard" "$work/shots" "$work/facts.json" "$tag" "$group" >>"$work/shots.txt" \
-      2> >(command tee -a "$work/screens.log" >&2) || MISMATCHES+=("location screens $group $tag failed")
+      2> >(command tee -a "$work/screens.log" >&2) || MISMATCHES+=("$script $group $tag failed")
   done
 }
 
 write_facts
-screens owner
-screens one-location
+screens P6.S2-screens owner
+screens P6.S2-packaging-screens owner
+screens P6.S2-screens one-location
+screens P6.S2-packaging-screens empty
 as_member inventory.stock.view inventory.locations.view
-screens view-only
+screens P6.S2-screens view-only
+as_member inventory.packaging.view
+screens P6.S2-packaging-screens view-only
 as_member inventory.stock.view
-screens no-key
+screens P6.S2-screens no-key
+screens P6.S2-packaging-screens no-key
 as_owner
 command cp -f "$work"/shots/*.png "$out/screens/" || MISMATCHES+=("no screenshot was kept")
 shots=$(command ls "$out/screens" | command wc -l)
 ((shots == SCREEN_COUNT)) || MISMATCHES+=("$shots screenshots, wanted $SCREEN_COUNT")
 
+packaging_reads_api
 send_short_from_main
 writes_at_location_api
 reads_api
@@ -83,15 +94,15 @@ consolidate_api
 
 {
   command cat <<README
-# Evidence for P6.S2 (stock locations and transfers)
+# Evidence for P6.S2 (stock locations, transfers and packaging)
 
-Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S2.sh\` (with \`P6.S2-api.sh\`, \`P6.S2-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic. No carrier was called: the parcels go with a courier of the business. What the screenshots show is in [\`scripts/evidence/P6.S2-seen.md\`](../../../scripts/evidence/P6.S2-seen.md).
+Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S2.sh\` (with \`P6.S2-api.sh\`, \`P6.S2-screens.mjs\`, their \`P6.S2-packaging-*\` twins and \`scripts/evidence/lib/*\`). Data is synthetic. No carrier was called: the parcels go with a courier of the business. What the screenshots show is in [\`scripts/evidence/P6.S2-seen.md\`](../../../scripts/evidence/P6.S2-seen.md).
 
 - Image tagged \`$built_tag\`, last image-relevant commit \`$image_commit\`.
 
 ## Screens
 
-\`screens/places-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
+\`screens/{places,packaging}-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
 
 ## API transcripts
 

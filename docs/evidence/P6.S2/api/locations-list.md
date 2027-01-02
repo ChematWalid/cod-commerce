@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"b8-DwZSMcSwdhX6+ACmFlhcUO2X/rg"
-date: Tue, 29 Dec 2026 11:15:43 GMT
+etag: W/"b8-6dr/CM0Ofh9ddZ6l/w2H0pGigfE"
+date: Sat, 02 Jan 2027 01:17:59 GMT
 
 {
   "locations": [
@@ -40,8 +40,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2f0-F94woO967NK0PmHTi5T+hkzRMBY"
-date: Tue, 29 Dec 2026 11:15:46 GMT
+etag: W/"2f0-I1w1eKNM85+fs/E5Eu+Hw71+WLA"
+date: Sat, 02 Jan 2027 01:18:02 GMT
 
 {
   "locations": [
@@ -57,7 +57,7 @@ date: Tue, 29 Dec 2026 11:15:46 GMT
       "isOpen": true
     },
     {
-      "id": "263626029178818560",
+      "id": "264925159498977280",
       "name": "Oran depot",
       "kind": "warehouse",
       "wilayaCode": "31",
@@ -68,7 +68,7 @@ date: Tue, 29 Dec 2026 11:15:46 GMT
       "isOpen": true
     },
     {
-      "id": "263626029711495168",
+      "id": "264925160056819712",
       "name": "محل باب الوادي",
       "kind": "shop",
       "wilayaCode": "16",
@@ -79,7 +79,7 @@ date: Tue, 29 Dec 2026 11:15:46 GMT
       "isOpen": true
     },
     {
-      "id": "263626030206423040",
+      "id": "264925160534970368",
       "name": "Old transit hub",
       "kind": "carrier_hub",
       "wilayaCode": "09",
@@ -99,17 +99,17 @@ date: Tue, 29 Dec 2026 11:15:46 GMT
 GET http://127.0.0.1:23100/inventory/locations
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
-Idempotency-Key: c0d60873-7d29-43d0-a3f7-6dba399145e8
+Idempotency-Key: ae6d04d4-41f3-4242-abd8-92dde0608df9
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7e-ngE7IyD3L59SYWL5mB4eKCstLnQ"
-date: Tue, 29 Dec 2026 11:15:46 GMT
+etag: W/"7e-zfXVtrt9bJZF3Ltn2uSd1SKowo8"
+date: Sat, 02 Jan 2027 01:18:03 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:15:46.879Z",
+  "timestamp": "2027-01-02T01:18:03.148Z",
   "path": "/inventory/locations"
 }
 ```
@@ -120,12 +120,12 @@ date: Tue, 29 Dec 2026 11:15:46 GMT
 GET http://127.0.0.1:23100/inventory/locations
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
-Idempotency-Key: ccd2fe53-9bc3-4330-8a1e-5de3be276b6f
+Idempotency-Key: f3742d3a-bb69-4b18-ad50-8a6c56443365
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"ba-N6XEAPHp9SMMWW9yGKf/4jpAFFY"
-date: Tue, 29 Dec 2026 11:15:46 GMT
+etag: W/"ba-TbiaWQvQ5w/H0Z4/6MPoM2nbA6g"
+date: Sat, 02 Jan 2027 01:18:03 GMT
 
 {
   "locations": [
@@ -153,8 +153,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"ba-N6XEAPHp9SMMWW9yGKf/4jpAFFY"
-date: Tue, 29 Dec 2026 11:18:18 GMT
+etag: W/"ba-TbiaWQvQ5w/H0Z4/6MPoM2nbA6g"
+date: Sat, 02 Jan 2027 01:22:04 GMT
 
 {
   "locations": [

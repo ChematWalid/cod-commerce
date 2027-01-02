@@ -38,7 +38,10 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended 
   const service = new ReverseReturnService({
     orders: { sync: (_scope, _order, ids) => called(`sync ${ids.join()}`, undefined) },
     locks: {
-      order: () => called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null, place: 'away' }),
+      order: () =>
+        called('order', {
+          ...{ names: new Map([['42', 'Kaftan']]), lostEndId: null, place: 'away', hasReachedBuyer: false },
+        }),
       dispatchedParcel: () => called('parcel', PARCEL),
       stock: (_scope, ids) => called(`stock ${[...new Set(ids)].join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
@@ -73,6 +76,7 @@ function reversalWorld({ isCounted = true, damaged = 1, shelfCounts = 0, mended 
         return Promise.resolve();
       },
     },
+    packaging: { lockAll: (_scope, orders) => called(`packaging of ${String(orders.length)}`, undefined) },
   });
   const undo = (...returnIds: string[]) =>
     service.apply(
@@ -108,15 +112,17 @@ describe('stock undoing a return that never happened', () => {
 
     await undo('80');
 
-    expect(calls.slice(3)).toEqual(['order', 'sync 42', 'reverse 80', 'stock 42', 'sync 42']);
+    expect(calls.slice(4)).toEqual(['order', 'sync 42', 'reverse 80', 'stock 42', 'sync 42']);
   });
 
-  it('locks every order, then every parcel, then all their stock at once, before it undoes the first', async () => {
+  it('locks every order, then every parcel, then all their stock and all their packaging at once, before it undoes the first', async () => {
     const { undo, calls } = reversalWorld();
 
     await undo('80', '81');
 
-    expect(calls.slice(0, 6)).toEqual(['order', 'order', 'parcel', 'parcel', 'stock 41,42', 'order']);
+    expect(calls.slice(0, 7)).toEqual([
+      ...['order', 'order', 'parcel', 'parcel', 'stock 41,42', 'packaging of 2', 'order'],
+    ]);
     expect(calls.filter((call) => call.startsWith('reverse'))).toEqual(['reverse 80', 'reverse 81']);
   });
 

@@ -1,12 +1,12 @@
-# Evidence for P6.S2 (stock locations and transfers)
+# Evidence for P6.S2 (stock locations, transfers and packaging)
 
-Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S2.sh` (with `P6.S2-api.sh`, `P6.S2-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic. No carrier was called: the parcels go with a courier of the business. What the screenshots show is in [`scripts/evidence/P6.S2-seen.md`](../../../scripts/evidence/P6.S2-seen.md).
+Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S2.sh` (with `P6.S2-api.sh`, `P6.S2-screens.mjs`, their `P6.S2-packaging-*` twins and `scripts/evidence/lib/*`). Data is synthetic. No carrier was called: the parcels go with a courier of the business. What the screenshots show is in [`scripts/evidence/P6.S2-seen.md`](../../../scripts/evidence/P6.S2-seen.md).
 
-- Image tagged `cod-platform:evidence-60887586`, last image-relevant commit `60887586dcb0bf285cbe6ec9d6d21d7ad834ed29`.
+- Image tagged `cod-platform:evidence-b6e6a0ae`, last image-relevant commit `b6e6a0ae757fa4d1dba87e51607004e878f99f0d`.
 
 ## Screens
 
-`screens/places-<screen>-{ar,en}-{desktop,mobile}.png`, desktop and 390 px.
+`screens/{places,packaging}-<screen>-{ar,en}-{desktop,mobile}.png`, desktop and 390 px.
 
 ## API transcripts
 
@@ -25,6 +25,11 @@ Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `
 | [`api/location-reopen.md`](api/location-reopen.md) | POST /inventory/locations/:id/reopen |
 | [`api/location-update.md`](api/location-update.md) | PATCH /inventory/locations/:id |
 | [`api/locations-list.md`](api/locations-list.md) | GET /inventory/locations |
+| [`api/packaging-adjust.md`](api/packaging-adjust.md) | POST /inventory/packages/adjust/:id |
+| [`api/packaging-create.md`](api/packaging-create.md) | POST /inventory/packages |
+| [`api/packaging-history.md`](api/packaging-history.md) | GET /inventory/history, with packaging |
+| [`api/packaging-list.md`](api/packaging-list.md) | GET /inventory/packages |
+| [`api/packaging-update.md`](api/packaging-update.md) | PATCH /inventory/packages/:id |
 | [`api/return-process.md`](api/return-process.md) | POST /orders/returns/process/:id |
 | [`api/stock-list.md`](api/stock-list.md) | GET /inventory |
 | [`api/transfer.md`](api/transfer.md) | POST /inventory/transfers |

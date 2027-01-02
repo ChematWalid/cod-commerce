@@ -4,6 +4,7 @@ import { ACTIVITY_ENTITY_TYPES as T, type ActivityAction, type ActivityEntityTyp
 import { Injectable } from '@nestjs/common';
 import { EventBus } from '@vendure/core';
 import type { LocationActivity, LocationActivityLog } from '../domain/ports/locations.port';
+import type { PackagingActivity, PackagingActivityLog } from '../domain/ports/packaging.port';
 import type { StockActivity, StockActivityLog, StockCaller } from '../domain/ports/stock-desk.port';
 import type { SheetActivity, SheetActivityLog } from '../domain/ports/stock-sheet.port';
 import { contextOf } from './scope-context';
@@ -17,7 +18,9 @@ interface ActivityEntry {
 }
 
 @Injectable()
-export class StockActivityAdapter implements StockActivityLog, LocationActivityLog, SheetActivityLog {
+export class StockActivityAdapter
+  implements StockActivityLog, LocationActivityLog, SheetActivityLog, PackagingActivityLog
+{
   constructor(
     private readonly events: EventBus,
     private readonly ips: ClientIpResolver,
@@ -41,6 +44,17 @@ export class StockActivityAdapter implements StockActivityLog, LocationActivityL
       entityType: T.STOCK_LOCATION,
       entityId: locationId,
       diff: { name, ...(changedFields === undefined ? {} : { changedFields }) },
+    });
+  }
+
+  recordPackaging(caller: StockCaller, activity: PackagingActivity): Promise<void> {
+    const { action, packagingId, name, ...more } = activity;
+    return this.publish(caller, {
+      action,
+      summary: `Packaging changed: ${name}`,
+      entityType: T.PACKAGING,
+      entityId: packagingId,
+      diff: { name, ...more },
     });
   }
 

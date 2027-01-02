@@ -26,6 +26,7 @@ describe('activity target', () => {
       'rbac.target-carrier-account',
       'rbac.target-stock-item',
       'rbac.target-stock-location',
+      'rbac.target-packaging',
       'rbac.target-stock-sheet',
       'rbac.target-product-study',
       'rbac.target-wallet',

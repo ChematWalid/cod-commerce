@@ -159,7 +159,7 @@ describe('a whole exchange', () => {
       const dispatch = page.getByRole('dialog');
       await expect.poll(() => dispatch.getByRole('combobox').innerText()).toContain(ACCOUNT);
       await dispatch.getByRole('button', { name: 'Dispatch', exact: true }).click();
-      await page.getByText('Successfully dispatched 1 out of 1 order(s)').first().waitFor();
+      await page.getByText('Successfully dispatched 1 out of 1 order').first().waitFor();
 
       await page.goto(`${DASHBOARD_URL}/tracking`, { waitUntil: 'domcontentloaded' });
       await page.getByRole('searchbox', { name: 'Search number, name, phone' }).fill(exchange.orderNumber);
