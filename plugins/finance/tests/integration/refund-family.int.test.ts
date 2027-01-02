@@ -76,7 +76,9 @@ async function ordersOf(business: BusinessFixture) {
   const paid = async (key: string, amount: number): Promise<string> => {
     const answer = await pay(key, amount);
     expect(answer.status, answer.text).toBe(201);
-    return (answer.body as PostedView).id;
+    const { id } = answer.body as PostedView;
+    if (id === null) throw new Error(`the payment of ${key} has no id`);
+    return id;
   };
   const given = async (): Promise<number> => FULL_WALLET - Number((await listed(walletId))?.balance);
   return { ...seed, walletId, happened, refundOf, pay, paid, given };
