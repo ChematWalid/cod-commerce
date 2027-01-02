@@ -6,7 +6,7 @@ import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-ki
 import { OpenShipmentsQuery, openShipmentsStatement } from '../../infrastructure/open-shipments.query';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { parcelDoubtKit } from './parcel-doubt-kit';
-import { planOf, rowsRead } from './plan-kit';
+import { mostRowsInAStep, planOf } from './plan-kit';
 import { stockApiKit } from './stock-api-kit';
 import { stockReadsKit } from './stock-reads-kit';
 
@@ -19,6 +19,8 @@ const reads = stockReadsKit(dispatching);
 const { settle, inDoubt } = parcelDoubtKit(suite, dispatching, kit);
 
 const SOLD_BEFORE = 5_000;
+const NOT_FINISHED = 20;
+const FEW_ROWS = 200;
 const VIEW_STOCK: PermissionKey = 'inventory.stock.view';
 const numberOf = async (order: ConfirmedOrder) => String((await dispatching.orderRowOf(order))['orderNumber']);
 
@@ -73,6 +75,11 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     const copied = (id: string) => `'id', 1000000000 + n, '${id}', 1000000000 + n`;
     await kit.sql(`
       SET LOCAL session_replication_role = replica;
+      INSERT INTO cod_order SELECT copy.*
+        FROM cod_order o, generate_series(1, ${String(SOLD_BEFORE)}) n, LATERAL jsonb_populate_record(o,
+          jsonb_build_object(${copied('orderId')}, 'orderNumber', NULL, 'quoteHash', NULL,
+            'status', CASE WHEN n <= ${String(NOT_FINISHED)} THEN 'Confirmed' ELSE 'Delivered' END)) copy
+        WHERE o.id = ${order.codOrderId};
       INSERT INTO order_line SELECT (jsonb_populate_record(l, jsonb_build_object(${copied('orderId')}))).*
         FROM order_line l, generate_series(1, ${String(SOLD_BEFORE)}) n WHERE l."productVariantId" = ${variantId};
       INSERT INTO order_line_reference SELECT (jsonb_populate_record(r, jsonb_build_object(${copied('orderLineId')},
@@ -91,8 +98,8 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     const plan = await planOf(kit.sql, openShipmentsStatement(scope, [kit.storeOf(kit.a()).id], [variantId]));
 
     expect((await listed(variantId))?.inDoubt).toMatchObject([{ units: 2 }]);
-    expect(rowsRead(plan, 'order_line')).toBeLessThan(200);
-    expect(rowsRead(plan, 'fulfillment')).toBeLessThan(200);
+    expect(mostRowsInAStep(plan)).toBeGreaterThan(NOT_FINISHED);
+    expect(mostRowsInAStep(plan)).toBeLessThan(FEW_ROWS);
   });
 
   it('are never told to another business', async () => {

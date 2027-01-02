@@ -20,8 +20,13 @@ export async function planOf(sql: Sql, [statement, parameters]: readonly [string
 
 /** The rows a plan reads of `table`, its partitions included. */
 export function rowsRead(node: PlanNode, table: string): number {
-  const { 'Actual Rows': rows, 'Actual Loops': loops, 'Rows Removed by Filter': removed = 0 } = node;
   const isRead = new RegExp(`^${table}(_p?\\d[\\d_]*)?$`, 'u').test(node['Relation Name'] ?? '');
-  const own = isRead ? (rows + removed) * loops : 0;
+  const own = isRead ? rowsOf(node) : 0;
   return (node.Plans ?? []).reduce((sum, child) => sum + rowsRead(child, table), own);
 }
+
+const rowsOf = ({ 'Actual Rows': rows, 'Actual Loops': loops, 'Rows Removed by Filter': removed = 0 }: PlanNode) =>
+  (rows + removed) * loops;
+
+export const mostRowsInAStep = (node: PlanNode): number =>
+  Math.max(rowsOf(node), ...(node.Plans ?? []).map(mostRowsInAStep));
