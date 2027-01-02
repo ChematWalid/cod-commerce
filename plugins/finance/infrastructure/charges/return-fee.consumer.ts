@@ -2,28 +2,17 @@ import {
   type OutboxConsumer,
   OutboxConsumerRegistry,
   type OutboxDelivery,
-  OutboxParkError,
+  payloadOf,
 } from '@cod/plugin-platform-outbox';
-import {
-  type ParcelStatusChangedPayload,
-  parcelStatusChangedPayloadSchema,
-  type QueueName,
-  type TenantScope,
-} from '@cod/shared';
+import { type ParcelStatusChangedPayload, parcelStatusChangedPayloadSchema, type TenantScope } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { type FeePosting, PostReturnFeeService } from '../../application/charges/post-return-fee.service';
 import { EndedParcelsAdapter } from '../ended-parcels.adapter';
+import { FINANCE_EVENTS_QUEUE, handleFinanceEvent } from '../finance-event.handling';
 import { FinanceEventSignals } from '../finance-event.signals';
 
 export const FINANCE_RETURN_FEE_CONSUMER = 'finance-return-fee';
-const ORDER_EFFECTS_QUEUE: QueueName = 'order-effects';
 const SOURCE = 'return-fee';
-
-function heardOf({ topic, payload }: OutboxDelivery): ParcelStatusChangedPayload {
-  const { data } = parcelStatusChangedPayloadSchema.safeParse(payload);
-  if (data === undefined) throw new OutboxParkError(`the ${topic} delivery is malformed`);
-  return data;
-}
 
 @Injectable()
 export class ReturnFeeConsumer implements OnModuleInit {
@@ -38,19 +27,15 @@ export class ReturnFeeConsumer implements OnModuleInit {
     const consumer: OutboxConsumer = {
       name: FINANCE_RETURN_FEE_CONSUMER,
       topics: ['parcel.status_changed'],
-      queue: ORDER_EFFECTS_QUEUE,
+      queue: FINANCE_EVENTS_QUEUE,
       handle: (delivery, scope) => this.handle(delivery, scope),
     };
     this.registry.register(consumer);
   }
 
-  async handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
-    try {
-      await this.signals.handled(scope, SOURCE, await this.charged(heardOf(delivery), scope));
-    } catch (error: unknown) {
-      this.signals.failed(SOURCE, delivery, error);
-      throw error;
-    }
+  handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
+    const heard = { signals: this.signals, source: SOURCE, delivery, scope } as const;
+    return handleFinanceEvent(heard, () => this.charged(payloadOf(parcelStatusChangedPayloadSchema, delivery), scope));
   }
 
   private async charged(moved: ParcelStatusChangedPayload, scope: TenantScope): Promise<FeePosting> {
