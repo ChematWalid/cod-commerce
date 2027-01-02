@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CostListsService } from '../../application/costs/cost-lists.service';
 import type { ListedAdSpend } from '../../domain/ports/ad-spends.port';
 import type { ListedExpense, ListedExpenseEntry } from '../../domain/ports/expenses.port';
@@ -39,7 +39,7 @@ function listed() {
     adSpends: { ...ports.adSpends, ...reading(SPENDS) },
   });
   const pageOf = {
-    expenses: () => service.expenses(SCOPE, PAGE),
+    expenses: () => service.expenses(SCOPE, { isWithoutWallet: false }, PAGE),
     entries: () => service.entries(SCOPE, {}, PAGE),
     adSpends: () => service.adSpends(SCOPE, {}, PAGE),
   };
@@ -55,5 +55,22 @@ describe('the product of a row', () => {
     const named = rows.flatMap((row) => ('productName' in row ? [[row.id, row.productName]] : []));
     expect(Object.fromEntries(named)).toEqual({ 1: 'Watch', 2: null, 3: 'Watch', 4: null });
     expect(productNamesOf.mock.calls.map(([, ids]) => [...ids].sort())).toEqual([['50', '51']]);
+  });
+});
+
+describe('the costs asked for', () => {
+  it.each([
+    [undefined, undefined],
+    [30, '2027-02-14'],
+  ])('within %s days fall due up to the last day of the forecast, %s', async (dueWithin, dueBy) => {
+    vi.useFakeTimers({ now: new Date('2027-01-15T09:00:00Z') });
+    const { ports } = costWorld();
+    const latestFirst = vi.fn<typeof ports.expenses.latestFirst>(() => Promise.resolve([]));
+    const service = new CostListsService({ ...ports, expenses: { ...ports.expenses, latestFirst } });
+
+    await service.expenses(SCOPE, { isWithoutWallet: true, dueWithin }, PAGE);
+
+    vi.useRealTimers();
+    expect(latestFirst.mock.calls[0]?.[1]).toEqual({ today: '2027-01-15', isWithoutWallet: true, dueBy });
   });
 });

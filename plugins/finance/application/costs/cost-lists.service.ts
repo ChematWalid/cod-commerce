@@ -2,6 +2,7 @@ import {
   type AdOfProductView,
   type AdSpendView,
   type CorrectionView,
+  daysAfter,
   dzdOf,
   type ExchangeRateView,
   type ExpenseEntryView,
@@ -21,7 +22,7 @@ import { wholeMonthsOf } from '../../domain/costs/salaries';
 import { newestOf, type Page, pageOf, type PagePosition, type PageWindow } from '../../domain/page';
 import type { ListedAdSpend } from '../../domain/ports/ad-spends.port';
 import type { ListedExchangeRate } from '../../domain/ports/exchange-rates.port';
-import type { BookedDays, ListedExpense, ListedExpenseEntry } from '../../domain/ports/expenses.port';
+import type { BookedDays, ListedExpense, ListedExpenseEntry, ListedExpenses } from '../../domain/ports/expenses.port';
 import type { ListedSalary, SalariesOfMonth } from '../../domain/ports/salaries.port';
 import type { CostPorts } from './cost-ports';
 
@@ -101,6 +102,10 @@ const readPage = async <Row extends PagePosition>(
   read: (window: PageWindow) => Promise<readonly Row[]>,
 ): Promise<Page<Row>> => pageOf(await read({ after, limit: limit + 1 }), limit);
 
+export interface AskedCosts extends Pick<ListedExpenses, 'isWithoutWallet'> {
+  readonly dueWithin?: number;
+}
+
 export class CostListsService {
   constructor(
     private readonly ports: Pick<
@@ -109,9 +114,15 @@ export class CostListsService {
     >,
   ) {}
 
-  async expenses(scope: TenantScope, page: PageWindow): Promise<Page<ExpenseView>> {
+  async expenses(
+    scope: TenantScope,
+    { isWithoutWallet, dueWithin }: AskedCosts,
+    page: PageWindow,
+  ): Promise<Page<ExpenseView>> {
     const today = todayOf(new Date());
-    const { rows, next } = await readPage(page, (window) => this.ports.expenses.latestFirst(scope, today, window));
+    const dueBy = dueWithin === undefined ? undefined : daysAfter(today, dueWithin);
+    const listed = { today, isWithoutWallet, dueBy };
+    const { rows, next } = await readPage(page, (window) => this.ports.expenses.latestFirst(scope, listed, window));
     const productNamed = await this.productsNamed(scope, rows);
     return { rows: rows.map((expense) => expenseView(expense, today, productNamed)), next };
   }

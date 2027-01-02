@@ -29,6 +29,12 @@ export interface DueAmount extends ExpenseDue {
   readonly amount: number;
 }
 
+export interface ListedExpenses {
+  readonly today: string;
+  readonly isWithoutWallet: boolean;
+  readonly dueBy?: string;
+}
+
 export interface Expenses extends WalletUses {
   insert(tx: TenantScope, expense: NewExpense & { readonly nextDueOn: string | null } & ByWhom): Promise<string>;
   lock(tx: TenantScope, id: string): Promise<Expense | null>;
@@ -37,7 +43,7 @@ export interface Expenses extends WalletUses {
   dueBy(scope: TenantScope, day: string): Promise<readonly Expense[]>;
   amountsOn(scope: TenantScope, dues: readonly ExpenseDue[]): Promise<readonly DueAmount[]>;
   noteChange(tx: TenantScope, expenseId: string, change: PastChange): Promise<void>;
-  latestFirst(scope: TenantScope, today: string, window: PageWindow): Promise<readonly ListedExpense[]>;
+  latestFirst(scope: TenantScope, listed: ListedExpenses, window: PageWindow): Promise<readonly ListedExpense[]>;
 }
 
 export interface ExpenseCharge extends DueAmount {

@@ -5,7 +5,7 @@ import {
   TenantRepositoryFactory,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import { RECURRING_SCHEDULES, type TenantScope } from '@cod/shared';
+import { DATED_SCHEDULES, RECURRING_SCHEDULES, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In, IsNull, LessThanOrEqual, Not } from 'typeorm';
 import { ExpenseAmountMissingError, ExpenseNotFoundError } from '../../domain/costs/cost-errors';
@@ -19,6 +19,7 @@ import type {
   ExpensePatch,
   Expenses,
   ListedExpense,
+  ListedExpenses,
   PastChange,
 } from '../../domain/ports/expenses.port';
 import { ExpenseAmountEntity } from './expense-amount.entity';
@@ -133,10 +134,18 @@ export class ExpenseRepository implements Expenses, ExpenseNames {
       .getExists();
   }
 
-  async latestFirst(scope: TenantScope, today: string, window: PageWindow): Promise<readonly ListedExpense[]> {
+  async latestFirst(
+    scope: TenantScope,
+    { today, isWithoutWallet, dueBy }: ListedExpenses,
+    window: PageWindow,
+  ): Promise<readonly ListedExpense[]> {
     const listed = tenantQuery(scope, this.expenses, 'expense')
       .addSelect(amountSql(DAY_SHOWN_SQL), 'amountShown')
       .setParameter('today', today);
+    if (dueBy !== undefined) listed.andWhere('expense.nextDueOn <= :dueBy', { dueBy });
+    if (isWithoutWallet) {
+      listed.andWhere('expense.walletId IS NULL AND expense.schedule IN (:...dated)', { dated: DATED_SCHEDULES });
+    }
     const { entities, raw } = await latestDayFirst(listed, 'expense.startsOn', window).getRawAndEntities<{
       readonly amountShown: string | null;
     }>();

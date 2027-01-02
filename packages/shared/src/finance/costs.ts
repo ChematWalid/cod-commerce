@@ -6,6 +6,7 @@ import categories from './expense-categories.json';
 import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
 import { EXPENSE_NAME_MAX } from './limits';
 import type { MemberNamesView } from './members';
+import { outlookWindowSchema } from './outlook';
 
 export type ExpenseCategory = keyof typeof categories;
 
@@ -64,7 +65,12 @@ export const expenseStopBodySchema = z.strictObject({ endsOn: z.iso.date(), ...o
 /** `amount` is what a booked cost or ad spend really was, 0 to cancel it. */
 export const bookedCorrectionBodySchema = z.strictObject({ amount: amountOrNoneSchema, note: noteSchema, ...once });
 
-export const expensesQuerySchema = z.strictObject(pageFields);
+/** `wallet` `none` keeps the costs a wallet could pay and none does; `dueWithin` those due in that many days. */
+export const expensesQuerySchema = z.strictObject({
+  wallet: z.literal('none').optional(),
+  dueWithin: outlookWindowSchema.optional(),
+  ...pageFields,
+});
 
 /** A list of what was booked from the day `from` to the day `to`, both in it. */
 export const bookedDaysQuerySchema = z
