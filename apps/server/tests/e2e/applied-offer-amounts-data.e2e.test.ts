@@ -39,7 +39,7 @@ describe('the migration that says what each offer took off old orders', () => {
     await client.query(
       `INSERT INTO "order" (id, code, state, "couponCodes", "shippingAddress", "billingAddress", "currencyCode",
          "subTotal", "subTotalWithTax", "customFieldsQuotediscounts")
-       VALUES ($1, 'amounts-' || $1::text, 'Pending', '', '{}', '{}', 'DZD', 0, 0, $2)`,
+       VALUES (CAST($1 AS integer), 'amounts-' || $1, 'Pending', '', '{}', '{}', 'DZD', 0, 0, $2)`,
       [id, quoteDiscounts],
     );
     await client.query(
@@ -47,7 +47,7 @@ describe('the migration that says what each offer took off old orders', () => {
          "deliveryType", "phoneE164", "customerName", "itemCount", "total", "discountTotal", "hasDiscount", "offerIds",
          "source", "channel", "signals", "lastStatusAt", "createdAt", "statusSince", "searchText", "buyerOrdersBefore",
          "appliedOffers")
-       VALUES ($1, $2, $2, $1, 'Pending', '16', 1601, 'home', '+213555000001', 'Buyer', 1, 100, 0, true, '{}',
+       VALUES (CAST($1 AS integer), $2, $2, $1, 'Pending', '16', 1601, 'home', '+213555000001', 'Buyer', 1, 100, 0, true, '{}',
          'storefront', 'storefront', '{}', now(), now(), now(), 'buyer', 0, $3)`,
       [id, BUSINESS, JSON.stringify(appliedOffers)],
     );
