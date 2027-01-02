@@ -9,7 +9,8 @@ const [lang, vp] = tag.split('-');
 const PHONE = { width: 390, height: 844 };
 const t = poCatalogue(lang, ['inventory', 'catalog']);
 
-const snap = (page, screen) => shoot(page, `options-${screen}-${tag}`, lang, { outDir, idle: false });
+const snap = (page, screen, options = {}) =>
+  shoot(page, `options-${screen}-${tag}`, lang, { outDir, idle: false, ...options });
 const open = (page, path) => page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
 const beginning = (id) => t(id).split('{')[0].trim();
 const ending = (id) => t(id).split('}').at(-1).trim();
@@ -96,7 +97,7 @@ async function removed(page) {
 async function movements(page) {
   await open(page, '/inventory/movements');
   await visible(page.getByText(beginning('inventory.entry-to-option')).filter({ hasText: 'gilet' })).waitFor();
-  await snap(page, 'movements');
+  await snap(page, 'movements', { whole: vp === 'mobile' });
 }
 
 const browser = await chromium.launch();
