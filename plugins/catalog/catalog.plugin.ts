@@ -43,6 +43,7 @@ import { PRODUCT_PROVIDERS } from './infrastructure/product.providers';
 import { configureUncountedNewVariants } from './infrastructure/uncounted-new-variants';
 import { VendureProductFactsQuery } from './infrastructure/vendure-product-facts.query';
 import { ProductNamesReader } from './infrastructure/product-names.reader';
+import { StoreProductsReader } from './infrastructure/store-products.reader';
 import { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 import { ProductParcelFactsReader } from './infrastructure/product-parcel-facts.reader';
 import { PackOptionsReader } from './infrastructure/pack-options.reader';
@@ -98,6 +99,7 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogPackUpkeep,
     CatalogProductCommands,
     ProductNamesReader,
+    StoreProductsReader,
     ProductOrderManagersReader,
     ProductParcelFactsReader,
     CatalogSellPastStock,
@@ -115,6 +117,7 @@ export const CATALOG_REST_CONTROLLERS = [
   exports: [
     CatalogProductQueries,
     ProductNamesReader,
+    StoreProductsReader,
     ProductOrderManagersReader,
     ProductParcelFactsReader,
     CatalogProductFactsReader,

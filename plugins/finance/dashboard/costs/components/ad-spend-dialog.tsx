@@ -1,5 +1,5 @@
 import { Modal, type StoreScope, SelectField } from '@cod/plugin-merchant-shell/shell-api';
-import { FINANCE_ROUTES } from '@cod/shared';
+import { FINANCE_ROUTES, platformLabelOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { Problem } from '../../components/atoms';
@@ -17,7 +17,6 @@ import {
   emptyAdSpendOn,
   isRateMissing,
   NO_AD,
-  platformLabelOf,
   readAdSpend,
 } from '../model/ad-spend-form';
 import { AdField } from './ad-field';
@@ -87,18 +86,12 @@ function Spent({ form, problems, today, onChange }: FieldsProps & { readonly tod
   );
 }
 
-function SpentFor({
-  scope,
-  access,
-  form,
-  onChange,
-}: Omit<FieldsProps, 'problems'> & Omit<AdSpendDialogProps, 'onClose'>) {
+function SpentFor({ scope, form, onChange }: Omit<FieldsProps, 'problems'> & Pick<AdSpendDialogProps, 'scope'>) {
   const { costFor, adId, note } = form;
   return (
     <>
       <CostForFields
         scope={scope}
-        picksProducts={access.picksProducts}
         costFor={costFor}
         onChange={(next) => {
           onChange({ costFor: next, adId: NO_AD });
@@ -160,7 +153,7 @@ export function AdSpendDialog(props: AdSpendDialogProps): ReactNode {
             change({ walletId });
           }}
         />
-        <SpentFor scope={scope} access={access} form={form} onChange={change} />
+        <SpentFor scope={scope} form={form} onChange={change} />
         <Problem error={saving.error} />
         {isRateMissing(saving.error) && (access.setsRates || access.correctsRates) && (
           <RateNeeded scope={scope} currency={currency} day={spentOn} onSet={saving.forgetError} />

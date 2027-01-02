@@ -13,7 +13,6 @@ const KEYS_OF = {
   correctsAdSpend: [K.correctAdSpend, K.viewAdSpend],
   setsRates: [K.editRates, K.viewAdSpend],
   correctsRates: [K.correctRates, K.viewAdSpend],
-  picksProducts: ['catalog.products.view'],
 } as const satisfies Record<string, readonly PermissionKey[]>;
 
 export type CostAccess = Readonly<Record<keyof typeof KEYS_OF | 'namesWallets', boolean>>;

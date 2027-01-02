@@ -11,7 +11,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { Loaded } from '../../components/list-states';
 import { tabShown } from '../../model/access';
 import { costAccessOf, type CostsTab, costsTabsFor } from '../model/access';
-import { parseCostsSearch, withCostsChange } from '../model/costs-search';
+import { allCostsOf, parseCostsSearch, withCostsChange } from '../model/costs-search';
 import { AdSpendTab } from './ad-spend-tab';
 import { CostsTabContent } from './costs-tab';
 import { RatesTab } from './rates-tab';
@@ -41,7 +41,7 @@ function CostsTabs(props: CostsTabProps): ReactNode {
       tabs={tabs.map((value) => ({ value, label: i18n._(TAB_LABEL_IDS[value]) }))}
       shown={shown}
       onShow={(tab) => {
-        props.change({ tab, add: undefined });
+        props.change({ ...allCostsOf(props.search), tab, add: undefined });
       }}
     >
       <TabsContent value={shown} className="grid grid-cols-1 gap-6">

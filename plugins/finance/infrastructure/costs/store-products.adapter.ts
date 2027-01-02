@@ -12,8 +12,8 @@ export class StoreProductsAdapter implements StoreProducts {
     private readonly directory: BusinessStoreDirectory,
   ) {}
 
-  async isInStore(scope: TenantScope, storeId: string, productId: string): Promise<boolean> {
-    return (await this.products.of(scope, storeId, [productId])).has(productId);
+  isInStore(scope: TenantScope, storeId: string, productId: string): Promise<boolean> {
+    return this.products.hasLive(scope, storeId, productId);
   }
 
   async isInBusiness(scope: TenantScope, productId: string): Promise<boolean> {

@@ -1,5 +1,6 @@
 import { DateField, ErrorText, SelectField, TextAreaField, TextField } from '@cod/plugin-merchant-shell/shell-api';
 import {
+  categoryLabelOf,
   EXPENSE_CATEGORIES,
   FINANCE_NOTE_MAX,
   WALLET_CURRENCY_DECIMALS,
@@ -9,7 +10,6 @@ import {
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { NO_WALLET } from '../model/entry';
-import { categoryLabelOf } from '../model/expense-category';
 
 export const CURRENCY_IDS: Readonly<Record<WalletCurrency, string>> = {
   DZD: 'finance.currency-dzd',

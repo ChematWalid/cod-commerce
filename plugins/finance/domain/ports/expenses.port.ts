@@ -2,6 +2,7 @@ import type { ExpenseAmountView, TenantScope } from '@cod/shared';
 import type { DatedAmount, Expense, NewExpense, PastChangeKind } from '../costs/expense';
 import type { Correction } from '../costs/correction';
 import type { PagePosition, PageWindow } from '../page';
+import type { ExpenseNames } from './expense-names.port';
 import type { WalletUses } from './wallet-uses.port';
 
 export interface ByWhom {
@@ -29,7 +30,13 @@ export interface DueAmount extends ExpenseDue {
   readonly amount: number;
 }
 
-export interface Expenses extends WalletUses {
+export interface ListedExpenses {
+  readonly today: string;
+  readonly isWithoutWallet: boolean;
+  readonly dueBy?: string;
+}
+
+export interface Expenses extends WalletUses, Pick<ExpenseNames, 'namesOf'> {
   insert(tx: TenantScope, expense: NewExpense & { readonly nextDueOn: string | null } & ByWhom): Promise<string>;
   lock(tx: TenantScope, id: string): Promise<Expense | null>;
   change(tx: TenantScope, id: string, patch: ExpensePatch): Promise<void>;
@@ -37,7 +44,7 @@ export interface Expenses extends WalletUses {
   dueBy(scope: TenantScope, day: string): Promise<readonly Expense[]>;
   amountsOn(scope: TenantScope, dues: readonly ExpenseDue[]): Promise<readonly DueAmount[]>;
   noteChange(tx: TenantScope, expenseId: string, change: PastChange): Promise<void>;
-  latestFirst(scope: TenantScope, today: string, window: PageWindow): Promise<readonly ListedExpense[]>;
+  latestFirst(scope: TenantScope, listed: ListedExpenses, window: PageWindow): Promise<readonly ListedExpense[]>;
 }
 
 export interface ExpenseCharge extends DueAmount {
@@ -49,8 +56,13 @@ export interface BookedDays {
   readonly to?: string;
 }
 
+export interface BookedFilter extends BookedDays {
+  readonly expenseId?: string;
+}
+
 export interface ListedExpenseEntry
   extends ExpenseCharge, PagePosition, Pick<Expense, 'name' | 'category' | 'storeId' | 'productId'> {
+  readonly actorId: string | null;
   readonly corrections: readonly Correction[];
 }
 
@@ -58,5 +70,5 @@ export interface ExpenseEntries {
   book(tx: TenantScope, charge: ExpenseCharge): Promise<string>;
   salariesBooked(scope: TenantScope, first: string, last: string): Promise<ReadonlyMap<string, number>>;
   lastBookedOn(tx: TenantScope, expenseId: string): Promise<string | null>;
-  latestFirst(scope: TenantScope, days: BookedDays, window: PageWindow): Promise<readonly ListedExpenseEntry[]>;
+  latestFirst(scope: TenantScope, filter: BookedFilter, window: PageWindow): Promise<readonly ListedExpenseEntry[]>;
 }

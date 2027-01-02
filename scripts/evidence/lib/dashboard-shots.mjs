@@ -1,7 +1,7 @@
 // The dashboard shot helpers of the evidence screens: sign-in in one language and viewport, and a shot that is refused
 // when it shows a banned name, an untranslated message id, "Page not found" or the wrong text direction.
 // P5.S1-screens.mjs and P5.S2-screens.mjs carry the same inline.
-/* global console, document, window, NodeFilter, requestAnimationFrame, localStorage */
+/* global console, process, document, window, NodeFilter, requestAnimationFrame, localStorage */
 import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -16,7 +16,7 @@ export const { chromium } = createRequire(join(root, 'apps/server/package.json')
 const LICENCE_NOTICE = '[data-vendure-branding]';
 const BANNED = /tassyir|tassya|vendure/i;
 const RAW_MESSAGE_ID =
-  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam|customers|team|rbac|finance)\.[a-z]+(-[a-z]+)+\b/;
+  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam|customers|team|rbac|finance|profit)\.[a-z]+(-[a-z]+)+\b/;
 const STILL_LOADING = '[data-slot="skeleton"], .animate-pulse, [aria-busy="true"]';
 const MAX_SHOT_HEIGHT = 3600;
 const VIEWPORTS = {
@@ -152,4 +152,25 @@ export async function signedIn(browser, { base, lang, vp, email, channelToken })
   }
   await page.setViewportSize(VIEWPORTS[vp].viewport);
   return { page, context };
+}
+
+/** Takes each walk as its member, `[email, channelToken, { name: walk }]`; a failed one is printed and the rest go on. */
+export async function walkScreens(members, { base, tag }) {
+  const [lang, vp] = tag.split('-');
+  const browser = await chromium.launch();
+  let failed = false;
+  for (const [email, channelToken, walks] of members) {
+    const { page, context } = await signedIn(browser, { base, lang, vp, email, channelToken });
+    for (const [name, walk] of Object.entries(walks)) {
+      try {
+        await walk(page);
+      } catch (error) {
+        failed = true;
+        finding(`${tag} ${name}: ${error.message.split('\n').slice(0, 4).join(' ')}`);
+      }
+    }
+    await context.close();
+  }
+  await browser.close();
+  if (failed) process.exit(1);
 }

@@ -1,9 +1,10 @@
-import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { type PropsWithChildren, type ReactNode, useEffect, useRef } from 'react';
+import { TapButton } from './tap-button';
 
 type PanelFrameProps = PropsWithChildren<{
   readonly testId: string;
+  readonly backId: string;
   readonly title: string;
   readonly hint: string | null;
   readonly step: string;
@@ -11,8 +12,10 @@ type PanelFrameProps = PropsWithChildren<{
   readonly onBack: () => void;
 }>;
 
+/** A view opened in place of a page's list: its way back, and its title, which takes the focus at each `step`. */
 export function PanelFrame({
   testId,
+  backId,
   title,
   hint,
   step,
@@ -29,7 +32,7 @@ export function PanelFrame({
     <section data-testid={testId} aria-label={title} className="@container grid grid-cols-1 gap-4">
       <div>
         <TapButton variant="outline" disabled={isBusy} onClick={onBack}>
-          {i18n._('inventory.back')}
+          {i18n._(backId)}
         </TapButton>
       </div>
       <div className="grid gap-1">

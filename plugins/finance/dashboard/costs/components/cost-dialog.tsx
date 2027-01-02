@@ -118,8 +118,11 @@ function useCostForm({ scope, access, onClose }: CostDialogProps) {
   return { today, form, change: changeWith(saving), saving, paying, problems: shown(problems), submit };
 }
 
-function PaidAndFor({ state, ...props }: CostDialogProps & { readonly state: ReturnType<typeof useCostForm> }) {
-  const { scope, access } = props;
+interface PaidAndForProps extends Pick<CostDialogProps, 'scope'> {
+  readonly state: ReturnType<typeof useCostForm>;
+}
+
+function PaidAndFor({ state, scope }: PaidAndForProps): ReactNode {
   const { form, change, paying, problems } = state;
   return (
     <>
@@ -134,7 +137,6 @@ function PaidAndFor({ state, ...props }: CostDialogProps & { readonly state: Ret
       )}
       <CostForFields
         scope={scope}
-        picksProducts={access.picksProducts}
         costFor={form.costFor}
         onChange={(costFor) => {
           change({ costFor });
@@ -171,7 +173,7 @@ export function CostDialog(props: CostDialogProps): ReactNode {
           }}
         />
         <HowOften {...fields} today={today} mayChangePast={access.correctsCosts} />
-        <PaidAndFor {...props} state={state} />
+        <PaidAndFor scope={props.scope} state={state} />
         <Problem error={saving.error} />
       </div>
     </Modal>

@@ -72,10 +72,17 @@ export interface WilayaProfitView extends Sold {
   readonly incomplete?: boolean;
 }
 
+/** What no order of a product earned or cost, before ads for its wilayas. */
+export interface WithoutOrderView {
+  readonly profit: number;
+  readonly incomplete: boolean;
+}
+
 /** The wilayas of a product; `withoutOrder`, what no order of it earned or cost, and their profit are all it made before ads. */
 export interface WilayaProfitsView {
+  readonly productName: string;
   readonly rows: readonly WilayaProfitView[];
-  readonly withoutOrder?: number;
+  readonly withoutOrder?: WithoutOrderView;
 }
 
 /** What one product earned with one ad; `adId` is null for the orders no ad brought, `adCost` for an ad without recorded spend. */
@@ -91,7 +98,8 @@ export interface AdProfitView extends Sold {
 
 /** The ads of a product; `breakEven` is the most an order may cost in ads, null while none was placed. */
 export interface AdProfitsView {
+  readonly productName: string;
   readonly rows: readonly AdProfitView[];
   readonly breakEven?: number | null;
-  readonly withoutOrder?: number;
+  readonly withoutOrder?: WithoutOrderView;
 }

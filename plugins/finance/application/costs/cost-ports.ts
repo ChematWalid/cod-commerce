@@ -16,6 +16,8 @@ import type { FinanceSettings } from '../../domain/ports/finance-settings.port';
 import type { FinanceKeys } from '../../domain/ports/keys.port';
 import type { Ledger } from '../../domain/ports/ledger.port';
 import type { MemberNames, Salaries } from '../../domain/ports/salaries.port';
+import type { ProductNames } from '../../domain/ports/product-names.port';
+import type { ProductSearch } from '../../domain/ports/product-search.port';
 import type { StoreProducts } from '../../domain/ports/store-products.port';
 import type { Stores } from '../../domain/ports/stores.port';
 import type { Wallets } from '../../domain/ports/wallets.port';
@@ -32,6 +34,8 @@ export interface CostPorts {
   readonly stores: Stores;
   readonly products: StoreProducts;
   readonly ads: ProductAds;
+  readonly productSearch: ProductSearch;
+  readonly productNames: ProductNames;
   readonly wallets: Wallets;
   readonly ledger: Ledger;
   readonly keys: FinanceKeys;

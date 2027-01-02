@@ -1,5 +1,5 @@
 import { TapButton, RowMenu } from '@cod/plugin-merchant-shell/shell-api';
-import { isolateName, type PackagingView, separatorOf } from '@cod/shared';
+import { isolateName, listOfNames, type PackagingView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
@@ -29,7 +29,10 @@ export function PackagingName({ packaging }: PackagingProps): ReactNode {
       <span className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
         {products.length === 0
           ? i18n._('inventory.packaging-no-products')
-          : products.map((product) => isolateName(product.name)).join(separatorOf(language))}
+          : listOfNames(
+              products.map(({ name }) => name),
+              language,
+            )}
       </span>
       {isLow && <Badge variant="outline">{i18n._('inventory.flag-low')}</Badge>}
       {isArchived && <span className="text-muted-foreground text-xs">{i18n._('inventory.packaging-is-archived')}</span>}

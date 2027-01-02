@@ -1,10 +1,9 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { PanelFrame, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
 import type { StockSheetPreview } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { SHEET_TEST_ID } from '../constants';
 import type { SheetStep } from '../model/sheet-run';
-import { PanelFrame } from './panel-frame';
 import { SheetReview } from './sheet-review';
 import { SheetUpload } from './sheet-upload';
 
@@ -29,6 +28,7 @@ export function SheetPanel({ scope, onBack }: SheetPanelProps): ReactNode {
   const hintId = HINT_IDS[step];
   return (
     <PanelFrame
+      backId="inventory.back"
       testId={SHEET_TEST_ID}
       title={i18n._('inventory.sheet')}
       hint={hintId === null ? null : i18n._(hintId)}

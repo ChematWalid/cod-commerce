@@ -512,6 +512,42 @@ msgid "shell.pack-product-removed"
 msgstr "منتج محذوف"
 
 #. js-lingui-explicit-id
+msgid "shell.error-generic"
+msgstr "حدث خطأ ما. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "shell.error-offline"
+msgstr "لا يوجد اتصال. تحقق من الإنترنت ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "shell.error-no-answer"
+msgstr "تأخر الخادم في الرد. تحقق مما إذا تم الحفظ قبل أن تعيد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "shell.error-store-switched"
+msgstr "انتقلت إلى متجر آخر. أعد تحميل الصفحة ثم حاول من جديد."
+
+#. js-lingui-explicit-id
+msgid "shell.error-too-many"
+msgstr "طلبات كثيرة. انتظر قليلًا ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "shell.error-forbidden"
+msgstr "تحتاج إلى هذه الصلاحية في كل متاجر النشاط لرؤية هذا أو القيام به. اطلبها من المالك."
+
+#. js-lingui-explicit-id
+msgid "shell.loading"
+msgstr "جارٍ التحميل"
+
+#. js-lingui-explicit-id
+msgid "shell.retry"
+msgstr "إعادة المحاولة"
+
+#. js-lingui-explicit-id
+msgid "shell.show-more"
+msgstr "عرض المزيد"
+
+#. js-lingui-explicit-id
 msgid "shell.order-link"
 msgstr "الطلب {number}"
 

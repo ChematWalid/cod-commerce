@@ -5,6 +5,7 @@ import platforms from './ad-platforms.json';
 import type { CorrectionView } from './costs';
 import { type WalletCurrency, walletCurrencySchema } from './currencies';
 import { amountSchema, noteSchema, once } from './fields';
+import type { MemberNamesView } from './members';
 
 export type AdPlatform = keyof typeof platforms;
 
@@ -44,6 +45,8 @@ export interface AdSpendView {
   readonly spentOn: string;
   readonly storeId: string | null;
   readonly productId: string | null;
+  /** Its name, also once deleted; null for no product. */
+  readonly productName: string | null;
   readonly adId: string | null;
   readonly walletId: string | null;
   readonly note: string | null;
@@ -59,4 +62,5 @@ export interface AdSpendView {
 export interface AdSpendsView {
   readonly rows: readonly AdSpendView[];
   readonly nextCursor: string | null;
+  readonly members: MemberNamesView;
 }
