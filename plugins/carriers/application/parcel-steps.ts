@@ -10,7 +10,7 @@ import type {
 import type { DispatchOrigins, FoundParcelUnits, UnitsBackOutcome } from '../domain/ports/dispatch-origins.port';
 import type { GoodsSaid } from '../domain/ports/doubt.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
-import { holdingUnitsOf } from '../domain/unanswered';
+import { holdingUnitsOf, isSettled } from '../domain/unanswered';
 
 export interface ParcelStepPorts {
   readonly transactions: ScopedTransactions;
@@ -33,9 +33,6 @@ export interface LockedParcel {
 export const NO_LONGER_ATTEMPTED = { claimedUntil: null, nextAttemptAt: null } as const;
 
 const NOTHING_BACK: UnitsBackOutcome = { kind: 'settled', products: [] };
-
-const isKnownAtCarrier = ({ trackingNumber, ownOrderId, handledAt }: ParcelRecord): boolean =>
-  trackingNumber !== null || ownOrderId !== null || handledAt !== null;
 
 const namedBy = (parcels: readonly ParcelRecord[]): ReadonlySet<string> =>
   new Set(parcels.flatMap(({ fulfilmentId }) => (fulfilmentId === null ? [] : [fulfilmentId])));
@@ -128,9 +125,7 @@ export class ParcelSteps {
   ): Promise<FoundParcelUnits> {
     const { id: parcelId, storeId } = parcel;
     const ofOrder = await this.ports.parcels.ofOrders(tx, [parcel.codOrderId]);
-    const otherParcelIds = ofOrder
-      .filter((other) => other.id !== parcelId && isKnownAtCarrier(other))
-      .map(({ id }) => id);
+    const otherParcelIds = ofOrder.filter((other) => other.id !== parcelId && isSettled(other)).map(({ id }) => id);
     const originId = await this.ports.origins.originOf(tx, parcel);
     return { parcelId, storeId, codOrderId, originId, otherParcelIds, fulfilmentId };
   }

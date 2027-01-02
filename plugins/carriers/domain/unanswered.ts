@@ -23,7 +23,11 @@ export const neverMakesASecond = (
   parcel: { readonly isExchange: boolean },
 ): boolean => adapter !== undefined && (adapter.capabilities.idempotentReference || provesNotFound(adapter, parcel));
 
-const isSettled = ({ trackingNumber, ownOrderId, handledAt }: Called): boolean =>
+export const isSettled = ({
+  trackingNumber,
+  ownOrderId,
+  handledAt,
+}: Pick<ParcelRecord, 'trackingNumber' | 'ownOrderId' | 'handledAt'>): boolean =>
   trackingNumber !== null || ownOrderId !== null || handledAt !== null;
 
 const isUnconfirmed = (parcel: Called): boolean =>
