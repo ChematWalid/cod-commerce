@@ -275,5 +275,8 @@ describe('ci.yml', () => {
     const attribution = parse(read('.github/workflows/attribution.yml')) as Workflow;
 
     expect(jobOf(attribution, 'attribution-check').name).toBe('attribution-check');
+    expect((jobOf(attribution, 'attribution-check').steps ?? []).at(-1)?.run).toBe(
+      'bash scripts/ci/check-attribution.sh',
+    );
   });
 });

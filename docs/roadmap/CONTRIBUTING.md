@@ -43,7 +43,7 @@
 - **Do NOT add `Co-Authored-By: Claude …` or any other Claude/AI trailer to commits.**
 - **Do NOT add "Generated with Claude Code" (or similar) to commit messages, PR titles or PR descriptions.**
 - **Never add Claude (or any bot) as a GitHub collaborator or contributor.**
-- Enforcement (set up in P0.S1): project `.claude/settings.json` turns Claude Code's attribution off; `.githooks/commit-msg` rejects the trailer/line locally (`git config core.hooksPath .githooks`); the CI `attribution-check` job fails any PR whose commits, title or body contain them. Before `git push`, run `git log main..HEAD --format=%B | grep -iE "co-authored-by|generated with"` and expect no output.
+- Enforcement (set up in P0.S1): project `.claude/settings.json` turns Claude Code's attribution off; `.githooks/commit-msg` rejects the trailer/line locally (`git config core.hooksPath .githooks`); the CI `attribution-check` job fails any PR whose commits, author or committer names, title or body contain them. Both read `.githooks/ai-attribution.pattern`. Before `git push`, run `git log main..HEAD --format=%B | grep -iE "co-authored-by|generated with"` and expect no output.
 
 ## Pull requests
 - Every session ends with exactly **one PR** from its branch into `main`, opened with `gh pr create`.
