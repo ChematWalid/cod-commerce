@@ -1248,6 +1248,10 @@ msgid "inventory.location"
 msgstr "Location"
 
 #. js-lingui-explicit-id
+msgid "inventory.location-origin"
+msgstr "Where the parcel left from"
+
+#. js-lingui-explicit-id
 msgid "inventory.location-any"
 msgstr "Every location"
 

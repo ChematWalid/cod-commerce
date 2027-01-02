@@ -27,6 +27,7 @@ export function MissingScreen({ scope }: { readonly scope: StoreScope | null }):
         key={kindOf(state.search)}
         {...state}
         scope={scope}
+        held={held}
         page={page}
         actions={{
           reach: {

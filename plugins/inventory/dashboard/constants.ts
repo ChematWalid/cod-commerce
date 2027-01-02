@@ -23,6 +23,7 @@ export const STOCK_KEYS = {
 
 export const INVENTORY_QUERY_KEY = ['inventory'] as const;
 export const STOCK_COUNT_QUERY_KEY = ['inventory-count'] as const;
+export const UNPICKED_LOCATION = 'unpicked';
 export const SEARCH_DELAY_MS = 300;
 export const SHEET_ROWS_PER_PAGE = 50;
 

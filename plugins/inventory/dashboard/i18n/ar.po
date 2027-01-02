@@ -1248,6 +1248,10 @@ msgid "inventory.location"
 msgstr "الموقع"
 
 #. js-lingui-explicit-id
+msgid "inventory.location-origin"
+msgstr "الموقع الذي خرج منه الطرد"
+
+#. js-lingui-explicit-id
 msgid "inventory.location-any"
 msgstr "كل المواقع"
 

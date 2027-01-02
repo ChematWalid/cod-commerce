@@ -54,11 +54,12 @@ function MissingRows({ page, search, change, actions }: MissingRowsProps): React
 
 interface MissingBodyProps extends SearchState<MissingSearch> {
   readonly scope: StoreScope | null;
+  readonly held: ReadonlySet<string>;
   readonly page: ReturnType<typeof useMissingUnits>;
   readonly actions: Omit<MissingActions, 'isBusy' | 'onSettle'>;
 }
 
-export function MissingBody({ scope, page, search, change, actions }: MissingBodyProps): ReactNode {
+export function MissingBody({ scope, held, page, search, change, actions }: MissingBodyProps): ReactNode {
   const list = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<MissingUnitsView | null>(null);
   return (
@@ -70,6 +71,7 @@ export function MissingBody({ scope, page, search, change, actions }: MissingBod
       {opened !== null && (
         <SettleDialog
           scope={scope}
+          held={held}
           from={kindOf(search)}
           opened={opened}
           now={page.data?.items.find(({ id }) => id === opened.id)}

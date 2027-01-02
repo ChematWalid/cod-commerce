@@ -1,4 +1,10 @@
-import { INVENTORY_ERROR_CODES, type MissingUnitsView, settleMissingBodySchema, urlParamsOf } from '@cod/shared';
+import {
+  INVENTORY_ERROR_CODES,
+  type LocationView,
+  type MissingUnitsView,
+  settleMissingBodySchema,
+  urlParamsOf,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { InventoryApiError } from '../../dashboard/model/errors';
 import {
@@ -11,6 +17,7 @@ import {
 } from '../../dashboard/model/missing-search';
 import { daysSince, settleOfferOf, showsValues } from '../../dashboard/model/missing-view';
 import {
+  asksLocation,
   FIRST_SETTLE_FORM,
   outcomesOf,
   settleBodyOf,
@@ -107,6 +114,25 @@ describe('settling missing units', () => {
       quantity: 1,
       note: 'Found in the van',
     });
+  });
+
+  it('puts found units where the parcel left from unless a location is picked', () => {
+    const shop = { id: '9007199254740881', name: 'Shop' } as LocationView;
+
+    expect(settleBodyOf(found, open)).not.toHaveProperty('locationId');
+    expect(settleBodyOf(found, open, shop)).toMatchObject({ outcome: 'restock', locationId: shop.id });
+  });
+
+  it('asks for no location and sends none for units that are not found, though one was picked before', () => {
+    const shop = { id: '9007199254740881', name: 'Shop' } as LocationView;
+    const others = (['damaged', 'written-off'] as const).map((outcome) => ({ ...found, outcome }));
+
+    expect([found, FIRST_SETTLE_FORM, ...others].map(asksLocation)).toEqual([true, false, false, false]);
+    for (const form of others) {
+      const body = settleBodyOf(form, open, shop);
+      expect(body?.outcome).toBe(form.outcome);
+      expect(body).not.toHaveProperty('locationId');
+    }
   });
 
   it('follows a new count until a number is typed, which it keeps', () => {
