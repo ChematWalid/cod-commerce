@@ -26,6 +26,7 @@ const DOUBT: ParcelDoubtView = {
   answers: ['carrierHasIt'],
   leadsTo: 'ownOrder',
   blockedBy: null,
+  countedSince: [],
   needsTrackingNumber: false,
   needsCarrierParcelId: false,
 };

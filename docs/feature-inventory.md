@@ -63,7 +63,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Custom order fields | S | `/orders/:id/custom-fields` |
 | [x] | Duplicate detection and merge | C | `POST /orders/:id/merge` (P4.S5b) |
 | [ ] | Abandoned checkouts captured from storefront form | C | `/orders?status=abandoned` |
-| [ ] | Stock warning when confirming | C | `/orders/:id/stock` |
+| [x] | Stock warning when confirming | C | `/orders/:id/stock` |
 | [ ] | WhatsApp order confirmation | I | `/integrations/whatsapp` |
 | [ ] | "Ask Tassya about your orders" (AI) | I | |
 
@@ -147,9 +147,9 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Stock per variant: on shelf, at carrier, damaged, cost per unit; expand variants; filters store, stock status (low, out, at carrier) | C | `/inventory` |
-| [ ] | Add stock (product picker), adjust stock, import stock sheet (xlsx/csv, preview), export | C | |
-| [ ] | Auto movements: −1 on dispatch, +1 on restocked return, damaged bucket | C | |
+| [x] | Stock per variant: on shelf, at carrier, damaged, cost per unit; expand variants; filters store, stock status (low, out, at carrier) | C | `/inventory` |
+| [x] | Add stock (product picker), adjust stock, import stock sheet (xlsx/csv, preview), export | C | |
+| [x] | Auto movements: −1 on dispatch, +1 on restocked return, damaged bucket | C | |
 | [ ] | Movements history: type, item, direction, reason, note, price, date, link to order | C | `?tab=movements` |
 | [x] | Packaging inventory: name, quantity, unit price, low-stock threshold, linked products; available/transit/delivered/damaged | S | `?tab=packaging` |
 | [x] | Stock locations: warehouse / shop / carrier hub, wilaya, address, ships from here | S | settings `?tab=locations` |

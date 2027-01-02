@@ -41,6 +41,9 @@ function dispatchOf({ found = new Map(), orders = [orderOf('1')], sight = EVERYT
     originOf: () => Promise.resolve(null),
     wentOut: () => Promise.resolve(),
     keepCounted: () => Promise.resolve([]),
+    goneForGood: () => Promise.resolve(),
+    countedSince: () => Promise.resolve([]),
+    backOnShelf: () => Promise.resolve({ kind: 'settled', products: [] }),
     openAt: () => Promise.resolve(new Map()),
     reroutedOf: () => Promise.resolve(null),
   };

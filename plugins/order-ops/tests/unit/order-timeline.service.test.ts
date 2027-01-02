@@ -94,7 +94,8 @@ describe('OrderTimelineService', () => {
     // Assert
     const none = {
       ...{ commentId: null, cancelReasonId: null, scheduledAt: null, changedFields: [] },
-      ...{ diff: null, mergedWith: null, exchangeWith: null, exchangeCode: null, returnState: null },
+      ...{ diff: null, mergedWith: null, exchangeWith: null, exchangeCode: null, returnState: null, note: null },
+      atLastCount: [],
     };
     expect(events).toEqual([
       {
@@ -139,6 +140,16 @@ describe('OrderTimelineService', () => {
       },
     ]);
     expect(JSON.stringify(events)).not.toContain('buyer details');
+  });
+
+  it('shows the note of a parcel dealt with by hand, and what was said of each product counted since', async () => {
+    const atLastCount = [{ name: 'Shirt', wasBack: true }];
+    const payload = { changedFields: ['parcelHandledGoodsBack'], byHandNote: 'In the yard', atLastCount };
+    await notes.append(A, anEvent({ kind: 'edit', payload }));
+
+    const { events } = await service.timeline(caller, ORDER, at('2026-12-01T12:00:00Z'));
+
+    expect(events[0]).toMatchObject({ note: 'In the yard', atLastCount });
   });
 
   it("answers an order edit's numbers with its changed field names (D4309)", async () => {

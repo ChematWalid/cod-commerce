@@ -36,6 +36,11 @@ describe('where an order can leave from', () => {
       found: {
         wentOut: () => Promise.resolve(),
         keepCounted: () => Promise.resolve([]),
+        goneForGood: () => Promise.resolve(),
+      },
+      back: {
+        countedSince: () => Promise.resolve([]),
+        backOnShelf: () => Promise.resolve({ kind: 'settled', products: [] }),
       },
     });
   });

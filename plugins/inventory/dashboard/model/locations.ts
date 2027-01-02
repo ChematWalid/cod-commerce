@@ -17,8 +17,11 @@ export function choicesAmong(locations: readonly LocationView[]): readonly Locat
   return open.length < LOCATIONS_TO_CHOOSE_MIN ? [] : open;
 }
 
+export const pickedAmong = (choices: readonly LocationView[], picked: string | undefined): LocationView | undefined =>
+  choices.find(({ id }) => id === picked);
+
 export const chosenAmong = (choices: readonly LocationView[], picked: string | undefined): LocationView | undefined =>
-  choices.find(({ id }) => id === picked) ?? choices.find(({ isDefault }) => isDefault);
+  pickedAmong(choices, picked) ?? choices.find(({ isDefault }) => isDefault);
 
 export const shelfAt = (
   { onHand, places }: Pick<StockVariantView, 'onHand' | 'places'>,

@@ -1,98 +1,52 @@
-import { type StoreScope, TextField } from '@cod/plugin-merchant-shell/shell-api';
-import { DISPATCH_ROUTES, type DoubtAnswer, type ParcelDoubtView, type SettledDoubtView } from '@cod/shared';
+import { TextField } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@vendure/dashboard';
-import { type ReactNode, type SyntheticEvent, useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@vendure/dashboard';
+import { type ReactNode, useState } from 'react';
 import {
   answerBodyOf,
+  type AnswerOfDoubt,
   answerTextsOf,
   missingNumbersOf,
   NO_NUMBERS,
   type NumbersForm,
-  settledMessageOf,
 } from '../model/parcel-doubt';
-import { useCarrierWrite } from '../queries';
-
-interface ParcelAnswerDialogProps {
-  readonly scope: StoreScope | null;
-  readonly orderId: string;
-  readonly doubt: ParcelDoubtView;
-  readonly answer: DoubtAnswer;
-  readonly onClose: () => void;
-  readonly onAnswered: (settled: SettledDoubtView) => void;
-  readonly onChanged: () => void;
-}
+import { ByHandAnswerForm } from './by-hand-form';
+import { ParcelAnswerForm, type ParcelAnswerProps } from './parcel-answer-form';
 
 const NUMBER_FIELDS = [
   { key: 'trackingNumber', labelId: 'carriers.shipment-tracking-number', needs: 'needsTrackingNumber' },
   { key: 'carrierParcelId', labelId: 'carriers.doubt-carrier-parcel-id', needs: 'needsCarrierParcelId' },
 ] as const;
 
-function useAnswer({ scope, orderId, doubt, answer, onAnswered, onChanged }: ParcelAnswerDialogProps) {
-  const [form, setForm] = useState<NumbersForm>(NO_NUMBERS);
-  const [isChecked, setIsChecked] = useState(false);
-  const write = useCarrierWrite(scope, { onSettled: onChanged });
-  const missing = answer === 'carrierHasIt' ? missingNumbersOf(doubt, form) : [];
-  const submit = (event: SyntheticEvent): void => {
-    event.preventDefault();
-    setIsChecked(true);
-    if (missing.length > 0) return;
-    const path = DISPATCH_ROUTES.settleDoubt.replace(':id', orderId);
-    const done = (settled: unknown) => settledMessageOf(settled as SettledDoubtView);
-    const body = answerBodyOf(doubt, answer, form);
-    write.mutate(
-      { path, method: 'POST', body, done },
-      {
-        onSuccess: (settled) => {
-          onAnswered(settled as SettledDoubtView);
-        },
-      },
-    );
-  };
-  return { form, setForm, missing: isChecked ? missing : [], submit, isPending: write.isPending };
-}
-
-function AnswerForm(props: ParcelAnswerDialogProps): ReactNode {
+function NumbersAnswerForm(props: ParcelAnswerProps & { readonly answer: AnswerOfDoubt }): ReactNode {
   const { i18n } = useLingui();
-  const { doubt, answer, onClose } = props;
-  const { form, setForm, missing, submit, isPending } = useAnswer(props);
-  const fields = answer === 'carrierHasIt' ? NUMBER_FIELDS.filter(({ needs }) => doubt[needs]) : [];
+  const { doubt, answer } = props;
+  const [form, setForm] = useState<NumbersForm>(NO_NUMBERS);
+  const asksNumbers = answer === 'carrierHasIt';
+  const missing = asksNumbers ? missingNumbersOf(doubt, form) : [];
+  const fields = asksNumbers ? NUMBER_FIELDS.filter(({ needs }) => doubt[needs]) : [];
   return (
-    <form className="grid gap-4" noValidate onSubmit={submit}>
-      {fields.map(({ key, labelId }) => (
-        <TextField
-          key={key}
-          label={i18n._(labelId)}
-          dir="ltr"
-          autoComplete="off"
-          errorId={missing.includes(key) ? 'carriers.doubt-number-missing' : undefined}
-          value={form[key]}
-          onChange={(event) => {
-            setForm({ ...form, [key]: event.target.value });
-          }}
-        />
-      ))}
-      <DialogFooter>
-        <Button type="button" variant="outline" className="min-h-11" onClick={onClose}>
-          {i18n._('carriers.cancel')}
-        </Button>
-        <Button type="submit" className="min-h-11" disabled={isPending} aria-busy={isPending}>
-          {i18n._(answerTextsOf(doubt, answer).label)}
-        </Button>
-      </DialogFooter>
-    </form>
+    <ParcelAnswerForm {...props} body={missing.length > 0 ? null : answerBodyOf(doubt, answer, form)}>
+      {(isChecked) =>
+        fields.map(({ key, labelId }) => (
+          <TextField
+            key={key}
+            label={i18n._(labelId)}
+            dir="ltr"
+            autoComplete="off"
+            errorId={isChecked && missing.includes(key) ? 'carriers.doubt-number-missing' : undefined}
+            value={form[key]}
+            onChange={(event) => {
+              setForm({ ...form, [key]: event.target.value });
+            }}
+          />
+        ))
+      }
+    </ParcelAnswerForm>
   );
 }
 
-export function ParcelAnswerDialog(props: ParcelAnswerDialogProps): ReactNode {
+export function ParcelAnswerDialog(props: ParcelAnswerProps): ReactNode {
   const { i18n } = useLingui();
   const { doubt, answer, onClose } = props;
   const { title, hint } = answerTextsOf(doubt, answer);
@@ -108,7 +62,11 @@ export function ParcelAnswerDialog(props: ParcelAnswerDialogProps): ReactNode {
           <DialogTitle>{i18n._(title)}</DialogTitle>
           <DialogDescription>{i18n._(hint)}</DialogDescription>
         </DialogHeader>
-        <AnswerForm {...props} />
+        {answer === 'handledByHand' ? (
+          <ByHandAnswerForm {...props} />
+        ) : (
+          <NumbersAnswerForm {...props} answer={answer} />
+        )}
       </DialogContent>
     </Dialog>
   );

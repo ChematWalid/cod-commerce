@@ -1,5 +1,10 @@
 import { ACTIVITY_ACTIONS as A, type LocationChange, type LocationDetails } from '@cod/shared';
-import { LocationIsSendingError, LocationNotFoundError } from '../../domain/locations/errors';
+import { unfinishedShipment } from '../../domain/errors';
+import {
+  LocationAwaitsAnswerError,
+  LocationIsSendingError,
+  LocationNotFoundError,
+} from '../../domain/locations/errors';
 import {
   addedLocation,
   assertMayBeDefault,
@@ -9,10 +14,12 @@ import {
   type StockLocation,
 } from '../../domain/locations/stock-location';
 import type { LocationPorts } from '../../domain/ports/locations.port';
+import type { ShippingOrder } from '../../domain/ports/placed-moves.port';
 import type { StockCaller, StockRequest, StoreScope } from '../../domain/ports/stock-desk.port';
+import { ordersSeenAmong } from '../open-shipments';
 import { claimRequest } from '../repeated-request';
 
-type AdminPorts = Pick<LocationPorts, 'locations' | 'elsewhere' | 'placed' | 'requests' | 'activity'>;
+type AdminPorts = Pick<LocationPorts, 'locations' | 'elsewhere' | 'placed' | 'visibleOrders' | 'requests' | 'activity'>;
 
 const fieldsChangedBy = (change: LocationChange, location: StockLocation): (keyof LocationChange)[] =>
   (Object.keys(change) as (keyof LocationChange)[]).filter((field) => change[field] !== location[field]);
@@ -65,7 +72,7 @@ export class LocationAdminService {
     const { location } = await this.locked(caller, locationId);
     if (!location.isOpen) return;
     assertMayClose(location, await this.ports.elsewhere.isAnyAt(caller, locationId));
-    if (await this.ports.placed.isSendingFrom(caller, locationId)) throw new LocationIsSendingError();
+    await this.assertNothingLeaves(caller, locationId);
     await this.ports.locations.change(caller, locationId, { isOpen: false, closedAt: this.now() });
     await this.record(caller, A.LOCATION_CLOSED, location);
   }
@@ -75,6 +82,21 @@ export class LocationAdminService {
     if (location.isOpen) return;
     await this.ports.locations.change(caller, locationId, { isOpen: true, closedAt: null });
     await this.record(caller, A.LOCATION_REOPENED, location);
+  }
+
+  private async assertNothingLeaves(caller: StockCaller, locationId: string): Promise<void> {
+    const shipping = await this.ports.placed.ordersShippingFrom(caller, locationId);
+    if (shipping.length === 0) return;
+    const awaiting = shipping.filter(({ isAwaitingAnswer }) => isAwaitingAnswer);
+    if (awaiting.length > 0) throw new LocationAwaitsAnswerError(await this.numberSeenIn(caller, awaiting));
+    const unfinished = shipping.filter(({ isBeingSent }) => !isBeingSent);
+    if (unfinished.length > 0) throw unfinishedShipment(await this.numberSeenIn(caller, unfinished));
+    throw new LocationIsSendingError();
+  }
+
+  private async numberSeenIn(caller: StockCaller, orders: readonly ShippingOrder[]): Promise<string | null> {
+    const visible = await ordersSeenAmong(this.ports.visibleOrders, caller, orders);
+    return orders.find(({ codOrderId }) => visible.has(codOrderId))?.orderNumber ?? null;
   }
 
   private async locked(

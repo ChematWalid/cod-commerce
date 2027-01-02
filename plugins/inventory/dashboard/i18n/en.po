@@ -1161,7 +1161,7 @@ msgstr "The stock changed while you were counting. Enter your count again."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished"
-msgstr "An order of this product has an unfinished shipment. Contact support."
+msgstr "An order has an unfinished shipment. Contact support."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished-named"
@@ -1256,6 +1256,14 @@ msgid "inventory.code-location-is-sending"
 msgstr "A parcel is being sent from this location. Try again in a moment."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-location-awaits-answer"
+msgstr "A parcel sent from this location waits for an answer. Answer on the page of its order, then close the location."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-awaits-answer-named"
+msgstr "A parcel sent from this location waits for an answer. Answer on the page of order {number}, then close the location."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-too-many-locations"
 msgstr "This store has as many locations as it can have. Rename or reopen one you no longer use."
 
@@ -1302,6 +1310,10 @@ msgstr "Units per location"
 #. js-lingui-explicit-id
 msgid "inventory.location"
 msgstr "Location"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-origin"
+msgstr "Where the parcel left from"
 
 #. js-lingui-explicit-id
 msgid "inventory.location-any"

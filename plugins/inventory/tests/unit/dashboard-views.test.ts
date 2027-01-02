@@ -2,11 +2,14 @@ import { STOCK_STORES_MAX, type StockEntryView, type StockVariantView, vendurePe
 import { describe, expect, it } from 'vitest';
 import { authorOf, changeOf, countedWordsOf, reasonLabelIdOf, signOf } from '../../dashboard/model/entry-view';
 import {
+  changeOfferOf,
   choiceAmong,
   offersAllStores,
   flagOf,
+  heldByStore,
   isOpen,
   itemNowOf,
+  showsActions,
   showsPrices,
   storesHolding,
   sumsOf,
@@ -128,7 +131,60 @@ describe('the stock list', () => {
       { id: '12', permissions: [vendurePermissionName('orders.view')] },
     ];
 
-    expect(storesHolding('inventory.stock.view', stores, channels).map(({ id }) => id)).toEqual(['1']);
+    expect(storesHolding('inventory.stock.view', stores, heldByStore(stores, channels)).map(({ id }) => id)).toEqual([
+      '1',
+    ]);
+  });
+});
+
+describe('what a member can change on a row', () => {
+  const PLACES = [{ locationId: '7', name: 'Shop', quantity: 1 }];
+  const reachWith = (...keys: readonly string[]) => ({
+    activeStoreId: '1',
+    held: new Set(['inventory.stock.view']),
+    heldElsewhere: new Map([['2', new Set(['inventory.stock.view', ...keys])]]),
+  });
+  const product = (storeId: string) => {
+    const variant = { id: '1', variantId: '1', name: 'Cap', sku: '', atCarrier: 0, isLow: false, isOut: false };
+    return { storeId, variants: [variant] };
+  };
+
+  it.each([
+    ['inventory.stock.adjust'],
+    ['inventory.stock.stop-counting'],
+    ['inventory.low-stock.edit'],
+    ['inventory.buy-prices', 'inventory.buy-prices.edit'],
+  ])('opens another store where the member holds %s', (...keys) => {
+    expect(changeOfferOf('2', {}, reachWith(...keys))).toBe('switch');
+  });
+
+  it('opens no other store where the member may only look, or sees prices without changing them', () => {
+    const offers = [reachWith(), reachWith('inventory.buy-prices'), reachWith('inventory.stock.add')].map((reach) =>
+      changeOfferOf('2', {}, reach),
+    );
+
+    expect(offers).toEqual([null, null, null]);
+  });
+
+  it('opens another store to move units only for a row that has locations to move between', () => {
+    const reach = reachWith('inventory.stock.transfer');
+
+    expect([changeOfferOf('2', { places: PLACES }, reach), changeOfferOf('2', {}, reach)]).toEqual(['switch', null]);
+  });
+
+  it('goes by the keys of the store of the row, not those of the open store', () => {
+    const reach = { ...reachWith(), held: new Set(['inventory.stock.adjust']) };
+
+    expect(['1', '2', '3'].map((storeId) => changeOfferOf(storeId, {}, reach))).toEqual(['here', null, null]);
+  });
+
+  it('gives the list no actions column when every row is of a store where nothing can be changed', () => {
+    const reach = reachWith();
+
+    expect([showsActions([product('2')], reach), showsActions([product('2'), product('1')], reach)]).toEqual([
+      ...[false, true],
+    ]);
+    expect(showsActions([product('2')], reachWith('inventory.stock.adjust'))).toBe(true);
   });
 });
 

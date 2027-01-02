@@ -13,7 +13,7 @@ export interface OrderTimelinePorts {
 
 /**
  * One timeline row as staff see it: API statuses (D4101), the acting administrator's id, and of the row's facts only
- * ids, times and field names (a cancel note or a comment's text may hold buyer details, so neither is shown).
+ * ids, times, field names and the note of a parcel dealt with by hand (a cancel note or a comment's text may hold buyer details, so neither is shown).
  */
 export interface OrderTimelineEvent {
   readonly at: Date;
@@ -39,6 +39,13 @@ export interface OrderTimelineEvent {
   readonly exchangeCode: string | null;
   /** What a return's row says happened to it (`open`, `processed`, `void`, `reversed`, `paid-first`, `refused-first`); null on every other row. */
   readonly returnState: string | null;
+  readonly note: string | null;
+  readonly atLastCount: readonly GoodsAtCount[];
+}
+
+export interface GoodsAtCount {
+  readonly name: string;
+  readonly wasBack: boolean;
 }
 
 /** What an order edit recorded, whole DZD: never a buyer value (D4309). */
@@ -90,6 +97,17 @@ const returnsFactsOf = ({ kind, payload }: OrderEventRow) => ({
   returnState: kind === 'return' ? textOf(payload?.['returnState']) : null,
 });
 
+const isGoodsAtCount = (value: unknown): value is GoodsAtCount =>
+  typeof value === 'object' && value !== null && 'name' in value && 'wasBack' in value;
+
+function byHandFactsOf({ payload }: OrderEventRow): Pick<OrderTimelineEvent, 'note' | 'atLastCount'> {
+  const counted = payload?.['atLastCount'];
+  return {
+    note: textOf(payload?.['byHandNote']),
+    atLastCount: Array.isArray(counted) ? counted.filter(isGoodsAtCount) : [],
+  };
+}
+
 const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
   const { occurredAt, kind, from, to, actorKind, actorId, payload } = row;
   const scheduledAt = textOf(payload?.['scheduledAt']);
@@ -107,6 +125,7 @@ const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
     changedFields: Array.isArray(changedFields) ? changedFields : [],
     diff: editDiffOf(row),
     mergedWith: mergedWithOf(row),
+    ...byHandFactsOf(row),
     ...returnsFactsOf(row),
   };
 };

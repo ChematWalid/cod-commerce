@@ -44,6 +44,14 @@ describe('ParcelTakeoverService, a reported number we do not know (issue 662)', 
     expect(adapter.finds).toBe(0);
   });
 
+  it('asks nothing, and hears nothing again, for a number somebody dealt with by hand', async () => {
+    const { service, adapter, told } = takeoverOf({ handled: ['T-1'], left: [PARCEL] });
+
+    const heard = await service.byNumbers(SCOPE, '9', REPORTED);
+
+    expect([heard, adapter.finds, told]).toEqual(['done', 0, []]);
+  });
+
   it.each<CarrierCallFailure>([
     { kind: 'no_answer' },
     { kind: 'bucket_empty', retryAfterSeconds: 3 },

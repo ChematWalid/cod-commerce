@@ -3,6 +3,7 @@ import { answering, refusing } from '../../../carriers/tests/fixtures/dispatchin
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
 import { LocationBook } from '../../application/locations/location-book.service';
 import { back, dispatchPlacesKit, left, LOCK_LEVEL_SQL } from './dispatch-places-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
@@ -14,6 +15,7 @@ const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = orderStockKit(suite, dispatching, orders);
 const stock = stockApiKit(dispatching);
+const buyers = orderProcessKit(suite);
 const { inTransaction } = stockKit(suite, dispatching);
 const places = dispatchPlacesKit({ dispatching, kit, stock, inTransaction, bookOf: () => suite.app.get(LocationBook) });
 const { depotWith, placesOf, defaultId, asked, sent, stepsOf, expectPlacesToAddUp } = places;
@@ -183,6 +185,21 @@ describe('a parcel leaves from a location', { timeout: TEST_TIMEOUT_MS }, () => 
     expect(closing).toMatchObject({ status: 409, body: { code: 'inventory.location-is-sending' } });
     expect((await stock.closeLocation(depot)).status).toBeLessThan(300);
     await expectPlacesToAddUp(variantId);
+  });
+
+  it('is not closed for a shipment opened by hand, and support is named instead of waiting', async () => {
+    const { variantId } = await kit.counted('Opened by hand');
+    const depot = await depotWith(variantId, 2);
+    const main = await defaultId();
+    const order = await kit.ordered(variantId);
+    await stock.makeDefault(depot);
+    await buyers.fulfil(kit.storeOf(kit.a()), order.orderId);
+    await stock.makeDefault(main);
+
+    const closing = await stock.closeLocation(depot);
+
+    const { orderNumber } = await dispatching.orderRowOf(order);
+    expect(closing).toMatchObject({ status: 409, body: { code: 'inventory.shipment-unfinished', orderNumber } });
   });
 
   it('records both locations of an order undispatched and sent from another one', async () => {

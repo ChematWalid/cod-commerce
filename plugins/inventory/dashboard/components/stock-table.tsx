@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { PRODUCT_TEST_ID, VARIANT_TEST_ID } from '../constants';
-import { isOpen, showsPrices, sumsOf, type UnitSums } from '../model/stock-view';
+import { isOpen, showsActions, showsPrices, sumsOf, type UnitSums } from '../model/stock-view';
 import { StoreName, Units } from './atoms';
 import { Places } from './places';
 import { SizeToggle } from './size-toggle';
@@ -37,10 +37,11 @@ interface VariantRowProps {
   readonly storeId: string;
   readonly isSize: boolean;
   readonly hasPrices: boolean;
+  readonly hasActions: boolean;
   readonly actions: RowActions;
 }
 
-function VariantRow({ item, storeId, isSize, hasPrices, actions }: VariantRowProps): ReactNode {
+function VariantRow({ item, storeId, isSize, hasPrices, hasActions, actions }: VariantRowProps): ReactNode {
   return (
     <TableRow data-testid={VARIANT_TEST_ID}>
       <TableCell className={isSize ? `${CELL} ps-8` : CELL}>
@@ -57,15 +58,20 @@ function VariantRow({ item, storeId, isSize, hasPrices, actions }: VariantRowPro
           <BuyPrice item={item} />
         </TableCell>
       )}
-      <TableCell className={NUMBER}>
-        <VariantActions item={item} storeId={storeId} actions={actions} />
-      </TableCell>
+      {hasActions && (
+        <TableCell className={NUMBER}>
+          <VariantActions item={item} storeId={storeId} actions={actions} />
+        </TableCell>
+      )}
     </TableRow>
   );
 }
 
-function ProductRows(props: ProductProps & { readonly hasPrices: boolean }): ReactNode {
-  const { product, hasSums, openSizes, onToggle, actions, hasPrices } = props;
+type ProductRowsProps = ProductProps & Pick<VariantRowProps, 'hasPrices' | 'hasActions'>;
+
+function ProductRows(props: ProductRowsProps): ReactNode {
+  const { product, hasSums, openSizes, onToggle, actions, hasPrices, hasActions } = props;
+  const columnsLeft = Number(hasPrices) + Number(hasActions);
   const { productId, storeId, variants } = product;
   const isSized = variants.length > 1;
   const isShown = !isSized || isOpen(openSizes, productId);
@@ -84,12 +90,12 @@ function ProductRows(props: ProductProps & { readonly hasPrices: boolean }): Rea
             />
           </TableCell>
           <UnitCells units={hasSums ? sumsOf(product) : null} />
-          <TableCell colSpan={hasPrices ? 2 : 1} />
+          {columnsLeft > 0 && <TableCell colSpan={columnsLeft} />}
         </TableRow>
       )}
       {isShown &&
         variants.map((item) => (
-          <VariantRow key={item.id} {...{ item, storeId, isSize: isSized, hasPrices, actions }} />
+          <VariantRow key={item.id} {...{ item, storeId, isSize: isSized, hasPrices, hasActions, actions }} />
         ))}
     </>
   );
@@ -98,6 +104,7 @@ function ProductRows(props: ProductProps & { readonly hasPrices: boolean }): Rea
 export function StockTable({ products, ...props }: StockListProps): ReactNode {
   const { i18n } = useLingui();
   const hasPrices = showsPrices(products);
+  const hasActions = showsActions(products, props.actions);
   return (
     <div className="hidden @4xl:block">
       <Table aria-label={i18n._('inventory.title')}>
@@ -110,14 +117,16 @@ export function StockTable({ products, ...props }: StockListProps): ReactNode {
               </TableHead>
             ))}
             {hasPrices && <TableHead className="text-end">{i18n._('inventory.col-price')}</TableHead>}
-            <TableHead className="text-end">
-              <span className="sr-only">{i18n._('inventory.col-actions')}</span>
-            </TableHead>
+            {hasActions && (
+              <TableHead className="text-end">
+                <span className="sr-only">{i18n._('inventory.col-actions')}</span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {products.map((product) => (
-            <ProductRows key={product.productId} {...props} product={product} hasPrices={hasPrices} />
+            <ProductRows key={product.productId} {...{ ...props, product, hasPrices, hasActions }} />
           ))}
         </TableBody>
       </Table>

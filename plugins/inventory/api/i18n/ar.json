@@ -1,5 +1,11 @@
 {
-  "order": { "named": "الطلب {number}", "unnamed": "طلب لهذا المنتج" },
+  "order": {
+    "named": "الطلب {number}",
+    "unnamed": "طلب لهذا المنتج",
+    "unnamed-any": "يوجد طلب",
+    "page-named": "صفحة الطلب {number}",
+    "page-unnamed": "صفحة طلبه"
+  },
   "error": {
     "inventory-invalid-input": "بعض البيانات غير صحيحة.",
     "inventory-item-not-found": "هذا المنتج غير معدود في هذا المتجر.",
@@ -26,6 +32,7 @@
     "inventory-location-holds-rest": "هذا هو الموقع الرئيسي للمتجر ولا يمكن إغلاقه.",
     "inventory-location-holds-stock": "ما زال في هذا الموقع مخزون. انقلوه إلى موقع آخر أولًا.",
     "inventory-location-is-sending": "يجري الآن إرسال طرد من هذا الموقع. أعيدوا المحاولة بعد قليل.",
+    "inventory-location-awaits-answer": "طرد أُرسل من هذا الموقع ينتظر إجابة. أجيبوا في {page}، ثم أغلقوا الموقع.",
     "inventory-too-many-locations": "بلغ هذا المتجر أقصى عدد من المواقع. أعيدوا تسمية موقع لم تعودوا تستعملونه أو أعيدوا فتحه.",
     "inventory-packaging-not-found": "مادة التغليف هذه ليست في هذا المتجر.",
     "inventory-packaging-product-not-found": "أحد هذه المنتجات ليس في هذا المتجر.",

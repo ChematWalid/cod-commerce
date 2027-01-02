@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { MISSING_TEST_ID } from '../constants';
-import { showsValues } from '../model/missing-view';
+import { showsSettling, showsValues } from '../model/missing-view';
 import { Units } from './atoms';
 import {
   type MissingActions,
@@ -26,10 +26,11 @@ const NUMBER = `${CELL} text-end`;
 
 interface MissingRowProps extends MissingProps {
   readonly hasValues: boolean;
+  readonly hasActions: boolean;
   readonly actions: MissingActions;
 }
 
-function MissingRow({ item, hasValues, actions }: MissingRowProps): ReactNode {
+function MissingRow({ item, hasValues, hasActions, actions }: MissingRowProps): ReactNode {
   return (
     <TableRow data-testid={MISSING_TEST_ID}>
       <TableCell className={CELL}>
@@ -49,9 +50,11 @@ function MissingRow({ item, hasValues, actions }: MissingRowProps): ReactNode {
           <MissingValue item={item} />
         </TableCell>
       )}
-      <TableCell className={NUMBER}>
-        <SettleAction item={item} actions={actions} />
-      </TableCell>
+      {hasActions && (
+        <TableCell className={NUMBER}>
+          <SettleAction item={item} actions={actions} />
+        </TableCell>
+      )}
     </TableRow>
   );
 }
@@ -59,6 +62,7 @@ function MissingRow({ item, hasValues, actions }: MissingRowProps): ReactNode {
 function MissingTable({ items, actions }: MissingListProps): ReactNode {
   const { i18n } = useLingui();
   const hasValues = showsValues(items);
+  const hasActions = showsSettling(items, actions.reach);
   return (
     <div className="hidden @4xl:block">
       <Table aria-label={i18n._('inventory.missing')}>
@@ -69,14 +73,16 @@ function MissingTable({ items, actions }: MissingListProps): ReactNode {
             <TableHead className="text-start">{i18n._('inventory.col-missing-for')}</TableHead>
             <TableHead className="text-start">{i18n._('inventory.col-delivery')}</TableHead>
             {hasValues && <TableHead className="text-end">{i18n._('inventory.col-value')}</TableHead>}
-            <TableHead className="text-end">
-              <span className="sr-only">{i18n._('inventory.col-actions')}</span>
-            </TableHead>
+            {hasActions && (
+              <TableHead className="text-end">
+                <span className="sr-only">{i18n._('inventory.col-actions')}</span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.map((item) => (
-            <MissingRow key={item.id} {...{ item, hasValues, actions }} />
+            <MissingRow key={item.id} {...{ item, hasValues, hasActions, actions }} />
           ))}
         </TableBody>
       </Table>
@@ -84,7 +90,7 @@ function MissingTable({ items, actions }: MissingListProps): ReactNode {
   );
 }
 
-function MissingCard({ item, actions }: Omit<MissingRowProps, 'hasValues'>): ReactNode {
+function MissingCard({ item, actions }: Omit<MissingRowProps, 'hasValues' | 'hasActions'>): ReactNode {
   return (
     <li data-testid={MISSING_TEST_ID} className="bg-card grid gap-3 rounded-lg border p-3">
       <div className="flex flex-wrap items-start justify-between gap-3">

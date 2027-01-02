@@ -7,6 +7,7 @@ import {
   LocationHoldsRestError,
   LocationHoldsStockError,
   LocationIsDefaultError,
+  LocationAwaitsAnswerError,
   LocationIsSendingError,
   LocationNotFoundError,
   TooManyLocationsError,
@@ -67,12 +68,47 @@ describe('the locations of a store', () => {
   });
 
   it('do not close while a parcel is being sent from one', async () => {
-    world.isSending = true;
+    world.shipping.push({ codOrderId: '1001', orderNumber: '12', isAwaitingAnswer: false, isBeingSent: true });
 
     await expect(world.admin.close(CALLER, depot)).rejects.toBeInstanceOf(LocationIsSendingError);
 
     expect(world.locations.get(depot)?.isOpen).toBe(true);
   });
+
+  it.each([
+    ['names the order', ['1002'], '13'],
+    ['names no order the member may not open', [], null],
+  ])('do not close while a parcel of one waits for an answer, and the refusal %s', async (_name, seen, orderNumber) => {
+    world.shipping.push(
+      { codOrderId: '1001', orderNumber: '12', isAwaitingAnswer: false, isBeingSent: true },
+      { codOrderId: '1002', orderNumber: '13', isAwaitingAnswer: true, isBeingSent: false },
+    );
+    for (const id of seen) world.visibleOrderIds.add(id);
+
+    await expect(world.admin.close(CALLER, depot)).rejects.toEqual(new LocationAwaitsAnswerError(orderNumber));
+
+    expect(world.locations.get(depot)?.isOpen).toBe(true);
+  });
+
+  it.each([
+    ['names the order', ['1002'], '13'],
+    ['names no order the member may not open', [], null],
+  ])(
+    'do not close for a shipment without a parcel, which nobody finishes by waiting, and %s',
+    async (_name, seen, number) => {
+      const shipment = { isAwaitingAnswer: false, isBeingSent: false };
+      world.shipping.push(
+        { codOrderId: '1001', orderNumber: '12', ...shipment, isBeingSent: true },
+        { codOrderId: '1002', orderNumber: '13', ...shipment },
+      );
+      for (const id of seen) world.visibleOrderIds.add(id);
+
+      await expect(world.admin.close(CALLER, depot)).rejects.toMatchObject({
+        code: 'inventory.shipment-unfinished',
+        shipment: { orderNumber: number },
+      });
+    },
+  );
 
   it('have one default at a time, cleared before the next is set, under the lock of them all', async () => {
     await world.admin.makeDefault(CALLER, depot);

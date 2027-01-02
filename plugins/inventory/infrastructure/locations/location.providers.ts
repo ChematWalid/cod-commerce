@@ -12,6 +12,7 @@ import { InventoryItemRepository } from '../inventory-item.repository';
 import { StockActivityAdapter } from '../stock-activity.adapter';
 import { StockRequestKeyRepository } from '../stock-request-key.repository';
 import { VendureShelf } from '../vendure-shelf';
+import { VisibleOrdersAdapter } from '../visible-orders.adapter';
 import { LocationSignals } from './location.signals';
 import { PlacedMovesRepository } from './placed-moves.repository';
 import { ShortPlacesQuery } from './short-places.query';
@@ -53,7 +54,11 @@ export const LOCATION_PROVIDERS: Provider[] = [
       requests: StockRequestKeyRepository,
       activity: StockActivityAdapter,
       signals: LocationSignals,
-    ): LocationPorts => ({ locations, elsewhere, levels, placed, requests, activity: signals.telling(activity) }),
+      visibleOrders: VisibleOrdersAdapter,
+    ): LocationPorts => ({
+      ...{ locations, elsewhere, levels, placed, requests, visibleOrders },
+      activity: signals.telling(activity),
+    }),
     inject: [
       StoreLocationsRepository,
       UnitsElsewhereRepository,
@@ -62,6 +67,7 @@ export const LOCATION_PROVIDERS: Provider[] = [
       StockRequestKeyRepository,
       StockActivityAdapter,
       LocationSignals,
+      VisibleOrdersAdapter,
     ],
   },
   {

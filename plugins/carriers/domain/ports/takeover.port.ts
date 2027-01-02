@@ -23,6 +23,8 @@ export interface UnconfirmedParcels {
     carrierAccountId: string,
     query: UnconfirmedQuery & { readonly numbers: readonly string[]; readonly answeredBefore?: Date },
   ): Promise<readonly ParcelRecord[]>;
+  /** Which of the numbers a member already dealt with by hand. */
+  handledAmong(scope: TenantScope, carrierAccountId: string, numbers: readonly string[]): Promise<readonly string[]>;
   asked(scope: TenantScope, id: string, at: Date, word: CarrierWord): Promise<void>;
 }
 
@@ -42,7 +44,7 @@ export interface DoubtEnd {
   readonly codOrderId: string;
   readonly businessId: string;
   readonly system: string;
-  readonly result: 'none' | 'not_adopted' | 'own_order' | 'member';
+  readonly result: 'none' | 'not_adopted' | 'own_order' | 'member' | 'handled_by_hand';
   readonly ownOrderId?: string;
 }
 

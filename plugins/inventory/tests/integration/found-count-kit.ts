@@ -23,7 +23,7 @@ interface CountedAt {
   readonly shipments?: readonly { readonly shipmentId: string; readonly isCounted: boolean }[];
 }
 
-interface FoundCountKit {
+export interface FoundCountKit {
   readonly kit: StockKit;
   readonly doubts: ReturnType<typeof parcelDoubtKit>;
   readonly found: OrderKit;

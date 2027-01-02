@@ -104,7 +104,7 @@ describe('a product deleted while the order is made', { timeout: TEST_TIMEOUT_MS
 
     expect(body).toMatchObject({ outcome: 'ownOrderFailed', ownOrder: null });
     expect(await found.ownOrdersOf(order)).toEqual([]);
-    expect(await found.doubtsOf(order)).toMatchObject([{ blockedBy: 'productDeleted', answers: [] }]);
+    expect(await found.doubtsOf(order)).toMatchObject([{ blockedBy: 'productDeleted', answers: ['handledByHand'] }]);
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
   });
 });

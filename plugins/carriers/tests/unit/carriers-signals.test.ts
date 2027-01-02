@@ -204,7 +204,8 @@ describe('carriers signals of a takeover (issue 662)', () => {
     signals.takenOver({ ...taken, outdated: false });
     signals.takenOver({ ...taken, outdated: true });
     const codOrderId = '1001';
-    for (const result of ['none', 'not_adopted', 'member'] as const) signals.doubtEnded({ ...ref, codOrderId, result });
+    for (const result of ['none', 'not_adopted', 'member', 'handled_by_hand'] as const)
+      signals.doubtEnded({ ...ref, codOrderId, result });
     signals.doubtEnded({ ...ref, codOrderId, result: 'own_order', ownOrderId: '2001' });
 
     expect(of(recorded, M.takeovers).map(([attributes]) => attributes['result'])).toEqual([
@@ -213,10 +214,11 @@ describe('carriers signals of a takeover (issue 662)', () => {
       'none',
       'not_adopted',
       'member',
+      'handled_by_hand',
       'own_order',
     ]);
     expect(lines.at(-1)).toMatchObject({ result: 'own_order', codOrderId, ownOrderId: '2001' });
-    expect(lines.at(-3)).toEqual({ event: 'carriers.doubt.ended', ...ref, codOrderId, result: 'not_adopted' });
+    expect(lines.at(-4)).toEqual({ event: 'carriers.doubt.ended', ...ref, codOrderId, result: 'not_adopted' });
   });
 });
 

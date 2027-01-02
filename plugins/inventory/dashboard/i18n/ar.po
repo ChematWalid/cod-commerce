@@ -1161,7 +1161,7 @@ msgstr "تغيّر المخزون أثناء العدّ. أدخلوا العدّ
 
 #. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished"
-msgstr "طلب لهذا المنتج له شحنة غير مكتملة. اتصل بالدعم."
+msgstr "يوجد طلب له شحنة غير مكتملة. اتصل بالدعم."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished-named"
@@ -1256,6 +1256,14 @@ msgid "inventory.code-location-is-sending"
 msgstr "يجري الآن إرسال طرد من هذا الموقع. أعيدوا المحاولة بعد قليل."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-location-awaits-answer"
+msgstr "طرد أُرسل من هذا الموقع ينتظر إجابة. أجيبوا في صفحة طلبه، ثم أغلقوا الموقع."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-awaits-answer-named"
+msgstr "طرد أُرسل من هذا الموقع ينتظر إجابة. أجيبوا في صفحة الطلب {number}، ثم أغلقوا الموقع."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-too-many-locations"
 msgstr "بلغ هذا المتجر أقصى عدد من المواقع. أعيدوا تسمية موقع لم تعودوا تستعملونه أو أعيدوا فتحه."
 
@@ -1302,6 +1310,10 @@ msgstr "الوحدات في كل موقع"
 #. js-lingui-explicit-id
 msgid "inventory.location"
 msgstr "الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-origin"
+msgstr "الموقع الذي خرج منه الطرد"
 
 #. js-lingui-explicit-id
 msgid "inventory.location-any"

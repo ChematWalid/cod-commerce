@@ -1,25 +1,46 @@
 # shellcheck shell=bash
 
-FOUND_ORDER_SCREEN_COUNT=20
+FOUND_ORDER_SCREEN_COUNT=36
 FOUND_ORDER_BUYER='Mounir Belkacem'
+BY_HAND_NOTE='The company lost the box'
 
-found_order_setup() {
+found_and_cancelled() {
+  local key=$1
   as_owner
-  ends_order apart "$FOUND_ORDER_BUYER" 'Synthetic bench'
-  rest POST /delivery/carriers "$(vars "{system:'elogistia',name:'Elogistia Annaba',autoValidate:false,writeOpeningNote:false,openingAllowed:true,fields:{apiKey:'evidence-ok'}}")" "$owner" "$demo"
+  ends_order "$key" "$2" "$3"
+  rest POST /delivery/carriers "$(vars "{system:'elogistia',name:'$4',autoValidate:false,writeOpeningNote:false,openingAllowed:true,fields:{apiKey:'evidence-ok'}}")" "$owner" "$demo"
   expect_status "connect an account of its own, whose breaker has seen no failure" 201
-  doubt_account=$(js 'b.id' "$work/b") doubt_dispatch apart
-  doubt_parcel_of apart
-  found_after_all apart
-  rest POST "$(cancel_path apart)" '{}' "$owner" "$demo"
+  FOUND_ACCOUNT=$(js 'b.id' "$work/b")
+  doubt_account=$FOUND_ACCOUNT doubt_dispatch "$key"
+  doubt_parcel_of "$key"
+  found_after_all "$key"
+  rest POST "$(cancel_path "$key")" '{}' "$owner" "$demo"
   expect_status "cancel the order after never sent" 200
+}
+
+counted_since_setup() {
+  local divider divider_product
+  new_product 'Synthetic divider'
+  divider=$VARIANT_ID divider_product=$PRODUCT_ID
+  ALSO_VARIANT=$divider found_and_cancelled shelved 'Mounir Saidi' 'Synthetic bookend' 'Elogistia Tlemcen'
+  rest POST "$(adjust_path shelved)" '{"delta":-1,"reason":"stock_count"}' "$owner" "$demo" "$(new_key)"
+  expect_status "count the bookend without the unit that is still away" 200
+  rest DELETE "/catalog/products/$divider_product" - "$owner" "$demo"
+  expect_status "delete the other product of that parcel" 200
+}
+
+by_hand_setup() {
+  found_and_cancelled byhand 'Mounir Boudiaf' 'Synthetic shelf' 'Elogistia Setif'
+  rest DELETE "/catalog/products/$PRODUCT_ID" - "$owner" "$demo"
+  expect_status "delete the product of the found parcel" 200
 }
 
 found_order_screens() {
   local group=$1 tag
   mkdir -p "$work/found-order-shots"
-  printf '{"channelToken":"%s","owner":"%s","customer":"%s","orders":{"first":"%s","made":"%s"}}' \
-    "$demo" "$OWNER" "${IDS[found_buyer]:-}" "${IDS[apart]}" "${IDS[made]:-}" >"$work/found-order.json"
+  printf '{"channelToken":"%s","owner":"%s","customer":"%s","orders":{"first":"%s","made":"%s","byHand":"%s","shelved":"%s"},"note":"%s"}' \
+    "$demo" "$OWNER" "${IDS[found_buyer]:-}" "${IDS[apart]}" "${IDS[made]:-}" "${IDS[byhand]:-}" "${IDS[shelved]:-}" "$BY_HAND_NOTE" \
+    >"$work/found-order.json"
   for tag in "${DOUBT_TAGS[@]}"; do
     reset_limits
     timeout 600 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/evidence/P6.S1-found-order-screens.mjs \
@@ -54,6 +75,58 @@ found_order_api() {
   step "$f" "The shipment of the first order says that its parcel has an order of its own" \
     GET "/orders/${IDS[apart]}/parcel" - 200 'b.parcel.hasOwnOrder===true&&b.doubts.length===0'
   doubt_figures "$f" "The new order is shipped and its unit left the shelf once" made 'Shipped' 4 0
+}
+
+by_hand_body() { vars "{parcelId:'${DOUBT_PARCELS[byhand]}',answer:'handledByHand'$1}"; }
+
+by_hand_api() {
+  local f="$out/api/parcel-by-hand.md" gone body
+  gone=$(by_hand_body ",areGoodsBack:false,note:'$BY_HAND_NOTE'")
+  body=$(by_hand_body '')
+  begin "$f" "POST /orders/:id/parcel-doubts/settle, dealt with by hand" "A carrier has a parcel that no order can follow: its product was deleted. Staff say whether the goods came back. Needs \`orders.parcels.settle-doubt\`."
+  as_owner
+  step "$f" "The only answer left" GET "$(doubts_path byhand)" - 200 \
+    'b.length===1&&b[0].leadsTo===null&&b[0].blockedBy==="productDeleted"&&b[0].answers.join()==="handledByHand"'
+  step "$f" "Its delivery account can't be deleted yet: 409" DELETE "/delivery/carriers/$FOUND_ACCOUNT" - 409 \
+    'b.code==="carriers.account-has-parcels-in-doubt"&&b.parcels===1'
+  step "$f" "Without saying whether the goods came back: 422" POST "$(settle_path byhand)" "$body" 422
+  as_doubt_member
+  step "$f" "A member without the key: 403" POST "$(settle_path byhand)" "$gone" 403
+  as_other_business
+  step "$f" "Another business: 404" POST "$(settle_path byhand)" "$gone" 404 'b.code==="carriers.order-not-found"'
+  as_owner
+  step "$f" "An order can still follow this one: 409" POST "$(settle_path apart)" \
+    "$(vars "{parcelId:'${DOUBT_PARCELS[apart]}',answer:'handledByHand',areGoodsBack:false}")" 409 \
+    'b.code==="carriers.parcel-not-by-hand"'
+  doubt_figures "$f" "Nothing changed: its unit is on the shelf" byhand 'Cancelled' 5 0
+  step "$f" "The goods did not come back" POST "$(settle_path byhand)" "$gone" 200 'b.outcome==="handledByHand"'
+  doubt_figures "$f" "Its unit left the shelf as a loss" byhand 'Cancelled' 4 0
+  step "$f" "Said again: 409, with the answer given" POST "$(settle_path byhand)" "$gone" 409 \
+    'b.code==="carriers.parcel-answered"&&b.answer==="handledByHand"'
+  step "$f" "Nothing waits any more" GET "$(doubts_path byhand)" - 200 'b.length===0'
+  step "$f" "Its delivery account can be deleted now" DELETE "/delivery/carriers/$FOUND_ACCOUNT" - 204
+}
+
+shelved_body() { vars "{parcelId:'${DOUBT_PARCELS[shelved]}',answer:'handledByHand',areGoodsBack:true$1}"; }
+
+counted_since_api() {
+  local f="$out/api/parcel-by-hand-counted.md" counted
+  begin "$f" "POST /orders/:id/parcel-doubts/settle, a product counted since" "A product of the parcel was counted after its units were left out of the stock. Who says that the goods came back also says whether they were back at that count. \`countedAt\` names the count. Needs \`orders.parcels.settle-doubt\`."
+  as_owner
+  doubt_figures "$f" "Counted without the unit that was away" shelved 'Cancelled' 4 0
+  step "$f" "The parcel names the product and its last count" GET "$(doubts_path shelved)" - 200 \
+    "b[0].countedSince.length===1&&b[0].countedSince[0].variantId==='${VARIANTS[shelved]}'"
+  counted=$(js 'b[0].countedSince[0].countedAt' "$work/b")
+  step "$f" "Back, without that answer: 409 with the question" POST "$(settle_path shelved)" "$(shelved_body '')" 409 \
+    'b.code==="carriers.parcel-counted-since"&&b.countedSince.length===1'
+  step "$f" "About an older count: 409 too" POST "$(settle_path shelved)" \
+    "$(shelved_body ",wereBackAtCount:[{variantId:'${VARIANTS[shelved]}',countedAt:'2026-01-01T00:00:00.000Z',wasBack:true}]")" 409 \
+    'b.code==="carriers.parcel-counted-since"'
+  doubt_figures "$f" "Nothing was written" shelved 'Cancelled' 4 0
+  step "$f" "It came back after the count" POST "$(settle_path shelved)" \
+    "$(shelved_body ",wereBackAtCount:[{variantId:'${VARIANTS[shelved]}',countedAt:'$counted',wasBack:false}]")" 200 \
+    'b.outcome==="handledByHand"'
+  doubt_figures "$f" "Its unit is on the shelf again" shelved 'Cancelled' 5 0
 }
 
 found_order_cash_arrives() {
@@ -93,8 +166,12 @@ found_order_customer_api() {
 
 found_order_evidence() {
   local shots
-  found_order_setup
+  found_and_cancelled apart "$FOUND_ORDER_BUYER" 'Synthetic bench' 'Elogistia Annaba'
+  counted_since_setup
+  by_hand_setup
   found_order_screens before
+  by_hand_api
+  counted_since_api
   found_order_api
   found_order_screens after
   found_order_customer_api
