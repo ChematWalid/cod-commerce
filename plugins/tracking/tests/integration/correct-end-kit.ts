@@ -35,9 +35,9 @@ export function correctEndKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
     return made;
   };
 
-  const presentEndOf = async ({ order }: EndedParcel) => String((await kit.orderRowOf(order))['endId']);
+  const presentEndOf = async ({ order }: Pick<EndedParcel, 'order'>) => String((await kit.orderRowOf(order))['endId']);
   const send = (codOrderId: string, body: object) => kit.api().rest('POST', pathOf(R.correctEnd, codOrderId), body);
-  const correct = async (made: EndedParcel, to: string, body: object = {}) =>
+  const correct = async (made: Pick<EndedParcel, 'order'>, to: string, body: object = {}) =>
     send(made.order.codOrderId, { endId: await presentEndOf(made), to, ...body });
   const detailOf = async ({ order }: EndedParcel) =>
     (await kit.api().rest('GET', pathOf(R.parcel, order.codOrderId))).body;

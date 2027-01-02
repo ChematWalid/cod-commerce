@@ -176,10 +176,16 @@ export class ReturnSettlement {
     const reopened = { state, openedAt, parcelId: record.parcelId, conflictAt: null } as const;
     await this.changed(scope, record, state === 'void' ? { conflictAt: null } : reopened);
     if (state === 'void') return false;
-    const { codOrderId: originalId, exchangeOrderId: exchangeId } = record;
-    if (exchangeId !== null) await this.ports.links.makeCurrent(scope, { originalId, exchangeId });
+    await this.nameExchangeOf(scope, record);
     await this.ports.journal.moved(scope, { ...record, ...reopened });
     return true;
+  }
+
+  async nameExchangeOf(
+    scope: TenantScope,
+    { codOrderId: originalId, exchangeOrderId: exchangeId }: Pick<ReturnRecord, 'codOrderId' | 'exchangeOrderId'>,
+  ): Promise<void> {
+    if (exchangeId !== null) await this.ports.links.makeCurrent(scope, { originalId, exchangeId });
   }
 
   async changed(scope: TenantScope, record: ReturnRecord, patch: ReturnPatch): Promise<void> {

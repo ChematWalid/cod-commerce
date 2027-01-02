@@ -49,6 +49,7 @@ export class CorrectedReturnsService {
       | 'forgetConflicts'
       | 'leaveOpen'
       | 'move'
+      | 'nameExchangeOf'
       | 'reopen'
       | 'reopenOrFlag'
     >,
@@ -173,8 +174,10 @@ export class CorrectedReturnsService {
     const state = isFree ? expected : 'void';
     const openedAt = state === 'open' ? this.ports.now() : null;
     const placed = await this.settlement.insert(tx, { ...kept, state, openedAt, openedById: null });
-    if (state !== 'void') await this.ports.journal.moved(tx, placed);
-    else if (expected !== 'void') await this.flag(tx, placed);
+    if (state !== 'void') {
+      await this.settlement.nameExchangeOf(tx, placed);
+      await this.ports.journal.moved(tx, placed);
+    } else if (expected !== 'void') await this.flag(tx, placed);
     return state === expected ? placed : { ...placed, conflictAt: this.ports.now() };
   }
 

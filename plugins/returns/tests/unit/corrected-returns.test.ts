@@ -195,6 +195,23 @@ describe('the return of an exchange whose own end is corrected', () => {
     expect(records[1]).toMatchObject({ exchangeOrderId: '6', items: [ITEM], openedAt: null });
   });
 
+  it.each([
+    ['on its way', travelling, 'on_the_way', ['6 of 5']],
+    ['back', cameBack, 'returned', []],
+  ] as const)('when it was processed and is %s, its original names it only if goods are awaited', async (...given) => {
+    const [, exchange, to, named] = given;
+    const failed = aReturn('exchange', 'void', { id: '2', exchangeOrderId: '7' });
+    const secondBack = { ...cameBack, id: '7' };
+    const { service, madeCurrent } = world(
+      [original, exchange, secondBack],
+      [aReturn('exchange', 'processed', ofParcel), failed],
+    );
+
+    await service.settle(TX, correction('6', to, ['1']));
+
+    expect(madeCurrent).toEqual(named);
+  });
+
   it('warns when the units of its original were taken meanwhile', async () => {
     const { service, states } = world(
       [original, travelling],
