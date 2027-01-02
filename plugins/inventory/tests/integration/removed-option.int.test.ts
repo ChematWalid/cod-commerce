@@ -4,6 +4,7 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
+import { parcelDoubtKit } from './parcel-doubt-kit';
 import { returnStockKit } from './return-stock-kit';
 import { stockApiKit } from './stock-api-kit';
 import { stockReadsKit } from './stock-reads-kit';
@@ -14,6 +15,7 @@ const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const goods = orderStockKit(suite, dispatching, orders);
 const kit = { ...goods, ...returnStockKit(suite, dispatching, goods) };
+const doubts = parcelDoubtKit(suite, dispatching, goods);
 const stock = stockApiKit(dispatching);
 const reads = stockReadsKit(dispatching);
 const sheets = stockSheetKit(suite, dispatching);
@@ -111,5 +113,20 @@ describe('an option that was removed from its product', { timeout: TEST_TIMEOUT_
     expect(before).toBeUndefined();
     expect(await rowOf(variantId)).toMatchObject({ isRemoved: true, onHand: 1, price: 900 });
     expect((await reads.summary()).onShelf).toEqual({ units: 1, value: '900', unitsWithoutPrice: 0 });
+  });
+  it('takes the 2 units of a found parcel that comes back: 5 in the list at 900, none of them for sale', async () => {
+    const { order, parcelId, variantId } = await doubts.inDoubt('Found late');
+    await doubts.takeOver();
+    await kit.consume(order);
+    await removePastTheGuard(variantId);
+    const onTheRoad = await rowOf(variantId);
+
+    await kit.hear(parcelId, 'returned');
+    await kit.consume(order);
+    await kit.cameBack(order, 2, { arrived: 2 });
+
+    expect(onTheRoad).toMatchObject({ isRemoved: true, onHand: 3 });
+    expect(await rowOf(variantId)).toMatchObject({ isRemoved: true, onHand: 5, sellable: 0, price: 900 });
+    await kit.expectBooksToAgree(variantId);
   });
 });

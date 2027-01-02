@@ -81,6 +81,42 @@ describe('pack recompute on product.changed (D2203)', () => {
     expect(price).toBe(4050);
   });
 
+  it('keeps its price when a product in it gets sizes, and follows the next price of that product', async () => {
+    // Arrange
+    const [variant] = world.shirt.variants;
+    const sizes = {
+      optionGroups: [{ name: 'Size', values: ['S', 'M'] }],
+      becomes: [{ variantId: variant?.id, optionValues: ['S'] }],
+    };
+
+    // Act
+    await suite.kit.gql(UPDATE_PRODUCT, { id: world.shirt.id, input: sizes });
+    await outboxSettled();
+    const afterTheChange = await packOf(world.pack.id);
+    await suite.kit.gql(UPDATE_PRODUCT, { id: world.shirt.id, input: { price: 2500 } });
+    await outboxSettled();
+
+    // Assert
+    expect(afterTheChange).toMatchObject({ status: 'ok', price: 3150 });
+    expect(await packOf(world.pack.id)).toMatchObject({ status: 'ok', price: 4050 });
+  });
+
+  it('keeps its last price off sale once the one option it was sold with is removed', async () => {
+    // Arrange
+    const sizes = (...values: string[]) => [{ name: 'Size', values }];
+    const cap = await suite.kit.createProduct({ title: 'Cap', price: 1000, optionGroups: sizes('S', 'M') });
+    const small = cap.variants.find(({ optionValues }) => optionValues[0] === 'S');
+    const components = [{ productId: cap.id, variantId: small?.id, quantity: 2 }];
+    await suite.kit.gql(SAVE_PACK, { id: world.pack.id, input: packInput([], { components }) });
+
+    // Act
+    await suite.kit.gql(UPDATE_PRODUCT, { id: cap.id, input: { optionGroups: sizes('M') } });
+    await outboxSettled();
+
+    // Assert
+    expect(await packOf(world.pack.id)).toMatchObject({ status: 'stale', price: 1800 });
+  });
+
   it('setting a component to draft marks the pack stale and keeps the last price', async () => {
     // Act
     await suite.kit.gql('mutation ($id: ID!) { setCatalogProductStatus(id: $id, status: draft) { id } }', {
