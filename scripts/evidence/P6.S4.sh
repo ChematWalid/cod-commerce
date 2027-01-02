@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S4 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=3
+TRANSCRIPT_COUNT=27
 SCREEN_COUNT=188
 SCREEN_PARTS=(team costs report views)
 ev_stack_env
@@ -39,6 +39,10 @@ ev_signins
 . scripts/evidence/P6.S4-costs-data.sh
 # shellcheck source=P6.S4-views-data.sh
 . scripts/evidence/P6.S4-views-data.sh
+# shellcheck source=P6.S4-finance-api.sh
+. scripts/evidence/P6.S4-finance-api.sh
+
+no_mismatch() { ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"; }
 
 reset_limits
 team_setup
@@ -46,7 +50,7 @@ team_api
 costs_setup
 report_setup
 views_setup
-((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
+no_mismatch
 
 for part in "${SCREEN_PARTS[@]}"; do
   for tag in ar-desktop ar-mobile en-desktop en-mobile; do
@@ -56,6 +60,9 @@ for part in "${SCREEN_PARTS[@]}"; do
     command cp -f "$work"/shots/*.png "$out/screens/"
   done
 done
+
+finance_api
+no_mismatch
 
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
