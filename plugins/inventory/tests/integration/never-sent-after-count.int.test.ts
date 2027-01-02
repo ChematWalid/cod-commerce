@@ -3,8 +3,9 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { LOCK_LEVEL_SQL } from './dispatch-places-kit';
-import { foundCountKit } from './found-count-kit';
+import { foundCountKit, type LostParcel } from './found-count-kit';
 import { orderStockSuite } from './order-stock-kit';
+import { stockReadsKit } from './stock-reads-kit';
 
 const suite = orderStockSuite(472);
 const orders = orderEditKit(suite);
@@ -14,25 +15,57 @@ const { kit, doubts, found, stock, unconfirmed } = counting;
 const { onShelf, count, tenOnTheShelf, reasonsOf, sentOnce } = counting;
 const { neverSent, provenNone, expectShelf } = counting;
 
+const reads = stockReadsKit(dispatching);
+
 const TAKEN_OFF = ['never_sent_after_count', 'out', 2];
+const SHIPPED = ['order_dispatched', 'out', 2];
+const atCarrierOf = async ({ variantId }: LostParcel) =>
+  (await reads.listed()).find((variant) => variant.variantId === variantId)?.atCarrier;
+const saidShipped = async ({ order, parcelId }: LostParcel): Promise<void> => {
+  const body = { parcelId, answer: 'carrierHasIt', trackingNumber: `SENT-${parcelId}` };
+  const settled = await doubts.settle(order, body);
+  expect(settled.status, settled.text).toBe(200);
+};
+
+describe.each([
+  ['a member says so', neverSent, saidShipped, false],
+  ['the carrier says so', provenNone, () => doubts.takeOver(), true],
+] as const)(
+  'a count while a parcel is in doubt wins, %s',
+  { timeout: TEST_TIMEOUT_MS },
+  (who, denied, confirmed, isAtCarrier) => {
+    it.each([
+      ['10 counted', 2, 10, [TAKEN_OFF]],
+      ['8 counted', 0, 8, [TAKEN_OFF]],
+      ['7 counted, one is missing', -1, 7, [TAKEN_OFF]],
+      ['not counted', null, 10, []],
+    ] as const)('%s, then never sent', async (title, difference, units, history) => {
+      const lost = await tenOnTheShelf(`${title}, never sent, ${who}`, false);
+      const before = [await onShelf(lost.variantId), await atCarrierOf(lost)];
+      if (difference !== null) await count(lost.itemId, difference);
+
+      await denied(lost);
+
+      await expectShelf(lost, units);
+      expect([before, await atCarrierOf(lost)]).toEqual([[8, 2], 0]);
+      expect(await reasonsOf(lost.order)).toEqual(history);
+    });
+
+    it('8 counted, then the carrier has it: 8, and 2 at the carrier', async () => {
+      const lost = await tenOnTheShelf(`8 counted, sent after all, ${who}`, isAtCarrier);
+      await count(lost.itemId, 0);
+
+      await confirmed(lost);
+
+      await expectShelf(lost, 8);
+      expect(await atCarrierOf(lost)).toBe(2);
+      expect(await reasonsOf(lost.order)).toEqual([SHIPPED]);
+    });
+  },
+);
 
 describe('a parcel in doubt that never left', { timeout: TEST_TIMEOUT_MS }, () => {
   it.each([
-    ['a member says so', neverSent],
-    ['the carrier proves it', provenNone],
-  ])('counted meanwhile, then %s: 10, and the history says why', async (title, answered) => {
-    const lost = await tenOnTheShelf(`Counted, ${title}`, false);
-    expect(await onShelf(lost.variantId)).toBe(8);
-    await count(lost.itemId, 2);
-
-    await answered(lost);
-
-    await expectShelf(lost, 10);
-    expect(await reasonsOf(lost.order)).toEqual([TAKEN_OFF]);
-  });
-
-  it.each([
-    ['not counted', null, 10],
     ['counted before it was sent', 'before', 10],
     ['counted after the answer', 'after', 10],
   ] as const)('%s: nothing is taken off', async (title, when, units) => {
