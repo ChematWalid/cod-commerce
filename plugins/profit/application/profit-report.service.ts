@@ -14,7 +14,7 @@ export class ProfitReportService {
       const { reads, changes } = this.ports;
       const rows = await reads.rows(scope, range);
       const orders = await reads.orders(scope, range);
-      const changedSince = isOver(range) ? await changes.count(scope, range) : null;
+      const changedSince = isOver(range) ? await changes.count(scope, range, { seesExpenses }) : null;
       const { length: missingCount } = await this.checklist(scope, range, rows, sight);
       const { from, to, storeId } = query;
       return pnlOf({

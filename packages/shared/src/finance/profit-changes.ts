@@ -19,10 +19,22 @@ export const PROFIT_CHANGE_KINDS = [
   'order-expense-changed',
   'expense-redefined',
   'salary-changed',
+  'some-cost-changed',
   'ad-spend-changed',
   'rate-changed',
 ] as const;
 export type ProfitChangeKind = (typeof PROFIT_CHANGE_KINDS)[number];
+
+/** The changes of costs, salaries among them, that read {@link SOME_COST_CHANGED} to who may not see costs. */
+export const COST_CHANGE_KINDS = [
+  'expense-changed',
+  'order-expense-changed',
+  'expense-redefined',
+  'salary-changed',
+] as const satisfies readonly ProfitChangeKind[];
+
+/** What tells that a cost changed, and neither which one nor that it is a salary. */
+export const SOME_COST_CHANGED: ProfitChangeKind = 'some-cost-changed';
 
 /** The SQL of each column of a change; `at` is the instant whose day changed, and `recordedAt` when that was told. */
 export interface ProfitChangeColumns {

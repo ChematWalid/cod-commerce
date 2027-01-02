@@ -7,8 +7,8 @@ const delivery = definitionsFor('delivery');
 
 export const FINANCE_PERMISSIONS = [
   finance.sensitive('finance.profit.view', 'See the profit report', 'عرض تقرير الأرباح', {
-    en: 'The report with its figures and chart, and the results by product, wilaya and ad. Profit and cost by product, wilaya and ad also need “See purchase prices”. With few sales, the product cost in the report can tell a purchase price.',
-    ar: 'التقرير بأرقامه ورسمه البياني، والنتائج حسب المنتج والولاية والإعلان. يتطلب الربح والتكلفة حسب المنتج والولاية والإعلان أيضًا صلاحية «الاطلاع على أسعار الشراء». عند وجود مبيعات قليلة، قد تكشف تكلفة المنتجات في التقرير سعر الشراء.',
+    en: 'The report with its figures and chart, and the results by product, wilaya and ad. Profit and cost by product, wilaya and ad also need “See purchase prices”. With few sales, the product cost in the report can tell a purchase price. The costs show as one total: the costs of one day can be one person’s pay.',
+    ar: 'التقرير بأرقامه ورسمه البياني، والنتائج حسب المنتج والولاية والإعلان. يتطلب الربح والتكلفة حسب المنتج والولاية والإعلان أيضًا صلاحية «الاطلاع على أسعار الشراء». عند وجود مبيعات قليلة، قد تكشف تكلفة المنتجات في التقرير سعر الشراء. وتظهر المصاريف كمجموع واحد: قد تكون مصاريف يوم واحد هي راتب شخص واحد.',
   }),
   finance.full('finance.expenses.add', 'Record expenses', 'تسجيل المصاريف'),
   finance.view('finance.expenses.view', 'See expenses', 'عرض المصاريف', {

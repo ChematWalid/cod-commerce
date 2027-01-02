@@ -5,7 +5,14 @@ import { requestContextOf } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Channel, TransactionalConnection } from '@vendure/core';
-import type { ChangeReads, ChangeWindow, ProfitReads, ReportRange, ToldChanges } from '../application/report-ports';
+import type {
+  ChangeReads,
+  ChangeSight,
+  ChangeWindow,
+  ProfitReads,
+  ReportRange,
+  ToldChanges,
+} from '../application/report-ports';
 import type { ViewReads } from '../application/view-ports';
 import type { OrderCounts, ReportRow } from '../domain/report-facts';
 import type { ToldChange } from '../domain/told-change';
@@ -43,13 +50,19 @@ export class ProfitRepository implements ProfitReads, ChangeReads, ViewReads {
     return missing?.units ?? 0;
   }
 
-  async count(scope: TenantScope, range: ReportRange): Promise<number> {
-    const [told] = await this.read<{ readonly changes: number }>(CHANGE_COUNT_SQL, scope, range);
+  async count(scope: TenantScope, range: ReportRange, { seesExpenses }: ChangeSight): Promise<number> {
+    const [told] = await this.read<{ readonly changes: number }>(CHANGE_COUNT_SQL, scope, range, [seesExpenses]);
     return told?.changes ?? 0;
   }
 
-  async newestFirst(scope: TenantScope, range: ReportRange, { after, limit }: ChangeWindow): Promise<ToldChanges> {
-    const page = [after?.occurredAt ?? null, after?.id ?? null, limit + 1];
+  async newestFirst(
+    scope: TenantScope,
+    range: ReportRange,
+    window: ChangeWindow,
+    { seesExpenses }: ChangeSight,
+  ): Promise<ToldChanges> {
+    const { after, limit } = window;
+    const page = [seesExpenses, after?.occurredAt ?? null, after?.id ?? null, limit + 1];
     return pageOf(await this.read<ToldChange>(NEWEST_CHANGES_SQL, scope, range, page), limit);
   }
 

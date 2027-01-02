@@ -424,6 +424,10 @@ msgid "profit.change-salary-changed"
 msgstr "الرواتب: سُجّلت دفعة أو صُحّحت"
 
 #. js-lingui-explicit-id
+msgid "profit.change-some-cost-changed"
+msgstr "سُجّل مصروف أو تغيّر"
+
+#. js-lingui-explicit-id
 msgid "profit.change-ad-spend-changed"
 msgstr "سُجّل إنفاق إعلاني أو صُحّح"
 

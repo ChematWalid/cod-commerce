@@ -424,6 +424,10 @@ msgid "profit.change-salary-changed"
 msgstr "Salaries: a payment was recorded or corrected"
 
 #. js-lingui-explicit-id
+msgid "profit.change-some-cost-changed"
+msgstr "A cost was recorded or changed"
+
+#. js-lingui-explicit-id
 msgid "profit.change-ad-spend-changed"
 msgstr "Ad spend was recorded or corrected"
 
