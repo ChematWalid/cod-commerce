@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
+import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { type GivenRows, overRows } from '../../../order-intake/tests/integration/given-rows-kit';
 import { endChangesSql, PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
 import { correctEndKit } from './correct-end-kit';
@@ -56,6 +56,10 @@ const rowsOf = ({ ends, order = {} }: Given, businessId: string = BUSINESS): Giv
 };
 
 describe('ends of parcels that changed a past range', { timeout: TEST_TIMEOUT_MS }, () => {
+  beforeAll(() => {
+    Object.assign(fakes.neither.capabilities, { manualStatus: true });
+  });
+
   const sql = <T>(statement: string, parameters: readonly unknown[] = []) =>
     kit.api().sql<T>(statement, [...parameters]);
   const changesIn = (rows: GivenRows, processed: readonly string[] = []) => {
@@ -165,7 +169,8 @@ describe('ends of parcels that changed a past range', { timeout: TEST_TIMEOUT_MS
     const made = await kit.dispatched('neither');
     const rangeEnd = new Date();
     const occurredAt = new Date(rangeEnd.getTime() - 1);
-    await kit.hear(made.parcelId, { status: 'delivered', occurredAt, source: 'staff', rawStatus: null, actorId: 1 });
+    const byStaff = { source: 'staff', rawStatus: null, actorId: 1 } as const;
+    expect(await kit.hear(made.parcelId, { status: 'delivered', occurredAt, ...byStaff })).toBe('applied');
     await kit.api().asOwner(suite.fixtures.a);
     const changes = async (business = suite.fixtures.a) =>
       (await sql<Change>(SQL, [business.businessId, new Date(rangeEnd.getTime() - DAY_MS), rangeEnd, '[]']))

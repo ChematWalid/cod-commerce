@@ -74,6 +74,34 @@ describe('stock following an order', () => {
     expect([world.journal, world.goods.size]).toEqual([[], 0]);
   });
 
+  it.each([
+    ['before', false],
+    ['after', true],
+  ])(
+    'keeps the price of units a parcel took though their shipment was cancelled %s the dispatch was heard',
+    async (_case, isHeard) => {
+      const world = new OrderWorld();
+      world.moves = [left()];
+      if (isHeard) await world.hear();
+      world.moves = [left({ fulfilmentState: 'Cancelled' }), left({ units: -2, fulfilmentState: 'Cancelled' })];
+
+      await world.hear();
+
+      expect(world.goods.get('42')).toMatchObject({ outQty: 0, unitCost: 900, parcelId: '70' });
+    },
+  );
+
+  it('keeps nothing of a cancelled shipment that no parcel took, nor of one that another parcel replaced', async () => {
+    const world = new OrderWorld();
+    world.moves = [left({ fulfilmentState: 'Cancelled' }), left({ units: -2, fulfilmentState: 'Cancelled' })];
+    for (const parcel of [null, { id: '71', dispatchedAt: null, fulfilmentId: '32' }]) {
+      world.parcel = parcel;
+      await world.hear();
+    }
+
+    expect([world.journal, world.goods.size]).toEqual([[], 0]);
+  });
+
   it('keeps uncounted units that left and journals nothing', async () => {
     const world = new OrderWorld();
     world.moves = [left({ isCounted: false, unitCost: null })];

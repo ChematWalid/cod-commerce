@@ -8,6 +8,7 @@ import {
   DAY,
   FROM,
   type GivenCollection,
+  type GivenDue,
   type GivenMoney,
   LATE,
   moneyRows,
@@ -37,7 +38,7 @@ interface Line {
 type Told = readonly [ProfitLineKey, string | null, string | null, number, ProfitSplit | null];
 
 describe('what carriers and buyers did to the profit', () => {
-  const linesIn = (given: GivenRows, [from, before] = [FROM, BEFORE]) =>
+  const linesIn = (given: GivenRows, [from, before]: readonly string[] = [FROM, BEFORE]) =>
     overRows(kit.sql)<Line>(SQL, [BUSINESS, from, before], given);
   const told = async (money: GivenMoney): Promise<Told[]> => {
     const lines = await linesIn(moneyRows(money));
@@ -109,7 +110,28 @@ describe('what carriers and buyers did to the profit', () => {
     expect(await told({ collections: [collection] })).toEqual(lines);
   });
 
-  it.todo('a payout received on 31 January and typed in on 1 February counts in January (issue 894)');
+  it('a payout received on 31 January and typed in on 1 February counts in January, and on no day once undone (issue 894)', async () => {
+    const [january, february] = [
+      ['2026-12-31T23:00:00.000Z', '2027-01-31T23:00:00.000Z'],
+      ['2027-01-31T23:00:00.000Z', '2027-02-28T23:00:00.000Z'],
+    ];
+    const typedLater = {
+      ...{ at: '2027-01-31T09:00:00.000Z', createdAt: '2027-02-01T09:00:00.000Z' },
+      ...{ differences: { 'delivery-fees': -300, other: -40, 'missing-parcels': -4_000 } },
+      covered: [FIRST, { order: SECOND_ORDER, amount: 4_000, isUnpaid: true }],
+    };
+    const linesOf = async (collection: GivenCollection, range: string[]) =>
+      (await linesIn(moneyRows({ collections: [collection] }), range)).map(({ day, amount }) => [day, Number(amount)]);
+    const undone = { ...typedLater, undoneAt: '2027-02-02T09:00:00.000Z' };
+
+    expect(await linesOf(typedLater, january)).toEqual([
+      ['2027-01-31', -300],
+      ['2027-01-31', -40],
+      ['2027-01-31', -4_000],
+    ]);
+    expect(await linesOf(typedLater, february)).toEqual([]);
+    expect([await linesOf(undone, january), await linesOf(undone, february)]).toEqual([[], []]);
+  });
 
   it('a return costs what its carrier billed for it, on the day of the return, and nothing once it is reversed', async () => {
     const billed = [
@@ -148,6 +170,18 @@ describe('what carriers and buyers did to the profit', () => {
     expect(lines).toMatchObject([
       { ...common, amount: '-2000' },
       { ...common, amount: '200' },
+    ]);
+  });
+
+  it('two refunds of one buyer count each once, the one of the exchange and the one of its return', async () => {
+    const paid = (order: string, amount: number, returnId?: string): GivenDue => ({
+      ...{ kind: 'buyer-refund', order, entries: [{ kind: 'payment', amount }] },
+      ...(returnId === undefined ? {} : { returnId }),
+    });
+
+    expect(await told({ dues: [paid(SECOND_ORDER, 500), paid(ORDER, 2_500, RETURN)] })).toEqual([
+      ['refunds', STORE, ORDER, -2_500, 'returned'],
+      ['refunds', STORE, SECOND_ORDER, -500, 'returned'],
     ]);
   });
 

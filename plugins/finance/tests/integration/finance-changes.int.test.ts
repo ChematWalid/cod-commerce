@@ -1,14 +1,8 @@
-import type { ProfitChangeKind } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { type GivenRows, overRows } from '../../../order-intake/tests/integration/given-rows-kit';
-import { financeChangesSql } from '../../index';
-import { costRows, type GivenCosts } from '../fakes/cost-rows';
+import { costRows } from '../fakes/cost-rows';
 import {
   AT,
-  BEFORE,
-  BUSINESS,
   DAY,
-  FROM,
   type GivenMoney,
   IN_TIME,
   LATE,
@@ -17,35 +11,16 @@ import {
   STORE,
   together,
 } from '../fakes/money-rows';
+import { changesKit } from './changes-kit';
 import { financeKit } from './finance-kit';
 
 const kit = financeKit(1010);
-const SQL = financeChangesSql({ business: '$1', from: '$2', before: '$3' });
+const { changesIn, told } = changesKit(kit);
 const AFTER = '2027-01-03T10:00:00.000Z';
 const ORDER = '5';
 
-interface Change {
-  readonly kind: ProfitChangeKind;
-  readonly storeId: string | null;
-  readonly day: string;
-  readonly recordedAt: Date;
-  readonly codOrderId: string | null;
-  readonly expenseId: string | null;
-  readonly adSpendId: string | null;
-  readonly rateId: string | null;
-}
-
 describe('what changed the money of a range after it ended', () => {
-  const changesIn = (given: GivenRows) => overRows(kit.sql)<Change>(SQL, [BUSINESS, FROM, BEFORE], given);
-  const told = async (given: GivenRows): Promise<(string | null)[][]> =>
-    (await changesIn(given))
-      .map(({ kind, storeId, day, recordedAt, codOrderId, expenseId, adSpendId, rateId }) => {
-        expect(recordedAt.toISOString()).toBe(LATE);
-        return [kind, storeId, day, codOrderId ?? expenseId ?? adSpendId ?? rateId];
-      })
-      .sort((one, other) => one.join().localeCompare(other.join()));
   const ofMoney = (money: GivenMoney) => told(together(moneyRows(money), costRows({})));
-  const ofCosts = (costs: GivenCosts) => told(together(moneyRows({}), costRows(costs)));
 
   const paid = { order: ORDER, amount: 3_500 };
   const covered = [paid];
@@ -110,8 +85,22 @@ describe('what changed the money of a range after it ended', () => {
       ],
     ],
     [
-      'a payout undone later, and none undone within the range',
-      { collections: [{ undoneAt: LATE, covered }, { undoneAt: IN_TIME, covered }, { covered }] },
+      'a payout with differences undone later, and none undone within the range or that moved no figure',
+      {
+        collections: [
+          { undoneAt: LATE, covered, differences },
+          { undoneAt: IN_TIME, covered, differences },
+          { covered, differences },
+          { undoneAt: LATE, covered },
+        ],
+      },
+      [['collection-undone', null, DAY, null]],
+    ],
+    [
+      'a payout without differences that was left with you in time and undone later',
+      {
+        collections: [{ undoneAt: LATE, covered, leftWithYou: { owed: 3_500, corrections: [-3_500], at: IN_TIME } }],
+      },
       [['collection-undone', null, DAY, null]],
     ],
     ['no payout received after the range', { collections: [{ at: AFTER, undoneAt: LATE, differences, covered }] }, []],
@@ -142,112 +131,23 @@ describe('what changed the money of a range after it ended', () => {
     expect(await ofMoney(money)).toEqual(changes);
   });
 
-  it.todo('tells of a payout received on 31 January and typed in on 1 February (issue 894)');
+  it('tells January of a payout received on 31 January and typed in on 1 February, and nothing to February (issue 894)', async () => {
+    const [at, createdAt] = ['2027-01-31T09:00:00.000Z', '2027-02-01T09:00:00.000Z'];
+    const given = together(moneyRows({ collections: [{ at, createdAt, differences, covered }] }), costRows({}));
+    const [begins, ends, februaryEnds] = [
+      '2026-12-31T23:00:00.000Z',
+      '2027-01-31T23:00:00.000Z',
+      '2027-02-28T23:00:00.000Z',
+    ];
 
-  const entry = (dueOn: string, createdAt: string, amount = 20_000) => ({ dueOn, amount, createdAt });
-  const perOrder = (more: object) => ({ schedule: 'per-order', startsOn: '2026-11-01', ...more }) as const;
-  const since = (validFrom: string, createdAt: string) => ({ validFrom, amount: 50, createdAt });
-
-  it.each<[string, GivenCosts, (string | null)[][]]>([
-    [
-      'a cost booked late or corrected, and a salary, and none of another month',
-      {
-        expenses: [
-          { storeId: STORE, entries: [entry(DAY, LATE), entry('2027-01-01', LATE), entry(DAY, IN_TIME)] },
-          { entries: [entry('2026-11-30', LATE)] },
-        ],
-        salaries: [entry('2026-12-31', LATE), entry('2026-12-01', IN_TIME), entry('2027-01-01', LATE)],
-      },
-      [
-        ['expense-changed', STORE, DAY, '1'],
-        ['salary-changed', null, '2026-12-31', null],
-      ],
-    ],
-    [
-      'an amount per order set for a past day, on the first day of the range it reaches',
-      {
-        expenses: [
-          perOrder({ amounts: [since('2026-11-01', LATE)] }),
-          perOrder({ amounts: [since('2026-11-01', IN_TIME), since('2026-12-20', LATE)] }),
-          perOrder({ amounts: [since('2026-11-01', LATE), since('2026-11-15', IN_TIME)] }),
-          perOrder({ amounts: [since('2026-11-01', LATE)], endsOn: '2026-11-30' }),
-          perOrder({ amounts: [since('2027-01-01', LATE)] }),
-          { amounts: [since(DAY, LATE)] },
-        ],
-      },
-      [
-        ['order-expense-changed', null, '2026-12-01', '1'],
-        ['order-expense-changed', null, '2026-12-20', '2'],
-      ],
-    ],
-    [
-      'a cost per order ended in the past, and another category where the range has some of it',
-      {
-        expenses: [
-          perOrder({
-            endsOn: '2026-12-14',
-            changes: [{ kind: 'ended-in-past', fromDay: '2026-12-15', createdAt: LATE }],
-          }),
-          perOrder({ changes: [{ kind: 'category', fromDay: '2026-11-01', createdAt: LATE }] }),
-          perOrder({ endsOn: '2026-11-15', changes: [{ kind: 'category', fromDay: '2026-11-01', createdAt: LATE }] }),
-          {
-            entries: [entry('2026-11-10', IN_TIME), entry(DAY, IN_TIME), entry('2026-12-20', IN_TIME)],
-            changes: [{ kind: 'category', fromDay: '2026-11-10', createdAt: LATE }],
-          },
-          {
-            entries: [entry('2026-11-10', IN_TIME)],
-            changes: [{ kind: 'category', fromDay: '2026-11-10', createdAt: LATE }],
-          },
-          perOrder({ changes: [{ kind: 'category', fromDay: '2026-11-01', createdAt: IN_TIME }] }),
-        ],
-      },
-      [
-        ['expense-redefined', null, '2026-12-01', '2'],
-        ['expense-redefined', null, DAY, '4'],
-        ['expense-redefined', null, '2026-12-15', '1'],
-      ],
-    ],
-    [
-      'ad spend typed late and one corrected, each once, under the first of them',
-      {
-        spends: [
-          { spentOn: DAY, amount: 900, createdAt: LATE, storeId: STORE },
-          { spentOn: DAY, amount: 900, corrections: [{ amount: -100, createdAt: LATE }] },
-          { spentOn: '2027-01-01', amount: 900, createdAt: LATE },
-          { spentOn: DAY, amount: 900 },
-        ],
-      },
-      [
-        ['ad-spend-changed', null, DAY, '2'],
-        ['ad-spend-changed', STORE, DAY, '1'],
-      ],
-    ],
-    [
-      'a rate given late for a day ads were paid in its currency, and no other',
-      {
-        spends: [
-          { spentOn: DAY, amount: 900, currency: 'USD' },
-          { spentOn: '2026-12-20', amount: 900, currency: 'USD' },
-        ],
-        rates: [
-          { validFrom: '2026-11-01', dzdPer100: 24_000, createdAt: LATE },
-          { validFrom: '2026-12-15', dzdPer100: 24_000, createdAt: LATE },
-          { validFrom: '2026-12-25', dzdPer100: 24_000, createdAt: LATE },
-          { validFrom: '2027-02-01', dzdPer100: 24_000, createdAt: LATE },
-          { validFrom: '2026-11-01', dzdPer100: 26_000, createdAt: LATE, currency: 'EUR' },
-          { validFrom: '2026-11-01', dzdPer100: 24_000, createdAt: IN_TIME },
-        ],
-      },
-      [
-        ['rate-changed', null, DAY, '100'],
-        ['rate-changed', null, '2026-12-20', '101'],
-      ],
-    ],
-  ])('tells %s', async (_case, costs, changes) => {
-    expect(await ofCosts(costs)).toEqual(changes);
+    expect(await changesIn(given, [begins, ends])).toMatchObject([
+      { kind: 'collection-told-late', day: '2027-01-31', recordedAt: new Date(createdAt) },
+    ]);
+    expect(await changesIn(given, [ends, februaryEnds])).toEqual([]);
   });
 
   it("holds nothing of another business's with the same ids", async () => {
+    const booked = { dueOn: DAY, amount: 20_000, createdAt: LATE };
     const given = (business?: string) =>
       together(
         moneyRows(
@@ -260,8 +160,11 @@ describe('what changed the money of a range after it ended', () => {
         ),
         costRows(
           {
-            expenses: [{ entries: [entry(DAY, LATE)] }, perOrder({ amounts: [since('2026-11-01', LATE)] })],
-            salaries: [entry(DAY, LATE)],
+            expenses: [
+              { entries: [booked] },
+              { schedule: 'per-order', amounts: [{ validFrom: '2026-11-01', amount: 50, createdAt: LATE }] },
+            ],
+            salaries: [booked],
             spends: [{ spentOn: DAY, amount: 900, currency: 'USD', createdAt: LATE }],
             rates: [{ validFrom: '2026-11-01', dzdPer100: 24_000, createdAt: LATE }],
           },

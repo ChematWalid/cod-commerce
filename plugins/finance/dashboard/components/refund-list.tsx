@@ -7,6 +7,7 @@ import type { Access } from '../model/access';
 import { REFUND_ENTRY_IDS } from '../model/due-entries';
 import { Day, Money, OrderLink, SignedMoney } from './atoms';
 import { DueHistory } from './due-history';
+import { RefundElsewhere } from './refund-elsewhere';
 import { RowActions } from './row-actions';
 import { RowList } from './row-list';
 
@@ -50,6 +51,7 @@ function RefundWords({ refund, members, access, onJob }: RefundListProps & { rea
         {i18n._(refund.returnId === null ? 'finance.for-exchange' : 'finance.for-return')} · <Day at={refund.dueAt} />
       </span>
       <Ceiling refund={refund} members={members} />
+      <RefundElsewhere refund={refund} />
       <DueHistory
         entries={refund.entries}
         labelIds={REFUND_ENTRY_IDS}

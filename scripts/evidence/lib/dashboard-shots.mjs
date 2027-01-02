@@ -16,7 +16,7 @@ export const { chromium } = createRequire(join(root, 'apps/server/package.json')
 const LICENCE_NOTICE = '[data-vendure-branding]';
 const BANNED = /tassyir|tassya|vendure/i;
 const RAW_MESSAGE_ID =
-  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam|customers|team|rbac)\.[a-z]+(-[a-z]+)+\b/;
+  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam|customers|team|rbac|finance)\.[a-z]+(-[a-z]+)+\b/;
 const STILL_LOADING = '[data-slot="skeleton"], .animate-pulse, [aria-busy="true"]';
 const MAX_SHOT_HEIGHT = 3600;
 const VIEWPORTS = {
@@ -39,6 +39,12 @@ export function poCatalogue(lang, plugins) {
 
 export const byTestId = (page, id) => page.locator(`[data-testid="${id}"]`);
 export const visible = (locator) => locator.filter({ visible: true }).first();
+
+export async function switchOff(scope, name) {
+  const toggle = scope.getByRole('switch', { name, exact: true });
+  await toggle.click();
+  if (await toggle.isChecked()) fail(`the switch "${name}" stays on`);
+}
 
 export const loaded = (page) =>
   page.waitForFunction(
@@ -110,8 +116,9 @@ export async function shoot(page, name, lang, options) {
   const dir = await page.evaluate(() => document.documentElement.dir);
   if (dir !== (lang === 'ar' ? 'rtl' : 'ltr')) fail(`${name}: dir is ${dir}`);
   const overflow = await page.evaluate(() => {
-    const dialogs = [...document.querySelectorAll('[role="dialog"]')];
-    const inner = dialogs.map((element) => element.scrollWidth - element.clientWidth);
+    const scrollers = [...document.querySelectorAll('[role="dialog"]')];
+    for (let pane = document.querySelector('h1')?.parentElement; pane; pane = pane.parentElement) scrollers.push(pane);
+    const inner = scrollers.map((element) => element.scrollWidth - element.clientWidth);
     return Math.max(document.documentElement.scrollWidth - window.innerWidth, 0, ...inner);
   });
   if (overflow > 1) finding(`${name}: ${overflow}px of horizontal overflow`);

@@ -18,6 +18,7 @@ import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
   unique: true,
   where: `"kind" = 'buyer-refund' AND "returnId" IS NULL`,
 })
+@Index('finance_due_of_order', ['businessId', 'codOrderId'])
 @Index('finance_due_list', ['businessId', 'kind', 'dueAt', 'id'])
 export class FinanceDueEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })

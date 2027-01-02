@@ -15,6 +15,7 @@ export * from './members';
 export * from './money-map';
 export * from './outlook';
 export * from './pages';
+export * from './permission-keys';
 export * from './product-not-found';
 export * from './profit-changes';
 export * from './profit-line-rules';

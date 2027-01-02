@@ -5,6 +5,7 @@ import { DispatchOriginsService } from '../../application/locations/dispatch-ori
 import { FoundUnits } from '../../application/locations/found-units.service';
 import { FulfilmentPlacer } from '../../application/locations/fulfilment-placer.service';
 import { LocationBook } from '../../application/locations/location-book.service';
+import { PackagingChooser } from '../../application/packaging/packaging-chooser.service';
 import { ShelfPlacer } from '../../application/locations/shelf-placer.service';
 import { OriginStock } from '../../application/locations/origin-stock';
 import { MovementRecorder } from '../../application/movement-recorder.service';
@@ -18,15 +19,24 @@ import { UnitsElsewhereRepository } from './units-elsewhere.repository';
 
 @Injectable()
 export class FulfilmentPlacesRegistration implements OnModuleInit {
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
   constructor(
     private readonly placer: FulfilmentPlacer,
+    private readonly packaging: PackagingChooser,
     private readonly origins: DispatchOriginsService,
     @Inject(FULFILMENT_PLACES_REGISTRAR) private readonly places: FulfilmentPlacesRegistrar,
     @Inject(DISPATCH_ORIGINS_REGISTRAR) private readonly dispatches: DispatchOriginsRegistrar,
   ) {}
 
   onModuleInit(): void {
-    this.places.register(this.placer);
+    this.places.register({
+      isShortAt: (store, goods) => this.placer.isShortAt(store, goods),
+      take: async (store, fulfilmentId, origin) => {
+        await this.placer.take(store, fulfilmentId, origin);
+        await this.packaging.choose(store, fulfilmentId);
+      },
+      changeOrigin: (store, fulfilmentId, origin) => this.placer.take(store, fulfilmentId, origin),
+    });
     this.dispatches.register(this.origins);
   }
 }

@@ -15,7 +15,7 @@ export interface CoverageShown {
 }
 
 export type ChargeShown = readonly [kind: CarrierChargeKind, amount: number];
-type CasePayout = Partial<Pick<Payout, 'amount' | 'charges' | 'differences'>>;
+type CasePayout = Partial<Pick<Payout, 'amount' | 'charges' | 'differences' | 'occurredAt'>>;
 
 export interface EndedParcelWorld {
   readonly orderId: string;

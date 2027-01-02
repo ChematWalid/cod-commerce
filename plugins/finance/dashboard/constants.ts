@@ -1,26 +1,3 @@
-import type { PermissionKey } from '@cod/shared';
-
-export const FINANCE_KEYS = {
-  viewCarrierCash: 'finance.carrier-cash.view',
-  viewWallets: 'finance.wallets.view',
-  manageWallets: 'finance.wallets.manage',
-  correctWallets: 'finance.wallets.correct',
-  recordEntries: 'finance.entries.record',
-  recordTransfers: 'finance.transfers.record',
-  recordCollections: 'finance.collections.record',
-  payCharges: 'finance.carrier-charges.pay',
-  undoCollections: 'finance.collections.undo',
-  correctCarrierBalance: 'finance.carrier-balance.correct',
-  editSettings: 'finance.settings.edit',
-  viewRefunds: 'finance.refunds.view',
-  recordRefunds: 'finance.refunds.record',
-  correctRefunds: 'finance.refunds.correct',
-  recordCompensations: 'finance.compensations.record',
-  correctCompensations: 'finance.compensations.correct',
-  viewExpenses: 'finance.expenses.view',
-  viewBuyPrices: 'inventory.buy-prices',
-} as const satisfies Record<string, PermissionKey>;
-
 export const FINANCE_QUERY_KEY = ['finance'] as const;
 export const COLLECTION_PREVIEW_QUERY_KEY = ['finance-collection-preview'] as const;
 export const TYPING_DELAY_MS = 400;

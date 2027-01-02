@@ -4,7 +4,7 @@ import { type Attributes, type Meter, metrics } from '@opentelemetry/api';
 import { type EventBus, Logger, type RequestContext, type VendureEvent } from '@vendure/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INVENTORY_METRICS } from '../../domain/constants';
-import type { RecordedMovement } from '../../domain/ports/movement-recorder.port';
+import type { JournalledMovement, RecordedMovement } from '../../domain/ports/movement-recorder.port';
 import { InventorySignals } from '../../infrastructure/inventory.signals';
 
 const SCOPE = new RequestTenantScope({} as RequestContext, toBusinessId('9'));
@@ -66,14 +66,17 @@ afterEach(() => {
 });
 
 describe('inventory signals', () => {
-  it('counts a movement once by reason and direction, only after the commit', async () => {
+  it.each([
+    ['variant', MOVEMENT.item],
+    ['package', { storeId: '5', packagingId: '11', name: 'Small box' }],
+  ])('counts a movement of a %s once by item, reason and direction, only after the commit', async (kind, item) => {
     const { signals, commit } = booted();
 
-    await signals.recorded(SCOPE, MOVEMENT);
+    await signals.recorded(SCOPE, { ...MOVEMENT, item } as JournalledMovement);
     expect(added).toEqual([]);
     commit();
 
-    expect(added).toEqual([[INVENTORY_METRICS.stockMovements, 1, { reason: 'received', direction: 'in' }]]);
+    expect(added).toEqual([[INVENTORY_METRICS.stockMovements, 1, { item: kind, reason: 'received', direction: 'in' }]]);
   });
 
   it('logs ids and units, never a price, a note or a name', async () => {

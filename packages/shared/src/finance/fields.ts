@@ -18,6 +18,9 @@ export const noteSchema = z
   .max(FINANCE_NOTE_MAX)
   .refine((note) => !hasControlCharacter(note, { allowLineBreaks: true }));
 
+/** When money moved, now at the latest. */
+export const occurredAtSchema = z.iso.datetime({ offset: true });
+
 export const amountSchema = z.int().min(1).max(FINANCE_AMOUNT_MAX);
 export const signedAmountOrNoneSchema = z.int().min(-FINANCE_AMOUNT_MAX).max(FINANCE_AMOUNT_MAX);
 export const signedAmountSchema = signedAmountOrNoneSchema.refine((amount) => amount !== 0);

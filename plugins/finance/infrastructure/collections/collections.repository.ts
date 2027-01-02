@@ -10,14 +10,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import { In, IsNull } from 'typeorm';
 import type { Collection, NewCollection } from '../../domain/collections/collection';
 import { FinanceTransactionRequiredError } from '../../domain/errors';
+import type { PageWindow } from '../../domain/page';
 import type {
   CarrierRecap,
   Collections,
-  CollectionsPage,
   CollectionUndoing,
   EndedDelivery,
   StandingCoverage,
 } from '../../domain/ports/collections.port';
+import { newestFirst } from '../newest-first';
 import { CarrierCollectionDifferenceEntity } from './carrier-collection-difference.entity';
 import { CarrierCollectionOrderEntity } from './carrier-collection-order.entity';
 import { CarrierCollectionEntity } from './carrier-collection.entity';
@@ -71,24 +72,13 @@ export class CollectionsRepository implements Collections {
     return row === null ? null : this.withLines(tx, row);
   }
 
-  async newestFirst(
-    scope: TenantScope,
-    { afterId, limit }: { readonly afterId?: string; readonly limit: number },
-  ): Promise<CollectionsPage> {
-    const newest = tenantQuery(scope, this.collections, 'collection')
-      .orderBy('collection.id', 'DESC')
-      .limit(limit + 1);
-    if (afterId !== undefined) newest.andWhere('collection.id < :afterId', { afterId });
-    const found = await newest.getMany();
-    const rows = found.slice(0, limit);
+  async newestFirst(scope: TenantScope, window: PageWindow): Promise<readonly Collection[]> {
+    const rows = await newestFirst(tenantQuery(scope, this.collections, 'entry'), window).getMany();
     const lines = await this.lines.find(scope, {
       where: { collectionId: In(rows.map(({ id }) => id)) },
       order: { id: 'ASC' },
     });
-    return {
-      rows: rows.map((row) => collectionOf(row, lines)),
-      nextAfterId: found.length > limit ? (rows.at(-1)?.id ?? null) : null,
-    };
+    return rows.map((row) => collectionOf(row, lines));
   }
 
   async recapByCarrier(scope: TenantScope, since: Date): Promise<readonly CarrierRecap[]> {
@@ -96,10 +86,13 @@ export class CollectionsRepository implements Collections {
     const recaps = await tenantQuery(scope, this.collections, 'collection')
       .select('collection.carrierAccountId', 'carrierAccountId')
       .addSelect(
-        `COALESCE(SUM(collection.receivedAmount) FILTER (WHERE ${paid} AND collection.createdAt >= :since), 0)`,
+        `COALESCE(SUM(collection.receivedAmount) FILTER (WHERE ${paid} AND collection.occurredAt >= :since), 0)`,
         'receivedSince',
       )
-      .addSelect(`MAX(collection.id) FILTER (WHERE ${paid})`, 'latestId')
+      .addSelect(
+        `(ARRAY_AGG(collection.id ORDER BY collection.occurredAt DESC, collection.id DESC) FILTER (WHERE ${paid}))[1]`,
+        'latestId',
+      )
       .setParameter('since', since)
       .groupBy('collection.carrierAccountId')
       .getRawMany<RecapRow>();
@@ -113,7 +106,7 @@ export class CollectionsRepository implements Collections {
         latest:
           found === undefined
             ? null
-            : { id: found.id, createdAt: found.createdAt, receivedAmount: Number(found.receivedAmount) },
+            : { id: found.id, occurredAt: found.occurredAt, receivedAmount: Number(found.receivedAmount) },
       };
     });
   }

@@ -12,7 +12,12 @@ const reachOf = (
   storeIds: readonly string[],
   priced: readonly string[],
   placed: readonly string[] = [],
-): StockReach => ({ storeIds, pricedStoreIds: new Set(priced), placedStoreIds: new Set(placed) });
+): StockReach => ({
+  storeIds,
+  pricedStoreIds: new Set(priced),
+  placedStoreIds: new Set(placed),
+  packagingStoreIds: new Set(),
+});
 
 const rowOf = (variantId: string, productId: string, more: Partial<StockRow> = {}): StockRow => ({
   ...{ id: `9${variantId}`, variantId, productId, storeId: '5', title: `P${productId}`, name: `V${variantId}` },

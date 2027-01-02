@@ -31,7 +31,7 @@ const BY_HAND: readonly (readonly [string, ...Lines[]])[] = [
   ['the 2 units of 700 it kept', { 'goods-cost': -1_400 }],
   ['never paid by its carrier', { goods: 3_000, 'delivery-charged': 500, 'goods-cost': -700 }, PER_ORDER],
   ['what that carrier never paid', { 'unpaid-cash': -3_500 }],
-  ['delivered by mistake, on its way again', {}],
+  ['paid out as delivered, then corrected: on its way again', {}],
   ['came back by mistake', { 'return-fees': -200 }, { 'return-fees': 200 }],
   ['came back', { 'return-fees': -200 }],
   ['lost, a unit of 700, 1 500 received for it', { 'goods-lost': -700, compensation: 1_500 }],
@@ -50,7 +50,12 @@ const COST_OF_GOODS = 7_500;
 const COSTS_NO_WALLET_PAID = 8 * 50;
 const ADS_IN_DINARS = -24_673;
 const PUT_IN = 100_000;
-const STILL_HELD = 1_500;
+const HELD_BEFORE_THE_PAYOUT = 22_500;
+const RECEIVED = HELD_BEFORE_THE_PAYOUT - 200 - 3_500 - 1_001 - 40;
+const IN_DINARS = PUT_IN + RECEIVED - 500 + 1_500 - 20_000 - 30_000;
+const [STILL_HELD, OWED_BACK] = [1_500, 3_500];
+
+const END_OF_SOLD = '1';
 
 const now = (): string => new Date().toISOString();
 const made = ({ status, text }: StoreRestAnswer): void => {
@@ -59,7 +64,7 @@ const made = ({ status, text }: StoreRestAnswer): void => {
 
 async function soldBy(carrierId: string) {
   const delivered = (more = '') =>
-    `status = 'Delivered', "deliveredAt" = '${now()}', "endId" = 1, "carrierAccountId" = ${carrierId}${more}`;
+    `status = 'Delivered', "deliveredAt" = '${now()}', "endId" = ${END_OF_SOLD}, "carrierAccountId" = ${carrierId}${more}`;
   const ended = (column: string) => `status = 'Returned', "${column}" = '${now()}', "carrierAccountId" = ${carrierId}`;
   const accepted = async (orderId: string, units: number): Promise<void> => {
     await sql('UPDATE cod_order_item SET "acceptedQuantity" = $2 WHERE "codOrderId" = $1', [orderId, units]);
@@ -70,22 +75,23 @@ async function soldBy(carrierId: string) {
   const pack = await sold({ goods: 4_000, units: 1, unitCost: 700, set: delivered() });
   await packed(pack);
   const exchanged = await sold({ goods: 3_000, ...one, set: delivered() });
-  await cameBack(exchanged, { kind: 'exchange', at: now(), restocked: 1 });
   const replaces = (orderId: string, credit: number) =>
     `, "exchangeOfOrderId" = ${orderId}, "exchangeCredit" = ${String(credit)}`;
-  await sold({ goods: 2_000, units: 1, unitCost: 300, set: delivered(replaces(exchanged, 3_000)) });
+  const replacement = { goods: 2_000, units: 1, unitCost: 300, set: delivered(replaces(exchanged, 3_000)) };
+  const exchangeOrderId = await sold(replacement);
+  await cameBack(exchanged, { kind: 'exchange', exchangeOrderId, at: now(), restocked: 1 });
   const inPart = ', "acceptanceId" = 1, "acceptanceVersion" = 1, "acceptedTotal" = 2500';
   await accepted(await sold({ goods: 5_000, units: 5, unitCost: 700, set: delivered(inPart) }), 2);
   const otherExchange = delivered(`${inPart}${replaces(first, 1_000)}`);
   await accepted(await sold({ goods: 4_000, units: 4, unitCost: 700, set: otherExchange }), 2);
   const unpaid = await sold({ goods: 3_000, ...one, set: delivered() });
-  await sold({ goods: 3_000, ...one, set: ON_THE_WAY });
+  const notDelivered = await sold({ goods: 3_000, ...one, set: delivered() });
   const notBack = await sold({ goods: 3_000, ...one, set: ON_THE_WAY });
   const back = await sold({ goods: 3_000, ...one, set: ended('returnedAt') });
   const lost = await sold({ goods: 3_000, ...one, set: ended('lostAt') });
   await parcelOf(a(), lost, carrierId);
   const later = () => sold({ goods: 1_000, units: 1, unitCost: 300, set: delivered() });
-  return { exchanged, unpaid, notBack, back, lost, later };
+  return { exchanged, unpaid, notDelivered, notBack, back, lost, later };
 }
 
 async function packed(orderId: string): Promise<void> {
@@ -105,14 +111,13 @@ async function packed(orderId: string): Promise<void> {
 
 async function collectedFrom(carrierId: string, walletId: string, unpaidOrderId: string): Promise<void> {
   const { heldKey, amount } = (await kit.heldOrders(carrierId)).body as HeldOrdersView;
-  expect(amount).toBe('19000');
+  expect(amount).toBe(String(HELD_BEFORE_THE_PAYOUT));
   const differences = [
     { category: 'missing-parcels', amount: -3_500, orderIds: [unpaidOrderId] },
     { category: 'delivery-fees', amount: -1_001 },
     { category: 'other', amount: -40 },
   ];
-  const received = 19_000 - 200 - 3_500 - 1_001 - 40;
-  made(await kit.collect({ deliveryAgentId: carrierId, walletId, heldKey, amount: received, differences }));
+  made(await kit.collect({ deliveryAgentId: carrierId, walletId, heldKey, amount: RECEIVED, differences }));
 }
 
 beforeAll(async () => {
@@ -128,6 +133,9 @@ beforeAll(async () => {
   await hearReturn(a(), parcel, endId, { at: now() });
   await hearCorrection(a(), parcel, endId, 'returned');
   await collectedFrom(carrierId, walletId, orders.unpaid);
+  const wronglyPaid = await parcelOf(a(), orders.notDelivered, carrierId);
+  await sql(`UPDATE cod_order SET ${ON_THE_WAY} WHERE id = $1`, [orders.notDelivered]);
+  await hearCorrection(a(), wronglyPaid, END_OF_SOLD, 'delivered');
   await orders.later();
 
   const byHand = { kind: 'payment', walletId, method: 'cash', occurredAt: now() };
@@ -163,7 +171,7 @@ it('is what the wallets and the carriers gained, less the goods used up and the 
   const held = carriers.reduce((sum, { balance }) => sum + Number(balance), 0);
   const { netProfit } = await report(AROUND_NOW);
 
-  expect([moved?.cents, held]).toEqual(['-10050', STILL_HELD]);
+  expect([moved?.dinars, moved?.cents, held]).toEqual([String(IN_DINARS), '-10050', STILL_HELD - OWED_BACK]);
   const gained = Number(moved?.dinars) - PUT_IN + ADS_IN_DINARS + held;
   expect(gained).toBe(netProfit.amount + COST_OF_GOODS + COSTS_NO_WALLET_PAID);
 });

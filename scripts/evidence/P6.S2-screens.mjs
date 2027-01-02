@@ -1,25 +1,28 @@
-/* global Buffer, process */
-import { readFileSync } from 'node:fs';
-import { byTestId, chromium, finding, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
+/* global Buffer */
+import { byTestId, visible } from './lib/dashboard-shots.mjs';
+import {
+  afterFailedLoad,
+  beginning,
+  button,
+  dialogOf,
+  facts,
+  open,
+  openForbidden,
+  openMenuOf,
+  openMovements,
+  runGroup,
+  shotsNamed,
+  t,
+  whileLoading,
+} from './lib/inventory-shots.mjs';
 import { fail } from './lib/p3-s4-browser.mjs';
 
-const [base, outDir, factsFile, tag, group] = process.argv.slice(2);
-const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
-const [lang, vp] = tag.split('-');
-const PHONE = { width: 390, height: 844 };
-const t = poCatalogue(lang, ['inventory', 'returns', 'carriers', 'order-ops']);
 const stockQuery = `q=${encodeURIComponent(facts.product)}`;
-
-const snap = (page, screen, options = {}) =>
-  shoot(page, `places-${screen}-${tag}`, lang, { outDir, idle: false, ...options });
-const open = (page, path) => page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
-const button = (scope, id) => visible(scope.getByRole('button', { name: t(id), exact: true }));
-const beginning = (id) => t(id).split('{')[0].trim();
-const dialogOf = (page) => byTestId(page, 'inventory-dialog');
+const snap = shotsNamed('places');
 const sizeOf = (page, size) => visible(byTestId(page, 'inventory-variant').filter({ hasText: size }));
 const locationRow = (page, name) => visible(byTestId(page, 'inventory-location').filter({ hasText: name }));
 const places = (page) => byTestId(page, 'inventory-place');
-const locationsPath = () => `/stores/${facts.storeId}/settings/locations`;
+const LOCATIONS = { api: '**/inventory/locations', path: `/stores/${facts.storeId}/settings/locations` };
 
 async function openStock(page) {
   await open(page, `/inventory?${stockQuery}`);
@@ -35,9 +38,7 @@ async function sizes(page) {
 
 async function openSizeMenu(page) {
   await openStock(page);
-  await sizeOf(page, 'Red')
-    .getByRole('button', { name: beginning('inventory.more-of') })
-    .click();
+  await openMenuOf(sizeOf(page, 'Red'));
 }
 
 async function sizeMenu(page) {
@@ -141,11 +142,6 @@ async function oneAdd(page) {
   await snap(page, 'one-add-stock');
 }
 
-async function openMovements(page, search) {
-  await open(page, `/inventory/movements${search}`);
-  await visible(byTestId(page, 'inventory-movement')).waitFor();
-}
-
 async function movements(page) {
   await openMovements(page, '');
   await snap(page, 'movements', { whole: false });
@@ -179,34 +175,18 @@ async function sheetReview(page) {
 }
 
 async function openLocations(page) {
-  await open(page, locationsPath());
+  await open(page, LOCATIONS.path);
   await locationRow(page, facts.depotName).waitFor();
 }
 
 async function locations(page) {
   await openLocations(page);
+  await locationRow(page, facts.hub).getByText(t('inventory.no'), { exact: true }).waitFor();
   await snap(page, 'locations');
 }
 
-const isLocationRead = (route) => route.request().resourceType() !== 'document';
-
-async function locationsLoading(page) {
-  await page.route('**/inventory/locations', (route) => (isLocationRead(route) ? undefined : route.fallback()));
-  await open(page, locationsPath());
-  await visible(page.getByRole('status').filter({ hasText: t('inventory.loading') })).waitFor();
-  await snap(page, 'locations-loading');
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
-}
-
-async function locationsError(page) {
-  await page.route('**/inventory/locations', (route) =>
-    isLocationRead(route) ? route.fulfill({ status: 500, json: {} }) : route.fallback(),
-  );
-  await open(page, locationsPath());
-  await button(page, 'inventory.retry').waitFor();
-  await snap(page, 'locations-error');
-  await page.unrouteAll({ behavior: 'wait' });
-}
+const locationsLoading = (page) => whileLoading(page, LOCATIONS, () => snap(page, 'locations-loading'));
+const locationsError = (page) => afterFailedLoad(page, LOCATIONS, () => snap(page, 'locations-error'));
 
 async function addLocation(page) {
   await openLocations(page);
@@ -227,9 +207,7 @@ async function editLocation(page) {
 
 async function openRowMenu(page, name) {
   await openLocations(page);
-  await locationRow(page, name)
-    .getByRole('button', { name: beginning('inventory.more-of') })
-    .click();
+  await openMenuOf(locationRow(page, name));
 }
 
 async function rowMenu(page) {
@@ -335,8 +313,7 @@ async function viewOnly(page) {
 }
 
 async function noKeyLocations(page) {
-  await open(page, locationsPath());
-  await byTestId(page, 'shell-forbidden').locator('*').first().waitFor();
+  await openForbidden(page, LOCATIONS.path);
   await snap(page, 'no-key');
 }
 
@@ -374,7 +351,7 @@ async function oneMovements(page) {
   await snap(page, 'one-movements');
 }
 
-const RUNS = {
+await runGroup({
   owner: [
     facts.owner,
     facts.channelToken,
@@ -387,20 +364,4 @@ const RUNS = {
   'one-location': [facts.owner, facts.oneChannelToken, [oneLocations, oneStock, oneMovements, oneAdjust, oneAdd]],
   'view-only': [facts.member, facts.channelToken, [viewOnly]],
   'no-key': [facts.member, facts.channelToken, [noKeyLocations, noKeyStock, noKeyMovements]],
-};
-
-const [email, channelToken, steps] = RUNS[group];
-const browser = await chromium.launch();
-try {
-  const { page, context } = await signedIn(browser, { base, lang, vp, email, channelToken });
-  if (vp === 'mobile') await page.setViewportSize(PHONE);
-  for (const step of steps) {
-    await step(page).catch((error) => {
-      finding(`${tag} ${step.name}: ${error.message.split('\n').slice(0, 3).join(' ')}`);
-      process.exitCode = 1;
-    });
-  }
-  await context.close();
-} finally {
-  await browser.close();
-}
+});

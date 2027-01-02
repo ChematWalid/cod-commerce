@@ -94,11 +94,13 @@ describe('the money of a parcel whose end turns out wrong, on real rows', () => 
   });
 });
 
+const RECEIVED_AT = '2026-12-11T10:00:00.000Z';
+
 async function owedBack() {
   const world = await endedParcelWorld();
   const { cases, carrier } = world;
   await cases.delivered('d1', 3_500);
-  await cases.collected(true, {});
+  await cases.collected(true, { occurredAt: new Date(RECEIVED_AT) });
   await cases.endTakenBack();
   await cases.heardCorrection('d1', 'delivered');
   const [owed] = (await chargesOf(carrier)).rows;
@@ -108,15 +110,12 @@ async function owedBack() {
 
 describe('a payout owed back', () => {
   it('names the order and parcel, on the day of the payout, and so does its correction', async () => {
-    const { carrier, parcel, collections, owed } = await owedBack();
-    const [payout] = await sql<{ createdAt: Date }>('SELECT "createdAt" FROM carrier_collection WHERE id = $1', [
-      collections[0],
-    ]);
+    const { carrier, parcel, owed } = await owedBack();
     const { codOrderId, parcelId, storeId } = parcel;
 
     const corrected = await correctFee(carrier, owed.id, { amount: 0, note: 'not asked back' });
 
-    const about = { codOrderId, parcelId, storeId, occurredAt: payout?.createdAt.toISOString() };
+    const about = { codOrderId, parcelId, storeId, occurredAt: RECEIVED_AT };
     expect(corrected.status, corrected.text).toBe(200);
     expect((await chargesOf(carrier)).rows).toEqual(
       expect.arrayContaining([

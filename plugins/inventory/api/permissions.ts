@@ -13,6 +13,9 @@ export const INVENTORY_KEYS = {
   viewLocations: 'inventory.locations.view',
   manageLocations: 'inventory.locations.manage',
   transfer: 'inventory.stock.transfer',
+  viewPackaging: 'inventory.packaging.view',
+  editPackaging: 'inventory.packaging.edit',
+  adjustPackaging: 'inventory.packaging.adjust',
   viewMissing: 'inventory.missing.view',
   settleMissing: 'inventory.missing.settle',
 } as const satisfies Record<string, PermissionKey>;

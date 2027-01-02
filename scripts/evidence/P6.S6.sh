@@ -20,22 +20,6 @@ TRANSCRIPT_COUNT=5
 SCREEN_COUNT=108
 ev_stack_env
 
-use_exchange_carrier() {
-  local role
-  {
-    echo 'services:'
-    for role in api worker; do
-      command cat <<YAML
-  $role:
-    volumes:
-      - $PWD/apps/server/tests/browser/exchange-carrier.cjs:/app/apps/server/tests/browser/exchange-carrier.cjs:ro
-    command: ['node', '--enable-source-maps', '--require', './apps/server/tests/browser/exchange-carrier.cjs', 'apps/server/dist/main-$role.js']
-YAML
-    done
-  } >"$work/exchange.yml"
-  export COMPOSE_FILE="$COMPOSE_FILE:$work/exchange.yml"
-}
-
 trap on_exit EXIT
 build_image
 use_synthetic_carrier P5.S7-carrier-stub.mjs

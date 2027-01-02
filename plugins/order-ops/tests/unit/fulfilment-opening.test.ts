@@ -19,6 +19,10 @@ describe('an order whose fulfilment is open already', () => {
       asked.push(`take ${fulfilmentId}`);
       return Promise.resolve();
     },
+    changeOrigin: (_store, fulfilmentId, { originId }) => {
+      asked.push(`change ${fulfilmentId} to ${String(originId)}`);
+      return Promise.resolve();
+    },
   };
   const registry = new RegisteredFulfilmentPlaces();
   registry.register(places);
@@ -53,10 +57,10 @@ describe('an order whose fulfilment is open already', () => {
     expect(asked).toEqual([]);
   });
 
-  it('takes its units from the location of another dispatch', async () => {
+  it('only changes its origin to the location of another dispatch', async () => {
     isShort = false;
 
     expect(await open(null)).toEqual({ kind: 'opened', fulfilmentId: PENDING });
-    expect(asked).toEqual([`take ${PENDING}`]);
+    expect(asked).toEqual([`change ${PENDING} to 9`]);
   });
 });

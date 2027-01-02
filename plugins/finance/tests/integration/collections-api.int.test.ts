@@ -22,7 +22,6 @@ const {
   order,
   ordersOf,
   payoutStateOf,
-  toldOf,
 } = kit;
 
 describe('recording what a carrier paid', () => {
@@ -56,13 +55,6 @@ describe('recording what a carrier paid', () => {
       { type: 'carrier-payout', amount: '6800', groupId: collection.id, note: 'at the desk' },
     ]);
     expect((await chargesOf(carrier)).open).toBe('0');
-    expect(await toldOf(collection.id)).toEqual([
-      {
-        ...{ collectionId: collection.id, carrierAccountId: carrier, walletId, coveredAmount: 7_000, charges: 200 },
-        ...{ expectedAmount: 6_800, receivedAmount: 6_800, difference: 0, differenceCategory: null, orderCount: 3 },
-        ...{ isOpeningBalance: false, recordedAt: collection.createdAt },
-      },
-    ]);
     expect(await cashOf(carrier)).toMatchObject({
       ...{ held: '0', balance: '0', paidToday: '6800' },
       lastCollection: { id: collection.id, receivedAmount: 6_800 },

@@ -4,6 +4,7 @@ import {
   type GoodsMove,
   type GoodsOut,
   goodsOutAfter,
+  leftWithParcel,
   placedUnitsToTell,
   reroutesToTell,
   unplacedUnitsToTell,
@@ -24,6 +25,7 @@ import type { GoodsBack, GoodsBackBook } from '../domain/ports/return-stock.port
 import { type CountedPorts, countsNow } from './counts-now';
 import type { GoodsSettlement } from './goods-settlement.service';
 import type { FollowedLoss, LossJournal } from './loss-journal';
+import type { PackagingFollower } from './packaging/packaging-follower.service';
 
 export interface OrderStockPorts extends CountedPorts {
   readonly locks: OrderStockLocks;
@@ -33,6 +35,7 @@ export interface OrderStockPorts extends CountedPorts {
   readonly lost: Pick<LostPlaces, 'of'>;
   readonly losses: Pick<LossJournal, 'tell'>;
   readonly settlement: Pick<GoodsSettlement, 'settle'>;
+  readonly packaging: Pick<PackagingFollower, 'follow'>;
 }
 
 export interface HeardOrder extends StockedOrder {
@@ -67,7 +70,7 @@ export class OrderStockSync {
 
   async sync(scope: TenantScope, order: StockedOrder, returnedVariantIds: readonly string[] = []): Promise<void> {
     const { locks } = this.ports;
-    let row: LockedOrderRow = { names: new Map(), lostEndId: null, place: 'away' };
+    let row: LockedOrderRow = { names: new Map(), lostEndId: null, place: 'away', hasReachedBuyer: false };
     let parcel: LockedOrder['parcel'] = null;
     await inOrderLockOrder({
       orderRows: async () => {
@@ -79,6 +82,7 @@ export class OrderStockSync {
       stock: async () => {
         await this.follow(scope, { order, row, parcel }, returnedVariantIds);
         await this.ports.settlement.settle(scope, order, row.place);
+        await this.ports.packaging.follow(scope, order, row);
       },
     });
   }
@@ -101,7 +105,8 @@ export class OrderStockSync {
       const after = { ...sent, ...loss.goods };
       const toTell = await this.toTell(scope, item, ofVariant);
       const hasNoLine = toTell.unplaced === 0 && toTell.placed.size === 0;
-      if (before === undefined && wasNeverOut(after) && hasNoLine && !loss.isShelfLeftAlone) continue;
+      const leftNothing = wasNeverOut(after) && hasNoLine && !leftWithParcel(ofVariant, parcel);
+      if (before === undefined && leftNothing && !loss.isShelfLeftAlone) continue;
       await goods[before === undefined ? 'start' : 'change'](scope, order, variantId, after);
       const followed = { item, before, after, loss, moves: ofVariant };
       await this.tellMoves(scope, order, { ...followed, ...toTell });

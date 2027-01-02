@@ -118,6 +118,15 @@ describe('what the goods of real orders cost', { timeout: TEST_TIMEOUT_MS }, () 
     ]);
   });
 
+  it('of goods a buyer kept though their order was cancelled on the way is the price they left with', async () => {
+    const { variantId } = await kit.counted('Cancelled, then delivered');
+    const { order, parcelId } = await cancelledWhileSent(variantId);
+
+    await kit.hear(parcelId, 'delivered', BY_STAFF);
+
+    expect(await costOf(order)).toEqual([['goods-cost', -2 * PRICE]]);
+  });
+
   it('of a lost parcel whose goods are on no record is unknown, in profit as for the compensation', async () => {
     const { variantId } = await kit.counted('Lost without a record');
     const { order, parcelId } = await kit.sentAndHeard(variantId, 2);

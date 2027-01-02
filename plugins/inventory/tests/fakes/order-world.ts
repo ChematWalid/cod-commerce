@@ -36,6 +36,7 @@ export class OrderWorld {
   isCounted = true;
   name: string | null = 'Kaftan';
   readonly calls: string[] = [];
+  readonly followed: unknown[] = [];
   readonly goods = new Map<string, GoodsOut>();
   private readonly told = new Set<string>();
   readonly journal: MovementDraft[] = [];
@@ -51,7 +52,10 @@ export class OrderWorld {
   private readonly service = new OrderStockSync({
     locks: {
       order: () =>
-        this.called('order', { names: new Map([['42', this.name]]), lostEndId: this.lostEndId, place: 'away' }),
+        this.called('order', {
+          ...{ names: new Map([['42', this.name]]), lostEndId: this.lostEndId },
+          ...{ place: 'away', hasReachedBuyer: false },
+        }),
       dispatchedParcel: () => this.called('parcel', this.parcel),
       stock: (_scope, ids) => this.called(`stock ${ids.join()}`, new Map(ids.map((id) => [id, `SKU-${id}`]))),
     },
@@ -89,6 +93,12 @@ export class OrderWorld {
     }),
     lost: { of: () => Promise.resolve(this.lostPlaces) },
     settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
+    packaging: {
+      follow: (_scope, _order, { place, hasReachedBuyer }) => {
+        this.followed.push([place, hasReachedBuyer]);
+        return Promise.resolve();
+      },
+    },
   });
 
   hear = (returned?: readonly string[]) => this.service.sync(scope, EVENT, returned);

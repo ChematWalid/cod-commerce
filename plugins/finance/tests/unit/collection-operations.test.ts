@@ -6,7 +6,7 @@ import { CALLER, newRequest } from '../fakes/wallet-world';
 
 describe('recording what a carrier paid', () => {
   it('covers every order held, into the wallet, with one entry, one event and one activity row', async () => {
-    const { deliver, record, state, stateOf, wallets, events, collected, outcomes, carrierAccountId } = desk();
+    const { deliver, record, state, stateOf, wallets, collected, outcomes, carrierAccountId } = desk();
     const ids = [deliver(3_500), deliver(1_500), deliver(2_000)];
 
     const { id } = await record({ note: 'at the desk' });
@@ -17,7 +17,6 @@ describe('recording what a carrier paid', () => {
     expect(wallets.entries).toMatchObject([
       { type: 'carrier-payout', amount: 7_000, groupId: id, carrierAccountId, actorId: 3, note: 'at the desk' },
     ]);
-    expect(events.map(([told]) => told)).toEqual([id]);
     expect(wallets.activity).toEqual([['collection-recorded', id]]);
     expect(outcomes).toEqual(['recorded']);
   });

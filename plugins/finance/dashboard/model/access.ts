@@ -1,5 +1,4 @@
-import type { PermissionKey } from '@cod/shared';
-import { FINANCE_KEYS as K } from '../constants';
+import { FINANCE_KEYS_OF as K, type PermissionKey } from '@cod/shared';
 
 const SEES_BALANCES = [K.viewWallets, K.viewBuyPrices] as const;
 

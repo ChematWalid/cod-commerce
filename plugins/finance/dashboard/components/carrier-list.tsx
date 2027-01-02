@@ -63,7 +63,7 @@ function LastCollection({ row }: { readonly row: Row }): ReactNode {
     <div className="grid gap-1">
       <Money amount={row.lastCollection.receivedAmount} />
       <span className="text-muted-foreground text-xs">
-        <Day at={row.lastCollection.createdAt} />
+        <Day at={row.lastCollection.occurredAt} />
       </span>
       {signOf(row.paidToday) !== 'none' && (
         <span className="text-xs">

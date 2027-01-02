@@ -224,10 +224,10 @@ export async function heldTransaction<T>(
   };
 }
 
-export const untilWaiting = ({ sql }: Pick<FinanceKit, 'sql'>): Promise<void> =>
+export const untilWaiting = ({ sql }: Pick<FinanceKit, 'sql'>, sessions = 1): Promise<void> =>
   vi.waitFor(
     async () => {
-      expect(await sql(SESSIONS_WAITING)).toHaveLength(1);
+      expect(await sql(SESSIONS_WAITING)).toHaveLength(sessions);
     },
     { timeout: LOCK_WAIT_TIMEOUT_MS },
   );

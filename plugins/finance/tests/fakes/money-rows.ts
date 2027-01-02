@@ -17,6 +17,7 @@ export interface GivenCoverage {
 
 export interface GivenCollection {
   readonly at?: string;
+  readonly createdAt?: string;
   readonly undoneAt?: string;
   readonly isOpeningBalance?: boolean;
   readonly differences?: Readonly<Partial<Record<CollectionDifferenceCategory, number>>>;
@@ -62,8 +63,8 @@ function collectionRows(collections: readonly GivenCollection[], businessId: str
     })),
   );
   return {
-    carrier_collection: numbered.map(({ id, at = AT, undoneAt = null, isOpeningBalance = false }) => ({
-      ...{ businessId, id, createdAt: at, occurredAt: at, undoneAt, isOpeningBalance },
+    carrier_collection: numbered.map(({ id, at = AT, createdAt = at, undoneAt = null, isOpeningBalance = false }) => ({
+      ...{ businessId, id, createdAt, occurredAt: at, undoneAt, isOpeningBalance },
     })),
     carrier_collection_difference: numbered.flatMap(({ id, differences = {} }) =>
       Object.entries(differences).map(([category, amount], index) => ({

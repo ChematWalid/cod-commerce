@@ -2,12 +2,31 @@ import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { HeldCashService } from '../../application/collections/held-cash.service';
 import { RecordCollectionService } from '../../application/collections/record-collection.service';
+import { desk } from '../fakes/collection-desk';
 import { collectionWorld } from '../fakes/collection-world';
 import { CALLER, newRequest } from '../fakes/wallet-world';
 
 const { scope } = CALLER;
 
 describe('what each carrier holds', () => {
+  it('counts money of an earlier day neither today nor as the last, whenever it was typed', async () => {
+    const { deliver, record, ports, undo } = desk();
+    deliver(1_000);
+    const { id: today } = await record();
+    deliver(2_000);
+    await record({ occurredAt: new Date('2026-01-31T09:00:00Z') });
+    const service = new HeldCashService(ports);
+
+    const before = await service.summary(scope, new Date());
+    await undo(today);
+    const after = await service.summary(scope, new Date());
+
+    expect(before.carriers).toMatchObject([{ paidToday: '1000', lastCollection: { id: today } }]);
+    expect(after.carriers).toMatchObject([
+      { paidToday: '0', lastCollection: { receivedAmount: 2_000, occurredAt: '2026-01-31T09:00:00.000Z' } },
+    ]);
+  });
+
   it('is its cash less its open charges, with what the carrier contradicts apart', async () => {
     const { addCarrier, deliver, owes, ports, keyOf } = collectionWorld();
     const carrier = addCarrier({ isDeleted: true });
@@ -65,7 +84,7 @@ describe('what each carrier holds', () => {
       {
         held: '0',
         paidToday: '5000',
-        lastCollection: { id, receivedAmount: 5_000, createdAt: expect.any(String) as string },
+        lastCollection: { id, receivedAmount: 5_000, occurredAt: expect.any(String) as string },
       },
     ]);
   });
