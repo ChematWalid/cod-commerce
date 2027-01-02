@@ -109,6 +109,11 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
     entityType: T.FINANCE_SETTINGS,
     summary: 'Default return fee changed',
   },
+  'fixed-costs-told': {
+    action: A.FIXED_COSTS_TOLD,
+    entityType: T.FINANCE_SETTINGS,
+    summary: 'Said whether there are fixed costs',
+  },
   'expense-added': { action: A.EXPENSE_ADDED, entityType: T.EXPENSE, summary: 'Cost added' },
   'expense-changed': { action: A.EXPENSE_CHANGED, entityType: T.EXPENSE, summary: 'Cost changed' },
   'expense-stopped': { action: A.EXPENSE_STOPPED, entityType: T.EXPENSE, summary: 'Cost stopped' },

@@ -18,6 +18,8 @@ export const isPerOrder = (schedule: Schedule): boolean => RULES[schedule].isPer
 /** Whether a cost of `schedule` falls due again and again. */
 export const isRecurring = (schedule: Schedule): boolean => RULES[schedule].every !== undefined;
 
+export const RECURRING_SCHEDULES: readonly Schedule[] = SCHEDULES.filter(isRecurring);
+
 const MONTHS_IN_YEAR = 12;
 const YEAR_DIGITS = 4;
 const PART_DIGITS = 2;

@@ -110,7 +110,7 @@ export interface ParcelHistoryRow {
 export interface ParcelHistory {
   /** Records the key; false when the parcel had it already. The caller holds the parcel's row lock. */
   claim(scope: TenantScope, parcel: TrackedParcel, eventKey: string): Promise<boolean>;
-  append(scope: TenantScope, row: ParcelHistoryRow): Promise<void>;
+  append(scope: TenantScope, row: ParcelHistoryRow): Promise<Date>;
 }
 
 /** The copies on the order's read model. */

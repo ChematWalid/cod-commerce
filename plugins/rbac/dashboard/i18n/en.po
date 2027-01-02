@@ -516,6 +516,10 @@ msgid "inventory.low-stock.changed"
 msgstr "Low-stock alert changed"
 
 #. js-lingui-explicit-id
+msgid "inventory.order-costs.filled"
+msgstr "Buy price set on past orders"
+
+#. js-lingui-explicit-id
 msgid "inventory.buy-price.changed"
 msgstr "Purchase price changed"
 
@@ -678,6 +682,10 @@ msgstr "Entry of a compensation corrected"
 #. js-lingui-explicit-id
 msgid "finance.return-fee.changed"
 msgstr "Default return fee changed"
+
+#. js-lingui-explicit-id
+msgid "finance.fixed-costs.told"
+msgstr "Said whether there are fixed costs"
 
 #. js-lingui-explicit-id
 msgid "finance.expense.added"

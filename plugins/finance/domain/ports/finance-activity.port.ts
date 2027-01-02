@@ -25,6 +25,7 @@ export type FinanceChange =
   | 'compensation-kept'
   | 'compensation-corrected'
   | 'return-fee-changed'
+  | 'fixed-costs-told'
   | 'expense-added'
   | 'expense-changed'
   | 'expense-stopped'

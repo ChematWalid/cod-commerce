@@ -4,6 +4,7 @@ import {
   type GoodsMove,
   type GoodsOut,
   goodsOutAfter,
+  leftWithParcel,
   placedUnitsToTell,
   reroutesToTell,
   unplacedUnitsToTell,
@@ -104,7 +105,8 @@ export class OrderStockSync {
       const after = { ...sent, ...loss.goods };
       const toTell = await this.toTell(scope, item, ofVariant);
       const hasNoLine = toTell.unplaced === 0 && toTell.placed.size === 0;
-      if (before === undefined && wasNeverOut(after) && hasNoLine && !loss.isShelfLeftAlone) continue;
+      const leftNothing = wasNeverOut(after) && hasNoLine && !leftWithParcel(ofVariant, parcel);
+      if (before === undefined && leftNothing && !loss.isShelfLeftAlone) continue;
       await goods[before === undefined ? 'start' : 'change'](scope, order, variantId, after);
       const followed = { item, before, after, loss, moves: ofVariant };
       await this.tellMoves(scope, order, { ...followed, ...toTell });

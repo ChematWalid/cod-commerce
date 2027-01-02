@@ -1,10 +1,9 @@
-import { isGraphQlErrorResult, manualFulfillmentHandler, OrderService } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
-import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
-import { orderOf, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
+import { sentByHandKit } from './sent-by-hand-kit';
 import { stockApiKit } from './stock-api-kit';
 
 const suite = orderStockSuite(1020);
@@ -12,16 +11,7 @@ const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = orderStockKit(suite, dispatching, orders);
 const stock = stockApiKit(dispatching);
-
-const oneUnitSentByHand = async ({ orderId }: ConfirmedOrder): Promise<void> => {
-  const admin = await storeContext(suite.app, suite.fixtures.a.stores[0], 'admin');
-  const { lines } = await orderOf(suite.app, admin, orderId);
-  const made = await suite.app.get(OrderService).createFulfillment(admin, {
-    lines: lines.map(({ id }) => ({ orderLineId: id, quantity: 1 })),
-    handler: { code: manualFulfillmentHandler.code, arguments: [{ name: 'method', value: 'by hand' }] },
-  });
-  if (isGraphQlErrorResult(made)) throw new Error(made.message);
-};
+const { oneUnitSentByHand } = sentByHandKit(suite);
 
 describe('a sale that is refused', { timeout: TEST_TIMEOUT_MS }, () => {
   it('when it cannot be recorded, before the carrier is called', async () => {

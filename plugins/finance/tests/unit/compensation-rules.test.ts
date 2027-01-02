@@ -16,7 +16,7 @@ describe('where a compensation stands (D6332)', () => {
 describe('the buy price of the goods in a lost parcel', () => {
   it.each([
     [
-      'adds up what was sent',
+      'adds up what was lost',
       [
         [2, 1_000],
         [1, 500],
@@ -31,10 +31,10 @@ describe('the buy price of the goods in a lost parcel', () => {
       ],
       null,
     ],
-    ['is unknown when nothing counts as sent, as after a cancelled order', [[0, 900]], null],
+    ['is unknown when nothing counts as lost, as after a loss taken back', [[0, 900]], null],
     ['is unknown when no goods are known', [], null],
     [
-      'leaves out goods that were not sent',
+      'leaves out goods that were not lost',
       [
         [2, 1_000],
         [0, null],
@@ -42,6 +42,6 @@ describe('the buy price of the goods in a lost parcel', () => {
       2_000,
     ],
   ] as const)('%s', (_case, goods, cost) => {
-    expect(goodsCostOf(goods.map(([dispatchedQty, unitCost]) => ({ dispatchedQty, unitCost })))).toBe(cost);
+    expect(goodsCostOf(goods.map(([lostQty, unitCost]) => ({ lostQty, unitCost })))).toBe(cost);
   });
 });
