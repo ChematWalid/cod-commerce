@@ -146,7 +146,6 @@ function propertyProblems(node: ts.Node, file: ParsedFile, constants: Constants)
     : [`puts the stock section '${section}' behind the computed key '${quoted(entry.name)}'`];
 }
 
-/** `item.sectionId = …`, `item['sectionId'] = …`, and an element assignment through a key it cannot resolve. */
 const ASSIGNMENTS: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.EqualsToken,
   ts.SyntaxKind.BarBarEqualsToken,
@@ -154,6 +153,7 @@ const ASSIGNMENTS: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.QuestionQuestionEqualsToken,
 ]);
 
+/** `item.sectionId = …`, `item['sectionId'] = …`, and an element assignment through a key it cannot resolve. */
 function assignmentProblems(node: ts.Node, constants: Constants): string[] {
   if (!ts.isBinaryExpression(node) || !ASSIGNMENTS.has(node.operatorToken.kind)) return [];
   const target = unwrapped(node.left);
