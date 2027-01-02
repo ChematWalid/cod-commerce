@@ -69,6 +69,7 @@ export interface TimelineRow {
   readonly total: { readonly before: number; readonly after: number } | null;
   /** The other order of an exchange or a merge, which the row links. */
   readonly otherOrderId: string | null;
+  readonly note: string | null;
 }
 
 /** The link row of a merge is an edit row with no fields: it reads as the merge, not as an empty edit. */
@@ -95,6 +96,7 @@ function rowOf(event: TimelineEventDto, index: number): TimelineRow {
     fieldIds: event.kind === 'status' ? [] : [...knownFields, ...contentsIds],
     total: event.diff === null ? null : { before: event.diff.totalBefore, after: event.diff.totalAfter },
     otherOrderId: event.exchangeWith ?? event.mergedWith,
+    note: event.note ?? null,
   };
 }
 

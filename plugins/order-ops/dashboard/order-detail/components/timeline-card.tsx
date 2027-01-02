@@ -103,6 +103,11 @@ function EventRow({
       {row.fieldIds.length > 0 && (
         <span className="text-muted-foreground text-xs">{row.fieldIds.map((id) => i18n._(id)).join(' · ')}</span>
       )}
+      {row.note !== null && (
+        <p dir="auto" className="text-sm break-words whitespace-pre-line">
+          {row.note}
+        </p>
+      )}
       {row.total !== null && (
         <span className="flex flex-wrap items-center gap-1.5 text-sm">
           <Money amount={row.total.before} />

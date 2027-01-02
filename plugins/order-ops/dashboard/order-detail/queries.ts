@@ -49,7 +49,7 @@ const DETAIL_QUERY = `query OrderOpsOrderDetail($id: String!) { codOrderDetail(i
 } }`;
 const TIMELINE_QUERY = `query OrderOpsOrderTimeline($id: String!) { codOrderTimeline(id: $id) {
   statusHistory { date status duration }
-  events { at kind from to actorKind actorId changedFields diff { totalBefore totalAfter contentsChanged } mergedWith exchangeWith exchangeCode returnState }
+  events { at kind from to actorKind actorId changedFields diff { totalBefore totalAfter contentsChanged } mergedWith exchangeWith exchangeCode returnState note }
 } }`;
 const COMMENTS_QUERY = `query OrderOpsOrderComments($id: String!) { codOrderComments(id: $id) {
   id body authorId createdAt } }`;
