@@ -1,13 +1,13 @@
-/* global process, console */
+/* global process */
 import { mkdirSync, readFileSync } from 'node:fs';
-import { byTestId, chromium, loaded, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
+import { byTestId, loaded, poCatalogue, shoot, visible, walkScreens } from './lib/dashboard-shots.mjs';
 
 const [base, outDir, factsFile, tag] = process.argv.slice(2);
 if (!base || !outDir || !factsFile || !tag)
   throw new Error('usage: P6.S4-costs-screens.mjs <dashboard-url> <out-dir> <facts.json> <ar|en>-<desktop|mobile>');
 mkdirSync(outDir, { recursive: true });
 const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
-const [lang, vp] = tag.split('-');
+const [lang] = tag.split('-');
 const t = poCatalogue(lang, ['finance']);
 const RENT_LABEL = { ar: 'الإيجار', en: 'Rent' };
 
@@ -91,44 +91,30 @@ async function noPermission(page) {
   await snap(page, 'costs-no-permission');
 }
 
-const WALKS = [
+await walkScreens(
   [
-    facts.owner,
-    facts.channelToken,
-    {
-      costs: tabWith('costs', 'finance-cost-entry', 'costs-tab'),
-      ...{ addCost, correctCost, salaryMonth },
-      adSpend: tabWith('ad-spend', 'finance-ad-spend', 'costs-ad-spend'),
-      rateNeeded,
-      rates: tabWith('rates', 'finance-rate', 'costs-rates'),
-      addRate,
-    },
+    [
+      facts.owner,
+      facts.channelToken,
+      {
+        costs: tabWith('costs', 'finance-cost-entry', 'costs-tab'),
+        ...{ addCost, correctCost, salaryMonth },
+        adSpend: tabWith('ad-spend', 'finance-ad-spend', 'costs-ad-spend'),
+        rateNeeded,
+        rates: tabWith('rates', 'finance-rate', 'costs-rates'),
+        addRate,
+      },
+    ],
+    [
+      facts.otherOwner,
+      facts.otherChannelToken,
+      {
+        costsEmpty: emptyTab('costs', 'finance.costs-empty', 'costs-empty'),
+        adSpendEmpty: emptyTab('ad-spend', 'finance.ad-spend-empty', 'costs-ad-spend-empty'),
+        ratesEmpty: emptyTab('rates', 'finance.rates-empty', 'costs-rates-empty'),
+      },
+    ],
+    [facts.member, facts.channelToken, { noPermission }],
   ],
-  [
-    facts.otherOwner,
-    facts.otherChannelToken,
-    {
-      costsEmpty: emptyTab('costs', 'finance.costs-empty', 'costs-empty'),
-      adSpendEmpty: emptyTab('ad-spend', 'finance.ad-spend-empty', 'costs-ad-spend-empty'),
-      ratesEmpty: emptyTab('rates', 'finance.rates-empty', 'costs-rates-empty'),
-    },
-  ],
-  [facts.member, facts.channelToken, { noPermission }],
-];
-
-const browser = await chromium.launch();
-let failed = false;
-for (const [email, channelToken, walks] of WALKS) {
-  const { page, context } = await signedIn(browser, { base, lang, vp, email, channelToken });
-  for (const [name, walk] of Object.entries(walks)) {
-    try {
-      await walk(page);
-    } catch (error) {
-      failed = true;
-      console.error(`EVIDENCE FINDING: ${tag} ${name}: ${error.message.split('\n').slice(0, 4).join(' ')}`);
-    }
-  }
-  await context.close();
-}
-await browser.close();
-if (failed) process.exit(1);
+  { base, tag },
+);
