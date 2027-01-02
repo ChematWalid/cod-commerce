@@ -26,6 +26,11 @@ export type FinanceChange =
   | 'compensation-corrected'
   | 'return-fee-changed';
 
+export interface ActivityAbout {
+  readonly storeId?: string;
+  readonly note?: string;
+}
+
 export interface FinanceActivityLog {
-  record(caller: FinanceCaller, change: FinanceChange, changedId: string, storeId?: string): Promise<void>;
+  record(caller: FinanceCaller, change: FinanceChange, changedId: string, about?: ActivityAbout): Promise<void>;
 }

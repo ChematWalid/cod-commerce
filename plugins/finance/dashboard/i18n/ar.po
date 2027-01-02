@@ -899,6 +899,7 @@ msgstr "بقي دون تفسير:"
 msgid "finance.received-on"
 msgstr "يوم الاستلام"
 
+#. js-lingui-explicit-id
 msgid "finance.more-options"
 msgstr "خيارات أخرى"
 
@@ -1357,6 +1358,14 @@ msgstr "مجموع الأسباب لا يساوي الفرق. تحقّق من ك
 #. js-lingui-explicit-id
 msgid "finance.code-parcel-end-unknown"
 msgstr "لا يُعرف كيف انتهت طرود بعض الطلبات. استثنِ هذه الطلبات ثم احفظ من جديد."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-note-required"
+msgstr "اكتب ملاحظة: لهذا التحصيل سبب آخر للفرق، أو رسوم أكبر من المبلغ المستلم، أو أنه لا يدخل أي محفظة."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-not-allowed"
+msgstr "يجب أن يسجّل هذا التحصيل المالك أو عضو يحق له تصحيح ما على شركات التوصيل: لا يدخل منه مال إلى محفظة، أو يدخل أقل مما خُصم لسبب آخر."
 
 #. js-lingui-explicit-id
 msgid "finance.code-nothing-to-collect"

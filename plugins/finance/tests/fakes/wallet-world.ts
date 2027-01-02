@@ -28,6 +28,7 @@ export function walletWorld() {
   const entries: PostedEntry[] = [];
   const claims = new Map<string, { bodyHash: string | null; resultId: string | null }>();
   const activity: [string, string][] = [];
+  const activityNotes: (string | undefined)[] = [];
   const overdrawn: OverdrawnWallet[] = [];
   const locks: [readonly string[], string][] = [];
   const used = new Set<string>();
@@ -119,8 +120,9 @@ export function walletWorld() {
     },
     uses: { isInUse: (_tx, id) => Promise.resolve(used.has(id)) },
     activity: {
-      record: (_caller, change, id) => {
+      record: (_caller, change, id, about) => {
         activity.push([change, id]);
+        activityNotes.push(about?.note);
         return Promise.resolve();
       },
     },
@@ -134,7 +136,7 @@ export function walletWorld() {
   const has = (walletId: string, amount: number): string =>
     post({ walletId, type: 'add-cash', amount, currency: walletOf(walletId).currency, occurredAt: new Date(0) });
 
-  return { ports, add, has, walletOf, balanceOf, entries, activity, overdrawn, locks, used };
+  return { ports, add, has, walletOf, balanceOf, entries, activity, activityNotes, overdrawn, locks, used };
 }
 
 let requests = 0;

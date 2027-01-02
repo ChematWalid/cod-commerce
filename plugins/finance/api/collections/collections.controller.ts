@@ -81,12 +81,17 @@ export class CollectionsController {
   @Post(R.collections)
   @requirePermission(K.recordCollections)
   async record(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CollectionView> {
-    await this.gate.require(ctx, K.recordCollections, K.viewCarrierCash);
+    const { holds } = await this.gate.requireAsking(
+      ctx,
+      [K.recordCollections, K.viewCarrierCash],
+      [K.correctCarrierBalance],
+    );
+    const mayWriteOff = holds(K.correctCarrierBalance);
     const { input, request } = keyedRequestOf(collectionBodySchema, 'collection', body);
     const { deliveryAgentId: carrierAccountId, occurredAt: receivedAt, ...payout } = input;
     const occurredAt = receivedAt === undefined ? undefined : new Date(receivedAt);
     const { id } = await this.desk.run(ctx, (caller) =>
-      this.recording.record(caller, { carrierAccountId, occurredAt, ...payout }, request),
+      this.recording.record({ ...caller, mayWriteOff }, { carrierAccountId, occurredAt, ...payout }, request),
     );
     return this.viewOf(ctx, id);
   }

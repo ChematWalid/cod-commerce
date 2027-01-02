@@ -22,6 +22,8 @@
     "finance-charges-out-of-range": "This part of the charges can't be taken off. It must be between 0 and what is open, and at most the cash you collect.",
     "finance-difference-unexplained": "The reasons don't add up to the difference. Check each amount, and name the parcels that were not paid.",
     "finance-parcel-end-unknown": "It is not known how the parcels of some orders ended. Leave those orders out and save again.",
+    "finance-write-off-note-required": "Write a note: this collection has another reason for its difference, fees above the money received, or no wallet.",
+    "finance-write-off-not-allowed": "The owner, or a member who may correct what delivery companies owe, has to record this collection: it brings no money into a wallet, or less than it takes off for another reason.",
     "finance-nothing-to-collect": "There is nothing to record: no order, no charge and no money.",
     "finance-opening-balance-recorded": "This delivery company already has an opening balance. Undo it first to record another one.",
     "finance-collection-not-found": "This collection was not found.",

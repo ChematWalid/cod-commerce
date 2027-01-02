@@ -899,6 +899,7 @@ msgstr "Still to explain:"
 msgid "finance.received-on"
 msgstr "Received on"
 
+#. js-lingui-explicit-id
 msgid "finance.more-options"
 msgstr "More options"
 
@@ -1357,6 +1358,14 @@ msgstr "The reasons don't add up to the difference. Check each amount, and name 
 #. js-lingui-explicit-id
 msgid "finance.code-parcel-end-unknown"
 msgstr "It is not known how the parcels of some orders ended. Leave those orders out and save again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-note-required"
+msgstr "Write a note: this collection has another reason for its difference, fees above the money received, or no wallet."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-not-allowed"
+msgstr "The owner, or a member who may correct what delivery companies owe, has to record this collection: it brings no money into a wallet, or less than it takes off for another reason."
 
 #. js-lingui-explicit-id
 msgid "finance.code-nothing-to-collect"

@@ -56,7 +56,7 @@ export function recordDueEntryOrNothing<D extends Due>(
     const due = await lock();
     const id = await write({ due, entries: await dues.entriesOf(caller.scope, due.id) });
     if (id === null) return null;
-    await activity.record(caller, change, id, due.storeId);
+    await activity.record(caller, change, id, { storeId: due.storeId });
     return id;
   });
 }

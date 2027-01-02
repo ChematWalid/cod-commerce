@@ -47,6 +47,12 @@ describe('the words of the wallets page', () => {
     expect(ids).not.toContain('finance.error-generic');
   });
 
+  it('tell why a write-off is refused, not only that it is', () => {
+    const refused = new FinanceApiError(403, FINANCE_ERROR_CODES.WRITE_OFF_NOT_ALLOWED);
+
+    expect(errorWordsOf(refused).id).toBe('finance.code-write-off-not-allowed');
+  });
+
   it('tell a lost connection, no answer and a missing permission apart', () => {
     const slow = Object.assign(new Error('slow'), { name: 'TimeoutError' });
     const errors = [new TypeError('Failed to fetch'), slow, new FinanceApiError(403, 'FORBIDDEN'), null];

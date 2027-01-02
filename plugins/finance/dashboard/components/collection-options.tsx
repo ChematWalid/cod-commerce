@@ -1,17 +1,17 @@
-import { DateField } from '@cod/plugin-merchant-shell/shell-api';
-import { BUSINESS_TIME_ZONE, dayOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { HomeWallet } from '../hooks/use-home-wallet';
 import { HOME_CURRENCY, signOf } from '../model/amount';
 import { isOrderLeftOut } from '../model/collection-form';
 import type { CollectionPartProps } from './collection-reasons';
 import { AmountField, NoteField, WalletField } from './entry-fields';
 import { OrderTicks } from './held-order-picker';
+import { ReceivedOnField } from './received-on';
 
 interface CollectionOptionsProps extends CollectionPartProps {
   readonly wallet: HomeWallet;
   readonly openCharges: string;
+  readonly asksNote: boolean;
 }
 
 type ChargesProps = Pick<CollectionOptionsProps, 'form' | 'problems' | 'openCharges' | 'onChange'>;
@@ -51,8 +51,7 @@ function OrdersInIt({ form, held, onChange }: Pick<CollectionPartProps, 'form' |
 
 export function CollectionOptions(props: CollectionOptionsProps): ReactNode {
   const { i18n } = useLingui();
-  const { form, wallet, onChange } = props;
-  const [today] = useState(() => dayOf(new Date(), BUSINESS_TIME_ZONE));
+  const { form, wallet, asksNote, onChange } = props;
   return (
     <details>
       <summary className="flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">
@@ -68,23 +67,18 @@ export function CollectionOptions(props: CollectionOptionsProps): ReactNode {
             onChange({ walletId });
           }}
         />
-        <DateField
-          label={i18n._('finance.received-on')}
-          value={form.receivedOn === '' ? today : form.receivedOn}
-          max={today}
-          onChange={(day = today) => {
-            onChange({ receivedOn: day === today ? '' : day });
-          }}
-        />
+        <ReceivedOnField {...props} />
         <ChargesField {...props} />
         <OrdersInIt {...props} />
-        <NoteField
-          note={form.note}
-          isNeeded={false}
-          onChange={(note) => {
-            onChange({ note });
-          }}
-        />
+        {asksNote && (
+          <NoteField
+            note={form.note}
+            isNeeded={false}
+            onChange={(note) => {
+              onChange({ note });
+            }}
+          />
+        )}
       </div>
     </details>
   );

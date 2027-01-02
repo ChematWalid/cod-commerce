@@ -2,7 +2,7 @@ import { FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { HeldCashService } from '../../application/collections/held-cash.service';
 import { RecordCollectionService } from '../../application/collections/record-collection.service';
-import { desk } from '../fakes/collection-desk';
+import { desk, OWNER } from '../fakes/collection-desk';
 import { collectionWorld } from '../fakes/collection-world';
 import { CALLER, newRequest } from '../fakes/wallet-world';
 
@@ -75,8 +75,8 @@ describe('what each carrier holds', () => {
     const { addCarrier, deliver, ports, keyOf } = collectionWorld();
     const carrierAccountId = addCarrier();
     deliver(carrierAccountId, 5_000);
-    const payout = { carrierAccountId, walletId: null, heldKey: keyOf(carrierAccountId) };
-    const { id } = await new RecordCollectionService(ports).record(CALLER, payout, newRequest());
+    const payout = { carrierAccountId, walletId: null, heldKey: keyOf(carrierAccountId), note: 'agreed' };
+    const { id } = await new RecordCollectionService(ports).record(OWNER, payout, newRequest());
 
     const { carriers } = await new HeldCashService(ports).summary(scope, new Date());
 

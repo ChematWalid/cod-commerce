@@ -20,7 +20,7 @@ beforeAll(async () => {
 });
 
 const requestOf = (key = newId()): OperationRequest => ({ key, bodyHash: 'body' });
-const callerOf = (scope: TenantScope) => ({ scope, actorId: undefined });
+const callerOf = (scope: TenantScope) => ({ scope, actorId: undefined, mayWriteOff: true });
 
 async function holding(...totals: readonly number[]) {
   const { businessId } = a;

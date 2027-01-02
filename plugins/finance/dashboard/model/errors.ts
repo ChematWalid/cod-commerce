@@ -49,6 +49,8 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.PARCEL_END_UNKNOWN]: 'finance.code-parcel-end-unknown',
   [C.CHARGES_OUT_OF_RANGE]: 'finance.code-charges-out-of-range',
   [C.DIFFERENCE_UNEXPLAINED]: 'finance.code-difference-unexplained',
+  [C.WRITE_OFF_NOTE_REQUIRED]: 'finance.code-write-off-note-required',
+  [C.WRITE_OFF_NOT_ALLOWED]: 'finance.code-write-off-not-allowed',
   [C.NOTHING_TO_COLLECT]: 'finance.code-nothing-to-collect',
   [C.OPENING_BALANCE_RECORDED]: 'finance.code-opening-balance-recorded',
   [C.COLLECTION_NOT_FOUND]: 'finance.code-collection-not-found',
@@ -88,11 +90,11 @@ const FAILURE_MESSAGE_IDS: Readonly<Record<RequestFailure, string>> = {
 export const isForbidden = (error: unknown): boolean => requestFailureOf(error) === 'forbidden';
 
 export function errorWordsOf(error: unknown): Words {
-  const failure = requestFailureOf(error);
-  if (failure !== undefined) return { id: FAILURE_MESSAGE_IDS[failure] };
   const code = error instanceof FinanceApiError ? error.code : undefined;
   const id = code === undefined ? undefined : CODE_MESSAGE_IDS[code];
-  return id === undefined ? GENERIC_ERROR : { id };
+  if (id !== undefined) return { id };
+  const failure = requestFailureOf(error);
+  return failure === undefined ? GENERIC_ERROR : { id: FAILURE_MESSAGE_IDS[failure] };
 }
 
 const detailOf = (error: unknown, code: string, name: string): unknown =>

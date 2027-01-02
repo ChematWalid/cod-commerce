@@ -21,6 +21,8 @@ export const FINANCE_ERROR_CODES = {
   PARCEL_END_UNKNOWN: 'finance.parcel-end-unknown',
   CHARGES_OUT_OF_RANGE: 'finance.charges-out-of-range',
   DIFFERENCE_UNEXPLAINED: 'finance.difference-unexplained',
+  WRITE_OFF_NOTE_REQUIRED: 'finance.write-off-note-required',
+  WRITE_OFF_NOT_ALLOWED: 'finance.write-off-not-allowed',
   NOTHING_TO_COLLECT: 'finance.nothing-to-collect',
   OPENING_BALANCE_RECORDED: 'finance.opening-balance-recorded',
   COLLECTION_NOT_FOUND: 'finance.collection-not-found',
