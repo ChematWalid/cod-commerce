@@ -1,3 +1,4 @@
+import { Day, Money, SignedMoney, RowList } from '@cod/plugin-merchant-shell/shell-api';
 import { type DueEntryView, isolateName, type MemberNamesView, type RefundView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
@@ -5,11 +6,10 @@ import { REFUND_TEST_ID } from '../constants';
 import { useWords } from '../hooks/use-words';
 import type { Access } from '../model/access';
 import { REFUND_ENTRY_IDS } from '../model/due-entries';
-import { Day, Money, OrderLink, SignedMoney } from './atoms';
+import { OrderLink } from './atoms';
 import { DueHistory } from './due-history';
 import { RefundElsewhere } from './refund-elsewhere';
 import { RowActions } from './row-actions';
-import { RowList } from './row-list';
 
 export type RefundJob =
   | { readonly kind: 'pay' | 'change'; readonly refund: RefundView }

@@ -512,9 +512,49 @@ msgid "shell.pack-product-removed"
 msgstr "Deleted product"
 
 #. js-lingui-explicit-id
+msgid "shell.error-generic"
+msgstr "Something went wrong. Try again."
+
+#. js-lingui-explicit-id
+msgid "shell.error-offline"
+msgstr "No connection. Check your internet and try again."
+
+#. js-lingui-explicit-id
+msgid "shell.error-no-answer"
+msgstr "The server took too long to answer. Check whether it was saved before you try again."
+
+#. js-lingui-explicit-id
+msgid "shell.error-store-switched"
+msgstr "You switched to another store. Reload the page and try again."
+
+#. js-lingui-explicit-id
+msgid "shell.error-too-many"
+msgstr "Too many requests. Wait a moment and try again."
+
+#. js-lingui-explicit-id
+msgid "shell.error-forbidden"
+msgstr "You need this permission on every store of the business to see or do this. Ask the owner."
+
+#. js-lingui-explicit-id
+msgid "shell.loading"
+msgstr "Loading"
+
+#. js-lingui-explicit-id
+msgid "shell.retry"
+msgstr "Try again"
+
+#. js-lingui-explicit-id
+msgid "shell.show-more"
+msgstr "Show more"
+
+#. js-lingui-explicit-id
 msgid "shell.order-link"
 msgstr "Order {number}"
 
 #. js-lingui-explicit-id
 msgid "shell.order-link-unnumbered"
 msgstr "Open the order"
+
+#. js-lingui-explicit-id
+msgid "shell.col-actions"
+msgstr "Actions"

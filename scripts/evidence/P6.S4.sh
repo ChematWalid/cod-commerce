@@ -11,28 +11,38 @@ cd "$(dirname "$0")/../.."
 . scripts/evidence/lib/p3-s4-catalog.sh
 # shellcheck source=lib/p3-s4-checks.sh
 . scripts/evidence/lib/p3-s4-checks.sh
+# shellcheck source=lib/p5-carrier.sh
+. scripts/evidence/lib/p5-carrier.sh
 
 export EV_SESSION=P6.S4 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
 TRANSCRIPT_COUNT=3
-SCREEN_COUNT=36
-SCREEN_PARTS=(team)
+SCREEN_COUNT=120
+SCREEN_PARTS=(team costs report)
 ev_stack_env
 
 trap on_exit EXIT
-ev_stack_up
+build_image
+use_synthetic_carrier P5.S7-carrier-stub.mjs
+use_exchange_carrier
+ev_stack_up carrier
+assert_synthetic_carrier
 rm -rf "$out/api" "$out/screens"
 mkdir -p "$out/api" "$out/screens" "$work/shots"
 ev_signins
 
-# shellcheck source=lib/p4-rest.sh
-. scripts/evidence/lib/p4-rest.sh
+# shellcheck source=P6.S4-report-data.sh
+. scripts/evidence/P6.S4-report-data.sh
 # shellcheck source=P6.S4-team-api.sh
 . scripts/evidence/P6.S4-team-api.sh
+# shellcheck source=P6.S4-costs-data.sh
+. scripts/evidence/P6.S4-costs-data.sh
 
 reset_limits
 team_setup
 team_api
+costs_setup
+report_setup
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 
 for part in "${SCREEN_PARTS[@]}"; do
@@ -48,13 +58,18 @@ transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
 shot_count=$(command ls "$out"/screens/*.png | command wc -l)
 ((shot_count == SCREEN_COUNT)) || fail "$shot_count screenshots, wanted $SCREEN_COUNT"
+if command grep 'px of horizontal overflow' "$work/screens.log"; then fail "a screen is wider than its window"; fi
 
 {
   command cat <<README
 # Evidence for P6.S4 (profit report, costs and ad spend)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S4.sh\` (with
-\`P6.S4-*-api.sh\`, \`P6.S4-*-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+\`P6.S4-*-api.sh\`, \`P6.S4-{costs,report}-data.sh\`, \`P6.S4-*-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+
+**No carrier was called.** The parcels go with the browser tests' made-up carrier
+(\`apps/server/tests/browser/exchange-carrier.cjs\`), whose ends staff record. One order was delivered two days back in the
+database, so that the chart has more than one day.
 
 - Image tagged \`$built_tag\`, last image-relevant commit \`$image_commit\`.
 

@@ -2,13 +2,14 @@ import {
   type CompensationEntryKind,
   FINANCE_KEYS_OF,
   type MovementKind,
+  NAMES_A_WALLET,
   type PermissionKey,
   type RefundEntryKind,
 } from '@cod/shared';
 import type { ChangeRight, CostRight } from '../domain/costs/expense';
 import type { AmountChange } from '../domain/dues/compensation';
 
-export { FINANCE_KEYS_OF };
+export { FINANCE_KEYS_OF, NAMES_A_WALLET };
 
 const K = FINANCE_KEYS_OF;
 
@@ -19,18 +20,6 @@ export const SEES_SALARY_PAYMENTS = [K.viewSalaries, K.viewExpenses] as const;
 export const SEES_OUTLOOK = [...SEES_BALANCES, K.viewExpenses] as const;
 
 export const SEES_WORKING_MONEY = [K.viewCarrierCash, K.viewBuyPrices] as const;
-
-export const NAMES_A_WALLET = [
-  K.viewWallets,
-  K.manageWallets,
-  K.correctWallets,
-  K.recordEntries,
-  K.recordTransfers,
-  K.recordCollections,
-  K.payCharges,
-  K.recordRefunds,
-  K.recordCompensations,
-] as const;
 
 export const KEY_OF_MOVEMENT = {
   'add-cash': K.recordEntries,

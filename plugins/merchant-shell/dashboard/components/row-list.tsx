@@ -1,7 +1,7 @@
-import { Fact } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
+import { Fact } from './fact';
 
 export interface Column<T> {
   readonly labelId: string;
@@ -23,7 +23,7 @@ function WideRows<T extends { readonly id: string }>(props: RowListProps<T>): Re
   const { i18n } = useLingui();
   const { labelId, testId, rows, actions } = props;
   const columns =
-    actions === undefined ? props.columns : [...props.columns, { labelId: 'finance.col-actions', cell: actions }];
+    actions === undefined ? props.columns : [...props.columns, { labelId: 'shell.col-actions', cell: actions }];
   return (
     <div className="hidden @4xl:block">
       <Table aria-label={i18n._(labelId)}>
@@ -75,6 +75,7 @@ function Cards<T extends { readonly id: string }>(props: RowListProps<T>): React
   );
 }
 
+/** Rows of facts: a table where there is room for one, else a card for each row, headed by the first column. */
 export function RowList<T extends { readonly id: string }>(props: RowListProps<T>): ReactNode {
   return (
     <>

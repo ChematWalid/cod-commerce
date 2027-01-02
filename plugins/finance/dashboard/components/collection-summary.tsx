@@ -1,9 +1,8 @@
-import { Fact, CountText } from '@cod/plugin-merchant-shell/shell-api';
-import type { CarrierHeldView, CollectionPreviewView } from '@cod/shared';
+import { Fact, CountText, Money, SignedMoney } from '@cod/plugin-merchant-shell/shell-api';
+import { type CarrierHeldView, type CollectionPreviewView, signOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
-import { signOf } from '../model/amount';
-import { CARRIER_CHARGES, Money, SignedMoney } from './atoms';
+import { CARRIER_CHARGES } from './atoms';
 
 const EXPECTED = { plus: '', minus: 'finance.you-owe', none: '' } as const;
 

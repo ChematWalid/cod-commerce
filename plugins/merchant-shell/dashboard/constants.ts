@@ -186,3 +186,6 @@ export const LOGO_IMAGE_ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
 
 /** The Create Store dialog's "check again" button, offered after a timeout instead of a second submit (SHELL-8). */
 export const CREATE_STORE_RECHECK_TEST_ID = 'merchant-create-store-recheck';
+
+export const PRODUCT_SEARCH_DELAY_MS = 300;
+export const PRODUCT_MATCHES_LIMIT = 8;

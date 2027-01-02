@@ -21,7 +21,7 @@ export const PROFIT_RANGE_MAX_DAYS = 366;
 
 const DAY_MS = 86_400_000;
 
-interface ReportDays {
+export interface ReportDays {
   readonly from: string;
   readonly to: string;
 }

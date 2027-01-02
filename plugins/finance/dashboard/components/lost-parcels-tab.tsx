@@ -1,4 +1,4 @@
-import { type StoreScope, TabBar, TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TabBar, TapButton, Money, Section } from '@cod/plugin-merchant-shell/shell-api';
 import { type CompensationState, type CompensationsView, type CompensationView, FINANCE_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
@@ -6,11 +6,9 @@ import { keepFocusOnPage } from '../focus';
 import { correctCompensationOf, expectOf, giveBackOf, keepOf, receiveOf } from '../model/due-entries';
 import { compensationNowOf } from '../model/errors';
 import { usePages, useCarrierCash } from '../queries';
-import { Money } from './atoms';
 import { type CompensationJob, CompensationList, type CompensationListProps } from './compensation-list';
 import { DueDialog } from './due-dialog';
-import { NothingHere, Section } from './list-states';
-import { PagedList } from './paged-list';
+import { NothingHere, PagedList } from './list-states';
 import type { TabProps } from './tab-props';
 
 const LISTED_STATES = ['owed', 'settled'] as const satisfies readonly CompensationState[];

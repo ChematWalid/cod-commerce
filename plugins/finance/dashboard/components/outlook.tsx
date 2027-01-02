@@ -1,15 +1,22 @@
-import { type StoreScope, NameText, TabBar } from '@cod/plugin-merchant-shell/shell-api';
-import { OUTLOOK_WINDOWS, type OutlookView } from '@cod/shared';
+import {
+  type StoreScope,
+  NameText,
+  TabBar,
+  Day,
+  Money,
+  SignedMoney,
+  Section,
+} from '@cod/plugin-merchant-shell/shell-api';
+import { categoryLabelOf, COSTS_LINK, OUTLOOK_WINDOWS, type OutlookView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { COSTS_PATH, OUTLOOK_TEST_ID } from '../constants';
+import { OUTLOOK_TEST_ID } from '../constants';
 import type { SearchState } from '../hooks/use-finance-search';
 import { useWords } from '../hooks/use-words';
-import { categoryLabelOf } from '../model/expense-category';
 import { useOutlook } from '../queries';
-import { Day, Money, SignedMoney, WALLET_BALANCE } from './atoms';
-import { Loaded, Section } from './list-states';
+import { WALLET_BALANCE } from './atoms';
+import { Loaded } from './list-states';
 
 const WINDOWS = OUTLOOK_WINDOWS.map(String);
 const [FIRST_WINDOW = ''] = WINDOWS;
@@ -17,7 +24,7 @@ const [FIRST_WINDOW = ''] = WINDOWS;
 export function CostsLink(): ReactNode {
   const { i18n } = useLingui();
   return (
-    <Link to={COSTS_PATH} className="-my-2 inline-flex min-h-11 items-center underline underline-offset-2">
+    <Link {...COSTS_LINK} className="-my-2 inline-flex min-h-11 items-center underline underline-offset-2">
       {i18n._('finance.go-to-costs')}
     </Link>
   );
