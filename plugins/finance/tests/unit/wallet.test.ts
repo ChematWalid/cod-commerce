@@ -40,7 +40,8 @@ describe('postable', () => {
 
   it('refuses an archived wallet, and names it only for a correction, whose wallet nobody chose', () => {
     const archived = { ...WALLET, name: 'Hidden', isDefault: false, archivedAt: new Date() };
-    const refusal = (wallet: object) => expect.objectContaining({ code: C.WALLET_ARCHIVED, details: { wallet } });
+    const refusal = (wallet: object): unknown =>
+      expect.objectContaining({ code: C.WALLET_ARCHIVED, details: { wallet } });
 
     expect(() => postable(ENTRY, archived)).toThrow(refusal({ id: '7' }));
     expect(() => correctable(ENTRY, archived)).toThrow(refusal({ id: '7', name: 'Hidden' }));
