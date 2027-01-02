@@ -3,6 +3,7 @@ import { collectedCashSql, CUSTOMER_STATUS_GROUPS, type CodOrderState, type Tena
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { type OutcomeMarks, outcomeMarksOf } from '../domain/order-outcome';
+import { BUYER_PLACED, buyerPlacedSql, MADE_FOR_PARCEL } from './buyer-placed';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** A buyer's orders summed business-wide (D4701), grouped as `CUSTOMER_STATUS_GROUPS` says; the latest order's contact. */
@@ -86,10 +87,13 @@ const GROUP_PARAMETERS = {
   cancelled: [...CUSTOMER_STATUS_GROUPS.cancelled],
 };
 
-const countIn = (group: keyof typeof GROUP_PARAMETERS): string =>
-  `COUNT(*) FILTER (WHERE o.status IN (:...${group}))::int`;
+const PLACED = buyerPlacedSql('o');
+const PLACED_ONLY = `FILTER (WHERE ${PLACED})`;
 
-const BROUGHT_BACK_SQL = 'o.status IN (:...returned) AND o."lostAt" IS NULL';
+const countIn = (group: keyof typeof GROUP_PARAMETERS): string =>
+  `COUNT(*) FILTER (WHERE ${PLACED} AND o.status IN (:...${group}))::int`;
+
+const BROUGHT_BACK_SQL = `${PLACED} AND o.status IN (:...returned) AND o."lostAt" IS NULL`;
 
 const orderViewOf = (row: CodOrderEntity): BuyerOrderView => ({
   id: row.id,
@@ -117,23 +121,23 @@ export class BuyerOrders {
   /** The buyer's counters across every store of the business; null when the phone has no order. */
   async statsOf(scope: TenantScope, phoneE164: string): Promise<BuyerStats | null> {
     const row = await tenantQuery(scope, this.orders, 'o')
-      .select('COUNT(*)::int', 'ordersCount')
+      .select(`COUNT(*) ${PLACED_ONLY}::int`, 'ordersCount')
       .addSelect(countIn('inProgress'), 'inProgressCount')
       .addSelect(countIn('delivered'), 'deliveredCount')
       .addSelect(`COUNT(*) FILTER (WHERE ${BROUGHT_BACK_SQL})::int`, 'returnedCount')
       .addSelect(countIn('cancelled'), 'canceledCount')
       .addSelect(`SUM(${collectedCashSql('o')})::bigint`, 'spent')
-      .addSelect('MIN(o.createdAt)', 'firstOrderAt')
-      .addSelect('MAX(o.createdAt)', 'lastOrderAt')
+      .addSelect(`MIN(o.createdAt) ${PLACED_ONLY}`, 'firstOrderAt')
+      .addSelect(`MAX(o.createdAt) ${PLACED_ONLY}`, 'lastOrderAt')
       .addSelect(`MAX(o.statusSince) FILTER (WHERE ${BROUGHT_BACK_SQL})`, 'lastReturnedAt')
-      .addSelect('array_agg(DISTINCT o.storeId ORDER BY o.storeId)', 'storeIds')
+      .addSelect(`array_agg(DISTINCT o.storeId ORDER BY o.storeId) ${PLACED_ONLY}`, 'storeIds')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
       .setParameters(GROUP_PARAMETERS)
       .getRawOne<StatsRow>();
     if (row === undefined || row.ordersCount === 0) return null;
     const [latest] = await this.orders.find(scope, {
       select: { customerName: true, wilayaCode: true, communeOns: true },
-      where: { phoneE164 },
+      where: { ...BUYER_PLACED, phoneE164 },
       order: { createdAt: 'DESC', id: 'DESC' },
       take: 1,
     });
@@ -151,6 +155,7 @@ export class BuyerOrders {
   ): Promise<BuyerOrderPage> {
     if (storeIds.length === 0) return { items: [], total: 0 };
     const where = {
+      ...BUYER_PLACED,
       phoneE164,
       storeId: In([...storeIds]),
       ...(query.states === undefined ? {} : { status: In([...query.states]) }),
@@ -182,6 +187,21 @@ export class BuyerOrders {
     return { items: rows.map(orderViewOf), total };
   }
 
+  /** The buyer's orders in `states` that were made for parcels found at a carrier, oldest first. */
+  async madeForParcelsOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    phoneE164: string,
+    states: readonly CodOrderState[],
+  ): Promise<Pick<BuyerOrderView, 'storeId' | 'orderNumber'>[]> {
+    const rows = await this.orders.find(scope, {
+      select: { id: true, storeId: true, orderNumber: true },
+      where: { ...MADE_FOR_PARCEL, phoneE164, storeId: In([...storeIds]), status: In([...states]) },
+      order: { id: 'ASC' },
+    });
+    return rows.map(({ storeId, orderNumber }) => ({ storeId: String(storeId), orderNumber }));
+  }
+
   /**
    * The contact of each of `phones`' latest order in `storeIds` (newest first, then highest id), one per phone; a
    * phone without an order there is left out. The customer list shows a store-limited viewer this, never the
@@ -200,6 +220,7 @@ export class BuyerOrders {
       .addSelect('o.wilayaCode', 'wilayaCode')
       .addSelect('o.communeOns', 'communeOns')
       .andWhere('o.phoneE164 IN (:...phones)', { phones: [...phones] })
+      .andWhere(PLACED)
       .andWhere('o.storeId IN (:...storeIds)', { storeIds: [...storeIds] })
       .orderBy('o.phoneE164')
       .addOrderBy('o.createdAt', 'DESC')
@@ -217,6 +238,7 @@ export class BuyerOrders {
       .addSelect('COUNT(*)::int', 'count')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
       .andWhere('o.storeId IN (:...storeIds)', { storeIds: [...storeIds] })
+      .andWhere(PLACED)
       .groupBy('o.wilayaCode')
       .addGroupBy('o.communeOns')
       .addGroupBy('o.deliveryType')

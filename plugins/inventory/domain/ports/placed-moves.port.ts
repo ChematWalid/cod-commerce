@@ -1,4 +1,5 @@
 import type { TenantScope } from '@cod/shared';
+import type { ParcelOut } from '../locations/parcel-out';
 import type { UnitsAtPlace } from '../locations/placed-units';
 import type { StoreScope } from './stock-desk.port';
 
@@ -7,6 +8,8 @@ export interface PlacedMove {
   readonly variantId: string;
   readonly units: number;
   readonly isCounted: boolean;
+  readonly unitCost: number | null;
+  readonly shelfCounts: number;
   readonly places: readonly UnitsAtPlace[];
 }
 
@@ -30,6 +33,8 @@ export interface VariantTermsReader {
 export interface ParcelOrigins {
   insert(scope: TenantScope, parcel: RememberedOrigin): Promise<void>;
   of(scope: TenantScope, parcelId: string): Promise<string | null>;
+  outsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<ReadonlyMap<string, readonly ParcelOut[]>>;
+  setOuts(scope: TenantScope, parcelId: string, outs: readonly ParcelOut[]): Promise<void>;
 }
 
 export interface RememberedOrigin {

@@ -32,7 +32,7 @@ export interface OrderBuildRequest {
   readonly recipient: OrderRecipient;
   readonly note?: string;
   readonly shipping: number;
-  readonly discounts: readonly QuotedDiscount[];
+  readonly quoteDiscounts: string | null;
   readonly total: number;
   readonly channel: OrderChannel;
 }

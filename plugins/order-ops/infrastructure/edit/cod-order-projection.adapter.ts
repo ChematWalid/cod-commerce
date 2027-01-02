@@ -49,6 +49,7 @@ const editableOf = (
   buyerOrdersBefore: row.buyerOrdersBefore,
   hasFixedLines: row.hasFixedLines,
   isExchange: row.isExchange,
+  isForFoundParcel: row.isForFoundParcel,
   items: row.items.map((item): StoredEditItem => ({ ...item, kind: item.kind ?? null })),
   recordedContents: row.recordedContents,
 });

@@ -34,6 +34,7 @@ const sources = (more: Partial<ParcelSources> = {}): ParcelSources => ({
     assigneeId: null,
     buyerNote: 'Call first',
     exchange: null,
+    isForFoundParcel: false,
     recipient: { name: 'Amina', phoneE164: '+213555000001', wilayaCode: '16', communeOns: 1601, address: null },
     deliveryType: 'home',
     collect: 9_600,

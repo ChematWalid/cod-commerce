@@ -1,3 +1,4 @@
+import { CodOrderReader } from '@cod/plugin-order-intake';
 import type { Provider } from '@nestjs/common';
 import { OrderDetailService } from '../../application/detail/order-detail.service';
 import { CodOrderRows } from '../cod-order-rows.adapter';
@@ -35,6 +36,7 @@ type DetailDeps = [
   CodOrderAssignmentStates,
   TypeOrmOrderEventStore,
   RegisteredExchangeConflicts,
+  CodOrderReader,
 ];
 
 /** The order detail read model over its adapters (D4306, D4308); the edit adapters come from EDIT_PROVIDERS. */
@@ -52,10 +54,10 @@ export const DETAIL_PROVIDERS: Provider[] = [
     provide: OrderDetailService,
     useFactory: (...deps: DetailDeps) => {
       const [orders, projection, editor, sources, variants, manual, statuses, fields, values, comments] = deps;
-      const [, , , , , , , , , , administrators, ban, communes, assignments, events, conflicts] = deps;
+      const [, , , , , , , , , , administrators, ban, communes, assignments, events, conflicts, madeOrders] = deps;
       return new OrderDetailService({
         ...{ orders, projection, editor, sources, variants, manual, statuses, fields, values, comments },
-        ...{ administrators, ban, communes, assignments, events, conflicts },
+        ...{ administrators, ban, communes, assignments, events, conflicts, madeOrders },
       });
     },
     inject: [
@@ -75,6 +77,7 @@ export const DETAIL_PROVIDERS: Provider[] = [
       CodOrderAssignmentStates,
       TypeOrmOrderEventStore,
       RegisteredExchangeConflicts,
+      CodOrderReader,
     ],
   },
 ];

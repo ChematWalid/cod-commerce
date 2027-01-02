@@ -10,6 +10,7 @@ export interface FakeBuyerOrder extends BuyerOrder {
   readonly wilayaCode: string;
   readonly communeOns: number;
   readonly deliveryType: string;
+  readonly isForFoundParcel?: boolean;
 }
 
 let next = 0;
@@ -74,8 +75,13 @@ export function buyerOrdersFake(orders: FakeBuyerOrder[]): BuyerOrdersPort {
       });
       return Promise.resolve(contacts);
     },
+    madeForParcelsOf: (scope, storeIds, phone, states) =>
+      Promise.resolve(
+        of(scope, storeIds, phone).filter((o) => o.isForFoundParcel === true && states.includes(o.status)),
+      ),
     ordersOf(scope, storeIds, phone, query) {
-      const matching = of(scope, storeIds, phone).filter((o) => query.states?.includes(o.status) ?? true);
+      const placed = of(scope, storeIds, phone).filter((o) => o.isForFoundParcel !== true);
+      const matching = placed.filter((o) => query.states?.includes(o.status) ?? true);
       const items = matching.slice(query.offset, query.offset + query.limit).map(viewOf);
       return Promise.resolve({ items, total: matching.length });
     },

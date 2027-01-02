@@ -37,6 +37,8 @@ import {
 import { codesOf, type EditDraft, engineOf, fieldsOf, type PricedDraft, previewOf, unpricedDraft } from './edit-draft';
 import type {
   EditableOrder,
+  LinkedOrder,
+  LinkedOrders,
   EditItemIds,
   LockedOrder,
   ManualDiscountTotals,
@@ -46,10 +48,13 @@ import type {
   OrderRepricer,
 } from './ports';
 
+const PHONE_CHANGED = { changedFields: ['phone'] } as const;
+
 /** What the edit reads and writes through. */
 export interface OrderEditPorts {
   readonly orders: ActionOrderReader;
   readonly projection: OrderEditProjection;
+  readonly linked: LinkedOrders;
   readonly editor: OrderEditor;
   readonly repricer: OrderRepricer;
   readonly discounts: ManualDiscountTotals;
@@ -143,7 +148,7 @@ export class OrderEditService {
     if (draft.preview.after.total !== draft.input.expectedTotal) throw new OrderTotalChangedError(draft.preview);
     const items = draft.priced === null ? null : await this.applyPriced(caller.scope, draft, draft.priced);
     await this.ports.projection.save(caller.scope, draft.order.id, fieldsOf(draft), items);
-    await this.record(caller.scope, draft);
+    await this.record(caller.scope, draft, loaded.linked);
     return draft.preview;
   }
 
@@ -161,11 +166,12 @@ export class OrderEditService {
     acceptedContents: readonly RecordedPack[] = [],
   ): Promise<LoadedOrder> {
     const reached = await callerOrderOf(this.ports.orders, caller, id);
+    const linked = forUpdate ? await this.ports.linked.lockAround(caller.scope, reached) : [];
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, forUpdate);
     const found = await this.ports.projection.find(caller.scope, reached.id);
     if (found === null) throw new OrderNotFoundError();
     const order = { ...found, recordedContents: [...acceptedContents, ...found.recordedContents] };
-    return { order, locked, discount: await this.ports.discounts.totalOf(caller.scope, order) };
+    return { order, locked, linked, discount: await this.ports.discounts.totalOf(caller.scope, order) };
   }
 
   private draftFrom(scope: TenantScope, edit: RequestedEdit): Promise<EditDraft> | EditDraft {
@@ -225,9 +231,10 @@ export class OrderEditService {
   }
 
   /** A new phone's guest, the timeline row (no values), `order.edited`, and `order.contact_edited` for a contact. */
-  private async record(scope: TenantScope, draft: EditDraft): Promise<void> {
+  private async record(scope: TenantScope, draft: EditDraft, linked: readonly LinkedOrder[]): Promise<void> {
     const { order, before, after, adjustment } = draft;
-    if (after.buyer.phoneE164 !== before.buyer.phoneE164) {
+    const isPhoneNew = after.buyer.phoneE164 !== before.buyer.phoneE164;
+    if (isPhoneNew) {
       await this.ports.projection.relinkGuest(scope, order.storeId, order.id, after.buyer.phoneE164);
     }
     const { changedFields, payload } = buildEditDiff(before, after, adjustment.discount);
@@ -237,5 +244,11 @@ export class OrderEditService {
     const ids = { orderId: order.orderId, codOrderId: order.id, storeId: order.storeId };
     await this.ports.publisher.publish(scope, { ...ids, totalBefore: before.total, totalAfter: after.total });
     if (touchesContact(changedFields)) await this.ports.publisher.contactEdited(scope, ids);
+    for (const other of isPhoneNew ? linked : []) {
+      await this.ports.linked.followPhone(scope, order, other, after.buyer.phoneE164);
+      const { id: codOrderId, orderId, storeId } = other;
+      await this.ports.timeline.append(scope, { ...entry, codOrderId, storeId, payload: PHONE_CHANGED });
+      await this.ports.publisher.contactEdited(scope, { orderId, codOrderId, storeId });
+    }
   }
 }

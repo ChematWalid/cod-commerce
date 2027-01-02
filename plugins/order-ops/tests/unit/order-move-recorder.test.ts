@@ -36,7 +36,7 @@ function fakes(
   };
   const events = { append: vi.fn(), isMergedAway: vi.fn().mockResolvedValue(true) };
   const outbox = { add: vi.fn() };
-  const reader = { idOfOrder: vi.fn().mockResolvedValue('7'), isExchange: vi.fn().mockResolvedValue(true) };
+  const reader = { idOfOrder: vi.fn().mockResolvedValue('7'), madeForOf: vi.fn().mockResolvedValue('exchange') };
   const parcels = { hasUnsettled: vi.fn().mockResolvedValue(true) };
   const recorder = new OrderMoveRecorder(
     hydrator as unknown as EntityHydrator,
@@ -83,17 +83,17 @@ describe('OrderMoveRecorder', () => {
     expect(onStore.parcels.hasUnsettled).toHaveBeenCalledWith(expect.objectContaining({ businessId: '1' }), '7');
   });
 
-  it("reads whether the store's order is an exchange, and sees none for an order on no store", async () => {
+  it("reads what the store's order was made for, and sees nothing for an order on no store", async () => {
     // Arrange
     const onStore = fakes([SCOPE_A]);
     const offStore = fakes([null]);
 
     // Act
-    const answers = [await onStore.recorder.isExchange(ctx, order), await offStore.recorder.isExchange(ctx, order)];
+    const answers = [await onStore.recorder.madeForOf(ctx, order), await offStore.recorder.madeForOf(ctx, order)];
 
     // Assert
-    expect(answers).toEqual([true, false]);
-    expect(onStore.reader.isExchange).toHaveBeenCalledWith(expect.objectContaining({ businessId: '1' }), '42');
+    expect(answers).toEqual(['exchange', null]);
+    expect(onStore.reader.madeForOf).toHaveBeenCalledWith(expect.objectContaining({ businessId: '1' }), '42');
   });
 
   it.each([

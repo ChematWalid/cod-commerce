@@ -4,7 +4,7 @@ import { projectionPatchOf } from '../../infrastructure/cod-order.projector';
 
 const AT = new Date('2026-12-04T09:00:00.000Z');
 const EARLIER = new Date('2026-12-01T09:00:00.000Z');
-const PENDING = { status: 'Pending' as const, confirmedAt: null };
+const PENDING = { status: 'Pending' as const, confirmedAt: null, foundParcelOfOrderId: null };
 
 describe('projection patch', () => {
   it('sets the status and its times only when the status moves', () => {
@@ -21,13 +21,21 @@ describe('projection patch', () => {
     // Act
     const first = projectionPatchOf(PENDING, { orderId: '1', to: 'Confirmed', at: AT, confirmedAt: AT });
     const second = projectionPatchOf(
-      { status: 'Pending', confirmedAt: EARLIER },
+      { ...PENDING, confirmedAt: EARLIER },
       { orderId: '1', to: 'Confirmed', at: AT, confirmedAt: AT },
     );
 
     // Assert
     expect(first).toMatchObject({ confirmedAt: AT });
     expect(second).not.toHaveProperty('confirmedAt');
+  });
+
+  it('records no confirmation of an order made for a found parcel, which nobody confirmed', () => {
+    const made = { ...PENDING, foundParcelOfOrderId: '9' };
+
+    const patch = projectionPatchOf(made, { orderId: '1', to: 'Confirmed', at: AT, confirmedAt: AT });
+
+    expect(patch).toEqual({ status: 'Confirmed', statusSince: AT, lastStatusAt: AT });
   });
 
   it('writes a cancel, clears it on null and leaves it alone when absent', () => {

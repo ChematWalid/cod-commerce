@@ -1,4 +1,4 @@
-import type { DispatchReason, ParcelState, TrackingStatus } from '@cod/shared';
+import type { DispatchReason, ParcelState, SentOrder, TrackingStatus } from '@cod/shared';
 import { LIVE_PARCEL_STATES, type NeverSentBy } from './constants';
 
 /** A parcel as stored (D5108): one attempt to hand an order to a carrier. */
@@ -22,6 +22,8 @@ export interface ParcelRecord {
   readonly foundNumber: string | null;
   readonly neverSentAt: Date | null;
   readonly neverSentBy: NeverSentBy | null;
+  readonly sentOrder: SentOrder | null;
+  readonly ownOrderId: string | null;
   readonly trackingStatus: TrackingStatus | null;
   readonly fulfilmentId: string | null;
   readonly openingAllowed: boolean;
@@ -71,6 +73,9 @@ export type NewParcel = Pick<
   'id' | 'storeId' | 'codOrderId' | 'orderId' | 'carrierAccountId' | 'batchId' | 'reference'
 > &
   Partial<Pick<ParcelRecord, 'callStartedAt' | 'inputHash' | 'loginStamp' | 'fulfilmentId'>>;
+
+export type SentParcel = Required<Omit<NewParcel, 'callStartedAt'>> &
+  Pick<ParcelRecord, 'trackingNumber' | 'carrierParcelId' | 'trackingStatus' | 'openingAllowed' | 'reasonDetail'>;
 
 type Fixed = 'id' | 'storeId' | 'codOrderId' | 'orderId' | 'carrierAccountId' | 'batchId' | 'reference' | 'createdAt';
 /** What may change on a parcel; which order, account and reference it is never do. */

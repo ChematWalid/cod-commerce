@@ -1,0 +1,71 @@
+import { placesOf } from '../goods-out';
+import type { PlacedMove } from '../ports/placed-moves.port';
+import type { ParcelOut } from './parcel-out';
+import { type UnitsAtPlace, type UnitsFor, negated, unitsIn } from './placed-units';
+import { isCountedAfter, isLastCountedBetween, type LastShelfCounts } from './shelf-counts';
+import { atMost } from './shelf-parts';
+
+export interface FoundGoodsOfVariant {
+  readonly variantId: string;
+  readonly outs: readonly ParcelOut[];
+  readonly outsOfSettled: readonly ParcelOut[];
+  readonly movesOf: (fulfilmentId: string) => readonly PlacedMove[];
+  readonly sales: readonly PlacedMove[];
+  readonly counts: LastShelfCounts;
+  readonly originId: string | null;
+}
+
+interface UnitsMissed {
+  readonly since: number;
+  readonly isCounted: boolean;
+  readonly places: readonly UnitsFor[];
+}
+
+const isSale = ({ units }: PlacedMove): boolean => units > 0;
+
+export const isCountedSale = (move: PlacedMove): boolean => move.isCounted && isSale(move);
+
+const countsAtStart = ({ shelfCounts }: ParcelOut, variantId: string): number => shelfCounts[variantId] ?? 0;
+
+function sharedSince(out: ParcelOut, { outsOfSettled, variantId }: FoundGoodsOfVariant): number | null {
+  const starts = outsOfSettled
+    .filter(({ fulfilmentId }) => fulfilmentId === out.fulfilmentId)
+    .map((other) => Math.max(countsAtStart(out, variantId), countsAtStart(other, variantId)));
+  return starts.length === 0 ? null : Math.min(...starts);
+}
+
+function missedOnceOutWith(out: ParcelOut, found: FoundGoodsOfVariant): readonly UnitsMissed[] {
+  const moves = found.movesOf(out.fulfilmentId);
+  const since = sharedSince(out, found);
+  if (since === null) {
+    return moves
+      .filter((move) => !isSale(move))
+      .map((move) => ({ since: move.shelfCounts, isCounted: move.isCounted, places: negated(placesOf(move)) }));
+  }
+  return moves
+    .filter(isSale)
+    .map(({ units, isCounted }) => ({ since, isCounted, places: [{ locationId: found.originId, units }] }));
+}
+
+function leftOutBetween(out: ParcelOut, next: ParcelOut | undefined, found: FoundGoodsOfVariant): readonly UnitsFor[] {
+  const { counts, variantId, movesOf } = found;
+  const until = next === undefined ? Number.POSITIVE_INFINITY : countsAtStart(next, variantId);
+  const isCountedByThen = next === undefined || movesOf(next.fulfilmentId).some(isCountedSale);
+  return missedOnceOutWith(out, found).flatMap(({ since, isCounted, places }) => {
+    const beganCounting = !isCounted && isCountedByThen;
+    return places.filter(({ locationId }) =>
+      beganCounting
+        ? !isCountedAfter(counts, locationId, until)
+        : isLastCountedBetween(counts, locationId, { left: since, back: until }),
+    );
+  });
+}
+
+export function unitsCountedOut(found: FoundGoodsOfVariant): readonly UnitsAtPlace[] {
+  const countedOut = found.outs.flatMap((out, index) => leftOutBetween(out, found.outs[index + 1], found));
+  const wasCountedAt = (place: UnitsAtPlace): boolean =>
+    countedOut.some(({ locationId }) => locationId === place.locationId);
+  const taken = found.sales.flatMap(({ places }) => places);
+  const countedFirst = [...taken.filter(wasCountedAt), ...taken.filter((place) => !wasCountedAt(place))];
+  return atMost(unitsIn(countedOut), countedFirst);
+}

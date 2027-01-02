@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=36
+TRANSCRIPT_COUNT=37
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -76,6 +76,11 @@ short_stock_evidence
 
 in_doubt_evidence
 
+# shellcheck source=P6.S1-found-order.sh
+. scripts/evidence/P6.S1-found-order.sh
+
+found_order_evidence
+
 # shellcheck source=P6.S1-stock-screens.sh
 . scripts/evidence/P6.S1-stock-screens.sh
 
@@ -91,19 +96,19 @@ transcripts=$(command ls "$out"/api/*.md | command wc -l)
 
 {
   command cat <<README
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, parcels in doubt, missing units)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, parcels in doubt, orders of found parcels, missing units)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\`, \`P6.S1-stock-reads.sh\`, \`P6.S1-stock-sheet.sh\` and
-\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\`, \`P6.S1-short-stock.sh\`, \`P6.S1-short-stock-screens.mjs\`, \`P6.S1-in-doubt.sh\`, \`P6.S1-stock-screens.sh\`, \`P6.S1-stock-screens.mjs\`, \`P6.S1-in-doubt-screens.mjs\`, \`P6.S1-missing.sh\`, \`P6.S1-missing-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\`, \`P6.S1-short-stock.sh\`, \`P6.S1-short-stock-screens.mjs\`, \`P6.S1-in-doubt.sh\`, \`P6.S1-found-order.sh\`, \`P6.S1-found-order-screens.mjs\`, \`P6.S1-stock-screens.sh\`, \`P6.S1-stock-screens.mjs\`, \`P6.S1-in-doubt-screens.mjs\`, \`P6.S1-missing.sh\`, \`P6.S1-missing-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
 
 - one stock total, to reach the largest countable figure;
 - the last report of two parcels, $SILENT_FOR_DAYS days back in one statement, so that their carrier has been silent long enough;
 - the day some units went missing, $MISSING_FOR_DAYS days back;
-- the number a carrier found for one parcel, because the synthetic carrier can't be asked about a parcel by our reference.
+- the number a carrier found for two parcels, because the synthetic carrier can't be asked about a parcel by our reference.
 
-**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered and gives no answer for nine. The other parcels go with a courier of the business, whose ends staff record.
+**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered and gives no answer for ten. The other parcels go with a courier of the business, whose ends staff record.
 
 ## Operations
 
@@ -155,6 +160,13 @@ Parcels in doubt, \`screens/doubt-<screen>-{ar,en}-{desktop,mobile}.png\`, deskt
 | \`cancel-needs-answer\` | The same cancel for a member who may not answer |
 | \`filter\` | The orders list filtered to the parcels in doubt |
 | \`stock\` | The stock page, with the unit the carrier may have |
+
+The order of a found parcel, \`screens/found-order-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
+
+| Screen | What it shows |
+| --- | --- |
+| \`notice\`, \`dialog\` | A cancelled order whose parcel the carrier has after all, and the question before an order is made for it |
+| \`first\`, \`made\` | The first order and the order made for the parcel, each with the way to the other |
 
 The stock and movements pages, \`screens/stock-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
 

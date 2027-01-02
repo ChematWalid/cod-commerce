@@ -14,6 +14,8 @@ import { OrderIntakeController } from './api/order-intake.controller';
 import { orderIntakeAdminApiSchema } from './api/schema';
 import { VisitorsController } from './api/visitors.controller';
 import { CodOrderQueryService } from './application/cod-order-query.service';
+import { FoundOrderPlacer } from './application/found-order.placer';
+import { LinkedOrdersWriter } from './infrastructure/linked-orders.writer';
 import { HoldReview } from './application/hold-review';
 import { OrderGoodsWriter } from './application/order-goods.writer';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
@@ -106,6 +108,8 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     StockRowLocks,
     VariantStockRules,
     DashboardOrderPlacer,
+    FoundOrderPlacer,
+    LinkedOrdersWriter,
     CodOrderCopyReader,
     CodOrderDispatchReader,
     SpamGateRegistry,

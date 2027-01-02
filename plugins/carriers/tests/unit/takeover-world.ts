@@ -47,6 +47,7 @@ export const PARCEL = {
   trackingNumber: null,
   foundNumber: null,
   neverSentAt: null,
+  ownOrderId: null,
   inputHash: CURRENT,
   reasonDetail: null,
 } as unknown as ParcelRecord;
@@ -120,7 +121,7 @@ export function takeoverOf(given: Given = {}) {
         if (adoption !== undefined) return adoption;
         const outdated = await isOutdated(scope, parcel);
         taken.push({ ...accepted, outdated });
-        return { kind: 'adopted', heldIn: null, outdated };
+        return { kind: 'adopted', heldIn: null, outdated, countedOutVariantIds: [] };
       },
       neverSent: (_scope, id, by) => (settled.push(`${id} by ${by}`), Promise.resolve('settled')),
     },
@@ -128,6 +129,7 @@ export function takeoverOf(given: Given = {}) {
       takenOver: ({ outdated }) => told.push(outdated ? 'taken_outdated' : 'taken'),
       doubtEnded: ({ result }) => told.push(result),
       takeoverFaulted: ({ error }) => told.push(error),
+      ownOrder: (work) => work(),
     },
     now: () => NOW,
   };

@@ -21,13 +21,15 @@ const DOUBT: ParcelDoubtView = {
   neverSentAt: null,
   isCarrierStillAsked: true,
   answers: ['neverSent', 'carrierHasIt'],
+  leadsTo: 'thisOrder',
+  blockedBy: null,
   needsTrackingNumber: true,
   needsCarrierParcelId: false,
 };
 const FAILED: NonNullable<OrderParcelView['parcel']> = {
   ...{ id: PARCEL_ID, state: 'failed', reason: 'carrierNoAnswer', agent: AGENT },
   ...{ trackingNumber: null, trackingStatus: null, openingAllowed: false, createdAt: SENT_AT, dispatchedAt: null },
-  ...{ orderDisagrees: false, check: null, rerouted: null },
+  ...{ orderDisagrees: false, hasOwnOrder: false, check: null, rerouted: null },
 };
 const PARCEL: OrderParcelView = { doubts: [DOUBT], parcel: FAILED };
 
@@ -132,7 +134,7 @@ describe('an order whose parcel is in doubt', () => {
     await page.route(at(DISPATCH_ROUTES.settleDoubt), (route) => {
       world.answers.push(route.request().postDataJSON());
       world.standing = 'shipped';
-      return route.fulfill({ json: { outcome: 'shipped', shortItems: [] } });
+      return route.fulfill({ json: { outcome: 'shipped', shortItems: [], ownOrder: null } });
     });
     await answerFor(page, ['mutation OrderOpsCancel('], (route) => {
       world.cancels.push((route.request().postDataJSON() as { variables: unknown }).variables);

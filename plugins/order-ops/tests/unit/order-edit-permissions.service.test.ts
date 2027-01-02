@@ -31,6 +31,7 @@ describe('what the member may change (D6726)', () => {
     service = new OrderEditService({
       orders,
       projection: ports,
+      linked: ports,
       editor: ports,
       repricer: ports,
       discounts: ports,
