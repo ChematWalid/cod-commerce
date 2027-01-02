@@ -3,7 +3,7 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { LOCK_LEVEL_SQL } from './dispatch-places-kit';
-import { foundCountKit, type LostParcel } from './found-count-kit';
+import { foundCountKit } from './found-count-kit';
 import { orderStockSuite } from './order-stock-kit';
 
 const suite = orderStockSuite(472);
@@ -12,22 +12,9 @@ const dispatching = dispatchKit(suite, orders);
 const counting = foundCountKit(suite, dispatching, orders);
 const { kit, doubts, found, stock, unconfirmed } = counting;
 const { onShelf, count, tenOnTheShelf, reasonsOf, sentOnce } = counting;
+const { neverSent, provenNone, expectShelf } = counting;
 
 const TAKEN_OFF = ['never_sent_after_count', 'out', 2];
-const neverSent = async ({ order, parcelId }: LostParcel): Promise<void> => {
-  expect((await doubts.settle(order, { parcelId, answer: 'neverSent' })).status).toBe(200);
-};
-const provenNone = async ({ parcelId }: LostParcel): Promise<void> => {
-  await kit.sql(`UPDATE parcel SET "callStartedAt" = "callStartedAt" - interval '2 hours' WHERE id = $1`, [parcelId]);
-  await doubts.nextCheck(parcelId);
-  expect(await dispatching.rowOf(parcelId)).toMatchObject({ neverSentBy: 'carrier' });
-};
-const expectShelf = async ({ order, variantId }: LostParcel, units: number): Promise<void> => {
-  await kit.consume(order);
-  await kit.consume(order);
-  expect(await onShelf(variantId)).toBe(units);
-  await kit.expectBooksToAgree(variantId);
-};
 
 describe('a parcel in doubt that never left', { timeout: TEST_TIMEOUT_MS }, () => {
   it.each([
@@ -115,14 +102,19 @@ describe('a parcel that never left beside another one', { timeout: TEST_TIMEOUT_
     await expectShelf(first, 8);
   });
 
-  it('counted, both in doubt and neither sent: 10 after both answers', async () => {
-    const first = await tenOnTheShelf('Two that never left', false);
+  it.each([2, 3])('counted, %i in doubt and none sent: 10 after the last answer', async (parcels) => {
+    const first = await tenOnTheShelf(`${String(parcels)} that never left`, false);
     await count(first.itemId, 2);
-    const second = await unconfirmed(false, first.order, { retryUnanswered: true });
+    const parcelIds = [first.parcelId];
+    while (parcelIds.length < parcels) {
+      parcelIds.push((await unconfirmed(false, first.order, { retryUnanswered: true })).parcelId);
+    }
 
-    await neverSent(first);
-    expect(await onShelf(first.variantId)).toBe(8);
-    await neverSent({ ...first, parcelId: second.parcelId });
+    for (const parcelId of parcelIds.slice(0, -1)) {
+      await neverSent({ ...first, parcelId });
+      expect(await onShelf(first.variantId)).toBe(8);
+    }
+    await neverSent({ ...first, parcelId: parcelIds.at(-1) ?? '' });
 
     await expectShelf(first, 10);
   });

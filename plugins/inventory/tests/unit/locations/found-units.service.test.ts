@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FoundUnits } from '../../../application/locations/found-units.service';
+import type { PlaceUnits } from '../../../domain/locations/placed-units';
+import { takenFrom } from '../../../domain/locations/shelf-parts';
 import type { ParcelOut } from '../../../domain/locations/parcel-out';
 import type { BucketCounts, MovementDraft } from '../../../domain/ports/movement-recorder.port';
 import type { PlacedMove } from '../../../domain/ports/placed-moves.port';
@@ -25,9 +27,11 @@ interface Given {
   readonly taken?: readonly PlacedMove[];
   readonly counts?: BucketCounts;
   readonly isCountedNow?: boolean;
+  readonly held?: PlaceUnits;
 }
 
 function worldOf({ counts = countsAt({ [DEPOT]: 2 }), isCountedNow = true, others = {}, ...given }: Given) {
+  const { held = new Map([[DEPOT, 10]]) } = given;
   const { outs = [outWith('70')], earlier = [moveOf(2), moveOf(-2)], taken = [moveOf(2)] } = given;
   const journal: MovementDraft[] = [];
   const remembered = new Map(Object.entries({ '5': outs, ...others }));
@@ -43,6 +47,7 @@ function worldOf({ counts = countsAt({ [DEPOT]: 2 }), isCountedNow = true, other
     },
     items: { countsOf: (_scope, { variantId }) => Promise.resolve(variantId === '42' ? counts : wholeCounts()) },
     shelf: { variantOf: () => Promise.resolve({ productId: '3', isCounted: isCountedNow }) },
+    placer: { take: (_store, { units, from }) => Promise.resolve(takenFrom(units, from, { held, restId: MAIN })) },
     movements: { record: (_scope, draft) => Promise.resolve(void journal.push(draft)) },
   });
   return { units, journal, remembered };
@@ -192,6 +197,18 @@ describe('units of a parcel that never left', () => {
     const { outs = [] } = await takenOff(given);
 
     expect(await unitsOf({ ...given, outs })).toEqual(KEPT);
+  });
+
+  it.each<[string, number, unknown[]]>([
+    ['all but one', 1, [1, 1]],
+    ['all', 0, [2]],
+  ])('leave the default location for what another order took meanwhile: %s', async (_what, there, quantities) => {
+    const given = { earlier: returned, counts: countedAs(3), held: new Map([[DEPOT, there]]) };
+
+    const { told } = await takenOff(given);
+
+    expect(told.map((line) => line[3])).toEqual(quantities);
+    expect(told.at(-1)?.[4]).toBe(MAIN);
   });
 
   it('are judged once, whatever is answered again', async () => {

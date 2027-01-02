@@ -1,18 +1,20 @@
 import type { StockReason, TenantScope } from '@cod/shared';
 import { countedInFrom, isCountedSale, unitsCountedIn, unitsCountedOut } from '../../domain/locations/found-units';
 import type { ParcelOut } from '../../domain/locations/parcel-out';
-import type { UnitsAtPlace } from '../../domain/locations/placed-units';
+import { netPerPlace, type UnitsAtPlace, unitsIn } from '../../domain/locations/placed-units';
 import type { LastShelfCounts } from '../../domain/locations/shelf-counts';
 import type { ItemRef, MovementDraft } from '../../domain/ports/movement-recorder.port';
 import type { OrderStockLocks, StockedOrder } from '../../domain/ports/order-stock.port';
 import type { ParcelOrigins, PlacedMove, PlacedMoves } from '../../domain/ports/placed-moves.port';
 import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { type CountedPorts, countsNow } from '../counts-now';
+import type { ShelfPlacer } from './shelf-placer.service';
 
 export interface FoundUnitsPorts extends CountedPorts {
   readonly placed: Pick<PlacedMoves, 'ofFulfilment'>;
   readonly origins: Pick<ParcelOrigins, 'outsOf' | 'setOuts'>;
   readonly locks: Pick<OrderStockLocks, 'order' | 'stock'>;
+  readonly placer: Pick<ShelfPlacer, 'take'>;
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
 }
 
@@ -92,7 +94,7 @@ export class FoundUnits {
   }
 
   async neverLeft(scope: TenantScope, parcel: ParcelBeside): Promise<void> {
-    const { codOrderId, originId, parcelId } = parcel;
+    const { codOrderId, storeId, originId, parcelId } = parcel;
     const { moves, ...beside } = await this.outsBeside(scope, parcel);
     const sales = [...moves.values()].flat().filter(isCountedSale);
     let outs = beside.outs;
@@ -100,10 +102,13 @@ export class FoundUnits {
       const { variantId } = item;
       const goods = { ...beside, variantId, movesOf: ofVariantIn(moves, variantId), originId, counts };
       const countedIn = unitsCountedIn(goods);
+      if (countedIn.length === 0) continue;
       const unitCost = sales.findLast((move) => move.variantId === variantId)?.unitCost ?? null;
       const off = { direction: 'out', reason: 'never_sent_after_count', unitCost } as const;
       const places = countedIn.flatMap((units) => units.places);
-      await this.correct(scope, { ...off, codOrderId, item, counts }, places);
+      const wanted = { variantId, units: unitsIn(places), from: netPerPlace(places) };
+      const taken = await this.ports.placer.take({ scope, storeId }, wanted);
+      await this.correct(scope, { ...off, codOrderId, item, counts }, taken);
       const ended = new Set(countedIn.map(({ out }) => out.fulfilmentId));
       outs = countedInFrom(outs, ended, variantId);
     }
