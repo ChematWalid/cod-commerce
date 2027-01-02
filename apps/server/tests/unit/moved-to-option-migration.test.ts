@@ -29,12 +29,14 @@ describe('the migrations of units moved to another option', () => {
     ]);
   });
 
-  it('go back to the checks there were before', async () => {
+  it('go back to the checks there were before, once no such move would be lost', async () => {
     const { statements, runner } = runnerThatListens();
 
     await new MovedToOption1801000000000().down(runner);
 
-    expect(statements).toHaveLength(2);
-    expect(statements.join()).not.toContain('moved_to_option');
+    const [refusal, ...checks] = statements;
+    expect(refusal).toContain('Cannot revert MovedToOption1801000000000');
+    expect(checks).toHaveLength(2);
+    expect(checks.join()).not.toContain('moved_to_option');
   });
 });
