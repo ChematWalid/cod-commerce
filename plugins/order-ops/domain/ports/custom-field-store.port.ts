@@ -28,6 +28,7 @@ export interface CustomFieldStore {
 
 /** An order's custom field values, on the `cod_order` row. */
 export interface OrderCustomValuesPort {
+  lock(scope: TenantScope, order: ActionOrder): Promise<void>;
   /** The values of `order`, `{}` before any is set. */
   read(scope: TenantScope, order: ActionOrder): Promise<CustomFieldValues>;
   /** Replaces the values of `order`, in the caller's transaction. @throws {OrderNotFoundError} for no such row. */

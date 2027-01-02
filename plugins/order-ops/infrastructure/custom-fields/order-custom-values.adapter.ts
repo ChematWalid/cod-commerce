@@ -1,4 +1,4 @@
-import { CodOrderProjector, CodOrderReader } from '@cod/plugin-order-intake';
+import { CodOrderLocks, CodOrderProjector, CodOrderReader } from '@cod/plugin-order-intake';
 import type { CustomFieldValues, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { OrderNotFoundError } from '../../domain/errors';
@@ -11,7 +11,12 @@ export class OrderCustomValues implements OrderCustomValuesPort {
   constructor(
     private readonly reader: CodOrderReader,
     private readonly projector: CodOrderProjector,
+    private readonly locks: CodOrderLocks,
   ) {}
+
+  lock(scope: TenantScope, order: ActionOrder): Promise<void> {
+    return this.locks.byIdAscending(scope, [order.id]);
+  }
 
   read(scope: TenantScope, order: ActionOrder): Promise<CustomFieldValues> {
     return this.reader.customFieldValuesOf(scope, order.id);

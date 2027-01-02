@@ -110,7 +110,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   own('PUT', '/orders/custom-field-definitions', SETTINGS, () => ({ fields: [SWEEP_FIELD] })),
   onOrder('GET /orders/:id/custom-fields', VIEW, (id) => `/orders/${id}/custom-fields`),
   onOrder(
-    'PUT /orders/:id/custom-fields',
+    'PATCH /orders/:id/custom-fields',
     'orders.edit',
     (id) => `/orders/${id}/custom-fields`,
     () => ({ values: {} }),

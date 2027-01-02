@@ -55,12 +55,12 @@ describe('valuesAfter', () => {
     field('old', { active: false }),
   ];
 
-  it('replaces the active fields and keeps what inactive fields hold', () => {
+  it('changes the named fields and keeps every other value', () => {
     // Act
     const values = valuesAfter(fields, { note: 'before', old: 'kept' }, { qty: 2, size: 'M' });
 
     // Assert
-    expect(values).toEqual({ old: 'kept', qty: 2, size: 'M' });
+    expect(values).toEqual({ note: 'before', old: 'kept', qty: 2, size: 'M' });
   });
 
   it.each([
@@ -77,12 +77,14 @@ describe('valuesAfter', () => {
     expect(act).toThrow(expect.objectContaining({ code: C.INVALID_INPUT }));
   });
 
-  it('lets an empty choice clear the value', () => {
+  it.each(['size', 'qty', 'note'])('lets an empty text clear the field %s', (key) => {
     // Act
-    const values = valuesAfter(fields, {}, { size: '' });
+    const values = valuesAfter(fields, { size: 'M', qty: 2, note: 'x' }, { [key]: '' });
 
     // Assert
-    expect(values).toEqual({ size: '' });
+    expect(values).toEqual(
+      Object.fromEntries(Object.entries({ size: 'M', qty: 2, note: 'x' }).filter(([k]) => k !== key)),
+    );
   });
 });
 

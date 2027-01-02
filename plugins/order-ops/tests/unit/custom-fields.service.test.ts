@@ -21,6 +21,7 @@ const caller: ActionCaller = { scope: A, storeIds: ['1'] };
 class InMemoryCustomFields implements CustomFieldStore, OrderCustomValuesPort {
   readonly rows = new Map<string, CustomFieldRow[]>();
   readonly stored = new Map<string, CustomFieldValues>();
+  readonly steps: string[] = [];
   private lastId = 100;
 
   list(scope: TenantScope): Promise<readonly CustomFieldRow[]> {
@@ -42,7 +43,13 @@ class InMemoryCustomFields implements CustomFieldStore, OrderCustomValuesPort {
     return Promise.resolve();
   }
 
+  lock(_scope: TenantScope, order: ActionOrder): Promise<void> {
+    this.steps.push(`lock ${order.id}`);
+    return Promise.resolve();
+  }
+
   read(scope: TenantScope, order: ActionOrder): Promise<CustomFieldValues> {
+    this.steps.push(`read ${order.id}`);
     return Promise.resolve(this.stored.get(`${scope.businessId}:${order.id}`) ?? {});
   }
 
@@ -118,6 +125,20 @@ describe('CustomFieldsService', () => {
     expect(orders.activities).toEqual([
       expect.objectContaining({ summary: 'Order custom fields changed', storeId: '1' }),
     ]);
+  });
+
+  it('keeps what another agent saved since the form was opened, reading under the lock of the order', async () => {
+    // Arrange
+    await service.save(A, [definition('size'), definition('colour')]);
+    await service.setValues(caller, ORDER, { size: 'M' });
+    memory.steps.length = 0;
+
+    // Act
+    const saved = await service.setValues(caller, ORDER, { colour: 'red' });
+
+    // Assert
+    expect(saved.values).toEqual({ size: 'M', colour: 'red' });
+    expect(memory.steps).toEqual(['lock 1001', 'read 1001']);
   });
 
   it('keeps the value of a field made inactive and no longer requires it', async () => {

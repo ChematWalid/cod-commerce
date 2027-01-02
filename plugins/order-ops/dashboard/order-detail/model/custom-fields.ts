@@ -20,15 +20,18 @@ export function missingLabelsOf(
   });
 }
 
-/** The values to save: every typed value, a number field as a number; an empty one is left out (cleared). */
-export function valuesToSave(
+type FieldValues = Readonly<Record<string, string | number>>;
+
+/** The typed values that differ from the `stored` ones, a number field as a number; an empty text clears. */
+export function changedValuesOf(
   fields: readonly CustomFieldDefinitionDto[],
+  stored: FieldValues,
   typed: Readonly<Record<string, string>>,
-): Readonly<Record<string, string | number>> {
+): FieldValues {
   const entries = fields.flatMap((field): [string, string | number][] => {
     const text = (typed[field.key] ?? '').trim();
-    if (text === '') return [];
-    return [[field.key, field.kind === 'number' ? Number(text) : text]];
+    const value = field.kind === 'number' && text !== '' ? Number(text) : text;
+    return field.key in typed && value !== (stored[field.key] ?? '') ? [[field.key, value]] : [];
   });
   return Object.fromEntries(entries);
 }

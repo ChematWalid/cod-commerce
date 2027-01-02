@@ -57,7 +57,7 @@ describe('the custom order fields over REST and GraphQL (P4.S3 Task 9)', () => {
       await kit.http().rest('GET', DEFINITIONS),
       await definitions([SWEEP_FIELD]),
       await kit.http().rest('GET', `/orders/${order.codOrderId}/custom-fields`),
-      await kit.http().rest('PUT', `/orders/${order.codOrderId}/custom-fields`, { values: {} }),
+      await kit.http().rest('PATCH', `/orders/${order.codOrderId}/custom-fields`, { values: {} }),
     ];
 
     // Assert
@@ -100,9 +100,11 @@ describe('the custom order fields over REST and GraphQL (P4.S3 Task 9)', () => {
     const before = await valuesOf(order.codOrderId);
 
     // Act
-    const saved = await kit.http().rest('PUT', `/orders/${order.codOrderId}/custom-fields`, { values: { size: 'M' } });
-    const filled = await kit.http().rest('PUT', `/orders/${order.codOrderId}/custom-fields`, {
-      values: { size: 'M', gift_note: 'Happy birthday' },
+    const saved = await kit
+      .http()
+      .rest('PATCH', `/orders/${order.codOrderId}/custom-fields`, { values: { size: 'M' } });
+    const filled = await kit.http().rest('PATCH', `/orders/${order.codOrderId}/custom-fields`, {
+      values: { gift_note: 'Happy birthday' },
     });
 
     // Assert
@@ -128,7 +130,7 @@ describe('the custom order fields over REST and GraphQL (P4.S3 Task 9)', () => {
     // Act
     const answers = await Promise.all(
       [{ nope: 'x' }, { gift_note: 4 }, { size: 'XL' }].map((values) =>
-        kit.http().rest('PUT', `/orders/${order.codOrderId}/custom-fields`, { values }),
+        kit.http().rest('PATCH', `/orders/${order.codOrderId}/custom-fields`, { values }),
       ),
     );
 
@@ -146,11 +148,11 @@ describe('the custom order fields over REST and GraphQL (P4.S3 Task 9)', () => {
     const order = await kit.place(a().stores[0]);
     await kit.http().asOwner(a());
     await definitions([GIFT]);
-    await kit.http().rest('PUT', `/orders/${order.codOrderId}/custom-fields`, { values: { gift_note: 'Keep me' } });
+    await kit.http().rest('PATCH', `/orders/${order.codOrderId}/custom-fields`, { values: { gift_note: 'Keep me' } });
 
     // Act
     await definitions([{ ...GIFT, active: false }]);
-    const refused = await kit.http().rest('PUT', `/orders/${order.codOrderId}/custom-fields`, {
+    const refused = await kit.http().rest('PATCH', `/orders/${order.codOrderId}/custom-fields`, {
       values: { gift_note: 'Changed' },
     });
 
@@ -164,13 +166,13 @@ describe('the custom order fields over REST and GraphQL (P4.S3 Task 9)', () => {
     const theirs = await kit.place(b().stores[0]);
     await kit.http().asOwner(b());
     await definitions([GIFT]);
-    await kit.http().rest('PUT', `/orders/${theirs.codOrderId}/custom-fields`, { values: { gift_note: 'B only' } });
+    await kit.http().rest('PATCH', `/orders/${theirs.codOrderId}/custom-fields`, { values: { gift_note: 'B only' } });
     await kit.http().asOwner(a());
     await definitions([GIFT]);
 
     // Act
     const read = await kit.http().rest('GET', `/orders/${theirs.codOrderId}/custom-fields`);
-    const write = await kit.http().rest('PUT', `/orders/${theirs.codOrderId}/custom-fields`, {
+    const write = await kit.http().rest('PATCH', `/orders/${theirs.codOrderId}/custom-fields`, {
       values: { gift_note: 'A took over' },
     });
 

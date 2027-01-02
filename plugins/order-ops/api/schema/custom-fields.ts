@@ -48,7 +48,7 @@ export const customFieldsAdminApiSchema = gql`
   extend type Mutation {
     "Adds or changes fields by key; a key not named is left as it is."
     saveOrderCustomFieldDefinitions(fields: [OrderCustomFieldDefinitionInput!]!): [OrderCustomFieldDefinition!]!
-    "Replaces the order's values; a key left out is cleared."
+    "Changes the values named; an empty text clears one, a key left out keeps its value."
     setCodOrderCustomFields(id: String!, values: JSON!): CodOrderCustomFields!
   }
 `;

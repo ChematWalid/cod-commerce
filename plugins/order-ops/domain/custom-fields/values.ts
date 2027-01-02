@@ -9,16 +9,18 @@ export interface ValuedField {
   readonly active: boolean;
 }
 
-/** An empty string clears a text or choice value, as the form sends it. */
+const CLEARED = '';
+
 const fits = ({ kind, options }: ValuedField, value: string | number): boolean => {
+  if (value === CLEARED) return true;
   if (kind === 'number') return typeof value === 'number';
   if (typeof value !== 'string') return false;
-  return kind === 'text' || value === '' || (options ?? []).includes(value);
+  return kind === 'text' || (options ?? []).includes(value);
 };
 
 /**
- * The order's values once `input` is saved: `input` replaces the values of the active fields (a key left out is
- * cleared) and the values of inactive fields stay as they were (D4307).
+ * The order's values once `input` is saved: each key of `input` takes its new value, or loses it when that is empty;
+ * every other value stays as it is now.
  *
  * @throws {InvalidInputError} for a key of no active field, or a value of the wrong kind or outside the choices.
  */
@@ -32,8 +34,8 @@ export function valuesAfter(
     const field = active.get(key);
     if (field === undefined || !fits(field, value)) throw new InvalidInputError();
   }
-  const kept = Object.entries(current).filter(([key]) => !active.has(key));
-  return Object.fromEntries([...kept, ...Object.entries(input)]);
+  const merged = Object.entries({ ...currentValuesOf(fields, current), ...input });
+  return Object.fromEntries(merged.filter(([, value]) => value !== CLEARED));
 }
 
 /**

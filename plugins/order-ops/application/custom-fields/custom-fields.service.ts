@@ -81,7 +81,7 @@ export class CustomFieldsService {
   }
 
   /**
-   * Saves the order's values (see {@link valuesAfter}) and records one activity row.
+   * Changes the order's values under its row lock (see {@link valuesAfter}) and records one activity row.
    *
    * @throws {OrderNotFoundError}
    * @throws {InvalidInputError} for a key of no active field or a value its field does not take.
@@ -90,7 +90,7 @@ export class CustomFieldsService {
     const { scope } = caller;
     const order = await callerOrderOf(this.ports.orders, caller, id);
     const fields = await this.ports.fields.list(scope);
-    // shortcut: read then write without a row lock, so two saves at once keep the later, upgrade if agents co-edit.
+    await this.ports.values.lock(scope, order);
     const values = valuesAfter(fields, await this.ports.values.read(scope, order), input);
     await this.ports.values.write(scope, order, values);
     await this.ports.activity.recordOrder(scope, {

@@ -46,7 +46,7 @@ export const customFieldDefinitionsRequestSchema = z.strictObject({
     .refine((fields) => new Set(fields.map((field) => field.key)).size === fields.length),
 });
 
-/** `PUT /orders/:id/custom-fields`: the order's values by field key; a key left out is cleared. */
+/** `PATCH /orders/:id/custom-fields`: the values to change by field key; an empty text clears one, a key left out keeps its value. */
 export const customFieldValuesRequestSchema = z.strictObject({
   values: z.record(z.string(), z.union([z.string().max(CUSTOM_FIELD_TEXT_MAX), z.number()])),
 });

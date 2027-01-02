@@ -104,8 +104,8 @@ step "$f" "Define two fields, one required: 200, both rows" PUT /orders/custom-f
 step "$f" "A choice field with no options: 400 invalid-input" PUT /orders/custom-field-definitions '{"fields":[{"key":"bad","label":{"ar":"س","en":"Bad"},"kind":"choice","required":false,"active":true}]}' 400 'b.code==="order-ops.invalid-input"'
 step "$f" "The definitions" GET /orders/custom-field-definitions - 200 'b.length===2'
 step "$f" "The order has no values yet: the required field is missing" GET "/orders/$o_main/custom-fields" - 200 'b.missingFields.includes("preferred_slot")'
-step "$f" "A value outside the choices: 400 invalid-input" PUT "/orders/$o_main/custom-fields" '{"values":{"preferred_slot":"Night"}}' 400 'b.code==="order-ops.invalid-input"'
-step "$f" "Both values: 200, nothing missing" PUT "/orders/$o_main/custom-fields" '{"values":{"gift_note":"Wrap it, please","preferred_slot":"Evening"}}' 200 'b.missingFields.length===0&&b.values.preferred_slot==="Evening"'
+step "$f" "A value outside the choices: 400 invalid-input" PATCH "/orders/$o_main/custom-fields" '{"values":{"preferred_slot":"Night"}}' 400 'b.code==="order-ops.invalid-input"'
+step "$f" "Both values: 200, nothing missing" PATCH "/orders/$o_main/custom-fields" '{"values":{"gift_note":"Wrap it, please","preferred_slot":"Evening"}}' 200 'b.missingFields.length===0&&b.values.preferred_slot==="Evening"'
 
 # --- order-client-history.md -------------------------------------------------------------------------------------
 f="$out/api/order-client-history.md"

@@ -41,7 +41,7 @@ export const CUSTOM_FIELD_ROUTES: readonly Route[] = [
     body: () => ({ fields: [CUSTOM_FIELD] }),
   },
   onOrderRoute('GET'),
-  onOrderRoute('PUT', () => ({ values: {} })),
+  onOrderRoute('PATCH', () => ({ values: {} })),
 ];
 
 const own = (name: string, document: string): Operation => ({ name, entity: ENTITY, document, variables: () => ({}) });

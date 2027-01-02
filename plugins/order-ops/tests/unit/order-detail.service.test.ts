@@ -94,7 +94,7 @@ describe('OrderDetailService (D4308)', () => {
             },
           ]),
       },
-      values: { read: () => Promise.resolve({}), write: () => Promise.resolve() },
+      values: { lock: () => Promise.resolve(), read: () => Promise.resolve({}), write: () => Promise.resolve() },
       comments: {
         list: () =>
           Promise.resolve([
