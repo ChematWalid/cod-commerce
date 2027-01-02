@@ -192,10 +192,6 @@ export class PlatformOutboxPlugin {
     @Inject(OUTBOX_ENVIRONMENT) private readonly environment: OutboxEnvironment,
   ) {}
 
-  /**
-   * Every `onModuleInit` has run: consumers can no longer register, each starts its delivery counts at 0, and the
-   * reconciler, which checks the deliveries too (D105), learns all their queues.
-   */
   onApplicationBootstrap(): void {
     this.registry.close();
     this.environment.meter?.seed(this.registry.names());

@@ -93,7 +93,6 @@ export class InboundProcessor {
     });
   }
 
-  /** Ends the row after the last attempt, false when it was over already; before it, throws so that the queue tries again. */
   private async fail(error: unknown, data: InboundJobData, key: InboundWebhookKey, job: JobAttempt): Promise<boolean> {
     const text = describeFailure(error, INBOUND_LAST_ERROR_MAX_LENGTH);
     // The queue stores and logs what is thrown, so a retry gets the same message-free text the row keeps.
