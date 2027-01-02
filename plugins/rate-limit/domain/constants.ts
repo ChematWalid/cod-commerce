@@ -30,6 +30,8 @@ export const CATALOG_MEDIA_ACTOR_CAPACITY = 120;
 export const COLLECTIONS_PREVIEW_ACTOR_CAPACITY = 30;
 /** Reads of the collection condition builder's options one administrator may make per minute (D2338). */
 export const COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY = 30;
+/** Collections one administrator may have worked out per minute while typing: each reads every order the carrier holds. */
+export const FINANCE_PREVIEW_ACTOR_CAPACITY = 60;
 /** Spam rule backtests one client address may run per minute: each replays a draft over 500 orders (D4614). */
 export const SPAM_BACKTEST_IP_CAPACITY = 30;
 /**

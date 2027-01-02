@@ -168,7 +168,7 @@ describe('the list of charges', () => {
   it('is empty with 0 open for a carrier that charged nothing, and refuses a query it does not know', async () => {
     const carrier = await makeCarrier(kit.a().businessId);
 
-    expect((await charges(carrier)).body).toEqual({ rows: [], nextCursor: null, open: '0' });
+    expect((await charges(carrier)).body).toEqual({ rows: [], nextCursor: null, open: '0', members: {} });
     expect(refusalOf(await charges(carrier, { from: '2026-12-01' }))).toEqual([422, C.INVALID_INPUT]);
   });
 });

@@ -1,7 +1,9 @@
-import { RateLimiter, type RateLimitPolicyName } from '@cod/plugin-rate-limit';
+import { MemberThrottle, type RateLimitPolicyName } from '@cod/plugin-rate-limit';
 import type { BusinessId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { CollectionsRateLimitedError } from '../domain/errors';
+
+const refusalOf = (retryAfterSeconds: number): Error => new CollectionsRateLimitedError(retryAfterSeconds);
 
 /**
  * Caps the rule previews and builder-option reads one administrator can run (D2338): each one reads the whole store,
@@ -10,7 +12,7 @@ import { CollectionsRateLimitedError } from '../domain/errors';
  */
 @Injectable()
 export class CollectionsThrottle {
-  constructor(private readonly limiter: RateLimiter) {}
+  constructor(private readonly budget: MemberThrottle) {}
 
   /** @throws {CollectionsRateLimitedError} past the administrator's preview budget. */
   spendPreview(businessId: BusinessId, administratorKey: string): Promise<void> {
@@ -22,9 +24,7 @@ export class CollectionsThrottle {
     return this.spend('collections-rule-options-actor', businessId, administratorKey);
   }
 
-  private async spend(policy: RateLimitPolicyName, businessId: BusinessId, administratorKey: string): Promise<void> {
-    // An administrator acts for one business, but its id says which one only with the business.
-    const decision = await this.limiter.consume(policy, `${businessId}:${administratorKey}`);
-    if (!decision.allowed) throw new CollectionsRateLimitedError(decision.retryAfterSeconds);
+  private spend(policy: RateLimitPolicyName, businessId: BusinessId, userId: string): Promise<void> {
+    return this.budget.spend(policy, { businessId, userId }, refusalOf);
   }
 }

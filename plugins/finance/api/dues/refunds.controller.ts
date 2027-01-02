@@ -14,6 +14,7 @@ import { Ctx, type RequestContext } from '@vendure/core';
 import { DueListService } from '../../application/dues/due-list.service';
 import { RecordDueEntryService } from '../../application/dues/record-due-entry.service';
 import { refundView } from '../../application/dues/refund-view';
+import { NamedMembers } from '../../application/named-members.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
@@ -35,6 +36,7 @@ export class RefundsController {
     private readonly refunds: DueListService,
     private readonly entries: RecordDueEntryService,
     private readonly overdrafts: OverdraftCheck,
+    private readonly members: NamedMembers,
   ) {}
 
   @Get(R.refunds)
@@ -43,7 +45,11 @@ export class RefundsController {
     await this.gate.require(ctx, K.viewRefunds);
     const { state, ...page } = parsed(refundsQuerySchema, query);
     const { rows, next, total } = await this.refunds.refunds(scopeOf(ctx), state, windowOf(page));
-    return { rows: rows.map(refundView), nextCursor: nextCursorOf(next), total };
+    const members = await this.members.of(
+      scopeOf(ctx),
+      rows.flatMap(({ ceiling, entries }) => [ceiling?.actorId ?? null, ...entries.map(({ actorId }) => actorId)]),
+    );
+    return { rows: rows.map(refundView), nextCursor: nextCursorOf(next), total, members };
   }
 
   @Post(R.refundEntries)

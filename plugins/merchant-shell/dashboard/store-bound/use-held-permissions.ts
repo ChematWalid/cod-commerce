@@ -8,13 +8,22 @@ export const HELD_PERMISSIONS_QUERY_KEY = ['shell', 'effective-permissions'] as 
 
 const EFFECTIVE_PERMISSIONS_QUERY = 'query ShellEffectivePermissions { effectivePermissions { permissions } }';
 
-export function useHeldPermissions(scope: StoreScope | null): ReadonlySet<string> {
-  const answer = useQuery(
+const usePermissionsQuery = (scope: StoreScope | null) =>
+  useQuery(
     storeQuery(HELD_PERMISSIONS_QUERY_KEY, scope, () =>
       api.query<{ readonly effectivePermissions: { readonly permissions: readonly string[] } }>(
         EFFECTIVE_PERMISSIONS_QUERY,
       ),
     ),
   );
-  return heldPermissionsOf(answer);
+
+export const useHeldPermissions = (scope: StoreScope | null): ReadonlySet<string> =>
+  heldPermissionsOf(usePermissionsQuery(scope));
+
+/** The caller's permissions with how their read went: no `data` until this store's are known. */
+export function useHeldPermissionsAnswer(scope: StoreScope | null) {
+  const answer = usePermissionsQuery(scope);
+  const { data, isPlaceholderData, error, isError, refetch } = answer;
+  const isKnown = data !== undefined && !isPlaceholderData;
+  return { data: isKnown ? heldPermissionsOf(answer) : undefined, error, isError, refetch };
 }

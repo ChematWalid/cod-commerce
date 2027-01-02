@@ -1,8 +1,8 @@
 import {
-  COLLECTION_DIFFERENCES,
   type CollectionDifferenceKind,
   type CollectionDifferenceView,
   MIXED_DIFFERENCE,
+  NAMES_ITS_ORDERS,
 } from '@cod/shared';
 import { DifferenceUnexplainedError } from '../errors';
 import { cashOf, type CoveredOrder } from './coverage';
@@ -16,13 +16,6 @@ export interface ExplainedDifference {
   readonly unpaidOrderIds: ReadonlySet<string>;
 }
 
-const NAMES_ITS_ORDERS = 'missing-parcels';
-
-const hasItsSign = ({ category, amount }: DifferenceLine): boolean => {
-  const { sign } = COLLECTION_DIFFERENCES[category];
-  return sign === 'either' || (sign === 'plus') === amount > 0;
-};
-
 function namesItsOrders({ category, amount, orderIds }: DifferenceLine, covered: readonly CoveredOrder[]) {
   if (category !== NAMES_ITS_ORDERS) return orderIds === undefined;
   const named = new Set(orderIds);
@@ -35,10 +28,7 @@ export function explained(
   difference: number,
   covered: readonly CoveredOrder[],
 ): ExplainedDifference {
-  const isExplained =
-    cashOf(lines) === difference &&
-    new Set(lines.map(({ category }) => category)).size === lines.length &&
-    lines.every((line) => hasItsSign(line) && namesItsOrders(line, covered));
+  const isExplained = cashOf(lines) === difference && lines.every((line) => namesItsOrders(line, covered));
   if (!isExplained) throw new DifferenceUnexplainedError();
   return {
     lines: lines.map(({ category, amount }) => ({ category, amount })),

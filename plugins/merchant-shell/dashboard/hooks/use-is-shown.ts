@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react';
 
+/** Whether the component is still on the page, for an answer that comes after it left. */
 export function useIsShown(): RefObject<boolean> {
   const isShown = useRef(true);
   useEffect(() => {

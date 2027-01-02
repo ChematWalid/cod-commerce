@@ -1,6 +1,8 @@
 import {
+  BUSINESS_TIME_ZONE,
   type CarrierAccountDetails,
   CARRIER_ROUTES,
+  dayOf,
   RETURN_ROUTES,
   type ReturnsPage,
   TRACKING_ROUTES,
@@ -11,7 +13,13 @@ import { expect, vi } from 'vitest';
 import { carriersApi, connectCourier } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { setDisplayLanguage } from './dashboard-session';
-import { type OrderedItems, type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
+import {
+  type OrderedItems,
+  type PlacedOrder,
+  placeOrder,
+  type PricedOrder,
+  storeAndVariant,
+} from './dispatch-fixtures';
 import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const ORIGIN = new URL(DASHBOARD_URL).origin;
@@ -32,7 +40,7 @@ export async function dispatchedOrders(
   page: Page,
   account: string,
   buyers: readonly (string | BuyerOrder)[],
-): Promise<PlacedOrder[]> {
+): Promise<PricedOrder[]> {
   await setDisplayLanguage(page, 'en');
   await addActiveMember(browser, page, uniqueEmail('courier'));
   await page.goto(`${DASHBOARD_URL}/delivery`, { waitUntil: 'domcontentloaded' });
@@ -40,7 +48,7 @@ export async function dispatchedOrders(
   const accounts = await carriersApi<CarrierAccountDetails[]>(page, `${ORIGIN}${CARRIER_ROUTES.accounts}`);
   const agentId = accounts.find(({ name }) => name === account)?.id ?? '';
   const store = await storeAndVariant(page, `${ORIGIN}/admin-api`);
-  const orders: PlacedOrder[] = [];
+  const orders: PricedOrder[] = [];
   for (const buyer of buyers) {
     const order = typeof buyer === 'string' ? { name: buyer } : buyer;
     orders.push(await placeOrder(page, ORIGIN, { ...store, ...order, confirm: true }));
@@ -53,6 +61,11 @@ export async function dispatchedOrders(
 export async function parcelEnds(page: Page, { id }: PlacedOrder, end: 'deliver' | 'return'): Promise<void> {
   // `vi.waitFor`, not `expect.poll`: the setup runs in `beforeAll`, outside a test.
   await vi.waitFor(() => post(page, `/orders/${end}/${id}`), WORKER_WAIT);
+}
+
+export async function parcelIsLost(page: Page, { id }: PlacedOrder): Promise<void> {
+  const body = { reason: 'The courier cannot find it', lostAt: dayOf(new Date(), BUSINESS_TIME_ZONE) };
+  await vi.waitFor(() => post(page, TRACKING_ROUTES.lost.replace(':id', id), body), WORKER_WAIT);
 }
 
 export async function parcelWasDelivered(page: Page, { id }: PlacedOrder): Promise<void> {

@@ -84,5 +84,6 @@ export const RECORD_ACCEPTANCE_PERMISSION_KEY: PermissionKey = 'orders.acceptanc
 export const CORRECT_ACCEPTANCE_PERMISSION_KEY: PermissionKey = 'orders.acceptance.correct';
 export const OPEN_RETURN_PERMISSION_KEY: PermissionKey = 'orders.returns.create';
 export const SEE_RETURNS_PERMISSION_KEY: PermissionKey = 'orders.returns.view';
+export const SEE_REFUNDS_PERMISSION_KEY: PermissionKey = 'finance.refunds.view';
 export const COMMENT_PERMISSION_KEY: PermissionKey = 'orders.comment';
 export const COMMENT_DELETE_PERMISSION_KEY: PermissionKey = 'orders.comments.delete';

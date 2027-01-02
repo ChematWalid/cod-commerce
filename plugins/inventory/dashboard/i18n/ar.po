@@ -848,8 +848,8 @@ msgid "inventory.by-system"
 msgstr "تلقائي"
 
 #. js-lingui-explicit-id
-msgid "inventory.by-former-member"
-msgstr "عضو سابق"
+msgid "inventory.by-outsider"
+msgstr "شخص من خارج فريقك"
 
 #. js-lingui-explicit-id
 msgid "inventory.bucket-shelf"

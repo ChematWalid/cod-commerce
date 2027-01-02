@@ -1,6 +1,7 @@
 import { useLingui } from '@lingui/react';
 import { Input, Label, PasswordInput } from '@vendure/dashboard';
 import { type ComponentProps, type ReactNode, useId } from 'react';
+import { ErrorText } from './error-text';
 
 interface TextFieldProps extends Omit<ComponentProps<'input'>, 'id' | 'size'> {
   readonly label: string;
@@ -47,11 +48,7 @@ export function TextField({ label, errorId, hint, isPassword = false, suffix, ..
           {hint}
         </p>
       )}
-      {errorId !== undefined && (
-        <p id={messageId} role="alert" className="text-destructive text-sm">
-          {i18n._(errorId)}
-        </p>
-      )}
+      {errorId !== undefined && <ErrorText id={messageId}>{i18n._(errorId)}</ErrorText>}
     </div>
   );
 }

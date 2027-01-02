@@ -13,6 +13,7 @@ export const FINANCE_ROUTES = {
   cashSummary: '/finance/cashout/delivery/summary',
   heldOrders: '/finance/cashout/delivery/:agentId/orders',
   collections: '/finance/cashout/delivery',
+  collectionPreview: '/finance/cashout/delivery/preview',
   openingBalance: '/finance/cashout/delivery/opening-balance',
   payouts: '/finance/cashout/delivery/payouts',
   collectionUndo: '/finance/cashout/delivery/:collectionId/undo',

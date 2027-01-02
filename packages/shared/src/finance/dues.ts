@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import methods from './due-methods.json';
 import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
+import type { MemberNamesView } from './members';
 
 export const DUE_KINDS = ['buyer-refund', 'carrier-compensation'] as const;
 export type DueKind = (typeof DUE_KINDS)[number];
@@ -107,4 +108,5 @@ export interface RefundsView {
   readonly nextCursor: string | null;
   /** The `left` of every refund in this state, not of this page, as decimal text; null for `to-review`. */
   readonly total: string | null;
+  readonly members: MemberNamesView;
 }
