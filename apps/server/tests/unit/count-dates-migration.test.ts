@@ -1,11 +1,11 @@
 import type { QueryRunner } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { CountDates1800600000002 } from '../../src/migrations/1800600000002-count-dates';
+import { CountDates1800900000002 } from '../../src/migrations/1800900000002-count-dates';
 
 async function statementsOf(direction: 'up' | 'down'): Promise<string[]> {
   const statements: string[] = [];
   const queryRunner = { query: (sql: string) => Promise.resolve(void statements.push(sql)) } as unknown as QueryRunner;
-  await new CountDates1800600000002()[direction](queryRunner);
+  await new CountDates1800900000002()[direction](queryRunner);
   return statements;
 }
 

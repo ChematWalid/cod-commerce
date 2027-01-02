@@ -17,7 +17,7 @@ const COUNTS_OF_ONE_LOCATION_SQL = `
     counted."lastCountAt")
   WHERE counted."lastCount" > 0`;
 
-export class CountDates1800600000002 implements MigrationInterface {
+export class CountDates1800900000002 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
       `ALTER TABLE "inventory_item" ADD "lastWholeCountAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now()`,
