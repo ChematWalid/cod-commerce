@@ -1,4 +1,11 @@
-import type { StockEntryView, StockReason, StockStatus, Words } from '@cod/shared';
+import {
+  isolateLtr,
+  type StockEntryShipment,
+  type StockEntryView,
+  type StockReason,
+  type StockStatus,
+  type Words,
+} from '@cod/shared';
 
 export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   received: 'inventory.reason-received',
@@ -44,6 +51,14 @@ export const BUCKET_LABEL_IDS: Readonly<Record<StockEntryView['bucket'], string>
 const SIGNS: Readonly<Record<StockEntryView['direction'], string>> = { in: '+', out: '−', none: '' };
 
 export const signOf = ({ direction }: Pick<StockEntryView, 'direction'>): string => SIGNS[direction];
+
+export function countedWordsOf({ order, units, isCounted }: StockEntryShipment): Words {
+  const values = { count: units, counted: isCounted ? 'yes' : 'no' };
+  const orderNumber = order?.orderNumber ?? null;
+  return orderNumber === null
+    ? { id: 'inventory.entry-counted-shipment-unnamed', values }
+    : { id: 'inventory.entry-counted-shipment', values: { ...values, order: isolateLtr(orderNumber) } };
+}
 
 export type EntryChange =
   | { readonly kind: 'units'; readonly quantity: number }

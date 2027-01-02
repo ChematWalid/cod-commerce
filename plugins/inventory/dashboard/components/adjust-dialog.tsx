@@ -1,26 +1,22 @@
-import { Modal, SelectField, TextField, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
-import { INVENTORY_ROUTES, isolateName, MANUAL_STOCK_REASONS } from '@cod/shared';
+import { ErrorText, Modal, SelectField, TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { isolateName, MANUAL_STOCK_REASONS, type Words } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { type ReactNode, useState } from 'react';
-import { routeOf } from '../api';
+import type { ReactNode } from 'react';
 import { DIALOG_TEST_ID } from '../constants';
-import { useItemWrite } from '../hooks/use-item-write';
-import { useLocationPick } from '../hooks/use-locations';
+import { useAdjust } from '../hooks/use-adjust';
 import {
-  adjustBodyOf,
   type AdjustForm,
   asksWhoPays,
   directionsOf,
-  FIRST_ADJUST_FORM,
   type ManualReason,
   mayBeZero,
   shelfAfter,
   withReason,
 } from '../model/adjust-form';
 import { REASON_LABEL_IDS } from '../model/entry-view';
-import { atLocation, shelfAt } from '../model/locations';
 import type { Direction } from '../model/movements-search';
-import { Problem, Units } from './atoms';
+import { Problem, Said, Units } from './atoms';
+import { CountQuestions } from './count-questions';
 import type { ItemDialogProps } from './dialog-props';
 import { LocationPickField } from './location-pick';
 import { NoteField } from './note-field';
@@ -93,7 +89,13 @@ function UnitsField({ form, hasProblem, onChange }: FieldsProps): ReactNode {
   );
 }
 
-function ShelfNow({ onHand, form }: { readonly onHand: number | undefined; readonly form: AdjustForm }): ReactNode {
+interface ShelfNowProps {
+  readonly onHand: number | undefined;
+  readonly isCount: boolean;
+  readonly form: AdjustForm;
+}
+
+function ShelfNow({ onHand, isCount, form }: ShelfNowProps): ReactNode {
   const { i18n } = useLingui();
   const after = shelfAfter(onHand, form);
   if (onHand === undefined) return null;
@@ -103,48 +105,48 @@ function ShelfNow({ onHand, form }: { readonly onHand: number | undefined; reado
       {after !== null && (
         <>
           {' · '}
-          {i18n._('inventory.shelf-after')} <Units count={after} />
+          {i18n._(isCount ? 'inventory.count-number' : 'inventory.shelf-after')} <Units count={after} />
         </>
       )}
     </p>
   );
 }
 
-function useAdjust({ scope, held, item, onClose }: ItemDialogProps) {
-  const keyOf = useRequestKey();
-  const [form, setForm] = useState(FIRST_ADJUST_FORM);
-  const [isAsked, setIsAsked] = useState(false);
-  const { save, isSaving, error } = useItemWrite(scope, 'inventory.adjusted', onClose);
-  const places = useLocationPick(scope, held);
-  const body = adjustBodyOf(form);
-  const fields = { form, hasProblem: isAsked && body === null, onChange: setForm };
-  const submit = (): void => {
-    setIsAsked(true);
-    if (body === null) return;
-    const sent = atLocation(body, places.location);
-    save({ path: routeOf(INVENTORY_ROUTES.adjust, item.id), body: sent, idempotencyKey: keyOf(sent) });
-  };
-  return { form, setForm, places, fields, submit, isSaving, error };
+interface RefusalProps {
+  readonly error: unknown;
+  readonly changed: Words | null;
+}
+
+function Refusal({ error, changed }: RefusalProps): ReactNode {
+  if (changed === null) return <Problem error={error} />;
+  return (
+    <ErrorText>
+      <Said words={changed} />
+    </ErrorText>
+  );
 }
 
 export function AdjustDialog(props: ItemDialogProps): ReactNode {
   const { i18n } = useLingui();
   const { item, onClose } = props;
-  const { form, setForm, places, fields, submit, isSaving, error } = useAdjust(props);
+  const { form, setForm, places, fields, submit, isSaving, error, count, onHand, questions, changed } =
+    useAdjust(props);
+  const pending = isSaving || places.isUnready || count.isUnready;
   return (
     <Modal
       testId={DIALOG_TEST_ID}
       title={i18n._('inventory.adjust-title', { name: isolateName(item.name) })}
       description={i18n._('inventory.adjust-body')}
       closeLabel={i18n._('inventory.cancel')}
-      submit={{ label: i18n._('inventory.save'), pending: isSaving || places.isUnready, onSubmit: submit }}
+      submit={{ label: i18n._('inventory.save'), pending, onSubmit: submit }}
       onClose={onClose}
     >
       <div className="grid gap-4">
         <LocationPickField {...places} />
         <ReasonFields {...fields} />
+        <CountQuestions {...questions} />
         <UnitsField {...fields} />
-        <ShelfNow onHand={shelfAt(item, places.location)} form={form} />
+        <ShelfNow onHand={count.isUnready ? undefined : onHand} isCount={count.isCount} form={form} />
         {asksWhoPays(form, item.price) && (
           <WalletSwitch
             isOn={form.isFromWallet}
@@ -159,7 +161,7 @@ export function AdjustDialog(props: ItemDialogProps): ReactNode {
             setForm({ ...form, note });
           }}
         />
-        <Problem error={error} />
+        <Refusal error={error} changed={changed} />
       </div>
     </Modal>
   );

@@ -1,7 +1,7 @@
+import { ChoiceGroup } from '@cod/plugin-merchant-shell/shell-api';
 import type { Threshold } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
-import { ChoiceGroup } from '../choice-group';
 import { NumberField } from '../number-field';
 
 type ThresholdType = Threshold['type'];

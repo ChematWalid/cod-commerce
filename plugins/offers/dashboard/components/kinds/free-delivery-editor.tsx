@@ -1,3 +1,4 @@
+import { ChoiceGroup } from '@cod/plugin-merchant-shell/shell-api';
 import { type OfferEligibility, WILAYAS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type JSX, useState } from 'react';
@@ -5,7 +6,6 @@ import { DEFAULT_FREE_DELIVERY_CONFIG } from '../../model/default-configs';
 import { type DeliveryChoice, deliveryChoiceOf, deliveryMethodsOf, toggleWilaya } from '../../model/delivery-choice';
 import { readConfig } from '../../model/kind-editors';
 import { CheckRow } from '../check-row';
-import { ChoiceGroup } from '../choice-group';
 import type { KindEditorProps } from '../kind-editor-slot';
 import { ThresholdFields } from './threshold-fields';
 

@@ -19,6 +19,7 @@ export const STOCK_KEYS = {
 } as const satisfies Record<string, PermissionKey>;
 
 export const INVENTORY_QUERY_KEY = ['inventory'] as const;
+export const STOCK_COUNT_QUERY_KEY = ['inventory-count'] as const;
 export const SEARCH_DELAY_MS = 300;
 export const PRODUCT_MATCHES_LIMIT = 8;
 export const SHEET_ROWS_PER_PAGE = 50;
@@ -59,6 +60,7 @@ export const LOCATION_CONFIRMS = {
 } as const;
 export const VARIANT_TEST_ID = 'inventory-variant';
 export const UNITS_IN_DOUBT_TEST_ID = 'inventory-units-in-doubt';
+export const COUNT_QUESTION_TEST_ID = 'inventory-count-question';
 export const DIALOG_TEST_ID = 'inventory-dialog';
 export const ADD_TEST_ID = 'inventory-add';
 export const SHEET_TEST_ID = 'inventory-sheet';

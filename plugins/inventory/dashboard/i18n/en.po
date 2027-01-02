@@ -608,6 +608,38 @@ msgid "inventory.shelf-after"
 msgstr "After:"
 
 #. js-lingui-explicit-id
+msgid "inventory.count-number"
+msgstr "Your number:"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-question"
+msgstr "{count, plural, one {The delivery company has not confirmed the parcel of order {order}, # unit. Is it in your number?} other {The delivery company has not confirmed the parcel of order {order}, # units. Are they in your number?}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-question-hidden"
+msgstr "{count, plural, one {The delivery company has not confirmed the parcel of an order you can't open, # unit, packed {date} for {company}. Is it in your number?} other {The delivery company has not confirmed the parcel of an order you can't open, # units, packed {date} for {company}. Are they in your number?}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-yes"
+msgstr "Yes, I counted them"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-no"
+msgstr "No, I did not"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-answer-needed"
+msgstr "Say whether you counted these units."
+
+#. js-lingui-explicit-id
+msgid "inventory.count-leave-out"
+msgstr "{count, plural, one {Leave out the # unit already packed in a confirmed parcel waiting for pickup.} other {Leave out the # units already packed in confirmed parcels waiting for pickup.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-changed-from"
+msgstr "The shelf number changed from {before} to {now}. Enter your count again."
+
+#. js-lingui-explicit-id
 msgid "inventory.hint-received"
 msgstr "Goods you bought. To enter a new buy price as well, use “Add stock”."
 
@@ -874,6 +906,14 @@ msgstr "Counted: none on the shelf"
 #. js-lingui-explicit-id
 msgid "inventory.entry-counted-same"
 msgstr "Counted: no change"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-shipment"
+msgstr "{count, plural, one {Order {order}, # unit not confirmed: {counted, select, yes {counted} other {not counted}}} other {Order {order}, # units not confirmed: {counted, select, yes {counted} other {not counted}}}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-shipment-unnamed"
+msgstr "{count, plural, one {An order, # unit not confirmed: {counted, select, yes {counted} other {not counted}}} other {An order, # units not confirmed: {counted, select, yes {counted} other {not counted}}}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.entry-price-changed"

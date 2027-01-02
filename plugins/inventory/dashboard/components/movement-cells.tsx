@@ -3,7 +3,7 @@ import { isolateName, type StockEntryView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { authorOf, BUCKET_LABEL_IDS, changeOf, reasonLabelIdOf, signOf } from '../model/entry-view';
+import { authorOf, BUCKET_LABEL_IDS, changeOf, countedWordsOf, reasonLabelIdOf, signOf } from '../model/entry-view';
 import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
 
 export interface EntryProps {
@@ -74,6 +74,14 @@ function EntryLocation({ entry }: EntryProps): ReactNode {
   );
 }
 
+function CountedShipments({ entry }: EntryProps): ReactNode {
+  return (entry.countedShipments ?? []).map((shipment, index) => (
+    <span key={shipment.order?.id ?? index} className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
+      <Said words={countedWordsOf(shipment)} />
+    </span>
+  ));
+}
+
 export function EntryReason({ entry }: EntryProps): ReactNode {
   const { i18n } = useLingui();
   return (
@@ -87,6 +95,7 @@ export function EntryReason({ entry }: EntryProps): ReactNode {
           <ItemName>{entry.note}</ItemName>
         </span>
       )}
+      <CountedShipments entry={entry} />
       <EntryLocation entry={entry} />
       <OrderLink order={entry.order} />
     </div>

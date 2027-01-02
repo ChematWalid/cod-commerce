@@ -123,6 +123,17 @@ export const unfinishedWords = (orderNumber: string | null): Words =>
     ? { id: 'inventory.code-shipment-unfinished' }
     : { id: 'inventory.code-shipment-unfinished-named', values: { number: isolateLtr(orderNumber) } };
 
+const COUNT_REFUSALS: ReadonlySet<string | undefined> = new Set([C.COUNT_UNANSWERED, C.COUNT_CHANGED]);
+
+export const isCountRefused = (error: unknown): boolean =>
+  error instanceof InventoryApiError && COUNT_REFUSALS.has(error.code);
+
+export function shelfChangedWords(error: unknown, before: number | undefined, now: number | undefined): Words | null {
+  if (!(error instanceof InventoryApiError) || error.code !== C.COUNT_CHANGED) return null;
+  if (before === undefined || now === undefined || before === now) return null;
+  return { id: 'inventory.count-changed-from', values: { before, now } };
+}
+
 export const packWords = (names: readonly string[], separator: string): Words =>
   names.length === 0
     ? { id: 'inventory.code-pack-not-counted' }

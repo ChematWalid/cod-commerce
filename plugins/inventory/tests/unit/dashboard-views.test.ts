@@ -1,6 +1,6 @@
 import { STOCK_STORES_MAX, type StockEntryView, type StockVariantView, vendurePermissionName } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { authorOf, changeOf, reasonLabelIdOf, signOf } from '../../dashboard/model/entry-view';
+import { authorOf, changeOf, countedWordsOf, reasonLabelIdOf, signOf } from '../../dashboard/model/entry-view';
 import {
   choiceAmong,
   flagOf,
@@ -40,6 +40,22 @@ describe('a movement in words', () => {
     expect(changeOf(priced)).toEqual({ kind: 'price', from: 900, to: 1100 });
     expect(changeOf({ ...priced, previousPrice: null })).toEqual({ kind: 'price', from: null, to: 1100 });
     expect(changeOf(hidden)).toEqual({ kind: 'words', words: { id: 'inventory.entry-price-changed' } });
+  });
+
+  it('says of each unconfirmed order whether its units were counted, and names only one the member gets', () => {
+    const of = (order: { id: string; orderNumber: string | null } | null, isCounted: boolean) =>
+      countedWordsOf({ order, units: 2, isCounted });
+
+    expect(of({ id: '7', orderNumber: '1001' }, true)).toMatchObject({
+      id: 'inventory.entry-counted-shipment',
+      values: { count: 2, counted: 'yes', order: expect.stringContaining('1001') as string },
+    });
+    expect([of(null, false), of({ id: '7', orderNumber: null }, false)]).toEqual(
+      Array.from({ length: 2 }, () => ({
+        id: 'inventory.entry-counted-shipment-unnamed',
+        values: { count: 2, counted: 'no' },
+      })),
+    );
   });
 
   it('says who did it, or that nobody did', () => {
