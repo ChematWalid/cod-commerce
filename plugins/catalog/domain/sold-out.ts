@@ -10,6 +10,11 @@ export interface ProductSaleState {
   readonly stoppedPacks: ReadonlySet<string>;
 }
 
+export const areOptionsCounted = (
+  { countedFromStock, unitsLeft }: Pick<ProductSaleState, 'countedFromStock' | 'unitsLeft'>,
+  variantIds: readonly string[],
+): boolean => countedFromStock || (variantIds.length > 0 && variantIds.every((id) => unitsLeft.has(id)));
+
 export function isVariantSoldOut(product: ProductSaleState, variantId: string): boolean {
   const left = product.unitsLeft.get(variantId);
   return product.isSwitchedOff || product.shortPacks.has(variantId) || (left !== undefined && left <= 0);

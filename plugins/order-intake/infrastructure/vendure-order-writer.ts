@@ -2,9 +2,11 @@ import { Injectable } from '@nestjs/common';
 import type { PackedUnits } from '@cod/shared';
 import {
   CustomerService,
+  EntityNotFoundError,
   isGraphQlErrorResult,
   type Order,
   OrderService,
+  ProductVariant,
   type RequestContext,
   ShippingMethodService,
 } from '@vendure/core';
@@ -76,6 +78,12 @@ type StepResult = Order | { readonly message: string; readonly errorCode: string
 function orderOf(step: string, result: StepResult): Order {
   if (isGraphQlErrorResult(result)) throw new OrderBuildRefusedError(step, result.message);
   return result;
+}
+
+function refuseMissingVariant(error: unknown): never {
+  if (error instanceof EntityNotFoundError && error.variables['entityName'] === ProductVariant.name)
+    throw new OrderBuildRefusedError(STOCK_REFUSAL_STEP, `variant ${String(error.variables['id'])} is no longer sold`);
+  throw error;
 }
 
 /**
@@ -185,7 +193,7 @@ export class VendureOrderWriter implements OrderWriterPort {
   }
 
   private async addLines(ctx: RequestContext, orderId: Order['id'], items: NewOrderLine[]): Promise<void> {
-    const { errorResults } = await this.orders.addItemsToOrder(ctx, orderId, items);
+    const { errorResults } = await this.orders.addItemsToOrder(ctx, orderId, items).catch(refuseMissingVariant);
     const [refused] = errorResults;
     if (refused === undefined) return;
     const step = refused.__typename === INSUFFICIENT_STOCK_RESULT ? STOCK_REFUSAL_STEP : 'addItems';

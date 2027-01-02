@@ -45,7 +45,7 @@ async function list(page) {
   await open(page, '/inventory');
   await visible(byTestId(page, 'inventory-product')).waitFor();
   await byTestId(page, 'inventory-tiles').waitFor();
-  await snap(page, 'list');
+  await snap(page, 'list', { whole: vp === 'mobile' });
 }
 
 async function sizes(page) {

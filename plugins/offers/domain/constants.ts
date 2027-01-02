@@ -65,6 +65,8 @@ export const ENUM_COLUMN_LENGTH = 16;
 /** The `source` of a unit price no resolver claimed: the variant's channel list price (D2423). */
 export const LIST_PRICE_SOURCE = 'variant';
 
+export const AGREED_PRICE_SOURCE = 'agreed';
+
 /**
  * Most delivery-class offers one quote applies: the first waives the delivery fee, and any later one is worth nothing
  * and is refused, never applied (D2414).

@@ -79,11 +79,10 @@ describe('all stock brought into one location', { timeout: TEST_TIMEOUT_MS }, ()
   });
 
   it('a location whose only units are of a deleted product can be emptied and closed', async () => {
-    const { productId, variantId } = await stock.productOf('Deleted since');
+    const { variantId } = await stock.productOf('Deleted since');
     await stock.counted({ variantId, quantity: 5, price: 900 });
     const [main, depot] = [await defaultId(), await depotWith(variantId, 2)];
-    const deleted = await dispatching.api().rest('DELETE', `/catalog/products/${productId}`);
-    expect(deleted.body).toEqual({ success: true });
+    await kit.sql('UPDATE product_variant SET "deletedAt" = now() WHERE id = $1', [variantId]);
     expect(saying(await stock.closeLocation(depot))).toEqual([409, 'inventory.location-holds-stock']);
 
     const answer = await stock.consolidate(main);

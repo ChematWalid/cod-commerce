@@ -9,13 +9,17 @@ import { FillOrderCostsService } from '../application/fill-order-costs.service';
 import { LocationBook } from '../application/locations/location-book.service';
 import { MissingCostsListService } from '../application/missing-costs-list.service';
 import { MovementRecorder } from '../application/movement-recorder.service';
+import { StockGuardService } from '../application/stock-guard.service';
 import { StockItemViews } from '../application/stock-item-views';
 import { StockItemWriter } from '../application/stock-item-writer';
+import { StockActors } from '../domain/ports/stock-actors.port';
 import type { StockDeskPorts } from '../domain/ports/stock-desk.port';
 import { AwaitingPickupQuery } from './awaiting-pickup.query';
 import { CatalogStockProducts } from './catalog-stock-products';
 import { CatalogStorefrontNews } from './catalog-storefront-news';
+import { CatalogStockGuard } from './catalog-stock-guard';
 import { InventoryItemRepository } from './inventory-item.repository';
+import { InventoryTotalsReader } from './inventory-totals.reader';
 import { StoreLocationsRepository } from './locations/store-locations.repository';
 import { FillableGoods, FillablePackaging } from './missing-costs/fillable-costs';
 import { MissingCostsRepository } from './missing-costs.repository';
@@ -23,7 +27,9 @@ import { OpenShipmentsQuery } from './open-shipments.query';
 import { PackagingCostsRepository } from './packaging/packaging-costs.repository';
 import { StockActivityAdapter } from './stock-activity.adapter';
 import { StockEntriesQuery } from './stock-entries.query';
+import { StockGuardSignals } from './stock-guard.signals';
 import { StockRequestKeyRepository } from './stock-request-key.repository';
+import { VendureStockActors } from './vendure-stock-actors';
 import { VendureShelf } from './vendure-shelf';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
 
@@ -59,6 +65,9 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   FillableGoods,
   FillablePackaging,
   StockEntriesQuery,
+  StockGuardSignals,
+  CatalogStockGuard,
+  { provide: StockActors, useClass: VendureStockActors },
   {
     provide: STOCK_DESK_PORTS,
     useFactory: (
@@ -90,6 +99,12 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
     provide: StockItemWriter,
     useFactory: (ports: StockDeskPorts, recorder: MovementRecorder) => new StockItemWriter(ports, recorder),
     inject: [STOCK_DESK_PORTS, MovementRecorder],
+  },
+  {
+    provide: StockGuardService,
+    useFactory: ({ shelf, items }: StockDeskPorts, goods: InventoryTotalsReader, signals: StockGuardSignals) =>
+      new StockGuardService({ shelf, items, goods, signals }),
+    inject: [STOCK_DESK_PORTS, InventoryTotalsReader, StockGuardSignals],
   },
   {
     provide: CountStockService,

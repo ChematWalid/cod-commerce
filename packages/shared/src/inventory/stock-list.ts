@@ -45,6 +45,7 @@ export const stockListQuerySchema = z
   .strictObject({
     storeIds: stockStoresSchema,
     status: z.enum(STOCK_STATUSES).optional(),
+    productId: coreIdSchema.optional(),
     q: z
       .string()
       .trim()
@@ -67,14 +68,17 @@ export interface StockPlaceView {
   readonly quantity: number;
 }
 
-/** `places` is said of a store with two open locations, to a member with `inventory.locations.view`. */
+/** `places` is said of a store with two open locations, to a member with `inventory.locations.view`. `isRemoved`: the option is gone from its product and still holds units. `hasOtherOptions`: its product has another one. */
 export interface StockVariantView extends StockItemView {
+  readonly productId: string;
   readonly places?: readonly StockPlaceView[];
   readonly name: string;
   readonly sku: string;
   readonly atCarrier: number;
   readonly isLow: boolean;
   readonly isOut: boolean;
+  readonly isRemoved: boolean;
+  readonly hasOtherOptions: boolean;
 }
 
 /** A product with those of its counted variants that match the query. */

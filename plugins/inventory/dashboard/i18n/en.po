@@ -1112,6 +1112,10 @@ msgid "inventory.code-pack-not-counted-named"
 msgstr "A pack has no stock of its own. Count the products in it: {products}."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-option-removed"
+msgstr "This option was removed from its product. Its units can only be corrected, written off or moved to another option."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-not-enough-on-shelf"
 msgstr "There are not that many units on the shelf."
 
@@ -1662,6 +1666,82 @@ msgstr "Stock transferred"
 #. js-lingui-explicit-id
 msgid "inventory.place-with-units"
 msgstr "{name} ({count})"
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-not-counted"
+msgstr "This option isn’t counted yet. Add it to the stock with 0 units first."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-prices-differ"
+msgstr "The two options have different buy prices, and moving would change the value of your stock. Set one buy price for both first; that also changes the value of your stock."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-price-missing"
+msgstr "One of the two options has no buy price. Enter it first, then move the units."
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-moved-to-option"
+msgstr "Moved to another option"
+
+#. js-lingui-explicit-id
+msgid "inventory.flag-removed"
+msgstr "Removed option"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-to-option"
+msgstr "Move to another option"
+
+#. js-lingui-explicit-id
+msgid "inventory.move"
+msgstr "Move"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-title"
+msgstr "Move {name} to another option"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-body"
+msgstr "The units become units of another option of this product, at the same location. The total and its value don’t change."
+
+#. js-lingui-explicit-id
+msgid "inventory.move-to"
+msgstr "New option"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-units"
+msgstr "{count, plural, one {Units (# on the shelf)} other {Units (# on the shelf)}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-held"
+msgstr "{count, plural, one {Open orders hold # unit of this option, and still need it after the move.} other {Open orders hold # units of this option, and still need them after the move.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-damaged"
+msgstr "{count, plural, one {Damaged units (# in all)} other {Damaged units (# in all)}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-invalid"
+msgstr "Choose an option and enter a whole number of units."
+
+#. js-lingui-explicit-id
+msgid "inventory.move-nowhere"
+msgstr "No other option of this product is counted. Add one to the stock with 0 units first."
+
+#. js-lingui-explicit-id
+msgid "inventory.moved-to-option"
+msgstr "Units moved to the other option"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-to-option"
+msgstr "To {option}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-from-option"
+msgstr "From {option}"
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-prices-differ-named"
+msgstr "The buy prices are {from} and {to}, so moving would change the value of your stock. Set one buy price for both first; that also changes the value of your stock."
 
 #. js-lingui-explicit-id
 msgid "inventory.buy-prices"

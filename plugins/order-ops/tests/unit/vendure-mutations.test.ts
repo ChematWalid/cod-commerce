@@ -27,6 +27,7 @@ describe("Vendure's own mutations of orders and stock", () => {
     [C.VENDURE_FULFILMENT_REFUSED, 'Dispatch', 'إرسال'],
     [C.VENDURE_IMPORT_REFUSED, 'Import', 'استيراد'],
     [C.VENDURE_STOCK_LOCATION_REFUSED, 'one stock location', 'موقع مخزون واحد'],
+    [C.VENDURE_PRODUCT_REMOVAL_REFUSED, 'Products page', 'صفحة المنتجات'],
     [C.VENDURE_STOCK_REFUSED, 'Inventory', 'المخزون'],
     [C.VENDURE_STORE_DELETE_REFUSED, 'archiveStore', 'archiveStore'],
   ])('%s names our own way, in both languages', (code, inEnglish, inArabic) => {

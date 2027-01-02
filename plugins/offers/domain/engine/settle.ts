@@ -39,7 +39,7 @@ type Effect = EffectOutcome;
 
 /**
  * One effect applied to the state and the buyer saving it gave; `applied` when it applied at whatever saving (an
- * add-on at its list price, D2507), else it applied only if it saved the buyer something.
+ * add-on at its list price, D2507; a waiver of a fee not recorded), else it applied only if it saved the buyer something.
  */
 type Applier<O extends Effect> = (
   state: SettledState,
@@ -57,6 +57,7 @@ const applyLine: Applier<LineOutcome> = (state, { offer }, outcome, delivery) =>
   return {
     state: { ...state, lines: applied.lines, lineDiscounts: applied.lineDiscounts, waived },
     amount: applied.saving + fee,
+    applied: applied.saving + fee > 0 || (outcome.waivesUnknownFee && !state.waived),
   };
 };
 
@@ -91,6 +92,7 @@ const applyOrder: Applier<OrderOutcome> = (state, { offer, code }, outcome) => {
 const applyDelivery: Applier<DeliveryOutcome> = (state, _candidate, outcome) => ({
   state: { ...state, waived: true },
   amount: state.waived ? 0 : outcome.value,
+  applied: !state.waived && (outcome.value > 0 || outcome.waivesUnknownFee),
 });
 
 /** One applier per effect kind of the engine's outcome type (not per offer kind, §3a.7). */

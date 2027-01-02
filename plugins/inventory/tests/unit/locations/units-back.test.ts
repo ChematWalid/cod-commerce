@@ -51,7 +51,6 @@ describe('the goods of a parcel dealt with by hand, when they came back', () => 
   it.each<[string, Given]>([
     ['nobody counted since', { counts: countsAt({ [DEPOT]: 1 }) }],
     ['only another location was counted since', { counts: countsAt({ [DEPOT]: 1, [MAIN]: 3 }) }],
-    ['the product was deleted', { deleted: ['42'] }],
     ['the product is no longer counted', { isCountedNow: false }],
     ['its fulfilment gave nothing back and no other parcel left with it', { earlier: [moveOf(2)] }],
   ])('need no answer and move nothing when %s', async (_name, given) => {

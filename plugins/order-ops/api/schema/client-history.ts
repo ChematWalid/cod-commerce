@@ -30,10 +30,10 @@ export const clientHistoryAdminApiSchema = gql`
 
   "A contact edit's preview; \`carrierNotified\` is false until the carrier is told (P5)."
   type CodOrderContactEdit {
-    before: CodOrderTotals!
+    before: CodOrderTotals
     after: CodOrderTotals!
     delta: Int!
-    drift: Int!
+    drift: Int
     lines: [CodOrderEditPreviewLine!]!
     fields: [String!]!
     carrierNotified: Boolean!

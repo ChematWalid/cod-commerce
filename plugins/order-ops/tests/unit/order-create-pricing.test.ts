@@ -145,8 +145,16 @@ describe('server pricing views', () => {
       lines: [{ variantId: '11', quantity: 2, unitPrice: 3500, lineTotal: 7000, contents: null }],
     });
 
-    expect(view).toMatchObject({ status: 'ready', total: 7400, delta: -500 });
+    expect(view).toMatchObject({ status: 'ready', total: 7400, delta: -500, hasPriceToday: true });
     expect(view.lineTotals.get(lineKeyOf({ variantId: '11', contents: null }))).toBe(7000);
+  });
+
+  it('says when the order has no price of today to compare with, and still what the edit changes', () => {
+    const after = { goods: 800, shipping: 500, discounts: 0, total: 1300 };
+
+    const view = pricingOfPreview({ before: null, after, delta: -1500, drift: null, lines: [] });
+
+    expect(view).toMatchObject({ status: 'ready', total: 1300, delta: -1500, hasPriceToday: false });
   });
 
   it('reads a refusal that says delivery is unavailable as an unpriced delivery', () => {

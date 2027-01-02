@@ -26,13 +26,13 @@ export class TenantLifecycleRegistry implements TenantLifecycleHook, TenantLifec
 
   async businessProvisioned(ctx: OperationContext, event: BusinessProvisionedEvent): Promise<void> {
     for (const hook of this.hooks) {
-      await hook.businessProvisioned(ctx, event);
+      await hook.businessProvisioned?.(ctx, event);
     }
   }
 
   async storeCreated(ctx: OperationContext, event: StoreCreatedEvent): Promise<void> {
     for (const hook of this.hooks) {
-      await hook.storeCreated(ctx, event);
+      await hook.storeCreated?.(ctx, event);
     }
   }
 

@@ -5,6 +5,7 @@ import { VendureLiveVariants } from '../../infrastructure/live-variants';
 
 const ctx = asOperationContext({});
 const DRAFT_PRODUCT = 2;
+const DELETED_PRODUCT = 3;
 
 const aVariant = (id: number, over: object = {}) =>
   ({ id, productId: 1, enabled: true, deletedAt: null, customFields: {}, ...over }) as unknown as ProductVariant;
@@ -15,6 +16,7 @@ const STORED = [
   aVariant(33, { enabled: false }),
   aVariant(34, { deletedAt: new Date() }),
   aVariant(35, { productId: DRAFT_PRODUCT }),
+  aVariant(36, { productId: DELETED_PRODUCT }),
 ];
 
 function setUp() {
@@ -27,7 +29,11 @@ function setUp() {
   } as unknown as ProductVariantService;
   const products = {
     findByIds: (_ctx: unknown, ids: readonly string[]) =>
-      Promise.resolve(ids.map((id) => ({ id, enabled: Number(id) !== DRAFT_PRODUCT }) as unknown as Product)),
+      Promise.resolve(
+        ids
+          .filter((id) => Number(id) !== DELETED_PRODUCT)
+          .map((id) => ({ id, enabled: Number(id) !== DRAFT_PRODUCT }) as unknown as Product),
+      ),
   } as unknown as ProductService;
   return { live: new VendureLiveVariants(variants, products), reads };
 }
@@ -49,6 +55,14 @@ describe('VendureLiveVariants', () => {
     const { live } = setUp();
 
     expect(await live.liveIdsAmong(ctx, [variantId])).toEqual(new Set());
+  });
+
+  it('tells a product taken off sale from one that is gone', async () => {
+    const { live } = setUp();
+
+    const existing = await live.existingIdsAmong(ctx, ['31', '32', '33', '34', '35', '36', '99']);
+
+    expect(existing).toEqual(new Set(['31', '32', '33', '35']));
   });
 
   it('reads nothing for no variant', async () => {

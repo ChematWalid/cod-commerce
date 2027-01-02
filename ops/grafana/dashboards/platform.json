@@ -811,6 +811,60 @@
         }
       ],
       "description": "Unsigned or badly signed calls to /shop-api, /store and /_internal. Strangers can raise it, so it has no alert; a rise right after a deploy is a key mismatch of our own."
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Archives of a store refused per hour, by reason",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 64
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (reason) (increase(tenancy_store_archives_refused_total[1h]))",
+          "legendFormat": "{{reason}}",
+          "range": true
+        }
+      ],
+      "description": "A member tried to archive a store with open orders, open returns or a parcel without an answer. tenancy.store_archive_refused names the store."
     }
   ]
 }

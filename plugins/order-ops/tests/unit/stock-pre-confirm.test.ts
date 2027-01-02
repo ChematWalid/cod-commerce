@@ -1,10 +1,9 @@
-import type { OrderLineStock, OrderStockReader } from '@cod/plugin-order-intake';
+import type { CodOrderDispatchReader, OrderLineStock, OrderStockReader } from '@cod/plugin-order-intake';
 import type { TenantTransaction } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
 import type { RequestContext } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { ActionOrder } from '../../domain/ports/order-actions.port';
-import type { CatalogueVariantNames } from '../../infrastructure/detail/variant-names.adapter';
 import type { PreConfirmChecks } from '../../infrastructure/pre-confirm-checks';
 import { StockPreConfirmCheck } from '../../infrastructure/stock-pre-confirm.check';
 
@@ -20,6 +19,8 @@ const lineOf = (change: Partial<OrderLineStock> = {}): OrderLineStock => ({
   ...change,
 });
 
+const namedOn = (variantId: string) => ({ variantId, label: `Shawl ${variantId}` });
+
 function checkOver(lines: readonly OrderLineStock[], { mayWarn = true } = {}) {
   const register = vi.fn();
   const of = vi.fn(() => Promise.resolve(lines));
@@ -30,9 +31,16 @@ function checkOver(lines: readonly OrderLineStock[], { mayWarn = true } = {}) {
     } as unknown as TenantTransaction,
     { of } as unknown as OrderStockReader,
     {
-      namesOf: (_scope: unknown, _store: string, ids: readonly string[]) =>
-        Promise.resolve(new Map(ids.map((id) => [id, { name: `Shawl ${id}`, sku: id }]))),
-    } as unknown as CatalogueVariantNames,
+      findForDispatch: () =>
+        Promise.resolve([
+          {
+            items: [
+              { ...namedOn('7'), components: [] },
+              { ...namedOn('9'), components: [namedOn('8')] },
+            ],
+          },
+        ]),
+    } as unknown as CodOrderDispatchReader,
   );
   const ctx = { userHasPermissions: () => mayWarn } as unknown as RequestContext;
   return { check, of, register, answer: () => check.check(ctx, scope, order) };
@@ -53,6 +61,12 @@ describe('the stock check before a confirm', () => {
     const { answer } = checkOver([lineOf(), lineOf({ variantId: '8', isShort: false, canLeave: true })]);
 
     expect(await answer()).toEqual({ kind: 'warn', message: 'stock.short', lines: ['Shawl 7'] });
+  });
+
+  it('names a product that is packed in a line', async () => {
+    const { answer } = checkOver([lineOf({ variantId: '8' })]);
+
+    expect(await answer()).toMatchObject({ lines: ['Shawl 8'] });
   });
 
   it('says so when every short product sells when out, and not when only one does', async () => {

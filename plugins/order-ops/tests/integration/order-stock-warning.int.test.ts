@@ -59,6 +59,14 @@ describe('the stock warning of an order', () => {
     expect(fieldsOf(confirmed)).toMatchObject({ status: 'confirmed', warnings: [warningOf('Warned shawl')] });
   });
 
+  it('names the product as it was called when the order was placed', async () => {
+    const { variantId, orders } = await twoOrdersOfFiveOnAShelfOfFive('Name on the order');
+    await kit.http().sql('UPDATE product_variant_translation SET name = $2 WHERE "baseId" = $1', [variantId, 'Newer']);
+    await kit.http().asOwner(a());
+
+    expect((await lookAhead(orders[0])).body).toEqual({ warnings: [warningOf('Name on the order')] });
+  });
+
   it('warns for both of two orders of 5 on a shelf of 5; the first leaves, then the second can not', async () => {
     const { orders } = await twoOrdersOfFiveOnAShelfOfFive('Promised twice');
     await kit.http().asOwner(a());

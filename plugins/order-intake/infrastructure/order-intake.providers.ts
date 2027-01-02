@@ -87,6 +87,7 @@ import { OriginalOrders } from './original-orders.adapter';
 import { SentLinesWriter } from './vendure/sent-lines.writer';
 import { SaleableStockCheck } from './vendure/saleable-stock';
 import { StockRowLocks } from './vendure/stock-row-locks';
+import { VariantNamesReader } from './vendure/variant-names.reader';
 import { VariantStockRules } from './vendure/variant-stock-rules';
 
 /**
@@ -94,6 +95,7 @@ import { VariantStockRules } from './vendure/variant-stock-rules';
  * buffer (D3417).
  */
 const ADAPTERS: Provider[] = [
+  VariantNamesReader,
   VariantStockRules,
   StockRowLocks,
   SaleableStockCheck,

@@ -42,6 +42,7 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.too-many-units',
   'order-ops.too-many-products',
   'order-ops.delivery-unavailable',
+  'order-ops.edit-delivery-unpriced',
   'order-ops.order-changed',
   'order-ops.store-unavailable',
   'order-ops.idempotency-key-required',

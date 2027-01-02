@@ -20,6 +20,7 @@ export const PRODUCT_PORTS = Symbol('CatalogProductPorts');
 export const TAXONOMY_LOCK = Symbol('CatalogTaxonomyLock');
 export const MEDIA_LOCK = Symbol('CatalogMediaLock');
 export const ORDER_MANAGER_CHECK_REGISTRAR = Symbol('CatalogOrderManagerCheckRegistrar');
+export const STOCK_GUARD_REGISTRAR = Symbol('CatalogStockGuardRegistrar');
 export const SALE_STATES = Symbol('CatalogSaleStates');
 export const STORE_SETTINGS = Symbol('CatalogStoreSettings');
 export const COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR = Symbol('CatalogCollectionMembershipSourceRegistrar');

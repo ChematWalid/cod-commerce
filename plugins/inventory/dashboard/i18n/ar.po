@@ -1112,6 +1112,10 @@ msgid "inventory.code-pack-not-counted-named"
 msgstr "ليس للباقة مخزون خاص بها. عدّ المنتجات التي بداخلها: {products}."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-option-removed"
+msgstr "أُزيل هذا الخيار من منتجه. لا يمكن إلا تصحيح وحداته أو شطبها أو نقلها إلى خيار آخر."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-not-enough-on-shelf"
 msgstr "لا يوجد هذا العدد من الوحدات على الرف."
 
@@ -1662,6 +1666,82 @@ msgstr "تم تحويل المخزون"
 #. js-lingui-explicit-id
 msgid "inventory.place-with-units"
 msgstr "{name} ({count})"
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-not-counted"
+msgstr "هذا الخيار غير محسوب في المخزون بعد. أضفه أولًا إلى المخزون بـ 0 وحدة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-prices-differ"
+msgstr "للخيارين سعرا شراء مختلفان، والنقل يغيّر قيمة مخزونك. حدّد أولًا سعر شراء واحدًا لهما، وهذا يغيّر أيضًا قيمة مخزونك."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-price-missing"
+msgstr "أحد الخيارين بلا سعر شراء. أدخله أولًا ثم انقل الوحدات."
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-moved-to-option"
+msgstr "نُقلت إلى خيار آخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.flag-removed"
+msgstr "خيار مُزال"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-to-option"
+msgstr "نقل إلى خيار آخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.move"
+msgstr "نقل"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-title"
+msgstr "نقل {name} إلى خيار آخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-body"
+msgstr "تصبح الوحدات وحدات خيار آخر من هذا المنتج في الموقع نفسه. لا يتغير المجموع ولا قيمته."
+
+#. js-lingui-explicit-id
+msgid "inventory.move-to"
+msgstr "الخيار الجديد"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-units"
+msgstr "{count, plural, zero {الوحدات (لا شيء على الرف)} one {الوحدات (وحدة واحدة على الرف)} two {الوحدات (وحدتان على الرف)} few {الوحدات (# وحدات على الرف)} many {الوحدات (# وحدة على الرف)} other {الوحدات (# وحدة على الرف)}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-held"
+msgstr "{count, plural, zero {لا وحدات من هذا الخيار محجوزة لطلبات مفتوحة.} one {وحدة واحدة من هذا الخيار محجوزة لطلبات مفتوحة، وتبقى مطلوبة بعد النقل.} two {وحدتان من هذا الخيار محجوزتان لطلبات مفتوحة، وتبقيان مطلوبتين بعد النقل.} few {# وحدات من هذا الخيار محجوزة لطلبات مفتوحة، وتبقى مطلوبة بعد النقل.} many {# وحدة من هذا الخيار محجوزة لطلبات مفتوحة، وتبقى مطلوبة بعد النقل.} other {# وحدة من هذا الخيار محجوزة لطلبات مفتوحة، وتبقى مطلوبة بعد النقل.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-damaged"
+msgstr "{count, plural, zero {الوحدات التالفة (لا شيء)} one {الوحدات التالفة (وحدة واحدة)} two {الوحدات التالفة (وحدتان)} few {الوحدات التالفة (# وحدات)} many {الوحدات التالفة (# وحدة)} other {الوحدات التالفة (# وحدة)}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-invalid"
+msgstr "اختر خيارًا وأدخل عددًا صحيحًا من الوحدات."
+
+#. js-lingui-explicit-id
+msgid "inventory.move-nowhere"
+msgstr "لا يوجد خيار آخر محسوب لهذا المنتج. أضف خيارًا إلى المخزون بـ 0 وحدة أولًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.moved-to-option"
+msgstr "نُقلت الوحدات إلى الخيار الآخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-to-option"
+msgstr "إلى {option}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-from-option"
+msgstr "من {option}"
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-prices-differ-named"
+msgstr "سعرا الشراء هما {from} و{to}، والنقل يغيّر قيمة مخزونك. حدّد أولًا سعر شراء واحدًا لهما، وهذا يغيّر أيضًا قيمة مخزونك."
 
 #. js-lingui-explicit-id
 msgid "inventory.buy-prices"

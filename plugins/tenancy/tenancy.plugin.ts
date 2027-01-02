@@ -52,6 +52,7 @@ import type { ChannelProvisionerPort } from './domain/ports/channel-provisioner.
 import type { IdGeneratorPort } from './domain/ports/id-generator.port';
 import type { MemberAccountPort } from './domain/ports/member-account.port';
 import type { PlatformStorePort } from './domain/ports/platform-store.port';
+import { OtelTenancySignals } from './infrastructure/tenancy.signals';
 import type { TenantLifecycleHook } from './domain/ports/tenant-lifecycle.port';
 import type { StoreHostInvalidatorPort } from './domain/ports/store-host-invalidator.port';
 import type { TenantStoresPort } from './domain/ports/tenant-stores.port';
@@ -198,14 +199,15 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
     {
       provide: STORE_ADMIN_PORTS,
       useFactory: (
-        ...[ports, stores, hosts, references]: [
+        ...[ports, stores, hosts, references, signals]: [
           TenancyPorts,
           TenantStoresPort,
           StoreHostInvalidatorPort,
           StoreReferenceChecks,
+          OtelTenancySignals,
         ]
-      ): StoreAdminPorts => ({ ...ports, stores, hosts, references }),
-      inject: [TENANCY_PORTS, TENANT_STORES, STORE_HOST_INVALIDATOR, STORE_REFERENCE_CHECKS],
+      ): StoreAdminPorts => ({ ...ports, stores, hosts, references, signals }),
+      inject: [TENANCY_PORTS, TENANT_STORES, STORE_HOST_INVALIDATOR, STORE_REFERENCE_CHECKS, OtelTenancySignals],
     },
     ...STORE_USE_CASES,
     {

@@ -36,12 +36,13 @@ export interface PackedShare extends PackedUnits {
   readonly shareTotal: number;
 }
 
-interface Refusable {
+interface StoredFacts {
   readonly refusedQuantity?: number;
+  readonly variantName?: string | null;
 }
 
-export interface StoredEditItem extends EditItem, Refusable {
-  readonly packed: readonly (PackedShare & Refusable)[];
+export interface StoredEditItem extends EditItem, StoredFacts {
+  readonly packed: readonly (PackedShare & StoredFacts)[];
 }
 
 export type NewEditItem = EditItem & { readonly id: string };
@@ -225,3 +226,9 @@ export const touchedVariantsOf = (changes: readonly LineChange[]): string[] => [
 
 export const addedUnitsOf = (changes: readonly LineChange[]): ReadonlyMap<string, number> =>
   unitsPerVariant(changes.map(({ variantId, from, to }) => ({ variantId, quantity: to - from })));
+
+export const soldLinesGaining = (before: readonly SoldLine[], after: readonly SoldLine[]): ReadonlySet<string> =>
+  gainingVariantsOf(lineChangesOf(vendureLinesOf(before, []), vendureLinesOf(after, [])));
+
+export const gainingVariantsOf = (changes: readonly LineChange[]): ReadonlySet<string> =>
+  new Set(changes.filter(({ from, to }) => to > from).map(({ variantId }) => variantId));

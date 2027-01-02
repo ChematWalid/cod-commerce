@@ -1,4 +1,4 @@
-import { type StoreId, toSnowflake } from '@cod/shared';
+import { DomainError, type StoreId, toSnowflake } from '@cod/shared';
 import { LastStoreError } from '../domain/errors';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { Store, StoreActor } from '../domain/store';
@@ -15,7 +15,14 @@ export class ArchiveStoreService {
    * @throws {@link StoreNotFoundError} or {@link LastStoreError}.
    */
   async archive(ctx: OperationContext, actor: StoreActor, id: StoreId): Promise<Store> {
-    const archived = await this.ports.transaction.run(ctx, (transactional) => this.archiveIn(transactional, actor, id));
+    const archived = await this.ports.transaction
+      .run(ctx, (transactional) => this.archiveIn(transactional, actor, id))
+      .catch((error: unknown) => {
+        if (error instanceof DomainError) {
+          this.ports.signals.archiveRefused({ businessId: actor.businessId, storeId: id, code: error.code });
+        }
+        throw error;
+      });
     await this.ports.hosts.invalidate({ storeId: archived.id, subdomains: [archived.subdomain] });
     return archived;
   }

@@ -1,4 +1,4 @@
-import { ACTIVITY_ACTIONS as A, DomainError, registerFeatureGate } from '@cod/shared';
+import { ACTIVITY_ACTIONS as A, DomainError, FEATURE_KEYS, registerFeatureGate } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { PackNotCountedError, StockItemNotFoundError } from '../../domain/errors';
 import { CALLER, StockWorld } from '../fakes/stock-world';
@@ -73,6 +73,22 @@ describe('adding stock', () => {
     await world.add({ variantId: world.variant('42'), quantity: 0 });
 
     expect(world.told()).toEqual([['received', 'shelf', 'none', 0]]);
+  });
+
+  it('counts the new options of a product from 0, without a price', async () => {
+    const [medium, large] = [world.variant('42', '9'), world.variant('43', '9')];
+
+    await world.counting.countNew(CALLER, [medium, large]);
+
+    expect([medium, large].map((id) => [world.shelf.get(id)?.onHand, world.itemOf(id).unitCost])).toEqual([
+      [0, null],
+      [0, null],
+    ]);
+    expect(world.told()).toEqual([
+      ['received', 'shelf', 'none', 0],
+      ['received', 'shelf', 'none', 0],
+    ]);
+    expect(asked).toEqual([FEATURE_KEYS.TrackedItems]);
   });
 
   it('claims the key, locks every product by id, then the stock', async () => {

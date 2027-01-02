@@ -102,7 +102,7 @@ describe('stock.movement_recorded (D6123)', () => {
   it('knows the reasons of members and of events', () => {
     expect(STOCK_REASONS).toEqual([...MANUAL_STOCK_REASONS, ...EVENT_STOCK_REASONS]);
     expect(isCountReason('entry_corrected')).toBe(false);
-    expect(new Set(STOCK_REASONS).size).toBe(21);
-    expect(STOCK_REASONS).toEqual(expect.arrayContaining(['found_after_count']));
+    expect(new Set(STOCK_REASONS).size).toBe(22);
+    expect(STOCK_REASONS).toEqual(expect.arrayContaining(['moved_to_option', 'found_after_count']));
   });
 });

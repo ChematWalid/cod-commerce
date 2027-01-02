@@ -73,7 +73,11 @@ export {
   type DemoProductSpec,
 } from './domain/demo-products';
 export type { PublicListContext, PublicVisibilityContext } from './domain/visibility';
-export { COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR, ORDER_MANAGER_CHECK_REGISTRAR } from './application/tokens';
+export {
+  COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR,
+  ORDER_MANAGER_CHECK_REGISTRAR,
+  STOCK_GUARD_REGISTRAR,
+} from './application/tokens';
 export type {
   CollectionMembershipSource,
   CollectionMembershipSourceRegistrar,
@@ -82,6 +86,7 @@ export type {
 export { CollectionMembershipSourceAlreadyRegisteredError } from './domain/errors';
 export { CATALOG_MAX_AMONG_IDS, PACK_PRODUCT_TYPE } from './domain/constants';
 export { type CoreId, parseCoreId, toCoreId } from './domain/core-id';
+export type { StockGuard, StockGuardRegistrar } from './domain/ports/stock-guard.port';
 export type { OrderManagerCheck, OrderManagerCheckRegistrar } from './domain/ports/order-manager-check.port';
 export {
   asOperationContext as asCatalogOperationContext,

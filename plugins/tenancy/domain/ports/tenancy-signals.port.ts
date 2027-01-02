@@ -6,11 +6,18 @@ export type ResolutionTier = (typeof RESOLUTION_TIERS)[number];
 export type StoreRefusalReason = (typeof REFUSAL_REASONS)[number];
 export type LeaseEvent = (typeof LEASE_EVENTS)[number];
 
-/** What tenancy reports (ADR 0015). No method takes a host, a store or a business. */
+export interface RefusedArchive {
+  readonly businessId: string;
+  readonly storeId: string;
+  readonly code: string;
+}
+
+/** What tenancy reports (ADR 0015). Only the log line of a refused archive names a store; no metric does. */
 export interface TenancySignalsPort {
   resolved(tier: ResolutionTier): void;
   /** Times and traces a database host lookup. */
   lookUp<T>(run: () => Promise<T>): Promise<T>;
   leaseEvent(event: LeaseEvent): void;
   invalidationFailed(): void;
+  archiveRefused(refused: RefusedArchive): void;
 }

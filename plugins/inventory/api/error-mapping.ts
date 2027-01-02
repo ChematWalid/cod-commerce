@@ -9,6 +9,7 @@ import {
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 import { CountRefusedError, PackNotCountedError, SheetTooLongError, ShipmentOpenError } from '../domain/errors';
+import { OptionPricesDifferError } from '../domain/option-errors';
 import { LocationAwaitsAnswerError } from '../domain/locations/errors';
 
 const LOG_CONTEXT = 'InventoryApi';
@@ -16,6 +17,10 @@ const LOG_CONTEXT = 'InventoryApi';
 export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, HttpStatus>([
   [C.INVALID_INPUT, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ITEM_NOT_FOUND, HttpStatus.NOT_FOUND],
+  [C.OPTION_REMOVED, HttpStatus.CONFLICT],
+  [C.OPTION_NOT_COUNTED, HttpStatus.CONFLICT],
+  [C.OPTION_PRICES_DIFFER, HttpStatus.CONFLICT],
+  [C.OPTION_PRICE_MISSING, HttpStatus.CONFLICT],
   [C.ENTRY_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.STORE_STOCK_FORBIDDEN, HttpStatus.FORBIDDEN],
   [C.EVERY_STORE_NEEDED, HttpStatus.FORBIDDEN],
@@ -92,6 +97,7 @@ export function detailsOf(error: DomainError): object {
   if (error instanceof ShipmentOpenError) return { orderNumber: error.shipment.orderNumber };
   if (error instanceof LocationAwaitsAnswerError) return { orderNumber: error.orderNumber };
   if (error instanceof CountRefusedError) return { count: error.count };
+  if (error instanceof OptionPricesDifferError) return error.prices === undefined ? {} : { prices: error.prices };
   return {};
 }
 

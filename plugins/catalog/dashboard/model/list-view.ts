@@ -50,11 +50,15 @@ export const STORE_SWITCHED_MESSAGE_ID = 'catalog.error-store-switched';
 const FORBIDDEN_CODE = 'FORBIDDEN';
 const CATALOG_CODES: ReadonlySet<string> = new Set(Object.values(CATALOG_ERROR_CODES));
 
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+  typeof value === 'object' && value !== null;
+
+export const graphQlExtensionsOf = (error: unknown): Readonly<Record<string, unknown>> =>
+  isRecord(error) && isRecord(error['extensions']) ? error['extensions'] : {};
+
 function graphQlCodeOf(error: unknown): string | undefined {
-  if (typeof error !== 'object' || error === null || !('extensions' in error)) return undefined;
-  const { extensions } = error;
-  if (typeof extensions !== 'object' || extensions === null || !('code' in extensions)) return undefined;
-  return typeof extensions.code === 'string' ? extensions.code : undefined;
+  const { code } = graphQlExtensionsOf(error);
+  return typeof code === 'string' ? code : undefined;
 }
 
 /** The catalogue id for an API error: the catalog code's own message, forbidden, a switched store, or a generic one. */

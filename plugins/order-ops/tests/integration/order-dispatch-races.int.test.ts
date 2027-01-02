@@ -13,7 +13,7 @@ import {
 import { aVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
-import { orderDispatchKit } from './order-dispatch-kit';
+import { ORDER_ROW, orderDispatchKit } from './order-dispatch-kit';
 import { orderEditKit, type PreviewBody } from './order-edit-kit';
 import { orderProcessKit } from './order-process-kit';
 import { fieldsOf } from './settings-api-kit';
@@ -25,8 +25,7 @@ const suite = orderActionsSuite(950, 'test-order-dispatch-races', {
 const kit = orderEditKit(suite);
 const dispatch = orderDispatchKit(suite, kit);
 
-/** How Postgres shows a flow that waits for the order row, and one that waits for a stock row. */
-const ORDER_ROW = 'FROM "order" "o"';
+/** How Postgres shows a flow that waits for a stock row. */
 const STOCK_ROW = 'stock_level';
 
 /**

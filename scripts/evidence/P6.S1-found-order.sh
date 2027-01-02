@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-FOUND_ORDER_SCREEN_COUNT=36
+FOUND_ORDER_SCREEN_COUNT=40
 FOUND_ORDER_BUYER='Mounir Belkacem'
 BY_HAND_NOTE='The company lost the box'
 
@@ -19,20 +19,20 @@ found_and_cancelled() {
 }
 
 counted_since_setup() {
-  local divider divider_product
-  new_product 'Synthetic divider'
-  divider=$VARIANT_ID divider_product=$PRODUCT_ID
-  ALSO_VARIANT=$divider found_and_cancelled shelved 'Mounir Saidi' 'Synthetic bookend' 'Elogistia Tlemcen'
-  rest POST "$(adjust_path shelved)" '{"delta":-1,"reason":"stock_count"}' "$owner" "$demo" "$(new_key)"
-  expect_status "count the bookend without the unit that is still away" 200
-  rest DELETE "/catalog/products/$divider_product" - "$owner" "$demo"
-  expect_status "delete the other product of that parcel" 200
+  found_and_cancelled shelved 'Mounir Saidi' 'Synthetic bookend' 'Elogistia Tlemcen'
+  rest POST "$(adjust_path shelved)" '{"delta":-5,"reason":"stock_count"}' "$owner" "$demo" "$(new_key)"
+  expect_status "count that no bookend is left, without the unit that is still away" 200
+  rest DELETE "/catalog/products/$PRODUCT_ID" - "$owner" "$demo"
+  expect_status "delete the bookend, which has no stock left" 200
 }
 
 by_hand_setup() {
+  local done
   found_and_cancelled byhand 'Mounir Boudiaf' 'Synthetic shelf' 'Elogistia Setif'
   rest DELETE "/catalog/products/$PRODUCT_ID" - "$owner" "$demo"
-  expect_status "delete the product of the found parcel" 200
+  expect_status "a product with stock is not deleted" 409
+  done=$(sql_one "WITH gone AS (UPDATE product SET \"deletedAt\" = now() WHERE id = $PRODUCT_ID) UPDATE product_variant SET \"deletedAt\" = now() WHERE id = $VARIANT_ID")
+  [[ "$done" == 'UPDATE 1' ]] || fail "delete the product of the found parcel: $done"
 }
 
 found_order_screens() {
@@ -83,7 +83,7 @@ by_hand_api() {
   local f="$out/api/parcel-by-hand.md" gone body
   gone=$(by_hand_body ",areGoodsBack:false,note:'$BY_HAND_NOTE'")
   body=$(by_hand_body '')
-  begin "$f" "POST /orders/:id/parcel-doubts/settle, dealt with by hand" "A carrier has a parcel that no order can follow: its product was deleted. Staff say whether the goods came back. Needs \`orders.parcels.settle-doubt\`."
+  begin "$f" "POST /orders/:id/parcel-doubts/settle, dealt with by hand" "A carrier has a parcel that no order can follow: its product was deleted while it had stock. The catalogue refuses that today, so this run deletes it in the database, as it could be before. Staff say whether the goods came back. Needs \`orders.parcels.settle-doubt\`."
   as_owner
   step "$f" "The only answer left" GET "$(doubts_path byhand)" - 200 \
     'b.length===1&&b[0].leadsTo===null&&b[0].blockedBy==="productDeleted"&&b[0].answers.join()==="handledByHand"'
@@ -111,9 +111,9 @@ shelved_body() { vars "{parcelId:'${DOUBT_PARCELS[shelved]}',answer:'handledByHa
 
 counted_since_api() {
   local f="$out/api/parcel-by-hand-counted.md" counted
-  begin "$f" "POST /orders/:id/parcel-doubts/settle, a product counted since" "A product of the parcel was counted after its units were left out of the stock. Who says that the goods came back also says whether they were back at that count. \`countedAt\` names the count. Needs \`orders.parcels.settle-doubt\`."
+  begin "$f" "POST /orders/:id/parcel-doubts/settle, a product counted since" "The product of the parcel was counted at 0, then deleted in the catalogue, after its units were left out of the stock. Who says that the goods came back also says whether they were back at that count. \`countedAt\` names the count. Needs \`orders.parcels.settle-doubt\`."
   as_owner
-  doubt_figures "$f" "Counted without the unit that was away" shelved 'Cancelled' 4 0
+  doubt_figures "$f" "Counted without the unit that was away" shelved 'Cancelled' 0 0
   step "$f" "The parcel names the product and its last count" GET "$(doubts_path shelved)" - 200 \
     "b[0].countedSince.length===1&&b[0].countedSince[0].variantId==='${VARIANTS[shelved]}'"
   counted=$(js 'b[0].countedSince[0].countedAt' "$work/b")
@@ -122,11 +122,13 @@ counted_since_api() {
   step "$f" "About an older count: 409 too" POST "$(settle_path shelved)" \
     "$(shelved_body ",wereBackAtCount:[{variantId:'${VARIANTS[shelved]}',countedAt:'2026-01-01T00:00:00.000Z',wasBack:true}]")" 409 \
     'b.code==="carriers.parcel-counted-since"'
-  doubt_figures "$f" "Nothing was written" shelved 'Cancelled' 4 0
+  doubt_figures "$f" "Nothing was written" shelved 'Cancelled' 0 0
   step "$f" "It came back after the count" POST "$(settle_path shelved)" \
     "$(shelved_body ",wereBackAtCount:[{variantId:'${VARIANTS[shelved]}',countedAt:'$counted',wasBack:false}]")" 200 \
     'b.outcome==="handledByHand"'
-  doubt_figures "$f" "Its unit is on the shelf again" shelved 'Cancelled' 5 0
+  doubt_figures "$f" "Its unit is on the shelf again" shelved 'Cancelled' 1 0
+  step "$f" "It is in the stock list as a removed option, worth its buy price" GET '/inventory?q=Synthetic%20bookend' - 200 \
+    "b.items[0].variants.length===1&&b.items[0].variants[0].isRemoved&&b.items[0].variants[0].onHand===1&&b.items[0].variants[0].price===900"
 }
 
 found_order_cash_arrives() {

@@ -1,9 +1,10 @@
 import type { PermissionKey } from '@cod/shared';
+import { SEE_STOCK_KEY } from '../domain/constants';
 
 export const INVENTORY_KEYS = {
   add: 'inventory.stock.add',
   adjust: 'inventory.stock.adjust',
-  view: 'inventory.stock.view',
+  view: SEE_STOCK_KEY,
   export: 'inventory.stock.export',
   import: 'inventory.stock.import',
   stopCounting: 'inventory.stock.stop-counting',

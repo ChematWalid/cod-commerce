@@ -24,6 +24,10 @@ export interface MissingGoodsBook {
   settle(store: StoreScope, goods: MissingGoods, settlement: MissingSettlement): Promise<void>;
 }
 
+export interface OpenMissingUnits {
+  openUnitsOf(store: StoreScope, variantId: string): Promise<number>;
+}
+
 export interface MissingEvents {
   settled(scope: TenantScope, goods: MissingGoods, settlement: MissingSettlement): Promise<void>;
 }

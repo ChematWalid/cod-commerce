@@ -1,7 +1,8 @@
-import { type BusinessId, type StoreId, toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
+import { DomainError, type BusinessId, type StoreId, toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { ArchiveStoreService } from '../../application/archive-store.service';
 import { ChangeSubdomainService } from '../../application/change-subdomain.service';
+import { RecordingTenancySignals } from './recording-signals';
 import type { StoreAdminPorts } from '../../application/store-admin-ports';
 import { StoreReferenceRegistry } from '../../application/store-reference.registry';
 import { TenantLifecycleRegistry } from '../../application/tenant-lifecycle.registry';
@@ -91,6 +92,10 @@ class StoreChangeProbe implements TenantLifecycleHook {
   }
 }
 
+class StoreInUse extends DomainError {
+  readonly code = 'test.store-in-use';
+}
+
 function setUp(options: { fail?: boolean } = {}) {
   const journal: string[] = [];
   const registry = new TenantLifecycleRegistry();
@@ -100,6 +105,7 @@ function setUp(options: { fail?: boolean } = {}) {
   stores.rows.set(STORE_ID, storeOf(STORE_ID, 9, 'atlas'));
   stores.rows.set(OTHER_STORE_ID, storeOf(OTHER_STORE_ID, 10, 'atlas-two'));
   const hosts = new RecordingHostInvalidator(journal);
+  const signals = new RecordingTenancySignals();
   const ports: StoreAdminPorts = {
     channels: new FakeChannelProvisioner(),
     assets: openAssets,
@@ -111,8 +117,9 @@ function setUp(options: { fail?: boolean } = {}) {
     stores,
     hosts,
     references: new StoreReferenceRegistry(),
+    signals,
   };
-  return { journal, probe, ports, hosts };
+  return { journal, probe, ports, hosts, registry, signals };
 }
 
 describe('store.changed from the store use cases', () => {
@@ -151,6 +158,16 @@ describe('store.changed from the store use cases', () => {
     // Assert
     expect(probe.events).toEqual([{ businessId: BUSINESS_ID, storeId: STORE_ID, change: 'status' }]);
     expect(journal.indexOf('store-changed:status')).toBeLessThan(journal.indexOf('commit'));
+  });
+
+  it('reports an archive another plugin refuses by its reason, and keeps the store open', async () => {
+    const { journal, ports, registry, signals } = setUp();
+    registry.register({ storeChanged: () => Promise.reject(new StoreInUse('in use')) });
+
+    await expect(new ArchiveStoreService(ports).archive(ctx, ACTOR, STORE_ID)).rejects.toThrow('in use');
+
+    expect(signals.seen).toEqual(['archiveRefused:test.store-in-use']);
+    expect(journal).not.toContain('commit');
   });
 
   it('announces nothing when the store was already archived', async () => {

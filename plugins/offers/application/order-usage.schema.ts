@@ -1,7 +1,7 @@
 import { invalidQuoteRequest, isSnowflake, MAX_CODE_INPUT_LENGTH, MAX_QUOTE_CODES, MONEY_MAX_DZD } from '@cod/shared';
 import { z } from 'zod';
 import { MAX_ORDER_HELD_OFFERS } from '../domain/constants';
-import type { OrderUsage } from '../domain/engine/order-usage';
+import type { OrderRelease, OrderUsage } from '../domain/engine/order-usage';
 import { InvalidQuoteRequestError } from '../domain/errors';
 
 /** An offer id: a canonical snowflake, as the offer table stores it. */
@@ -50,4 +50,9 @@ export function parseStoredTotal(raw: unknown): number {
   const parsed = storedTotalSchema.safeParse(raw);
   if (!parsed.success) throw new InvalidQuoteRequestError();
   return parsed.data;
+}
+
+export function releaseOf({ orderUsage }: { readonly orderUsage?: OrderUsage }): OrderRelease | null {
+  if (orderUsage === undefined) return null;
+  return { ...parseOrderUsage(orderUsage), ownBuyer: true };
 }

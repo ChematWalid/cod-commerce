@@ -169,7 +169,7 @@ describe('bringing all stock into one location', () => {
     for (const variantId of variantIds) expect(await world.places(variantId)).toEqual({ [rest]: 20 });
   });
 
-  it('takes the units of a deleted product too, by its SKU', async () => {
+  it('takes the units of a deleted product too', async () => {
     await world.transfer(VARIANT, [rest, depot], 4);
     world.deleted.add(VARIANT);
     world.movements.length = 0;
@@ -177,7 +177,7 @@ describe('bringing all stock into one location', () => {
     expect(await world.consolidate(rest)).toBe(0);
 
     expect(await world.places(VARIANT)).toEqual({ [rest]: 10 });
-    expect(world.movements[0]?.item.name).toBe(`S${VARIANT}`);
+    expect(world.movements[0]?.item.name).toBe(`V${VARIANT}`);
   });
 
   it('leaves out a variant whose count stopped meanwhile', async () => {

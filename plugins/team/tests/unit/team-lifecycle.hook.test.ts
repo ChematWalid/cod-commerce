@@ -1,5 +1,5 @@
-import { asOperationContext as asTenancyContext, type TenantLifecycleHook } from '@cod/plugin-tenancy';
-import { toBusinessId, toStoreId } from '@cod/shared';
+import { asOperationContext as asTenancyContext } from '@cod/plugin-tenancy';
+import { toBusinessId } from '@cod/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { TeamConvergeService } from '../../application/converge-members.service';
 import { TeamLifecycleHook } from '../../infrastructure/team-lifecycle.hook';
@@ -35,17 +35,5 @@ describe('TeamLifecycleHook', () => {
 
     // Assert
     expect(adoptAdministrators).toHaveBeenCalledWith(ctx, { businessId }, [9]);
-  });
-
-  it('does nothing when a store opens', async () => {
-    // Arrange
-    const { hook, adoptAdministrators } = setUp();
-    const asRegistered: TenantLifecycleHook = hook;
-
-    // Act
-    await asRegistered.storeCreated(ctx, { businessId, storeId: toStoreId('11'), channelId: 4 });
-
-    // Assert
-    expect(adoptAdministrators).not.toHaveBeenCalled();
   });
 });

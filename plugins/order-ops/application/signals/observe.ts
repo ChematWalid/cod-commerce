@@ -1,4 +1,4 @@
-import type { CallEnded, OrderFlowSignals } from '../../domain/ports/order-signals.port';
+import type { CallEnded, OrderFlowSignals, RepriceDrift } from '../../domain/ports/order-signals.port';
 import { ORDER_OPS_SPANS, OUTCOME_OK } from '../../domain/signals/constants';
 import { type EditKind, outcomeOf } from '../../domain/signals/classify';
 
@@ -10,7 +10,7 @@ export const secondsSince = (started: number): number => (performance.now() - st
 /** What an edit learns on its way, for the one signal it ends with. */
 export interface EditSeen {
   kinds: readonly EditKind[];
-  drift: number | null;
+  drift: RepriceDrift | null;
   upsellSwitch: boolean;
 }
 

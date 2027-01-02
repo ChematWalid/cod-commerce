@@ -67,6 +67,9 @@ export class CodOrderItemEntity extends TenantEntity {
   @Column({ ...CORE_ID_COLUMN, nullable: true })
   parentVariantId!: string | null;
 
+  @Column({ type: 'text', nullable: true })
+  variantName!: string | null;
+
   @ManyToOne(() => CodOrderEntity, { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([
     { name: 'businessId', referencedColumnName: 'businessId' },

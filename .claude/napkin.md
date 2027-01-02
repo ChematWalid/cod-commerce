@@ -112,7 +112,7 @@ Curated runbook for every Claude session in this repo (ADR 0019). Read it first,
     Vendure owns the table name `customer`: name plugin tables `cod_<thing>`. `pnpm migration:generate` fails at HEAD (`packages/shared` does not load under ts-node): generate through a throwaway vitest test against your own Postgres (2026-12-19).
 10. **[2026-12-29] CI cuts each integration job at 10 minutes; a plugin whose suites outgrow it looks hung**
     Do instead: before a job passes about 7 minutes, split it in `packages/config/tests/integration-matrix.ts` and the same way in `ci.yml`: `shardedSuite`, or `slowFilesThenRest` when a few files take most of the time (`profit`, 2027-01-02). A suite that loads `InventoryPlugin` runs `STORE_FIRST_LOCATION_SQL` after boot (the store trigger lives in a migration, which a synchronized schema skips).
-    Integration worker numbers are unique and at most 1023; inventory uses 451-454, 459, 468-476, 890-899, 930-932 and 979 (2027-01-02). Look for a free one with `git grep` first.
+    Integration worker numbers are unique and at most 1023; inventory and catalog use 430-435, 451-454, 459, 468-476, 890-899, 930-932 and 979 (2027-01-02). Look for a free one with `git grep` first.
     A query-speed test needs a table so large that reading it whole costs more than the index (50,000 rows, not 5,000), and prints the plan when it fails (2027-01-02).
     The carrier kits make each call look an hour old, and after 15 minutes "no such parcel" is proof: an automatic check in a test may settle a parcel before the member does (2027-01-02).
 

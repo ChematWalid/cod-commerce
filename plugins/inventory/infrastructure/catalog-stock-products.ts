@@ -11,7 +11,14 @@ import { CATALOG_ERROR_CODES, DomainError, type StoreId, type TenantScope, toSto
 import { Injectable } from '@nestjs/common';
 import type { PackedProduct } from '../domain/errors';
 import type { PackagedProducts } from '../domain/ports/packaging.port';
-import type { SkuHolder, StockCaller, StockProducts, StockVariant, StoreScope } from '../domain/ports/stock-desk.port';
+import type {
+  KeptVariant,
+  SkuHolder,
+  StockCaller,
+  StockProducts,
+  StockVariant,
+  StoreScope,
+} from '../domain/ports/stock-desk.port';
 import { contextOf } from './scope-context';
 
 const storeScopeOf = ({ scope, storeId }: StoreScope): TenantScope & { readonly storeId: StoreId } => ({
@@ -25,6 +32,13 @@ function holderOf(match: SkuMatch): SkuHolder {
   return { kind: 'one', variantId: String(match.variantId) };
 }
 
+type VariantRows = Awaited<ReturnType<CatalogStockVariants['withRemoved']>>;
+
+const keptVariantsAmong = (rows: VariantRows): ReadonlyMap<string, KeptVariant> =>
+  new Map(
+    [...rows].map(([variantId, { productType, ...row }]) => [variantId, { ...row, isPack: productType === 'pack' }]),
+  );
+
 @Injectable()
 export class CatalogStockProducts implements StockProducts, PackagedProducts {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
@@ -37,13 +51,12 @@ export class CatalogStockProducts implements StockProducts, PackagedProducts {
   ) {}
 
   async variantsOf(caller: StockCaller, variantIds: readonly string[]): Promise<ReadonlyMap<string, StockVariant>> {
-    const rows = await this.variants.of(contextOf(caller.scope), storeScopeOf(caller), variantIds);
-    return new Map(
-      [...rows].map(([variantId, { productType, productId, name, sku }]) => [
-        variantId,
-        { variantId, productId, name, sku, isPack: productType === 'pack' },
-      ]),
-    );
+    return keptVariantsAmong(await this.variants.of(contextOf(caller.scope), storeScopeOf(caller), variantIds));
+  }
+
+  async keptVariantsOf(caller: StockCaller, variantIds: readonly string[]): Promise<ReadonlyMap<string, KeptVariant>> {
+    const rows = await this.variants.withRemoved(contextOf(caller.scope), storeScopeOf(caller), variantIds);
+    return keptVariantsAmong(rows);
   }
 
   async ofSkus(caller: StockCaller, skus: readonly string[]): Promise<ReadonlyMap<string, SkuHolder>> {

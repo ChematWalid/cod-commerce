@@ -47,6 +47,24 @@ describe('OtelTenancySignals', () => {
     expect(added[3]?.name).toBe('tenancy_resolve_host_duration_seconds');
   });
 
+  it('counts a refused archive by its reason and logs which store', () => {
+    const logged = vi.spyOn(Logger, 'info').mockImplementation(() => undefined);
+
+    new OtelTenancySignals().archiveRefused({ businessId: '7', storeId: '11', code: 'returns.store-has-open-returns' });
+
+    expect(added).toEqual([
+      {
+        name: 'tenancy_store_archives_refused_total',
+        value: 1,
+        labels: { reason: 'returns.store-has-open-returns' },
+      },
+    ]);
+    expect(JSON.parse(logged.mock.calls[0]?.[0] ?? '')).toEqual({
+      ...{ event: 'tenancy.store_archive_refused', businessId: '7', storeId: '11' },
+      code: 'returns.store-has-open-returns',
+    });
+  });
+
   it('starts every series at 0', () => {
     // Act
     new OtelTenancySignals().onApplicationBootstrap();

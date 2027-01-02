@@ -45,6 +45,8 @@ import { StockEntryCorrections1800500000000 } from '../../src/migrations/1800500
 import { MissingPricesFilled1800800000000 } from '../../src/migrations/1800800000000-missing-prices-filled';
 import { ParcelHandled1800900000000 } from '../../src/migrations/1800900000000-parcel-handled';
 import { CountDates1800900000002 } from '../../src/migrations/1800900000002-count-dates';
+import { MovedToOption1801000000000 } from '../../src/migrations/1801000000000-moved-to-option';
+import { OrderLineNames1801000000002 } from '../../src/migrations/1801000000002-order-line-names';
 import { statementsOf } from './finance-migration-parity';
 
 const MIGRATIONS = join(__dirname, '../../src/migrations');
@@ -146,6 +148,11 @@ const REFUSING: readonly (readonly [MigrationInterface, readonly string[]])[] = 
   [
     new CountDates1800900000002(),
     ['"inventory_item" WHERE "lastWholeCount" > 0', '"shelf_count" WHERE "lastCount" > 0'],
+  ],
+  [new MovedToOption1801000000000(), [`"inventory_movement" WHERE "reason" = 'moved_to_option'`]],
+  [
+    new OrderLineNames1801000000002(),
+    ['cod_order_item', 'cod_order_item_component'].map((table) => `"${table}" WHERE "variantName" IS NOT NULL`),
   ],
   [new ReturnItemComponent1799500000004(), ['"return_record_item" WHERE "componentId" IS NOT NULL']],
   [

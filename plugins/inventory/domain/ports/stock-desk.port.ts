@@ -21,6 +21,10 @@ export interface StockVariant {
   readonly sku: string;
 }
 
+export interface KeptVariant extends StockVariant {
+  readonly isRemoved: boolean;
+}
+
 export interface StockItem {
   readonly id: string;
   readonly variantId: string;
@@ -41,6 +45,7 @@ export type SkuHolder = { readonly kind: 'one'; readonly variantId: string } | {
 /** A store's own products; ids of any other store are left out. */
 export interface StockProducts {
   variantsOf(caller: StockCaller, variantIds: readonly string[]): Promise<ReadonlyMap<string, StockVariant>>;
+  keptVariantsOf(caller: StockCaller, variantIds: readonly string[]): Promise<ReadonlyMap<string, KeptVariant>>;
   ofSkus(caller: StockCaller, skus: readonly string[]): Promise<ReadonlyMap<string, SkuHolder>>;
   productsInPack(caller: StockCaller, packProductId: string): Promise<readonly PackedProduct[]>;
   lockIfThere(caller: StockCaller, productId: string): Promise<void>;
@@ -56,7 +61,7 @@ export interface CountedShelf extends Shelf {
 
 export interface StockItemBook {
   findById(caller: StockCaller, itemId: string): Promise<StockItem | null>;
-  ofVariants(caller: StockCaller, variantIds: readonly string[]): Promise<readonly StockItem[]>;
+  ofVariants(store: StoreScope, variantIds: readonly string[]): Promise<readonly StockItem[]>;
   startCounting(caller: StockCaller, variant: StockVariant): Promise<StockItem>;
   change(
     caller: StockCaller,

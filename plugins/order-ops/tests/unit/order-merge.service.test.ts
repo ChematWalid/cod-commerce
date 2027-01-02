@@ -76,7 +76,8 @@ describe('OrderMergeService (D4801–D4810)', () => {
       { variantId: '90', quantity: 1, contents: blue },
       { variantId: '90', quantity: 1, contents: red },
     ]);
-    expect(world.accepted).toEqual([[aRecordedPack(red)], [aRecordedPack(red)]]);
+    const taken = { items: [{ variantId: '90', contents: red }], recordedContents: [aRecordedPack(red)] };
+    expect(world.merged).toMatchObject([taken, taken]);
   });
 
   it('edits the kept order with both carts, no buyer and no shipping source, so a manual price stays', async () => {

@@ -85,6 +85,17 @@ describe('editor patch', () => {
     ]);
   });
 
+  it('sends what an old variant becomes, with the edits of that variant', () => {
+    const options = [{ name: 'Model', values: ['One'] }];
+    const variants = saved.variants.map((row) => ({ ...row, sku: `${row.sku}-X` }));
+    const becomes = [{ variantId: '101', optionValues: ['One'] }];
+
+    const patch = patchOf(saved, { ...saved, options, variants }, becomes);
+
+    expect(patch).toEqual({ optionGroups: options, variants: [{ id: '101', sku: 'RUN-1-X' }], becomes });
+    expect(productPatchSchema.safeParse(patch).success).toBe(true);
+  });
+
   it('builds a create input the shared schema accepts, with the options and full settings', () => {
     // Arrange
     const form = {

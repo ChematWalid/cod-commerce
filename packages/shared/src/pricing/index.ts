@@ -5,6 +5,7 @@ export * from './channels';
 export * from './reasons';
 export * from './error-codes';
 export * from './pack-contents';
+export * from './agreed-goods';
 export * from './quote-request';
 export * from './line-problems';
 export * from './quote';

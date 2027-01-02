@@ -27,6 +27,7 @@ export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   missing_damaged: 'inventory.reason-missing-damaged',
   missing_written_off: 'inventory.reason-missing-written-off',
   transfer: 'inventory.reason-transfer',
+  moved_to_option: 'inventory.reason-moved-to-option',
   entry_corrected: 'inventory.reason-entry-corrected',
   found_after_count: 'inventory.reason-found-after-count',
 };
@@ -35,6 +36,9 @@ export const reasonLabelIdOf = ({ reason, direction }: Pick<StockEntryView, 'rea
   reason === 'missing_written_off' && direction === 'in'
     ? 'inventory.reason-write-off-undone'
     : REASON_LABEL_IDS[reason];
+
+export const otherOptionIdOf = ({ direction }: Pick<StockEntryView, 'direction'>): string =>
+  direction === 'in' ? 'inventory.entry-from-option' : 'inventory.entry-to-option';
 
 export const STATUS_LABEL_IDS: Readonly<Record<StockStatus, string>> = {
   low: 'inventory.status-low',

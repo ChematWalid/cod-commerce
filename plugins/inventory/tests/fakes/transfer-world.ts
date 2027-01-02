@@ -2,7 +2,7 @@ import { toSnowflake } from '@cod/shared';
 import { TransferStockService } from '../../application/locations/transfer-stock.service';
 import type { LocationActivity } from '../../domain/ports/locations.port';
 import type { MovementDraft } from '../../domain/ports/movement-recorder.port';
-import type { StockActivity, StockItem, StockRequest, StockVariant } from '../../domain/ports/stock-desk.port';
+import type { KeptVariant, StockActivity, StockItem, StockRequest } from '../../domain/ports/stock-desk.port';
 import { LocationWorld } from './location-world';
 import { RequestKeys } from './request-keys';
 import { CALLER } from './stock-world';
@@ -19,7 +19,7 @@ export class TransferWorld {
   private readonly requests = new RequestKeys('8');
   private lastId = 0;
   private readonly service = new TransferStockService({
-    products: { variantsOf: (_caller, ids) => Promise.resolve(this.liveAmong(ids)) },
+    products: { keptVariantsOf: (_caller, ids) => Promise.resolve(this.keptAmong(ids)) },
     shelf: {
       lock: (_scope, ids) => {
         this.locked.push(...ids);
@@ -76,12 +76,15 @@ export class TransferWorld {
     return Object.fromEntries((await this.locationWorld.book.atPlace(CALLER, [variantId])).get(variantId) ?? []);
   }
 
-  private liveAmong(ids: readonly string[]): ReadonlyMap<string, StockVariant> {
-    const live = this.variantIds.filter((id) => ids.includes(id) && !this.deleted.has(id));
+  private keptAmong(ids: readonly string[]): ReadonlyMap<string, KeptVariant> {
+    const kept = this.variantIds.filter((id) => ids.includes(id));
     return new Map(
-      live.map((variantId) => [
+      kept.map((variantId) => [
         variantId,
-        { variantId, productId: `1${variantId}`, isPack: false, name: `V${variantId}`, sku: `S${variantId}` },
+        {
+          ...{ variantId, productId: `1${variantId}`, isPack: false, name: `V${variantId}`, sku: `S${variantId}` },
+          isRemoved: this.deleted.has(variantId),
+        },
       ]),
     );
   }

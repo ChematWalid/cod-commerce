@@ -1,8 +1,10 @@
 import type { ProductChangeKind, SoldOutBehavior, TenantScope } from '@cod/shared';
 import type { ProductPorts } from '../../application/catalog-ports';
-import { OrderManagerCheckRegistry } from '../../application/order-manager-check.registry';
+import { RegisteredOnce } from '../../application/registered-once';
 import type { CoreId } from '../../domain/core-id';
 import type { OperationContext } from '../../domain/ports/operation-context';
+import type { OrderManagerCheck } from '../../domain/ports/order-manager-check.port';
+import type { StockGuard } from '../../domain/ports/stock-guard.port';
 import type { ActiveStore } from '../../domain/ports/store-settings.port';
 import { CollectionMembershipRegistry } from '../../infrastructure/collection-membership-registry';
 import type { StoreScope } from '../../domain/store-scope';
@@ -44,7 +46,8 @@ export class ProductWorld {
   /** The membership the use cases read: the table above until a test registers a source (D2309). */
   readonly membership = new CollectionMembershipRegistry(this.collections);
   /** Where a test registers a fake team check (D2114); empty by default, like a server without team. */
-  readonly orderManagerChecks = new OrderManagerCheckRegistry();
+  readonly orderManagerChecks = new RegisteredOnce<OrderManagerCheck>('An order manager check');
+  readonly stockGuard = new RegisteredOnce<StockGuard>('A stock guard');
   readonly events: PublishedEvent[] = [];
   /** The store each store context resolves to for public reads (D2142); none until {@link openStore}. */
   private readonly activeStores = new Map<string, ActiveStore>();
@@ -123,6 +126,7 @@ export class ProductWorld {
     },
     orderManagers: this.orderManagerChecks,
     saleStates: this.saleStates,
+    stock: this.stockGuard,
     stores: {
       activeStoreOf: (ctx) => Promise.resolve(this.activeStores.get(storeOf(ctx))),
       isChannelOf: (ctx, scope) => Promise.resolve(storeOf(ctx) === scope.storeId),

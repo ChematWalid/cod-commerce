@@ -102,6 +102,23 @@ describe('stock tells when a pack falls short (D6715)', { timeout: TEST_TIMEOUT_
     expect([toldBack, await isSoldOut(pack)]).toEqual([1, [false, false]]);
   });
 
+  it('goes on with the option its product became: 5 fill a pack of 2, and 1 left of it does not', async () => {
+    const shirt = await countedShirt('Now in sizes', 5);
+    const pack = await packOf('Now in sizes', [shirt.variantId], 2);
+
+    await sale.save(shirt.productId, {
+      optionGroups: [{ name: 'Size', values: ['S', 'M'] }],
+      becomes: [{ variantId: shirt.variantId, optionValues: ['S'] }],
+    });
+    const afterTheChange = await isSoldOut(pack);
+    await kit.ordered(shirt.variantId, 4);
+
+    expect([afterTheChange, await isSoldOut(pack)]).toEqual([
+      [false, false],
+      [true, true],
+    ]);
+  });
+
   it('from 5 to 4 tells nothing', async () => {
     const shirt = await countedShirt('Five to four', 5);
     const pack = await packOf('Five to four', [shirt.variantId], 4);

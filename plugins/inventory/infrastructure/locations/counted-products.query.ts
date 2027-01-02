@@ -6,8 +6,6 @@ import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { InventoryMovementEntity } from '../inventory-movement.entity';
 
 const NAMED_BY_A_MEMBER: readonly StockReason[] = ['received', ...COUNT_STOCK_REASONS];
-const EXISTING_VARIANT = 'variant.id = movement."variantId" AND variant."deletedAt" IS NULL';
-const EXISTING_PRODUCT = 'product.id = variant."productId" AND product."deletedAt" IS NULL';
 
 @Injectable()
 export class CountedProductsQuery implements CountedProducts {
@@ -17,10 +15,8 @@ export class CountedProductsQuery implements CountedProducts {
     this.movements = repositories.for(InventoryMovementEntity);
   }
 
-  async namesOfExisting({ scope, storeId }: StoreScope, variantIds: readonly string[]) {
+  async namesOf({ scope, storeId }: StoreScope, variantIds: readonly string[]) {
     const rows = await tenantQuery(scope, this.movements, 'movement')
-      .innerJoin('product_variant', 'variant', EXISTING_VARIANT)
-      .innerJoin('product', 'product', EXISTING_PRODUCT)
       .andWhere('movement.storeId = :storeId AND movement.variantId = ANY(:variantIds)', {
         storeId,
         variantIds: [...variantIds],
