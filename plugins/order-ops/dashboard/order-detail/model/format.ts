@@ -13,13 +13,6 @@ export function formatDateTime(iso: string, language: string): string {
   return new Intl.DateTimeFormat(tagOf(language), { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-/** The value for a `datetime-local` input from an ISO instant, in the browser's time zone. */
-export function localInputValueOf(iso: string): string {
-  const date = new Date(iso);
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 /** The ISO instant of a `datetime-local` value, or null when it is empty or no date. */
 export function isoOfLocalInput(value: string): string | null {
   if (value === '') return null;

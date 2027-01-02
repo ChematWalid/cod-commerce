@@ -1,9 +1,8 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
 import type { AdjustStockBody } from '@cod/shared';
 import { useState } from 'react';
 import { adjustBodyOf, FIRST_ADJUST_FORM } from '../model/adjust-form';
 import { useItemWrite } from './use-item-write';
-import { useRequestKey } from './use-request-key';
 
 interface AdjustTarget {
   readonly path: string;

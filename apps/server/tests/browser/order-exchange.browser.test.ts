@@ -78,7 +78,7 @@ describe('exchange from the order page', () => {
     await openMenu(page, delivered);
     await page.getByRole('menuitem', { name: 'سلع ستعود' }).click();
     const dialog = page.getByTestId('order-goods-back');
-    await dialog.getByText('المبالغ المردودة لا تُتابَع بعد.').waitFor();
+    await dialog.getByText('يظهر المبلغ المسترد في المالية').waitFor();
     await dialog.getByRole('button', { name: 'نعم، دُفع كل شيء' }).click();
     const submit = dialog.getByRole('button', { name: 'فتح المرتجع' });
     await dialog.getByText('اختاروا ما الذي سيرجع.').waitFor();

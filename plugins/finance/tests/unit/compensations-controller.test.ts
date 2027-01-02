@@ -5,6 +5,7 @@ import { CompensationsController } from '../../api/dues/compensations.controller
 import type { FinanceDesk } from '../../api/finance-desk';
 import type { FinanceGate } from '../../api/finance-gate';
 import { CompensationListService } from '../../application/dues/compensation-list.service';
+import { NamedMembers } from '../../application/named-members.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import { compensationWorld, PAID_AT } from '../fakes/compensation-world';
@@ -31,6 +32,7 @@ async function correcting(seesBalances: boolean) {
     new CompensationListService(world.ports),
     service,
     new OverdraftCheck(wallets.ports),
+    new NamedMembers({ namesOf: () => Promise.resolve(new Map()) }),
   );
   const correction = { kind: 'correction', correctsId, note: 'typed wrong', idempotencyKey: randomUUID() };
   const correct = (amount: number) => controller.record(CTX, firstId(), { ...correction, amount });

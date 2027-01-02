@@ -1,10 +1,11 @@
 import { type StoreScope, TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { localMinuteOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { EditorDialog } from '../../../components/editor-dialog';
 import { useDetailForm } from '../../hooks/use-detail-form';
 import { FIELD_ERROR_IDS, scheduleFormErrors } from '../../model/forms';
-import { isoOfLocalInput, localInputValueOf } from '../../model/format';
+import { isoOfLocalInput } from '../../model/format';
 import { scheduleOrder } from '../../writes';
 
 interface ScheduleDialogProps {
@@ -19,7 +20,7 @@ interface ScheduleDialogProps {
 export function ScheduleDialog({ scope, orderId, scheduledAt, onClose }: ScheduleDialogProps): ReactNode {
   const { i18n } = useLingui();
   const { form, errors, errorId, pending, change, onSave } = useDetailForm({
-    initial: { when: scheduledAt === null ? '' : localInputValueOf(scheduledAt) },
+    initial: { when: scheduledAt === null ? '' : localMinuteOf(new Date(scheduledAt)) },
     errorsOf: ({ when }) => scheduleFormErrors(when),
     write: ({ when }) => scheduleOrder(scope, orderId, isoOfLocalInput(when) ?? ''),
     doneId: 'order-ops.detail-scheduled',

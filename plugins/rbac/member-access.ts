@@ -19,3 +19,4 @@ export type { ActivityEntryInput } from './domain/activity';
 export { requestOrigin } from './api/request-origin';
 export { ActivityRecordEvent } from './infrastructure/activity-record.event';
 export { asOperationContext, type OperationContext } from './domain/ports/operation-context';
+export { VendureActorDirectory } from './infrastructure/vendure-actor-directory';
