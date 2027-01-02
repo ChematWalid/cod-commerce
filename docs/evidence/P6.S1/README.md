@@ -1,11 +1,12 @@
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, parcels in doubt, orders of found parcels, missing units)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, orders of a product no longer sold, parcels in doubt, orders of found parcels, missing units)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S1.sh` (with `P6.S1-api.sh`, `P6.S1-stock-reads.sh`, `P6.S1-stock-sheet.sh` and
-`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs`, `P6.S1-short-stock.sh`, `P6.S1-short-stock-screens.mjs`, `P6.S1-in-doubt.sh`, `P6.S1-count-in-doubt.sh`, `P6.S1-found-order.sh`, `P6.S1-found-order-screens.mjs`, `P6.S1-stock-screens.sh`, `P6.S1-stock-screens.mjs`, `P6.S1-in-doubt-screens.mjs`, `P6.S1-missing.sh`, `P6.S1-missing-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
+`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs`, `P6.S1-short-stock.sh`, `P6.S1-short-stock-screens.mjs`, `P6.S1-gone-products.sh`, `P6.S1-gone-products-screens.mjs`, `P6.S1-in-doubt.sh`, `P6.S1-count-in-doubt.sh`, `P6.S1-found-order.sh`, `P6.S1-found-order-screens.mjs`, `P6.S1-stock-screens.sh`, `P6.S1-stock-screens.mjs`, `P6.S1-in-doubt-screens.mjs`, `P6.S1-missing.sh`, `P6.S1-missing-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
 
 - one stock total, to reach the largest countable figure;
+- delivery to two wilayas, switched off and on again;
 - the last report of two parcels, 20 days back in one statement, so that their carrier has been silent long enough;
 - the day some units went missing, 12 days back;
 - the number a carrier found for four parcels, because the synthetic carrier can't be asked about a parcel by our reference.
@@ -16,7 +17,7 @@ Set by SQL, because a run can't wait for it:
 
 [`ops/outbox-retry.md`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
-- Image tagged `cod-platform:evidence-974c70cb`, last image-relevant commit `974c70cb32464a5c0f4fd3f2a368d3ca31dc0e61`.
+- Image tagged `cod-platform:evidence-f0f14ab9`, last image-relevant commit `f0f14ab96b356684fa84be9a67b3cc14be67198d`.
 
 ## Screens
 
@@ -48,6 +49,15 @@ Short on stock, `screens/short-<screen>-{ar,en}-{desktop,mobile}.png`, desktop a
 | `confirm` | The question before a short order is confirmed |
 | `bulk` | The same before several orders are confirmed |
 | `dispatch` | A dispatch refused because the stock is gone |
+
+A product no longer sold, `screens/gone-product-<screen>-{ar,en}-{desktop,mobile}.png`, desktop and 375 px. Nothing is saved while they are taken.
+
+| Screen | What it shows |
+| --- | --- |
+| `kept` | The edit form of such an order with another phone: the same total, and why there is no comparison with today's prices |
+| `one-more-refused` | One more of it: refused on its line, and the order can't be saved |
+| `unserved` | The order moved to a wilaya the store does not deliver to: refused, with the reason |
+| `taken-out` | The same form once the product is removed: the new total and the change |
 
 Parcels in doubt, `screens/doubt-<screen>-{ar,en}-{desktop,mobile}.png`, desktop and 390 px.
 
@@ -129,6 +139,8 @@ After each correction the transcripts read the order, its payments, returns, sto
 | [`api/customer-found-parcel.md`](api/customer-found-parcel.md) | GET /customers/:id, with the cash of a found parcel |
 | [`api/dispatch-again-in-doubt.md`](api/dispatch-again-in-doubt.md) | POST /orders/dispatch, again while a parcel is in doubt |
 | [`api/dispatch-short.md`](api/dispatch-short.md) | POST /orders/dispatch/preflight and /orders/dispatch, short on stock |
+| [`api/edit-delivery.md`](api/edit-delivery.md) | POST /orders/:id/edit-preview and /edit, a place without a delivery price |
+| [`api/edit-gone-product.md`](api/edit-gone-product.md) | POST /orders/:id/edit-preview and /edit, a product no longer sold |
 | [`api/edit.md`](api/edit.md) | PATCH /inventory/:id |
 | [`api/export.md`](api/export.md) | GET /inventory/export |
 | [`api/found-parcel-order.md`](api/found-parcel-order.md) | A found parcel gets its own order |
