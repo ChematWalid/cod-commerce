@@ -1,6 +1,12 @@
-import { isolateLtr, MONEY_MAX_DZD, STOCK_QUANTITY_MAX, type StockSheetProblem } from '@cod/shared';
-import { beingSentWords, inDoubtWords, packWords, separatorOf, unfinishedWords, waitingWords } from './errors';
-import type { Words } from './words';
+import {
+  isolateLtr,
+  MONEY_MAX_DZD,
+  separatorOf,
+  STOCK_QUANTITY_MAX,
+  type StockSheetProblem,
+  type Words,
+} from '@cod/shared';
+import { beingSentWords, inDoubtWords, packWords, unfinishedWords, waitingWords } from './errors';
 
 type WordsOf = (problem: StockSheetProblem, language: string) => Words;
 
@@ -28,6 +34,9 @@ const WORDS_OF_PROBLEM: Readonly<Record<StockSheetProblem['problem'], WordsOf>> 
   'shipment-unfinished': ({ orderNumber = null }) => unfinishedWords(orderNumber),
   'stock-moved': () => ({ id: 'inventory.row-stock-moved' }),
   'held-elsewhere': () => ({ id: 'inventory.row-held-elsewhere' }),
+  'location-not-found': () => ({ id: 'inventory.row-location-not-found' }),
+  'location-ambiguous': () => ({ id: 'inventory.row-location-ambiguous' }),
+  'figures-differ': () => ({ id: 'inventory.row-figures-differ' }),
 };
 
 export const leftOutWordsOf: WordsOf = (problem, language) => WORDS_OF_PROBLEM[problem.problem](problem, language);

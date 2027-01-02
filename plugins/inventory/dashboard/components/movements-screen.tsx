@@ -5,12 +5,15 @@ import type { ReactNode } from 'react';
 import { MOVEMENTS_PAGE_TEST_ID, STOCK_KEYS } from '../constants';
 import { usePageStep } from '../hooks/use-page-step';
 import { type SearchState, useMovementsSearch } from '../hooks/use-search-state';
+import { useLocationFilter } from '../hooks/use-locations';
 import { useStockStores } from '../hooks/use-stock-stores';
 import { isNarrowed, movementsParamsOf, type MovementsSearch, NO_FILTERS } from '../model/movements-search';
 import { useMovements } from '../queries';
 import { LoadError, LoadingRows, NoMatch, Pages } from './list-states';
 import { MovementsFilters } from './movements-filters';
 import { MovementsList } from './movements-list';
+
+const NOTHING_HELD: ReadonlySet<string> = new Set();
 
 interface MovementsBodyProps extends SearchState<MovementsSearch> {
   readonly page: ReturnType<typeof useMovements>;
@@ -55,6 +58,7 @@ export function MovementsScreen({ scope }: { readonly scope: StoreScope | null }
   const held = useHeldPermissions(scope);
   const stores = useStockStores(scope?.storeId, state.search.stores);
   const { storeIds } = stores;
+  const locations = useLocationFilter(scope, stores.choice === undefined ? held : NOTHING_HELD);
   const page = useMovements(scope, storeIds === null ? null : movementsParamsOf(state.search, storeIds));
   return (
     <div data-testid={MOVEMENTS_PAGE_TEST_ID} className="@container grid grid-cols-1 gap-4">
@@ -62,6 +66,7 @@ export function MovementsScreen({ scope }: { readonly scope: StoreScope | null }
         {...state}
         scope={scope}
         stores={stores}
+        locations={locations}
         mayPick={held.has(STOCK_KEYS.viewProducts)}
         itemName={page.isPlaceholderData ? undefined : page.data?.items[0]?.itemName}
       />

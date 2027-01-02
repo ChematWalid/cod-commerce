@@ -177,6 +177,22 @@ describe('correcting a billed return fee', () => {
   });
 });
 
+describe('what a corrected charge tells', () => {
+  it('is its ids and kind once, and nothing when it is right already', async () => {
+    const { correct, corrections, feeId, carrierAccountId } = desk();
+
+    const correction = await correct(150);
+    await correct(150);
+
+    expect(corrections).toEqual([
+      {
+        ...{ kind: 'fee-correction', entryId: correction?.id, aboutEntryId: feeId, carrierAccountId },
+        ...{ storeId: null, codOrderId: null, parcelId: null },
+      },
+    ]);
+  });
+});
+
 describe('the charges of a carrier', () => {
   it('come newest first, with the open sum over the whole list and the next position', async () => {
     const { pay, ports, carrierAccountId } = desk();

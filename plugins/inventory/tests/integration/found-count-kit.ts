@@ -14,11 +14,31 @@ export interface LostParcel {
   readonly itemId: string;
 }
 
+type StockKit = ReturnType<typeof orderStockKit>;
+type OrderKit = ReturnType<typeof foundOrderKit>;
+type HistoryRow = Awaited<ReturnType<StockKit['historyOf']>>[number];
+
+interface FoundCountKit {
+  readonly kit: StockKit;
+  readonly doubts: ReturnType<typeof parcelDoubtKit>;
+  readonly found: OrderKit;
+  readonly stock: ReturnType<typeof stockApiKit>;
+  readonly unconfirmed: ReturnType<typeof takeoverKit>['unconfirmed'];
+  readonly onShelf: (variantId: string) => Promise<number>;
+  readonly count: (itemId: string, delta: number, at?: { readonly locationId?: string }) => Promise<void>;
+  readonly tenOnTheShelf: (title: string, isAtCarrier?: boolean) => Promise<LostParcel>;
+  readonly givenBack: (title: string, counted: number | null) => Promise<LostParcel>;
+  readonly madeFor: (lost: LostParcel) => ReturnType<OrderKit['foundByTheCarrier']>;
+  readonly reasonsOf: (order: ConfirmedOrder) => Promise<HistoryRow[keyof HistoryRow][][]>;
+  readonly sentOnce: (order: ConfirmedOrder) => Promise<string>;
+  readonly sentAgain: (title: string) => Promise<LostParcel & { readonly second: string }>;
+}
+
 export function foundCountKit(
   suite: ReturnType<typeof orderStockSuite>,
   dispatching: ReturnType<typeof dispatchKit>,
   orders: ReturnType<typeof orderEditKit>,
-) {
+): FoundCountKit {
   const kit = orderStockKit(suite, dispatching, orders);
   const doubts = parcelDoubtKit(suite, dispatching, kit);
   const found = foundOrderKit(dispatching, kit, doubts);
@@ -49,7 +69,7 @@ export function foundCountKit(
     await kit.consume(made);
     return made;
   };
-  const reasonsOf = async (order: Parameters<typeof kit.historyOf>[0]) =>
+  const reasonsOf = async (order: ConfirmedOrder) =>
     (await kit.historyOf(order)).map(({ reason, direction, quantity }) => [reason, direction, quantity]).sort();
   const sentOnce = async ({ codOrderId }: ConfirmedOrder): Promise<string> => {
     const agentId = await dispatching.account('finds');

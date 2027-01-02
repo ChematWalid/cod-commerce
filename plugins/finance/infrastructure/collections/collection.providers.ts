@@ -4,6 +4,7 @@ import { CollectionListService } from '../../application/collections/collection-
 import type { CollectionPorts } from '../../application/collections/collection-ports';
 import { HeldCashService } from '../../application/collections/held-cash.service';
 import { OpeningBalanceService } from '../../application/collections/opening-balance.service';
+import { PreviewCollectionService } from '../../application/collections/preview-collection.service';
 import { RecordCollectionService } from '../../application/collections/record-collection.service';
 import { ReleaseDeliveryService } from '../../application/collections/release-delivery.service';
 import { UndoCollectionService } from '../../application/collections/undo-collection.service';
@@ -26,6 +27,7 @@ const COLLECTION_PORTS = Symbol('CollectionPorts');
 
 const SERVICES = [
   HeldCashService,
+  PreviewCollectionService,
   RecordCollectionService,
   OpeningBalanceService,
   UndoCollectionService,
@@ -57,9 +59,8 @@ export const COLLECTION_PROVIDERS: Provider[] = [
   EndCorrectedConsumer,
   {
     provide: VoidEndService,
-    useFactory: (orders: HeldCashAdapter, fees: ReverseReturnFeeService, deliveries: ReleaseDeliveryService) =>
-      new VoidEndService(orders, fees, deliveries),
-    inject: [HeldCashAdapter, ReverseReturnFeeService, ReleaseDeliveryService],
+    useFactory: (...parts: ConstructorParameters<typeof VoidEndService>) => new VoidEndService(...parts),
+    inject: [HeldCashAdapter, ReverseReturnFeeService, ReleaseDeliveryService, OtelCollectionSignals],
   },
   {
     provide: COLLECTION_PORTS,

@@ -1,4 +1,5 @@
 import type { Provider } from '@nestjs/common';
+import { LocationBook } from '../application/locations/location-book.service';
 import { CountStockService } from '../application/count-stock.service';
 import { ApplySheetService } from '../application/sheet/apply-sheet.service';
 import { ExportStockService } from '../application/sheet/export-stock.service';
@@ -30,8 +31,8 @@ export const STOCK_SHEET_PROVIDERS: Provider[] = [
   },
   {
     provide: ExportStockService,
-    useFactory: (rows: StockRowsQuery, files: StockSheetFiles, activity: StockActivityAdapter) =>
-      new ExportStockService({ rows, files, activity }),
-    inject: [StockRowsQuery, SHEET_FILES, StockActivityAdapter],
+    useFactory: (rows: StockRowsQuery, files: StockSheetFiles, activity: StockActivityAdapter, places: LocationBook) =>
+      new ExportStockService({ rows, files, activity, places }),
+    inject: [StockRowsQuery, SHEET_FILES, StockActivityAdapter, LocationBook],
   },
 ];

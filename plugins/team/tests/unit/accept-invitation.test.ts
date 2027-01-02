@@ -192,7 +192,6 @@ describe('AcceptInvitationService', () => {
       roleIds: GRANT.roleIds,
       storeAccess: 'selected',
       storeIds: GRANT.storeIds,
-      baseSalary: 0,
       commissionConfigIds: [],
       locale: 'en',
     });

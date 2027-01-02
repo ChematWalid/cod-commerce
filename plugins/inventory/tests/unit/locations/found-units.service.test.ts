@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FoundUnits } from '../../../application/locations/found-units.service';
-import type { ParcelOut } from '../../../domain/locations/found-units';
+import type { ParcelOut } from '../../../domain/locations/parcel-out';
 import type { BucketCounts, MovementDraft } from '../../../domain/ports/movement-recorder.port';
 import type { PlacedMove } from '../../../domain/ports/placed-moves.port';
 import { countsAt, wholeCounts } from '../../fakes/bucket-counts';

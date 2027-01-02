@@ -1,4 +1,4 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, useIsShown } from '@cod/plugin-merchant-shell/shell-api';
 import type { StockSheetPreview } from '@cod/shared';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@vendure/dashboard';
@@ -7,7 +7,6 @@ import { confirmSheet } from '../api';
 import { sheetErrorWordsOf } from '../model/errors';
 import { confirmBodyOf, endWordsOf, runOf, runSheet, type SheetRun, stepOf } from '../model/sheet-run';
 import { useRefreshInventory } from '../queries';
-import { useIsShown } from './use-is-shown';
 import { useWords } from './use-words';
 
 export function useSheetRun(scope: StoreScope | null, preview: StockSheetPreview) {

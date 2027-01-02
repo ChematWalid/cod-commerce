@@ -80,7 +80,7 @@ export interface OrderAssignmentStates {
 
 /** Resolves administrator ids to display names. */
 export interface AdministratorNames {
-  /** The name of each administrator the platform still holds; an unknown id is absent. */
+  /** The name of each member of the scope's business, removed ones too; any other id is absent. */
   namesOf(scope: TenantScope, ids: readonly number[]): Promise<ReadonlyMap<number, string>>;
 }
 

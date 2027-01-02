@@ -29,7 +29,7 @@ export function useGrantOptions(open: boolean, held: ReadonlySet<string>): Grant
       canSeeCommissions: held.has(VIEW_COMMISSIONS_KEY),
       canCreateCommission: seesCommissions && held.has(SET_COMMISSIONS_KEY),
     },
-    loading: queries.some((query) => query.isPending),
+    loading: queries.some((query) => query.isLoading),
     error: queries.find((query) => query.isError)?.error ?? null,
   };
 }

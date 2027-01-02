@@ -1,10 +1,11 @@
 import { RequestTenantScope } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
-import { type Attributes, type Meter, metrics } from '@opentelemetry/api';
-import { type EventBus, Logger, type RequestContext, type VendureEvent } from '@vendure/core';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { metrics } from '@opentelemetry/api';
+import type { RequestContext } from '@vendure/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LedgerEntry } from '../../domain/wallets/ledger-types';
 import { FinanceSignals } from '../../infrastructure/finance.signals';
+import { committingBus, recordedSignals } from '../fakes/signal-recorder';
 
 const SCOPE = new RequestTenantScope({} as RequestContext, toBusinessId('9'));
 const ENTRY: LedgerEntry = {
@@ -19,48 +20,33 @@ const ENTRY: LedgerEntry = {
 };
 
 function booted() {
-  const pending: VendureEvent[] = [];
-  let deliver: (event: VendureEvent) => void = () => undefined;
-  const bus = {
-    ofType: () => ({
-      subscribe: (handle: (event: VendureEvent) => void) => {
-        deliver = handle;
-      },
-    }),
-    publish: (event: VendureEvent) => {
-      pending.push(event);
-      return Promise.resolve();
-    },
-  } as unknown as EventBus;
+  const recorded = recordedSignals();
+  const { bus, commit } = committingBus();
   const signals = new FinanceSignals(bus);
   signals.onApplicationBootstrap();
-  const commit = () => {
-    pending.forEach(deliver);
-  };
-  return { signals, commit };
+  return { signals, commit, ...recorded };
 }
 
-const added: [string, number, Attributes][] = [];
-const lines: Record<string, unknown>[] = [];
-
-beforeEach(() => {
-  added.length = 0;
-  lines.length = 0;
-  const createCounter = (name: string) => ({
-    add: (value: number, on: Attributes) => added.push([name, value, on]),
-  });
-  vi.spyOn(metrics, 'getMeter').mockReturnValue({ createCounter } as unknown as Meter);
-  vi.spyOn(Logger, 'info').mockImplementation((line) => {
-    lines.push(JSON.parse(line) as Record<string, unknown>);
-  });
-});
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe('finance signals', () => {
+  it('start every type of wallet entry at 0', () => {
+    const { seeded, added } = booted();
+
+    expect(seeded).toEqual(
+      [
+        ...['stock-purchase', 'carrier-payout', 'carrier-charge-paid', 'add-cash', 'spend', 'transfer-in'],
+        ...['transfer-out', 'balance-correction', 'capital-add', 'capital-reduce', 'buyer-refund'],
+        ...['carrier-compensation', 'carrier-compensation-returned', 'undo'],
+      ].map((type) => ['finance_ledger_entries_total', { type }]),
+    );
+    expect(added).toEqual([]);
+  });
+
   it('count a ledger entry once by its type alone, only after the commit', async () => {
-    const { signals, commit } = booted();
+    const { signals, commit, added } = booted();
 
     await signals.posted(SCOPE, '1', ENTRY);
     expect(added).toEqual([]);
@@ -70,7 +56,7 @@ describe('finance signals', () => {
   });
 
   it('log ids, the type and the amount, never a name or a note', async () => {
-    const { signals, commit } = booted();
+    const { signals, commit, lines } = booted();
 
     await signals.posted(SCOPE, '1', ENTRY);
     commit();
@@ -90,20 +76,21 @@ describe('finance signals', () => {
   });
 
   it('warn of an overdrawn wallet with ids alone', () => {
-    const warned = vi.spyOn(Logger, 'warn').mockReturnValue(undefined);
+    const { signals, lines } = booted();
 
-    booted().signals.overdrawn({ businessId: '9', walletId: '7', operationId: '1' });
+    signals.overdrawn({ businessId: '9', walletId: '7', operationId: '1' });
 
-    expect(warned.mock.calls.map(([line]) => JSON.parse(line) as unknown)).toEqual([
-      { event: 'finance.wallet.overdrawn', businessId: '9', walletId: '7', operationId: '1' },
-    ]);
+    expect(lines).toEqual([{ event: 'finance.wallet.overdrawn', businessId: '9', walletId: '7', operationId: '1' }]);
   });
 
   it('still log when the meter fails', async () => {
+    const { bus, commit } = committingBus();
+    const { lines } = recordedSignals();
     vi.spyOn(metrics, 'getMeter').mockImplementation(() => {
       throw new Error('meter');
     });
-    const { signals, commit } = booted();
+    const signals = new FinanceSignals(bus);
+    signals.onApplicationBootstrap();
 
     await signals.posted(SCOPE, '1', ENTRY);
     commit();

@@ -5,8 +5,11 @@ import {
   isolateLtr,
   isolateName,
   STOCK_SHEET_MAX_ROWS,
+  type Words,
+  type RequestFailure,
+  requestFailureOf,
+  separatorOf,
 } from '@cod/shared';
-import type { Words } from './words';
 
 export interface RefusalDetails {
   readonly orderNumber: string | null;
@@ -65,6 +68,8 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.SHEET_CHANGED]: 'inventory.code-sheet-changed',
   [C.SHEET_PRICE_FORBIDDEN]: 'inventory.code-sheet-price-forbidden',
   [C.SHEET_LOW_LEVEL_FORBIDDEN]: 'inventory.code-sheet-low-level-forbidden',
+  [C.SHEET_LOCATION_MISSING]: 'inventory.code-sheet-location-missing',
+  [C.SHEET_LOCATION_FORBIDDEN]: 'inventory.code-sheet-location-forbidden',
   [C.LOCATION_NOT_FOUND]: 'inventory.code-location-not-found',
   [C.LOCATION_CLOSED]: 'inventory.code-location-closed',
   [C.LOCATION_CANNOT_BE_DEFAULT]: 'inventory.code-location-cannot-be-default',
@@ -127,28 +132,24 @@ function codeWordsOf({ code, details }: InventoryApiError, separator: string): W
   return id === undefined ? GENERIC_ERROR : { id };
 }
 
-const FORBIDDEN_STATUS = 403;
-const TOO_MANY_STATUS = 429;
-
-export const isForbidden = (error: unknown): boolean =>
-  error instanceof InventoryApiError && error.status === FORBIDDEN_STATUS;
-
-const NAMED_MESSAGE_IDS: Readonly<Record<string, string>> = {
-  StoreSwitchedError: 'inventory.error-store-switched',
-  TimeoutError: 'inventory.error-no-answer',
-  UploadRefusedError: 'inventory.error-upload-refused',
+const FAILURE_MESSAGE_IDS: Readonly<Record<RequestFailure, string>> = {
+  offline: 'inventory.error-offline',
+  'no-answer': 'inventory.error-no-answer',
+  'store-switched': 'inventory.error-store-switched',
+  'too-many': 'inventory.error-too-many',
+  forbidden: 'inventory.error-forbidden',
 };
 
-export const separatorOf = (language: string): string => (language.startsWith('ar') ? '، ' : ', ');
+export const isForbidden = (error: unknown): boolean => requestFailureOf(error) === 'forbidden';
+
+const isUploadRefused = (error: unknown): boolean => error instanceof Error && error.name === 'UploadRefusedError';
 
 export function errorWordsOf(error: unknown, language: string): Words {
-  if (error instanceof TypeError) return { id: 'inventory.error-offline' };
-  const named = error instanceof Error ? NAMED_MESSAGE_IDS[error.name] : undefined;
-  if (named !== undefined) return { id: named };
-  if (!(error instanceof InventoryApiError)) return GENERIC_ERROR;
-  if (error.status === TOO_MANY_STATUS) return { id: 'inventory.error-too-many' };
-  if (error.code === undefined && isForbidden(error)) return { id: 'inventory.error-forbidden' };
-  return codeWordsOf(error, separatorOf(language));
+  const failure = requestFailureOf(error);
+  const isExplained = error instanceof InventoryApiError && error.code !== undefined;
+  if (failure !== undefined && !(failure === 'forbidden' && isExplained)) return { id: FAILURE_MESSAGE_IDS[failure] };
+  if (isUploadRefused(error)) return { id: 'inventory.error-upload-refused' };
+  return error instanceof InventoryApiError ? codeWordsOf(error, separatorOf(language)) : GENERIC_ERROR;
 }
 
 const LOST_SHEET_CODES: ReadonlySet<string | undefined> = new Set([

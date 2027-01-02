@@ -25,7 +25,7 @@ const READ_LIMITS = { maxRows: 5_000, deadlineAt: Number.MAX_SAFE_INTEGER, now: 
 
 export const seenIn = ({ etag, changes }: StockSheetPreview) => ({
   etag,
-  seen: Object.fromEntries(changes.map(({ variantId, version }) => [seenStockKeyOf({ variantId }), version])),
+  seen: Object.fromEntries(changes.map((change) => [seenStockKeyOf(change), change.version])),
 });
 
 export function stockSheetKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchKit>) {

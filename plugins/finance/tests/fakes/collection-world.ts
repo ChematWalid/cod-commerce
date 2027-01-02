@@ -4,7 +4,7 @@ import type { CollectionPorts } from '../../application/collections/collection-p
 import type { Collection, NewCollection } from '../../domain/collections/collection';
 import { cashOf, heldKeyOf, type HeldOrder, periodOf } from '../../domain/collections/coverage';
 import { ParcelEndUnknownError } from '../../domain/errors';
-import type { CollectionOutcome } from '../../domain/ports/collection-events.port';
+import type { CollectionOutcome, VoidedEndEffect } from '../../domain/ports/collection-events.port';
 import { chargeWorld } from './charge-world';
 
 export interface FakeHeld extends HeldOrder {
@@ -29,7 +29,7 @@ export function collectionWorld() {
   const saved = new Map<string, Collection>();
   const covered = new Map<string, NewCollection>();
   const events: [string, NewCollection][] = [];
-  const outcomes: (CollectionOutcome | 'held-changed')[] = [];
+  const outcomes: (CollectionOutcome | VoidedEndEffect | 'held-changed')[] = [];
   const steps: string[] = [];
   const road: number[] = [];
 
@@ -86,6 +86,7 @@ export function collectionWorld() {
       const all = heldOf(id);
       return Promise.resolve(totalsOf(before === undefined ? all : all.filter(({ endedAt }) => endedAt < before), all));
     },
+    allHeld: (_scope, id) => Promise.resolve(heldOf(id)),
     heldOrders: (_scope, id, { endedBefore, limit }) =>
       Promise.resolve({
         orders: heldOf(id)
@@ -201,9 +202,11 @@ export function collectionWorld() {
     },
     events: { recorded: (_tx, id, collection) => Promise.resolve(void events.push([id, collection])) },
     signals: {
-      traced: (_step, work) => work(),
+      corrected: () => Promise.resolve(),
+      traced: (_tx, _step, work) => work(),
       done: (_tx, outcome) => Promise.resolve(void outcomes.push(outcome)),
       heldChanged: () => void outcomes.push('held-changed'),
+      endVoided: (_tx, effect) => Promise.resolve(void outcomes.push(effect)),
     },
   };
 

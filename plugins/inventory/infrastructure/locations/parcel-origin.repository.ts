@@ -7,7 +7,7 @@ import {
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
-import type { ParcelOut } from '../../domain/locations/found-units';
+import type { ParcelOut } from '../../domain/locations/parcel-out';
 import type { ParcelOrigins, RememberedOrigin } from '../../domain/ports/placed-moves.port';
 import { ParcelOriginEntity } from './parcel-origin.entity';
 

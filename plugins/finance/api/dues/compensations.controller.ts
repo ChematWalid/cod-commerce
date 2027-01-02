@@ -16,6 +16,7 @@ import { Ctx, ForbiddenError, type RequestContext } from '@vendure/core';
 import { CompensationListService } from '../../application/dues/compensation-list.service';
 import { compensationView } from '../../application/dues/compensation-view';
 import { RecordCompensationEntryService } from '../../application/dues/record-compensation-entry.service';
+import { NamedMembers } from '../../application/named-members.service';
 import type { Operation } from '../../application/once';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import type { AmountChange } from '../../domain/dues/compensation';
@@ -46,17 +47,23 @@ export class CompensationsController {
     private readonly compensations: CompensationListService,
     private readonly entries: RecordCompensationEntryService,
     private readonly overdrafts: OverdraftCheck,
+    private readonly members: NamedMembers,
   ) {}
 
   @Get(R.compensations)
   @requirePermission(K.viewCarrierCash)
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<CompensationsView> {
     const { holds } = await this.gate.require(ctx, K.viewCarrierCash);
-    const { state, ...page } = parsed(compensationsQuerySchema, query);
-    const { rows, next, total } = await this.compensations.page(scopeOf(ctx), state, windowOf(page), {
+    const { state, parcelId, ...page } = parsed(compensationsQuerySchema, query);
+    const asked = parcelId === undefined ? { state } : { parcelId };
+    const { rows, next, total } = await this.compensations.page(scopeOf(ctx), asked, windowOf(page), {
       seesBuyPrices: holds(K.viewBuyPrices),
     });
-    return { rows: rows.map(compensationView), nextCursor: nextCursorOf(next), total };
+    const members = await this.members.of(
+      scopeOf(ctx),
+      rows.flatMap(({ entries }) => entries.map(({ actorId }) => actorId)),
+    );
+    return { rows: rows.map(compensationView), nextCursor: nextCursorOf(next), total, members };
   }
 
   @Post(R.compensationEntries)

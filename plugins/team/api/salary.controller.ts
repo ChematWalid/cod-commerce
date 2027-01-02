@@ -14,7 +14,7 @@ export class SalaryController {
   /** Body `{ idempotencyKey }`: a repeat with the same key answers the first payment (D212). */
   @Post(':id/pay')
   @HttpCode(HttpStatus.OK)
-  @requirePermission('team.members.edit')
+  @requirePermission('team.salaries.pay')
   pay(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<SalaryPaymentDto> {
     return this.actions.pay(ctx, id, body);
   }

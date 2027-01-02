@@ -1,14 +1,9 @@
 import { placesOf } from '../goods-out';
 import type { PlacedMove } from '../ports/placed-moves.port';
+import type { ParcelOut } from './parcel-out';
 import { isPlaced, type UnitsAtPlace, type UnitsFor, negated, unitsIn } from './placed-units';
 import { isCountedAfter, isLastCountedBetween, type LastShelfCounts } from './shelf-counts';
 import { atMost } from './shelf-parts';
-
-export interface ParcelOut {
-  readonly fulfilmentId: string;
-  readonly shelfCounts: Readonly<Record<string, number>>;
-  readonly endedAt?: Readonly<Record<string, number>>;
-}
 
 export interface ParcelGoodsOfVariant {
   readonly variantId: string;

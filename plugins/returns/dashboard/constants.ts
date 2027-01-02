@@ -3,6 +3,7 @@ import type { PermissionKey } from '@cod/shared';
 /** What shows or hides a control; the server checks every call again. */
 export const PROCESS_KEY: PermissionKey = 'orders.returns.process';
 export const CREATE_KEY: PermissionKey = 'orders.returns.create';
+export const REFUNDS_KEY: PermissionKey = 'finance.refunds.view';
 export const LOCATIONS_KEY: PermissionKey = 'inventory.locations.view';
 
 /** Query key prefix of every returns read; a change invalidates it whole. */

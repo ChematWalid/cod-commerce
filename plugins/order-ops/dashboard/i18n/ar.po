@@ -2552,6 +2552,10 @@ msgid "order-ops.exchange-owed-pending"
 msgstr "يُرَدّ بعد تسليم الاستبدال"
 
 #. js-lingui-explicit-id
+msgid "order-ops.exchange-see-refunds"
+msgstr "عرض المبالغ الواجب إرجاعها"
+
+#. js-lingui-explicit-id
 msgid "order-ops.exchange-page-title"
 msgstr "استبدال الطلب"
 
@@ -2609,7 +2613,7 @@ msgstr "إغلاق"
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-note"
-msgstr "يسجّل هذا السلع فقط. المبالغ المردودة لا تُتابَع بعد."
+msgstr "يسجّل هذا السلع. بعد معالجة الإرجاع، يظهر المبلغ المسترد في المالية ضمن «مبالغ للإرجاع»."
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-nothing-left"

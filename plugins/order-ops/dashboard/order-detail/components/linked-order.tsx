@@ -4,7 +4,7 @@ import { Link } from '@tanstack/react-router';
 import { buttonVariants, cn } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 
-const LINK = cn(buttonVariants({ variant: 'outline' }), 'h-auto min-h-11 whitespace-normal text-center');
+export const LINK = cn(buttonVariants({ variant: 'outline' }), 'h-auto min-h-11 whitespace-normal text-center');
 
 interface LinkedOrderProps {
   readonly orderId: string;

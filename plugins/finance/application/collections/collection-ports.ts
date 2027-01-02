@@ -9,7 +9,7 @@ import type { ParcelEnds } from '../../domain/ports/parcel-ends.port';
 import type { Wallets } from '../../domain/ports/wallets.port';
 import { type ChargePorts, requireCarrier } from '../charges/charge-ports';
 
-export interface CollectionPorts extends Omit<ChargePorts, 'settings'> {
+export interface CollectionPorts extends Omit<ChargePorts, 'settings' | 'signals'> {
   readonly cash: HeldCash;
   readonly ends: ParcelEnds;
   readonly collections: Collections;
@@ -36,6 +36,26 @@ function includedIn({ leaveOutOrderIds, endedBefore }: HeldAsRead) {
   const leftOut = new Set(leaveOutOrderIds);
   return ({ id, endedAt }: Pick<HeldOrder, 'id' | 'endedAt'>): boolean =>
     !leftOut.has(id) && (endedBefore === undefined || endedAt < endedBefore);
+}
+
+interface HeldNow {
+  readonly orders: readonly HeldOrder[];
+  readonly open: number;
+}
+
+export async function readHeldAsRead(
+  { carriers, cash, charges }: Pick<CollectionPorts, 'carriers' | 'cash' | 'charges'>,
+  scope: TenantScope,
+  read: HeldAsRead,
+): Promise<HeldNow> {
+  const { carrierAccountId, heldKey } = read;
+  await requireCarrier(carriers, scope, carrierAccountId);
+  const orders = await cash.allHeld(scope, carrierAccountId);
+  const totals = await cash.heldBy(scope, carrierAccountId);
+  const open = await charges.open(scope, carrierAccountId);
+  const now = heldViewOf(totals, open);
+  if (now.heldKey !== heldKey) throw new HeldChangedError(now);
+  return { orders: orders.filter(includedIn(read)), open: Number(open.amount) };
 }
 
 export async function lockHeldAsRead(

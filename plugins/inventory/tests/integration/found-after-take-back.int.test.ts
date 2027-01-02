@@ -118,6 +118,7 @@ describe('two parcels in doubt and a third that left', { timeout: TEST_TIMEOUT_M
     const first = await tenOnTheShelf('Third of three taken back');
     const second = await unconfirmed(true, first.order, { retryUnanswered: true });
     const third = await sentOnce(first.order);
+    await kit.consume(first.order);
     await count(first.itemId, -4);
 
     await kit.undispatched(first.order, third);

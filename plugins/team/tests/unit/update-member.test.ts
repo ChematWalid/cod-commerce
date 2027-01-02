@@ -11,6 +11,7 @@ import { RbacRefusal } from '../fakes/invitation-world';
 import {
   activeMember,
   AGENT_ROLE,
+  EVERY_EDIT,
   inactiveMember,
   managerOfA,
   type MemberActionWorld,
@@ -37,7 +38,7 @@ describe('UpdateMemberService.update', () => {
     const member = await activeMember(world, MEMBER);
 
     // Act
-    await service.update(world.ctx, managerOfA, { id: member.id, edit: { roleIds: [OTHER_ROLE] } });
+    await service.update(world.ctx, managerOfA, { id: member.id, edit: { roleIds: [OTHER_ROLE] } }, EVERY_EDIT);
 
     // Assert
     expect(world.access.held.get(MEMBER)).toEqual({ roleIds: [OTHER_ROLE], storeAccess: 'selected', storeIds: [S1] });
@@ -54,7 +55,7 @@ describe('UpdateMemberService.update', () => {
       world.ctx,
       managerOfA,
       { id: member.id, edit: { baseSalary: 45_000, commissionConfigIds: [world.commissionId] } },
-      { canSeeSalary: true },
+      { ...EVERY_EDIT, canSeeSalary: true },
     );
 
     // Assert
@@ -71,7 +72,7 @@ describe('UpdateMemberService.update', () => {
     const self = await activeMember(world, managerOfA.administratorId);
 
     // Act
-    const change = service.update(world.ctx, managerOfA, { id: self.id, edit });
+    const change = service.update(world.ctx, managerOfA, { id: self.id, edit }, EVERY_EDIT);
 
     // Assert
     await expect(change).rejects.toMatchObject({ code: TEAM_ERROR_CODES.SELF_ACTION });
@@ -83,7 +84,7 @@ describe('UpdateMemberService.update', () => {
     world.access.holderRefusal = new RbacRefusal(RBAC_ERROR_CODES.OWNER_RESTRICTED);
 
     // Act
-    const change = service.update(world.ctx, managerOfA, { id: holder.id, edit: { baseSalary: 1 } });
+    const change = service.update(world.ctx, managerOfA, { id: holder.id, edit: { baseSalary: 1 } }, EVERY_EDIT);
 
     // Assert
     await expect(change).rejects.toMatchObject({ code: RBAC_ERROR_CODES.OWNER_RESTRICTED });
@@ -96,7 +97,7 @@ describe('UpdateMemberService.update', () => {
     const member = await inactiveMember(world, MEMBER);
 
     // Act
-    await service.update(world.ctx, managerOfA, { id: member.id, edit: { baseSalary: 2 } });
+    await service.update(world.ctx, managerOfA, { id: member.id, edit: { baseSalary: 2 } }, EVERY_EDIT);
 
     // Assert
     expect(world.log).toContain('assertMayChangeHolder');
@@ -114,7 +115,7 @@ describe('UpdateMemberService.update', () => {
     world.access.holderRefusal = new RbacRefusal(RBAC_ERROR_CODES.OWNER_RESTRICTED);
 
     // Act
-    const change = service.update(world.ctx, managerOfA, { id: member.id, edit: { baseSalary: 2 } });
+    const change = service.update(world.ctx, managerOfA, { id: member.id, edit: { baseSalary: 2 } }, EVERY_EDIT);
 
     // Assert
     await expect(change).rejects.toMatchObject({ code: RBAC_ERROR_CODES.OWNER_RESTRICTED });
@@ -126,10 +127,15 @@ describe('UpdateMemberService.update', () => {
     const member = await activeMember(world, MEMBER);
 
     // Act
-    const change = service.update(world.ctx, managerOfA, {
-      id: member.id,
-      edit: { commissionConfigIds: [toSnowflake('77')] },
-    });
+    const change = service.update(
+      world.ctx,
+      managerOfA,
+      {
+        id: member.id,
+        edit: { commissionConfigIds: [toSnowflake('77')] },
+      },
+      EVERY_EDIT,
+    );
 
     // Assert
     await expect(change).rejects.toMatchObject({ code: TEAM_ERROR_CODES.COMMISSION_NOT_FOUND });
@@ -140,7 +146,7 @@ describe('UpdateMemberService.update', () => {
     const owner = await activeMember(world, OWNER_ID, { roleIds: [OWNER_ROLE], storeAccess: 'all', storeIds: [] });
 
     // Act
-    const change = service.update(world.ctx, managerOfA, { id: owner.id, edit: { roleIds: [AGENT_ROLE] } });
+    const change = service.update(world.ctx, managerOfA, { id: owner.id, edit: { roleIds: [AGENT_ROLE] } }, EVERY_EDIT);
 
     // Assert
     await expect(change).rejects.toMatchObject({ code: TEAM_ERROR_CODES.OWNER_PROTECTED });
@@ -153,10 +159,15 @@ describe('UpdateMemberService.update', () => {
     world.access.reach = { allStores: false, storeIds: [S1] };
 
     // Act
-    const change = service.update(world.ctx, managerOfA, {
-      id: member.id,
-      edit: { storeAccess: 'selected', storeIds: [S1, S2] },
-    });
+    const change = service.update(
+      world.ctx,
+      managerOfA,
+      {
+        id: member.id,
+        edit: { storeAccess: 'selected', storeIds: [S1, S2] },
+      },
+      EVERY_EDIT,
+    );
 
     // Assert
     await expect(change).rejects.toMatchObject({ code: TEAM_ERROR_CODES.INVALID_INPUT });
@@ -168,9 +179,54 @@ describe('UpdateMemberService.update', () => {
     const member = await inactiveMember(world, MEMBER);
 
     // Act
-    const change = service.update(world.ctx, managerOfA, { id: member.id, edit: { roleIds: [OTHER_ROLE] } });
+    const change = service.update(
+      world.ctx,
+      managerOfA,
+      { id: member.id, edit: { roleIds: [OTHER_ROLE] } },
+      EVERY_EDIT,
+    );
 
     // Assert
     await expect(change).rejects.toMatchObject({ code: TEAM_ERROR_CODES.MEMBER_SUSPENDED });
+  });
+
+  it.each([
+    ['a salary without its key', { baseSalary: 1 }, { canEditMember: true }],
+    ['roles without team.members.edit', { roleIds: [OTHER_ROLE] }, { canEditSalary: true }],
+    ['stores without team.members.edit', { storeAccess: 'all' as const }, { canEditSalary: true }],
+    ['commissions without team.members.edit', { commissionConfigIds: [] }, { canEditSalary: true }],
+    ['a salary and roles without the salary key', { baseSalary: 1, roleIds: [OTHER_ROLE] }, { canEditMember: true }],
+    ['a salary and roles without the member key', { baseSalary: 1, roleIds: [OTHER_ROLE] }, { canEditSalary: true }],
+    ['a salary when no key is named', { baseSalary: 1 }, {}],
+  ])('refuses %s and writes nothing', async (_case, edit, options) => {
+    // Arrange
+    const member = await activeMember(world, MEMBER);
+    const before = [...world.members.rows];
+
+    // Act
+    const change = service.update(world.ctx, managerOfA, { id: member.id, edit }, options);
+
+    // Assert
+    await expect(change).rejects.toMatchObject({ code: TEAM_ERROR_CODES.FORBIDDEN });
+    expect(world.members.rows).toEqual(before);
+    expect(world.activity.rows).toEqual([]);
+    expect(world.log).not.toContain('setAccess');
+  });
+
+  it('changes a salary for the salary key alone, and does not show it back', async () => {
+    // Arrange
+    const member = await activeMember(world, MEMBER);
+
+    // Act
+    const view = await service.update(
+      world.ctx,
+      managerOfA,
+      { id: member.id, edit: { baseSalary: 45_000 } },
+      { canEditSalary: true },
+    );
+
+    // Assert
+    expect(world.members.rows[0]?.baseSalary).toBe(45_000);
+    expect(view).not.toHaveProperty('baseSalary');
   });
 });

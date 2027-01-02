@@ -125,6 +125,7 @@ describe('a parcel found after "never sent"', { timeout: TEST_TIMEOUT_MS }, () =
     await doubts.takeOver();
 
     const { body } = await found.makeFor(lost.order, lost.parcelId);
+    await kit.consume(follower === 'own order' ? await found.onlyOwnOrderOf(lost.order) : lost.order);
 
     expect(body).toMatchObject({ shortItems: [] });
     expect(await onShelf(lost.variantId)).toBe(0);

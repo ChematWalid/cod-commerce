@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { PRODUCT_TEST_ID, VARIANT_TEST_ID } from '../constants';
 import { isOpen, showsPrices, sumsOf, type UnitSums } from '../model/stock-view';
 import { StoreName, Units } from './atoms';
+import { Places } from './places';
 import { SizeToggle } from './size-toggle';
 import type { ProductProps, StockListProps } from './stock-list-props';
 import { type RowActions, VariantActions } from './variant-actions';
@@ -48,6 +49,7 @@ function VariantRow({ item, storeId, isSize, hasPrices, actions }: VariantRowPro
         <div>
           <LowLevel item={item} />
         </div>
+        <Places item={item} />
       </TableCell>
       <UnitCells units={item} />
       {hasPrices && (

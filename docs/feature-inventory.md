@@ -152,7 +152,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Auto movements: −1 on dispatch, +1 on restocked return, damaged bucket | C | |
 | [ ] | Movements history: type, item, direction, reason, note, price, date, link to order | C | `?tab=movements` |
 | [ ] | Packaging inventory: name, quantity, unit price, low-stock threshold, linked products; available/transit/delivered/damaged | S | `?tab=packaging` |
-| [ ] | Stock locations: warehouse / shop / carrier hub, wilaya, address, ships from here | S | settings `?tab=locations` |
+| [x] | Stock locations: warehouse / shop / carrier hub, wilaya, address, ships from here | S | settings `?tab=locations` |
 | [ ] | Buy-price history (cost frozen at time of sale) | C | |
 | [ ] | Plan gate: 25 tracked items on Starter/Basic | C | |
 
@@ -251,7 +251,7 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Default "Tassyir prices" delivery-fee table; carrier price sync keeps your overrides | C | Delivery; sync tested against simulated carriers only |
 | [x] | Customer detail page: KPIs, orders, addresses, internal note, WhatsApp/Call/Create order, block with reason (+ cancel unshipped) across all stores | C | Customers |
 | [x] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |
-| [ ] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
+| [x] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
 | [ ] | Automatic wallet ledger: stock purchases, return fees, carrier payouts; overdrawn warning; "What's coming" cash forecast | S | Finance |
 | [ ] | Carrier collection with expected vs received and difference category | C | Finance |
 | [ ] | P&L "at most" with missing-cost warnings; working money (carriers + road + stock) | C | Finance |

@@ -1,11 +1,6 @@
 import type { StockReason, TenantScope } from '@cod/shared';
-import {
-  countedInFrom,
-  isCountedSale,
-  type ParcelOut,
-  unitsCountedIn,
-  unitsCountedOut,
-} from '../../domain/locations/found-units';
+import { countedInFrom, isCountedSale, unitsCountedIn, unitsCountedOut } from '../../domain/locations/found-units';
+import type { ParcelOut } from '../../domain/locations/parcel-out';
 import type { UnitsAtPlace } from '../../domain/locations/placed-units';
 import type { LastShelfCounts } from '../../domain/locations/shelf-counts';
 import type { ItemRef, MovementDraft } from '../../domain/ports/movement-recorder.port';

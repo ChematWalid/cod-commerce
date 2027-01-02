@@ -1,6 +1,7 @@
 import type { PostedView } from '@cod/shared';
 import type { StoreRestAnswer } from '@cod/testing';
-import { describe, expect, it } from 'vitest';
+import { Logger } from '@vendure/core';
+import { describe, expect, it, vi } from 'vitest';
 import { compensationStandingOf } from '../../domain/dues/compensation';
 import { DueRepository } from '../../infrastructure/dues/due.repository';
 import { ARRIVAL_CASES, type CaseMoney, type CompensationWorld, MONEY_CASES } from '../fakes/compensation-cases';
@@ -100,6 +101,24 @@ describe('the compensation of a lost parcel, on real rows', () => {
     });
   });
 
+  it('is logged as opened once, however often the loss is heard', async () => {
+    const info = vi.spyOn(Logger, 'info');
+    const { parcel } = await lostParcel();
+    const endId = newId();
+
+    await hearLost(a(), parcel, endId);
+    await hearLost(a(), parcel, endId);
+    await hearNotLost(a(), parcel, endId);
+
+    const [dueId = ''] = await idsOf(parcel);
+    const told = () => info.mock.calls.map(([line]) => line).filter((line) => line.includes(`"dueId":"${dueId}"`));
+    await vi.waitFor(() => {
+      expect(told().at(-1)).toContain('"event":"finance.due.entry_recorded"');
+    });
+    expect(told().filter((line) => line.includes('"event":"finance.due.opened"'))).toHaveLength(1);
+    info.mockRestore();
+  });
+
   it('is opened by no other move, and touched by no correction of a delivery or a return', async () => {
     const { parcel } = await lostParcel(ON_THE_WAY);
     const endId = newId();
@@ -170,7 +189,7 @@ describe('where a compensation stands, in the database as in the code', () => {
 
     const found = await Promise.all(
       STATES.map(async (state) => {
-        const { compensations } = await dues.compensationsOldestFirst(scope, state, { limit: 10_000 });
+        const { compensations } = await dues.compensationsOldestFirst(scope, { state }, { limit: 10_000 });
         return compensations.some((one) => one.id === id) ? [state] : [];
       }),
     );
@@ -182,7 +201,7 @@ describe('where a compensation stands, in the database as in the code', () => {
   it('adds up what is left, of this business and this state only', async () => {
     const scope = await scopeOf(b().businessId);
     const dues = app().get(DueRepository);
-    const totals = async () => Promise.all(STATES.map((state) => dues.leftInCompensations(scope, state)));
+    const totals = async () => Promise.all(STATES.map((state) => dues.leftInCompensations(scope, { state })));
     const before = await totals();
     await compensationWith(a(), '8', [{ kind: 'amount', amount: 7_000 }]);
     for (const [, entries] of COMPENSATION_STANDING_CASES) await compensationWith(b(), '8', entries);
