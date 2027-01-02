@@ -33,6 +33,18 @@ const isKey = (key, computed, name) =>
 /** @param {import('estree').Node | null | undefined} node */
 const isGlobalObject = (node) => node?.type === 'Identifier' && GLOBAL_OBJECTS.has(node.name);
 
+/** @param {import('estree').VariableDeclarator} node */
+const fetchTakenFromGlobal = ({ id, init }) =>
+  id.type === 'ObjectPattern' && isGlobalObject(init)
+    ? id.properties.find((property) => property.type === 'Property' && isKey(property.key, property.computed, 'fetch'))
+    : undefined;
+
+/** @param {import('eslint').SourceCode} sourceCode */
+const unboundFetches = ({ scopeManager: { globalScope } }) =>
+  [...(globalScope?.through ?? []), ...(globalScope?.set.get('fetch')?.references ?? [])]
+    .filter(({ identifier, resolved }) => identifier.name === 'fetch' && !resolved?.defs.length)
+    .map(({ identifier }) => identifier);
+
 /**
  * An adapter's request carries a merchant's credentials to an address the merchant may have typed, so it goes through
  * `call.http`, the one client that checks where it ends up (D5122).
@@ -87,19 +99,11 @@ const noOwnConnection = {
         if (isGlobalFetch || isKey(property, computed, 'getBuiltinModule')) report(node);
       },
       VariableDeclarator(node) {
-        if (node.id.type !== 'ObjectPattern' || !isGlobalObject(node.init)) return;
-        const fetched = node.id.properties.find(
-          (property) => property.type === 'Property' && isKey(property.key, property.computed, 'fetch'),
-        );
+        const fetched = fetchTakenFromGlobal(node);
         if (fetched) report(fetched);
       },
       'Program:exit'() {
-        const { globalScope } = context.sourceCode.scopeManager;
-        // Unknown to the config, or declared by it: either way not a name this file binds.
-        const references = [...(globalScope?.through ?? []), ...(globalScope?.set.get('fetch')?.references ?? [])];
-        for (const { identifier, resolved } of references) {
-          if (identifier.name === 'fetch' && !resolved?.defs.length) report(identifier);
-        }
+        unboundFetches(context.sourceCode).forEach(report);
       },
     };
   },

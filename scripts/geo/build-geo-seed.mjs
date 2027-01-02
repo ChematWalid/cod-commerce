@@ -171,11 +171,9 @@ const isSeat = (source) => source.code % 100 === 1 || fold(source.name) === fold
 function readSource(path) {
   const wilayas = JSON.parse(readFileSync(path, 'utf8'));
   const byCode = new Map();
-  for (const w of wilayas) {
-    for (const d of w.dairats ?? []) {
-      for (const b of d.baladyiats ?? []) {
-        if (!byCode.has(b.code)) byCode.set(b.code, { code: b.code, name: b.name, name_ar: b.name_ar, daira: d.name });
-      }
+  for (const d of wilayas.flatMap((w) => w.dairats ?? [])) {
+    for (const b of d.baladyiats ?? []) {
+      if (!byCode.has(b.code)) byCode.set(b.code, { code: b.code, name: b.name, name_ar: b.name_ar, daira: d.name });
     }
   }
   for (const p of PATCHED_COMMUNES) {

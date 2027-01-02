@@ -8,7 +8,6 @@ import { AT_LIMIT, OVER } from './lint-sources';
 const repoRoot = resolve(__dirname, '../../..');
 const lintFixtures = join(__dirname, 'fixtures/lint');
 const PLUGIN = 'plugins/__lint_fixture__';
-const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
 /** Lints regardless of ignore patterns, like a file a developer opens in the editor. */
 const eslint = new ESLint({ cwd: repoRoot, ignore: false, overrideConfig: tseslint.configs.disableTypeChecked });
@@ -26,7 +25,7 @@ const PLUGIN_FILE = `${PLUGIN}/application/x.ts`;
 describe('size and complexity rules fire on plugin files', () => {
   beforeAll(async () => {
     await eslint.calculateConfigForFile(join(repoRoot, PLUGIN_FILE));
-  }, CONFIG_LOAD_TIMEOUT_MS);
+  });
 
   it.each([
     ['complexity', OVER.complexity, AT_LIMIT.complexity],
@@ -37,6 +36,20 @@ describe('size and complexity rules fire on plugin files', () => {
   ])('%s fails over the limit and passes at it', async (rule, over, atLimit) => {
     expect(await lintSource(over, PLUGIN_FILE)).toContain(rule);
     expect(await lintSource(atLimit, PLUGIN_FILE)).not.toContain(rule);
+  });
+});
+
+describe('the size of a script', () => {
+  it.each(['scripts/x.mjs', 'scripts/x.cjs', 'packages/config/eslint/x.js', 'apps/server/x.cts'])(
+    'is limited in %s as in any source file',
+    async (path) => {
+      expect(await lintSource(OVER.lines, path)).toContain('max-lines');
+      expect(await lintSource(AT_LIMIT.lines, path)).not.toContain('max-lines');
+    },
+  );
+
+  it('is free in the evidence scripts of finished sessions', async () => {
+    expect(await lintSource(OVER.lines, 'scripts/evidence/x.mjs')).not.toContain('max-lines');
   });
 });
 
