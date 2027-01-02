@@ -1,13 +1,15 @@
 import { neverFoundSql } from '@cod/plugin-inventory';
 import { orderUnitsWorthSql } from '@cod/plugin-order-intake';
 import { creditMovesSql, replacedUnitsSql, returnedUnitsSql } from '@cod/plugin-returns';
-import { ofStoreSql, type ProfitStoreParameters, shareSql } from '@cod/shared';
+import { ofStoreSql, type ProfitLineKey, type ProfitStoreParameters, shareSql } from '@cod/shared';
 import { profitLinesSql } from './profit-lines.sql';
 
+const [GOODS, AD_SPEND] = ['goods', 'ad-spend'] as const satisfies readonly ProfitLineKey[];
+const isGoodsSql = (alias: string): string => `${alias}.line = '${GOODS}' AS "isGoods"`;
 const IS_OF_AN_ORDER = `(entry."splitBy" IS NOT NULL AND entry."codOrderId" IS NOT NULL
     AND entry."productId" IS NULL)`;
 const AMONG =
-  'weighed."storeId", weighed."codOrderId", weighed."returnId", weighed.line, weighed."splitBy", weighed."isCredit"';
+  'weighed."storeId", weighed."codOrderId", weighed."returnId", weighed."isGoods", weighed."splitBy", weighed."isCredit"';
 
 const shareBySql = (weight: 'worth' | 'units' | 'rest'): string =>
   shareSql({
@@ -25,7 +27,8 @@ const byOwnUnitsSql = (parameters: ProfitStoreParameters, splitBy: 'accepted' | 
     SELECT pooled.*, ${UNIT}, unit."${splitBy}Worth" AS worth, unit."${splitBy}Units" AS units,
       unit."orderedUnits" AS rest
     FROM pooled
-    LEFT JOIN (${orderUnitsWorthSql(parameters)}) unit ON unit."storeId" = pooled."storeId" AND unit."codOrderId" = pooled."codOrderId"
+    LEFT JOIN (${orderUnitsWorthSql(parameters)}) unit ON unit."storeId" = pooled."storeId"
+      AND unit."codOrderId" = pooled."codOrderId"
     WHERE pooled."splitBy" = '${splitBy}'`;
 
 const byReturnedUnitsSql = (parameters: ProfitStoreParameters): string => {
@@ -49,12 +52,13 @@ const byReplacedUnitsSql = (parameters: ProfitStoreParameters): string => `
 /** The amounts of the report, and the credit that moves between products, each given to the product and the order it is for; `isOfProduct` is false for what no product can carry (D6408, D6437). */
 export const allottedAmountsSql = (parameters: ProfitStoreParameters): string => `
   WITH entry AS MATERIALIZED (
-    SELECT listed.*, FALSE AS "isCredit" FROM (${profitLinesSql(parameters)}) listed
+    SELECT listed.*, ${isGoodsSql('listed')}, FALSE AS "isCredit" FROM (${profitLinesSql(parameters)}) listed
     WHERE ${ofStoreSql(parameters.store, 'listed')}
     UNION ALL
-    SELECT moved.*, TRUE FROM (${creditMovesSql(parameters)}) moved WHERE ${ofStoreSql(parameters.store, 'moved')}
+    SELECT moved.*, ${isGoodsSql('moved')}, TRUE FROM (${creditMovesSql(parameters)}) moved
+    WHERE ${ofStoreSql(parameters.store, 'moved')}
   ), pooled AS MATERIALIZED (
-    SELECT entry."storeId", entry."codOrderId", entry."returnId", entry.line, entry."isCredit",
+    SELECT entry."storeId", entry."codOrderId", entry."returnId", entry."isGoods", entry."isCredit",
       CASE WHEN entry."splitBy" = 'returned' AND entry."returnId" IS NULL THEN 'replaced' ELSE entry."splitBy" END
         AS "splitBy", SUM(entry.amount) AS amount, bool_or(entry."isUnknown") AS "isUnknown"
     FROM entry WHERE ${IS_OF_AN_ORDER}
@@ -67,12 +71,12 @@ export const allottedAmountsSql = (parameters: ProfitStoreParameters): string =>
   ].join('\n    UNION ALL')}
   )
   SELECT weighed."storeId", weighed."unitOrderId" AS "codOrderId", weighed."productId",
-    weighed."itemId" IS NOT NULL AS "isOfProduct", NULL::text AS "adId", weighed.line, weighed."isCredit",
-    weighed."isUnknown",
+    weighed."itemId" IS NOT NULL AS "isOfProduct", NULL::text AS "adId", FALSE AS "isAdSpend",
+    weighed."isGoods", weighed."isCredit", weighed."isUnknown",
     COALESCE(${shareBySql('worth')}, ${shareBySql('units')}, ${shareBySql('rest')}, weighed.amount)::bigint AS amount
   FROM weighed
   UNION ALL
   SELECT entry."storeId", entry."codOrderId", entry."productId",
-    entry."productId" IS NOT NULL OR entry."itemId" IS NOT NULL, entry."adId", entry.line, entry."isCredit",
-    entry."isUnknown", entry.amount
+    entry."productId" IS NOT NULL OR entry."itemId" IS NOT NULL, entry."adId", entry.line = '${AD_SPEND}',
+    entry."isGoods", entry."isCredit", entry."isUnknown", entry.amount
   FROM entry WHERE NOT ${IS_OF_AN_ORDER}`;

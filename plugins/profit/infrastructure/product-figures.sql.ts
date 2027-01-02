@@ -18,7 +18,7 @@ const SPREAD = `
     ) shared
     JOIN (
       SELECT allotted."storeId", allotted."productId", SUM(allotted.amount) AS goods FROM allotted
-      WHERE allotted."isOfProduct" AND allotted.line = 'goods' AND NOT allotted."isCredit" GROUP BY 1, 2
+      WHERE allotted."isOfProduct" AND allotted."isGoods" AND NOT allotted."isCredit" GROUP BY 1, 2
     ) bearer ON shared."storeId" IS NULL OR shared."storeId" = bearer."storeId"
     WHERE ${IS_SPREAD}`;
 
@@ -29,10 +29,10 @@ export const PRODUCT_FIGURES_SQL = `
     ${amountOfSql({ key: 'allotted."productId"', isOutside: 'NOT allotted."isOfProduct"' })}
     FROM allotted
     UNION ALL
-    SELECT spread."productId"::text, FALSE, NULL, spread.amount, FALSE, NULL, NULL, NULL FROM spread
+    SELECT spread."productId"::text, FALSE, FALSE, FALSE, spread.amount, FALSE, NULL, NULL, NULL FROM spread
     WHERE spread.amount IS NOT NULL
     UNION ALL
-    SELECT NULL, TRUE, NULL, -spread.amount, FALSE, NULL, NULL, NULL FROM spread WHERE spread.amount IS NOT NULL
+    SELECT NULL, TRUE, FALSE, FALSE, -spread.amount, FALSE, NULL, NULL, NULL FROM spread WHERE spread.amount IS NOT NULL
     UNION ALL
     ${orderOfSql('sale."productId"')}
     FROM (${productOrdersSql(PARAMETERS)}) sale
