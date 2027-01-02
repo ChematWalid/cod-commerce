@@ -11,6 +11,7 @@ import { LIVE_TRACKING_INDEX, ParcelEntity } from './parcel.entity';
 import {
   parcelAwaitsAnswerSql,
   parcelInDoubtSql,
+  parcelOfOpenStoreSql,
   parcelUnconfirmedSql,
   parcelUnsettledSql,
 } from './parcel-in-doubt.sql';
@@ -86,6 +87,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
 
   awaitingAnswerAt(scope: TenantScope, carrierAccountId: string): Promise<number> {
     return this.those(parcelAwaitsAnswerSql, scope)
+      .andWhere(parcelOfOpenStoreSql('"parcel"'))
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .getCount();
   }

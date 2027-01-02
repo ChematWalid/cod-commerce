@@ -19,5 +19,8 @@ export const parcelNotAdoptedSql = (parcel: string): string =>
 export const parcelAwaitsAnswerSql = (parcel: string): string =>
   `${lastUnconfirmedSql(parcel)} AND (${parcel}."neverSentAt" IS NULL OR ${parcel}."foundNumber" IS NOT NULL)`;
 
+export const parcelOfOpenStoreSql = (parcel: string): string => `EXISTS (SELECT 1 FROM "store" shop
+  WHERE shop."businessId" = ${parcel}."businessId" AND shop."id" = ${parcel}."storeId" AND shop."status" = 'active')`;
+
 export const ordersInDoubtSql = (businessIdSql: string): string => `SELECT doubted."codOrderId" FROM "parcel" doubted
   WHERE doubted."businessId" = ${businessIdSql} AND ${parcelAwaitsAnswerSql('doubted')}`;

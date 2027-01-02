@@ -234,7 +234,8 @@ export const RAW_DATA_ACCESS_FILES = [
   // after runs in that business's scope (P5.S1, M8).
   '**/plugins/carriers/infrastructure/carrier-account-directory.ts',
   // Reads `parcel` across businesses for the job reconciler (ids, `businessId`, the call count and times; no buyer value,
-  // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2).
+  // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2). The
+  // gauges also read the order's and the store's status.
   '**/plugins/carriers/infrastructure/dispatch.scan.ts',
   // Reads `parcel_action` rows across businesses for the job reconciler, one row per open job (its id, `businessId`, the
   // kind, the run count and times), and for the purge of finished ones (id, `businessId`); every write after it goes

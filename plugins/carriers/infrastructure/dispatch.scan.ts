@@ -5,7 +5,12 @@ import { DISPATCH_GIVE_UP_MS, DISPATCH_OVERDUE_MARGIN_MS, DISPATCH_WAIT_MS } fro
 import type { OverdueParcel, OverdueParcels, OverdueQuery } from '../domain/ports/overdue-dispatch.port';
 import type { DueUnconfirmed } from '../domain/ports/takeover.port';
 import { askedByThisDispatchSql, waitingSinceSql } from './dispatch-wait.sql';
-import { parcelInDoubtSql, parcelNotAdoptedSql, parcelUnconfirmedSql } from './parcel-in-doubt.sql';
+import {
+  parcelInDoubtSql,
+  parcelNotAdoptedSql,
+  parcelOfOpenStoreSql,
+  parcelUnconfirmedSql,
+} from './parcel-in-doubt.sql';
 
 /** A parcel still dispatching that nobody touched for a while. */
 export interface StaleParcel {
@@ -73,9 +78,10 @@ const OLDEST_ACTION_SQL = `SELECT min("createdAt") AS "oldest" FROM "parcel_acti
 const IN_DOUBT_SQL = `SELECT count(*)::int AS "count",
     min("parcel"."stateAt") FILTER (WHERE ordered."status" <> ALL($1::text[])) AS "oldestAt"
   FROM "parcel" JOIN "cod_order" ordered ON ordered."id" = "parcel"."codOrderId"
-  WHERE ${parcelInDoubtSql('"parcel"')}`;
+  WHERE ${parcelInDoubtSql('"parcel"')} AND ${parcelOfOpenStoreSql('"parcel"')}`;
 
-const NOT_ADOPTED_SQL = `SELECT count(*)::int AS "count" FROM "parcel" WHERE ${parcelNotAdoptedSql('"parcel"')}`;
+const NOT_ADOPTED_SQL = `SELECT count(*)::int AS "count" FROM "parcel"
+  WHERE ${parcelNotAdoptedSql('"parcel"')} AND ${parcelOfOpenStoreSql('"parcel"')}`;
 
 /**
  * The reconciler's and the gauges' reads of `parcel` and `parcel_action` across businesses (a `RAW_DATA_ACCESS_FILES` entry): ids, `businessId`, the
