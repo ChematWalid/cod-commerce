@@ -1,9 +1,14 @@
 import { CARRIER_ROUTES, CarrierAuthError, CarrierUnavailableError } from '@cod/shared';
 import { createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CarrierAccounts, CarrierCalls } from '../../index';
+import { ANSWERING_HTTP, askingTheCarrier } from '../fixtures/answering-http';
 import { BOOT_TIMEOUT_MS, carriersKit, carriersTestEnvironment, pathOf, TEST_TIMEOUT_MS } from './carriers-kit';
 import { connectBody, TOKEN_ONE, TOKEN_TWO } from './endpoint-registry';
+
+vi.mock('../../infrastructure/guarded-carrier-http', () => ({
+  guardedCarrierHttp: (signal: AbortSignal) => ANSWERING_HTTP(signal),
+}));
 
 /** One window of the catalogue's rate, so a test starts with a full bucket. */
 const BUCKET_WINDOW_MS = 1_100;
@@ -124,6 +129,8 @@ describe('CarrierCalls on the real limiter, breaker and accounts', { timeout: TE
     await Promise.all([calls.call(scope, id, away), calls.call(scope, id, away)]);
     const [goesOn] = await silenceOf(id);
     await calls.call(scope, id, answer);
+    const [unasked] = await silenceOf(id);
+    await calls.call(scope, id, askingTheCarrier);
     const [answered] = await silenceOf(id);
     await silent();
     await accounts.heardFrom(scopeOfB, id, new Date());
@@ -137,6 +144,7 @@ describe('CarrierCalls on the real limiter, breaker and accounts', { timeout: TE
     expect(first?.unansweredAt).toEqual(first?.silentSince);
     expect(goesOn?.silentSince).toEqual(began);
     expect(goesOn?.unansweredAt?.getTime()).toBeGreaterThan(last.getTime());
+    expect(unasked).toEqual(goesOn);
     expect(answered).toEqual(none);
     expect(unheard).toEqual({ silentSince: began, unansweredAt: last });
     expect([await silenceOf(id), await silenceOf(other)]).toEqual([[none], [none]]);

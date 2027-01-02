@@ -27,6 +27,7 @@ import type { ScopedTransactions } from '../domain/ports/scoped-transactions.por
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import { answerWithin, type CallSettings } from './answer-within';
 import { OwnStepError } from './own-step';
+import { type ResponseWatch, watchedCall } from './response-watch';
 
 /**
  * Why a call gave no value. After `unavailable` and `no_answer` the carrier may still have done what was asked (B1);
@@ -127,16 +128,17 @@ export class CarrierCalls {
     // Before the breaker: an empty bucket must not use up its only probe.
     const empty = await this.emptyBucketOf(adapter, accountId);
     if (empty !== null) return empty;
+    const watch: ResponseWatch = { hasResponse: false };
     const ask = async (): Promise<CarrierCallResult<T>> => {
       const answer = await this.ports.signals.calling(adapter.system, () =>
-        this.answerOf((call) => work(adapter, account, call)),
+        this.answerOf((call) => work(adapter, account, watchedCall(call, watch))),
       );
       if ('cause' in answer) throw new OwnStepError(answer.cause);
       if (!answer.ok && answer.failure.kind === 'bucket_empty') throw new PutOffError(answer);
       return answer;
     };
     const result = await this.guarded(scope, account, { adapter, ask });
-    if (adapter.capabilities.usesNetwork) await this.noteSilence(scope, account, result);
+    if (adapter.capabilities.usesNetwork) await this.noteSilence(scope, account, { result, ...watch });
     if (!result.ok && result.failure.kind === 'auth') await this.markRefused(scope, account, adapter.system);
     return result;
   }
@@ -205,12 +207,12 @@ export class CarrierCalls {
     return 'no_answer';
   }
 
-  /** The carrier may have done what was asked, so a note that fails must not cost the caller its answer. */
   private async noteSilence(
     scope: TenantScope,
     { accountId, system, silence, credentialsVersion }: CarrierCallAccount,
-    result: CarrierCallResult<unknown>,
+    { result, hasResponse }: ResponseWatch & { readonly result: CarrierCallResult<unknown> },
   ): Promise<void> {
+    if (result.ok && !hasResponse) return;
     const next = silenceAfter(silence, result.ok ? null : result.failure, this.ports.now());
     if (next === null) return;
     const guard = next.silentSince === null ? {} : { credentialsVersion, unansweredAt: silence.unansweredAt };

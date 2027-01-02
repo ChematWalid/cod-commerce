@@ -11,8 +11,13 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit, dispatchSuite, fakes } from '../../../carriers/tests/integration/dispatch-kit';
 import { parcelsOf } from '../../../carriers/tests/integration/dispatch-parcels';
+import { ANSWERING_HTTP, askingTheCarrier } from '../../../carriers/tests/fixtures/answering-http';
 import { answering } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { ApplyParcelEventService, PARCEL_EVENT_SCHEMA, TrackingPlugin } from '../../index';
+
+vi.mock('../../../carriers/infrastructure/guarded-carrier-http', () => ({
+  guardedCarrierHttp: (signal: AbortSignal) => ANSWERING_HTTP(signal),
+}));
 
 const suite = dispatchSuite(1013, { after: [TrackingPlugin], partitionedSchemas: [PARCEL_EVENT_SCHEMA] });
 const kit = dispatchKit(suite);
@@ -213,7 +218,7 @@ describe('a parcel its carrier reports no more (D5126, D5127)', { timeout: TEST_
     await setSilent(made, 15);
     const late = await shown();
     const beside = await shown(other.order.codOrderId);
-    await suite.app.get(CarrierCalls).call(scope, made.accountId, () => Promise.resolve('up'));
+    await suite.app.get(CarrierCalls).call(scope, made.accountId, askingTheCarrier);
     const answered = [await shown(), codeOf(await call('POST', R.deliver, id))];
 
     const refused = [open, [422, C.NOT_MANUAL_CARRIER]];

@@ -14,9 +14,14 @@ import { type CarrierCallFailure, CarrierCalls } from '../../application/carrier
 import { OwnStepError } from '../../application/own-step';
 import { CARRIER_CATALOGUE } from '../../domain/catalogue';
 import { CarrierAccountRefusalError, CarrierFieldsError } from '../../domain/errors';
-import type { CarrierAccountPatch, CarrierAccountRecord } from '../../domain/ports/account-store.port';
+import type {
+  CarrierAccountNote,
+  CarrierAccountPatch,
+  CarrierAccountRecord,
+} from '../../domain/ports/account-store.port';
+import { ANSWERS_AGAIN, type Silence } from '../../domain/silence';
+import { ANSWERING_HTTP, askingTheCarrier } from '../fixtures/answering-http';
 import { FAKE_SYSTEM, FakeCarrier } from '../fixtures/fake-carrier';
-import { NO_HTTP } from '../fixtures/no-http';
 import { SCOPE } from './accounts-world';
 
 const SECRET = 'synthetic-token-0001';
@@ -33,6 +38,7 @@ interface World {
   reveal: () => Promise<void>;
   tokens: number;
   breakerOpen: boolean;
+  silence: Silence;
 }
 
 /** {@link CarrierCalls} over in-memory ports, with a log of what each one was asked. */
@@ -44,26 +50,27 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
     reveal: () => Promise.resolve(),
     tokens: 5,
     breakerOpen: false,
+    silence: ANSWERS_AGAIN,
     ...given,
   };
   const asked: string[] = [];
   const outages: unknown[] = [];
   const neutral: unknown[] = [];
   const patches: CarrierAccountPatch[] = [];
+  const notes: CarrierAccountNote[] = [];
   const faults: unknown[] = [];
   const reported: string[] = [];
   const adapter = new FakeCarrier({ capabilities: { usesNetwork } });
   const adapters = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   adapters.register(adapter);
   const { status } = world;
-  const silence = { silentSince: null, unansweredAt: null };
   const account = {
     accountId: '9',
     system: FAKE_SYSTEM,
     autoValidate: false,
     config: {},
     credentialsVersion: 3,
-    silence,
+    silence: world.silence,
   };
   const calls = new CarrierCalls({
     adapters,
@@ -79,7 +86,7 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
       lock: () =>
         Promise.resolve({ status, credentialsVersion: world.savedVersion } as unknown as CarrierAccountRecord),
       update: (_scope, _id, patch) => Promise.resolve(void patches.push(patch)),
-      note: () => Promise.resolve(true),
+      note: (_scope, _id, note) => (notes.push(note), Promise.resolve(true)),
     },
     transactions: { run: (scope, work) => work(scope) },
     limiter: {
@@ -109,27 +116,24 @@ function callsOf(given: Partial<World> = {}, usesNetwork = true, timeoutMs = 1_0
       breakerOpen: (ref) => reported.push(`breakerOpen ${ref.accountId}`),
       authFailed: (ref) => reported.push(`authFailed ${ref.accountId}`),
     },
-    settings: { timeoutMs, httpOf: NO_HTTP },
+    settings: { timeoutMs, httpOf: ANSWERING_HTTP },
     now: () => new Date(),
   });
-  return { calls, adapter, asked, outages, neutral, patches, faults, reported };
+  return { calls, adapter, asked, outages, neutral, patches, notes, faults, reported };
 }
 
 const failure = (kind: CarrierCallFailure['kind'], more: object = {}) => ({ ok: false, failure: { kind, ...more } });
 
 describe('CarrierCalls', () => {
   it('gives the work the adapter, the account and the call, and answers its value', async () => {
-    // Arrange
     const { calls, adapter, asked } = callsOf();
     const given: unknown[] = [];
 
-    // Act
     const result = await calls.call(SCOPE, '9', (...args) => {
       given.push(...args);
       return Promise.resolve('T-1');
     });
 
-    // Assert
     expect(result).toEqual({ ok: true, value: 'T-1' });
     expect(given[0]).toBe(adapter);
     expect(given[1]).toMatchObject({ accountId: '9', credentials: { token: SECRET } });
@@ -160,32 +164,26 @@ describe('CarrierCalls', () => {
     ['the bucket is empty', { tokens: 0 }, '9', failure('bucket_empty', { retryAfterSeconds: 1 })],
     ['the breaker is open', { breakerOpen: true }, '9', failure('breaker_open')],
   ])('makes no call when %s', async (_name, world, accountId, expected) => {
-    // Arrange
     const { calls, patches } = callsOf(world);
     let called = false;
 
-    // Act
     const result = await calls.call(SCOPE, accountId, () => {
       called = true;
       return Promise.resolve();
     });
 
-    // Assert
     expect(result).toEqual(expected);
     expect(called).toBe(false);
     expect(patches).toEqual([]);
   });
 
   it('reveals no credential for a suspended business, and probes no breaker with an empty bucket', async () => {
-    // Arrange
     const suspended = callsOf({ active: false });
     const limited = callsOf({ tokens: 0 });
 
-    // Act
     await suspended.calls.call(SCOPE, '9', () => Promise.resolve());
     await limited.calls.call(SCOPE, '9', () => Promise.resolve());
 
-    // Assert
     expect(suspended.asked).toEqual([]);
     expect(limited.asked.join()).not.toContain('breaker');
   });
@@ -195,13 +193,10 @@ describe('CarrierCalls', () => {
     [new CarrierRateLimitedError(12), failure('rate_limited', { retryAfterSeconds: 12 })],
     [new CarrierRateLimitedError(null), failure('rate_limited', { retryAfterSeconds: 30 })],
   ])('answers %s without counting an outage (M4)', async (error, expected) => {
-    // Arrange
     const { calls, outages } = callsOf();
 
-    // Act
     const result = await calls.call(SCOPE, '9', () => Promise.reject(error));
 
-    // Assert
     expect(result).toEqual(expected);
     expect(outages).toEqual([]);
   });
@@ -210,10 +205,8 @@ describe('CarrierCalls', () => {
     [12, 12],
     [86_400, 300],
   ])('takes a request put off for %s s before it was sent for an empty bucket of %s s', async (asked, waited) => {
-    // Arrange
     const { calls, outages, neutral, reported } = callsOf();
 
-    // Act
     const result = await calls.call(SCOPE, '9', () =>
       Promise.reject(new CarrierRateLimitedError(asked, { notSent: true })),
     );
@@ -232,13 +225,10 @@ describe('CarrierCalls', () => {
     [new CarrierInconclusiveError(), failure('no_answer'), 0, 0],
     [new TypeError(`cannot read ${SECRET}`), failure('no_answer'), 1, 1],
   ])('ends %s as a failure, %j, with %i outage', async (error, expected, missed, faulted) => {
-    // Arrange
     const { calls, outages, faults } = callsOf();
 
-    // Act
     const result = await calls.call(SCOPE, '9', () => Promise.reject(error));
 
-    // Assert
     expect(result).toEqual(expected);
     expect(outages).toHaveLength(missed);
     expect(faults).toEqual(faulted === 0 ? [] : [{ accountId: '9', system: FAKE_SYSTEM, error: 'TypeError' }]);
@@ -246,14 +236,11 @@ describe('CarrierCalls', () => {
   });
 
   it("throws the caller's own fault through, without counting an outage or a carrier failure", async () => {
-    // Arrange
     const { calls, outages, faults, reported } = callsOf();
     const databaseAway = new Error('database away');
 
-    // Act
     const result = calls.call(SCOPE, '9', () => Promise.reject(new OwnStepError(databaseAway)));
 
-    // Assert
     await expect(result).rejects.toBe(databaseAway);
     expect({ outages, faults, reported }).toEqual({ outages: [], faults: [], reported: ['called own_step'] });
   });
@@ -285,6 +272,17 @@ describe('CarrierCalls', () => {
     await calls.call(SCOPE, '9', () => Promise.resolve());
 
     expect(reported).toEqual(['breakerOpen 9']);
+  });
+
+  it('takes only a response of the carrier for the end of its silence (issue 746)', async () => {
+    const began = new Date(Date.now() - 20 * 86_400_000);
+    const { calls, notes } = callsOf({ silence: { silentSince: began, unansweredAt: began } });
+
+    await calls.call(SCOPE, '9', () => Promise.resolve('worked out without asking'));
+    expect(notes).toEqual([]);
+
+    await calls.call(SCOPE, '9', askingTheCarrier);
+    expect(notes).toEqual([ANSWERS_AGAIN]);
   });
 
   it('skips the bucket and the breaker for a carrier with no network', async () => {
