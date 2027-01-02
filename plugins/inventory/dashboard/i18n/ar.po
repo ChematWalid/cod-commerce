@@ -1204,6 +1204,14 @@ msgid "inventory.code-location-is-sending"
 msgstr "يجري الآن إرسال طرد من هذا الموقع. أعيدوا المحاولة بعد قليل."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-location-awaits-answer"
+msgstr "طرد أُرسل من هذا الموقع ينتظر إجابة. أجيبوا في صفحة طلبه، ثم أغلقوا الموقع."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-awaits-answer-named"
+msgstr "طرد أُرسل من هذا الموقع ينتظر إجابة. أجيبوا في صفحة الطلب {number}، ثم أغلقوا الموقع."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-too-many-locations"
 msgstr "بلغ هذا المتجر أقصى عدد من المواقع. أعيدوا تسمية موقع لم تعودوا تستعملونه أو أعيدوا فتحه."
 

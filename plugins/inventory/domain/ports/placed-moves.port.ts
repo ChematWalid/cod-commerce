@@ -13,12 +13,17 @@ export interface PlacedMove {
   readonly places: readonly UnitsAtPlace[];
 }
 
+export interface ShippingOrder {
+  readonly codOrderId: string;
+  readonly orderNumber: string | null;
+  readonly isAwaitingAnswer: boolean;
+}
+
 export interface PlacedMoves {
   /** Oldest first. */
   ofFulfilment(store: StoreScope, fulfilmentId: string): Promise<readonly PlacedMove[]>;
   add(store: StoreScope, movementId: string, places: readonly UnitsAtPlace[]): Promise<void>;
-  /** Whether units of the location are in a dispatch its carrier has not answered. */
-  isSendingFrom(store: StoreScope, locationId: string): Promise<boolean>;
+  ordersShippingFrom(store: StoreScope, locationId: string): Promise<readonly ShippingOrder[]>;
 }
 
 export interface VariantTerms {

@@ -1,3 +1,4 @@
+import { parcelUnsettledSql } from '@cod/plugin-carriers';
 import {
   SNOWFLAKE_ID_GENERATOR,
   type SnowflakeIdGeneratorPort,
@@ -9,10 +10,14 @@ import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { UnitsAtPlace } from '../../domain/locations/placed-units';
-import type { PlacedMove, PlacedMoves } from '../../domain/ports/placed-moves.port';
+import type { PlacedMove, PlacedMoves, ShippingOrder } from '../../domain/ports/placed-moves.port';
 import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { GoodsMoveEntity } from '../goods-move.entity';
 import { MovementPlaceEntity } from './movement-place.entity';
+
+const ORDER_OF_MOVE = `ordered."businessId" = move."businessId" AND ordered.id = move."codOrderId"`;
+const AWAITS_ANSWER = `EXISTS (SELECT 1 FROM parcel sent WHERE sent."businessId" = ordered."businessId"
+  AND sent."codOrderId" = ordered.id AND sent."fulfilmentId" = fulfilment.id AND ${parcelUnsettledSql('sent')})`;
 
 @Injectable()
 export class PlacedMovesRepository implements PlacedMoves {
@@ -58,16 +63,20 @@ export class PlacedMovesRepository implements PlacedMoves {
     }
   }
 
-  async isSendingFrom({ scope, storeId }: StoreScope, locationId: string): Promise<boolean> {
-    const row = await tenantQuery(scope, this.places, 'place')
+  ordersShippingFrom({ scope, storeId }: StoreScope, locationId: string): Promise<readonly ShippingOrder[]> {
+    return tenantQuery(scope, this.places, 'place')
       .innerJoin('place.move', 'move')
       .innerJoin('move.fulfilment', 'fulfilment', `fulfilment.state = 'Pending'`)
+      .innerJoin('cod_order', 'ordered', ORDER_OF_MOVE)
       .andWhere('place.storeId = :storeId AND place.locationId = :locationId', { storeId, locationId })
-      .select('place.movementId', 'movementId')
+      .select('ordered.id::text', 'codOrderId')
+      .addSelect('ordered."orderNumber"', 'orderNumber')
+      .addSelect(AWAITS_ANSWER, 'isAwaitingAnswer')
       .groupBy('place.movementId')
+      .addGroupBy('ordered.id')
+      .addGroupBy('fulfilment.id')
       .having('sum(place.units) <> 0')
-      .limit(1)
-      .getRawOne<object>();
-    return row !== undefined;
+      .orderBy('ordered.id')
+      .getRawMany<ShippingOrder>();
   }
 }

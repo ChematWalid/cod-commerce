@@ -7,6 +7,7 @@ import {
   LocationHoldsRestError,
   LocationHoldsStockError,
   LocationIsDefaultError,
+  LocationAwaitsAnswerError,
   LocationIsSendingError,
   LocationNotFoundError,
   TooManyLocationsError,
@@ -67,9 +68,24 @@ describe('the locations of a store', () => {
   });
 
   it('do not close while a parcel is being sent from one', async () => {
-    world.isSending = true;
+    world.shipping.push({ codOrderId: '1001', orderNumber: '12', isAwaitingAnswer: false });
 
     await expect(world.admin.close(CALLER, depot)).rejects.toBeInstanceOf(LocationIsSendingError);
+
+    expect(world.locations.get(depot)?.isOpen).toBe(true);
+  });
+
+  it.each([
+    ['names the order', ['1002'], '13'],
+    ['names no order the member may not open', [], null],
+  ])('do not close while a parcel of one waits for an answer, and the refusal %s', async (_name, seen, orderNumber) => {
+    world.shipping.push(
+      { codOrderId: '1001', orderNumber: '12', isAwaitingAnswer: false },
+      { codOrderId: '1002', orderNumber: '13', isAwaitingAnswer: true },
+    );
+    for (const id of seen) world.visibleOrderIds.add(id);
+
+    await expect(world.admin.close(CALLER, depot)).rejects.toEqual(new LocationAwaitsAnswerError(orderNumber));
 
     expect(world.locations.get(depot)?.isOpen).toBe(true);
   });

@@ -23,6 +23,7 @@ export const INVENTORY_ERROR_CODES = {
   LOCATION_HOLDS_REST: 'inventory.location-holds-rest',
   LOCATION_HOLDS_STOCK: 'inventory.location-holds-stock',
   LOCATION_IS_SENDING: 'inventory.location-is-sending',
+  LOCATION_AWAITS_ANSWER: 'inventory.location-awaits-answer',
   TOO_MANY_LOCATIONS: 'inventory.too-many-locations',
   PACKAGING_NOT_FOUND: 'inventory.packaging-not-found',
   PACKAGING_PRODUCT_NOT_FOUND: 'inventory.packaging-product-not-found',

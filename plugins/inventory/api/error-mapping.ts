@@ -9,6 +9,7 @@ import {
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
 import { CountRefusedError, PackNotCountedError, SheetTooLongError, ShipmentOpenError } from '../domain/errors';
+import { LocationAwaitsAnswerError } from '../domain/locations/errors';
 
 const LOG_CONTEXT = 'InventoryApi';
 
@@ -37,6 +38,7 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.LOCATION_HOLDS_REST, HttpStatus.CONFLICT],
   [C.LOCATION_HOLDS_STOCK, HttpStatus.CONFLICT],
   [C.LOCATION_IS_SENDING, HttpStatus.CONFLICT],
+  [C.LOCATION_AWAITS_ANSWER, HttpStatus.CONFLICT],
   [C.TOO_MANY_LOCATIONS, HttpStatus.CONFLICT],
   [C.PACKAGING_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.PACKAGING_PRODUCT_NOT_FOUND, HttpStatus.NOT_FOUND],
@@ -65,6 +67,10 @@ type Translate = I18nRequest['t'];
 
 const wordsFor = (error: DomainError, t: Translate): Record<string, string | number> => {
   if (error instanceof SheetTooLongError) return { max: STOCK_SHEET_MAX_ROWS };
+  if (error instanceof LocationAwaitsAnswerError) {
+    const { orderNumber: number } = error;
+    return { page: number === null ? t('order.page-unnamed') : t('order.page-named', { number }) };
+  }
   if (!(error instanceof ShipmentOpenError)) return {};
   const { orderNumber: number } = error.shipment;
   return {
@@ -80,6 +86,7 @@ const messageOf = (error: DomainError, t: Translate | undefined): string =>
 export function detailsOf(error: DomainError): object {
   if (error instanceof PackNotCountedError) return { products: error.products };
   if (error instanceof ShipmentOpenError) return { orderNumber: error.shipment.orderNumber };
+  if (error instanceof LocationAwaitsAnswerError) return { orderNumber: error.orderNumber };
   if (error instanceof CountRefusedError) return { count: error.count };
   return {};
 }

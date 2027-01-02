@@ -79,6 +79,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.LOCATION_HOLDS_REST]: 'inventory.code-location-holds-rest',
   [C.LOCATION_HOLDS_STOCK]: 'inventory.code-location-holds-stock',
   [C.LOCATION_IS_SENDING]: 'inventory.code-location-is-sending',
+  [C.LOCATION_AWAITS_ANSWER]: 'inventory.code-location-awaits-answer',
   [C.TOO_MANY_LOCATIONS]: 'inventory.code-too-many-locations',
   [C.PACKAGING_NOT_FOUND]: 'inventory.code-packaging-not-found',
   [C.PACKAGING_PRODUCT_NOT_FOUND]: 'inventory.code-packaging-product-not-found',
@@ -144,11 +145,22 @@ export const packWords = (names: readonly string[], separator: string): Words =>
     ? { id: 'inventory.code-pack-not-counted' }
     : { id: 'inventory.code-pack-not-counted-named', values: { products: names.map(isolateName).join(separator) } };
 
+const awaitsAnswerWords = (orderNumber: string | null): Words =>
+  orderNumber === null
+    ? { id: 'inventory.code-location-awaits-answer' }
+    : { id: 'inventory.code-location-awaits-answer-named', values: { number: isolateLtr(orderNumber) } };
+
+const ORDER_WORDS: ReadonlyMap<string | undefined, (orderNumber: string | null) => Words> = new Map([
+  [C.ORDER_BEING_SENT, beingSentWords],
+  [C.ORDER_WAITING, waitingWords],
+  [C.ORDER_IN_DOUBT, inDoubtWords],
+  [C.SHIPMENT_UNFINISHED, unfinishedWords],
+  [C.LOCATION_AWAITS_ANSWER, awaitsAnswerWords],
+]);
+
 function codeWordsOf({ code, details }: InventoryApiError, separator: string): Words {
-  if (code === C.ORDER_BEING_SENT) return beingSentWords(details.orderNumber);
-  if (code === C.ORDER_WAITING) return waitingWords(details.orderNumber);
-  if (code === C.ORDER_IN_DOUBT) return inDoubtWords(details.orderNumber);
-  if (code === C.SHIPMENT_UNFINISHED) return unfinishedWords(details.orderNumber);
+  const wordsOfOrder = ORDER_WORDS.get(code);
+  if (wordsOfOrder !== undefined) return wordsOfOrder(details.orderNumber);
   if (code === C.PACK_NOT_COUNTED) return packWords(details.productNames, separator);
   if (code === C.SHEET_TOO_LONG) return { id: 'inventory.code-sheet-too-long', values: { max: STOCK_SHEET_MAX_ROWS } };
   const id = code === undefined ? undefined : CODE_MESSAGE_IDS[code];
