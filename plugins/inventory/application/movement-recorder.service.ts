@@ -53,7 +53,7 @@ export class MovementRecorder {
   private async keepCounts(
     scope: TenantScope,
     draft: MovementDraft,
-    { countsEveryLocation }: CountReach,
+    { countsEveryLocation, answers = [] }: CountReach,
   ): Promise<void> {
     if (!isMended(draft) && !countsTheShelf(draft)) return;
     const { item, quantity } = draft;
@@ -64,6 +64,6 @@ export class MovementRecorder {
       return;
     }
     await this.ports.items.counted(scope, item, countsEveryLocation ? 'every-location' : { locationId });
-    await this.ports.basis.keepAnswers(scope, item, draft.countedShipments ?? []);
+    await this.ports.basis.keepAnswers(scope, item, { shipments: draft.countedShipments ?? [], answers });
   }
 }

@@ -172,9 +172,15 @@ describe('units found after a count that was told they are in its number', () =>
     ],
     [
       'the box that came back with another parcel',
-      { outs: [told('70', 0, 4), told('71', 3, 4)], others: { '6': [told('70', 1, 4)] }, counts: countedAs(4) },
+      { outs: [told('70', 0, 4), told('71', 3, 4)], others: { '6': [outWith('70', 1)] }, counts: countedAs(4) },
       '71',
       [],
+    ],
+    [
+      'the box of a later parcel, while these were gone already',
+      { outs: [outWith('70'), outWith('71', 3)], others: { '6': [told('71', 2, 3)] }, counts: countedAs(3) },
+      '71',
+      KEPT,
     ],
   ])('%s', async (_case, given, fulfilmentId, kept) => {
     expect(await unitsOf(given, fulfilmentId)).toEqual(kept);

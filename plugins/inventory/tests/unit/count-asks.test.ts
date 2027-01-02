@@ -123,20 +123,28 @@ describe('a count beside a parcel nobody confirmed (6d-1)', () => {
     await expect(count(0)).rejects.toMatchObject({ code: C.SHIPMENT_UNFINISHED, shipment: { orderNumber: null } });
   });
 
-  it('remembers the count in everything the parcels of a counted order were out with, and in no other', async () => {
-    const outs = [{ fulfilmentId: '80', shelfCounts: { [V]: 0 }, countedInAt: { '43': 4 } }];
-    for (const [id, codOrderId] of [
-      ['5', '70'],
-      ['6', '70'],
-      ['7', '71'],
-    ] as const)
-      world.parcels.set(id, { codOrderId, outs });
+  it('remembers the count in all a parcel of the counted box was out with, and in no other parcel', async () => {
+    const earlier = { fulfilmentId: '80', shelfCounts: { [V]: 0 }, countedInAt: { '43': 4 } };
+    const withBox = { fulfilmentId: '81', shelfCounts: { [V]: 0 } };
+    const without = { ...withBox, fulfilmentId: '82' };
+    const outsOf = { ofBox: [earlier, withBox], leftBefore: [earlier], notCounted: [without] };
+    world.parcels.set('5', { codOrderId: '70', outs: outsOf.ofBox });
+    world.parcels.set('6', { codOrderId: '70', outs: outsOf.leftBefore });
+    world.parcels.set('7', { codOrderId: '71', outs: outsOf.notCounted });
     world.openShipments.push(inDoubt(), inDoubt({ fulfilmentId: '82', codOrderId: '71' }));
 
     await count(2, { shipments: [...said(true, '81'), ...said(false, '82')] });
 
-    const told = [{ ...outs[0], countedInAt: { '43': 4, [V]: world.itemOf(V).shelfCounts } }];
-    expect([...world.parcels.values()].map((parcel) => parcel.outs)).toEqual([told, told, outs]);
+    const now = { [V]: world.itemOf(V).shelfCounts };
+    const told = [
+      { ...earlier, countedInAt: { '43': 4, ...now } },
+      { ...withBox, countedInAt: now },
+    ];
+    expect([...world.parcels.values()].map((parcel) => parcel.outs)).toEqual([
+      told,
+      outsOf.leftBefore,
+      outsOf.notCounted,
+    ]);
   });
 });
 

@@ -120,9 +120,14 @@ export interface PlacedShelf {
   change(store: PlacedStore, variantId: string, locationId: string, change: number): Promise<void>;
 }
 
+export interface AnsweredCount {
+  readonly shipments: readonly CountedShipment[];
+  readonly answers: readonly ShipmentAnswer[];
+}
+
 export interface CountBooks {
   booked(scope: TenantScope, typed: MovementDraft, reach: CountReach): Promise<MovementDraft>;
-  keepAnswers(scope: TenantScope, item: ItemRef, shipments: readonly CountedShipment[]): Promise<void>;
+  keepAnswers(scope: TenantScope, item: ItemRef, answered: AnsweredCount): Promise<void>;
 }
 
 export interface MovementRecorderPorts {

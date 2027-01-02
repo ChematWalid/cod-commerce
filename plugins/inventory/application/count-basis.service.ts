@@ -1,20 +1,14 @@
 import type { TenantScope } from '@cod/shared';
 import { assertShelfHolds } from '../domain/adjustment';
-import {
-  answeredBy,
-  type AskedShipment,
-  bookedWithout,
-  canBeAsked,
-  type CountedShipment,
-  type ShipmentAnswer,
-} from '../domain/count-basis';
+import { answeredBy, type AskedShipment, bookedWithout, canBeAsked, type ShipmentAnswer } from '../domain/count-basis';
 import { MovementPlaceRequiredError, ShipmentOpenError } from '../domain/errors';
-import { countedIn } from '../domain/locations/parcel-out';
+import { countedIn, leftWithAny } from '../domain/locations/parcel-out';
 import { storePlacesOf } from '../domain/locations/store-places';
 import { shelfChangeOf } from '../domain/movement';
 import type { OpenShipment } from '../domain/open-shipment';
 import type { StoreLocations } from '../domain/ports/locations.port';
 import type {
+  AnsweredCount,
   CountBooks,
   CountReach,
   ItemRef,
@@ -72,13 +66,14 @@ export class CountBasis implements CountBooks {
     return booked;
   }
 
-  async keepAnswers(scope: TenantScope, item: ItemRef, shipments: readonly CountedShipment[]): Promise<void> {
+  async keepAnswers(scope: TenantScope, item: ItemRef, { shipments, answers }: AnsweredCount): Promise<void> {
     const orderIds = shipments.filter(({ isCounted }) => isCounted).map(({ codOrderId }) => codOrderId);
     if (orderIds.length === 0) return;
+    const counted = new Set(answers.filter(({ isCounted }) => isCounted).map(({ shipmentId }) => shipmentId));
     const { origins, items } = this.ports;
     const count = (await items.countsOf(scope, item))?.shelf ?? 0;
     for (const [parcelId, outs] of await origins.outsOfOrders(scope, orderIds)) {
-      await origins.setOuts(scope, parcelId, countedIn(outs, item.variantId, count));
+      if (leftWithAny(outs, counted)) await origins.setOuts(scope, parcelId, countedIn(outs, item.variantId, count));
     }
   }
 

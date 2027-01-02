@@ -122,6 +122,26 @@ describe('a count beside more than one parcel of an order', { timeout: TEST_TIME
   );
 });
 
+describe('a count beside an older parcel that left before it', { timeout: TEST_TIMEOUT_MS }, () => {
+  it('gives the older one its units back when the carrier has it, though the newer box was counted: 8', async () => {
+    const older = await tenOnTheShelf('Left before the newer box');
+    await neverSent(older);
+    await count(older.itemId, -2);
+    const newer = await second(older);
+    expect(await onShelf(older.variantId)).toBe(6);
+    await countTold(older.itemId, 2, true);
+    expect(await onShelf(older.variantId)).toBe(6);
+
+    await doubts.takeOver();
+    const { body } = await found.makeFor(older.order, older.parcelId);
+    await neverSent(newer);
+
+    expect(body).toMatchObject({ outcome: 'shipped' });
+    await expectShelf(older, 8);
+    expect(await atCarrierOf(older)).toBe(2);
+  });
+});
+
 describe('a count beside one parcel', { timeout: TEST_TIMEOUT_MS }, () => {
   it('may be made again when the first answer was wrong', async () => {
     const lost = await tenOnTheShelf('Counted twice', false);
