@@ -3,7 +3,7 @@ import { AuthPlugin } from '@cod/plugin-auth';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import {
   DOMAIN_EVENT_NAMES,
-  type SalaryPaidPayload,
+  type salaryPaidPayloadSchema,
   teamMemberActivityDiffSchema,
   toBusinessId,
   toSnowflake,
@@ -44,7 +44,7 @@ afterAll(async () => {
 interface SalaryPaidRow {
   readonly businessId: string;
   readonly aggregateId: string;
-  readonly payload: SalaryPaidPayload;
+  readonly payload: ReturnType<typeof salaryPaidPayloadSchema.parse>;
 }
 
 const outboxRowsOf = (memberId: string) =>

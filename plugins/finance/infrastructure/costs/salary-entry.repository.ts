@@ -34,6 +34,7 @@ const isSalaryRow = (row: ExpenseEntryEntity): row is SalaryRow =>
 
 @Injectable()
 export class SalaryEntryRepository implements Salaries, BookedAmounts {
+  readonly kind = 'salary';
   readonly ledgerType = 'salary-correction';
   readonly change = 'salary-corrected';
   private readonly entries: TenantRepository<ExpenseEntryEntity>;

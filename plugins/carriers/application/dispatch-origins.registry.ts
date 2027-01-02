@@ -1,4 +1,4 @@
-import type { DispatchOriginView, ReroutedUnits, TenantScope } from '@cod/shared';
+import type { CountedSinceView, DispatchOriginView, ReroutedUnits, TenantScope, UnitsBackOutcome } from '@cod/shared';
 import type { DispatchOrigins, OriginsFound } from '../domain/ports/dispatch-origins.port';
 import type { StockOrder } from '../domain/ports/stock-availability.port';
 
@@ -39,6 +39,18 @@ export class RegisteredDispatchOrigins implements DispatchOrigins, DispatchOrigi
 
   async keepCounted(...found: Parameters<DispatchOrigins['keepCounted']>): Promise<readonly string[]> {
     return (await this.origins?.keepCounted(...found)) ?? [];
+  }
+
+  async goneForGood(...gone: Parameters<DispatchOrigins['goneForGood']>): Promise<void> {
+    await this.origins?.goneForGood(...gone);
+  }
+
+  async countedSince(...asked: Parameters<DispatchOrigins['countedSince']>): Promise<readonly CountedSinceView[]> {
+    return (await this.origins?.countedSince(...asked)) ?? [];
+  }
+
+  async backOnShelf(...back: Parameters<DispatchOrigins['backOnShelf']>): Promise<UnitsBackOutcome> {
+    return (await this.origins?.backOnShelf(...back)) ?? { kind: 'settled', products: [] };
   }
 
   async openAt(

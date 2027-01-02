@@ -7,11 +7,13 @@ import { FulfilmentPlacer } from '../../application/locations/fulfilment-placer.
 import { LocationBook } from '../../application/locations/location-book.service';
 import { PackagingChooser } from '../../application/packaging/packaging-chooser.service';
 import { ShelfPlacer } from '../../application/locations/shelf-placer.service';
+import { UnitsBack } from '../../application/locations/units-back.service';
 import { OriginStock } from '../../application/locations/origin-stock';
 import { MovementRecorder } from '../../application/movement-recorder.service';
 import { InventoryItemRepository } from '../inventory-item.repository';
 import { OrderStockLocksAdapter } from '../order-stock-locks.adapter';
 import { VendureShelf } from '../vendure-shelf';
+import { CountedProductsQuery } from './counted-products.query';
 import { ParcelOriginRepository } from './parcel-origin.repository';
 import { PlacedMovesRepository } from './placed-moves.repository';
 import { StoreLocationsRepository } from './store-locations.repository';
@@ -54,6 +56,7 @@ type OriginsDependencies = [
   PlacedMovesRepository,
   ParcelOriginRepository,
   FoundUnits,
+  UnitsBack,
 ];
 type FoundDependencies = [
   PlacedMovesRepository,
@@ -62,7 +65,9 @@ type FoundDependencies = [
   InventoryItemRepository,
   VendureShelf,
   MovementRecorder,
+  ShelfPlacer,
 ];
+type BackDependencies = [...FoundDependencies, CountedProductsQuery];
 
 export const FULFILMENT_PLACES_PROVIDERS: Provider[] = [
   PlacedMovesRepository,
@@ -80,8 +85,8 @@ export const FULFILMENT_PLACES_PROVIDERS: Provider[] = [
   },
   {
     provide: FoundUnits,
-    useFactory: (...[placed, origins, locks, items, shelf, movements]: FoundDependencies) =>
-      new FoundUnits({ placed, origins, locks, items, shelf, movements }),
+    useFactory: (...[placed, origins, locks, items, shelf, movements, placer]: FoundDependencies) =>
+      new FoundUnits({ placed, origins, locks, items, shelf, movements, placer }),
     inject: [
       PlacedMovesRepository,
       ParcelOriginRepository,
@@ -89,13 +94,37 @@ export const FULFILMENT_PLACES_PROVIDERS: Provider[] = [
       InventoryItemRepository,
       VendureShelf,
       MovementRecorder,
+      ShelfPlacer,
+    ],
+  },
+  CountedProductsQuery,
+  {
+    provide: UnitsBack,
+    useFactory: (...[placed, origins, locks, items, shelf, movements, placer, products]: BackDependencies) =>
+      new UnitsBack({ placed, origins, locks, items, shelf, movements, placer, products }),
+    inject: [
+      PlacedMovesRepository,
+      ParcelOriginRepository,
+      OrderStockLocksAdapter,
+      InventoryItemRepository,
+      VendureShelf,
+      MovementRecorder,
+      ShelfPlacer,
+      CountedProductsQuery,
     ],
   },
   {
     provide: DispatchOriginsService,
-    useFactory: (...[locations, stock, placed, origins, found]: OriginsDependencies) =>
-      new DispatchOriginsService({ locations, stock, placed, origins, found }),
-    inject: [StoreLocationsRepository, OriginStock, PlacedMovesRepository, ParcelOriginRepository, FoundUnits],
+    useFactory: (...[locations, stock, placed, origins, found, back]: OriginsDependencies) =>
+      new DispatchOriginsService({ locations, stock, placed, origins, found, back }),
+    inject: [
+      StoreLocationsRepository,
+      OriginStock,
+      PlacedMovesRepository,
+      ParcelOriginRepository,
+      FoundUnits,
+      UnitsBack,
+    ],
   },
   {
     provide: ShelfPlacer,

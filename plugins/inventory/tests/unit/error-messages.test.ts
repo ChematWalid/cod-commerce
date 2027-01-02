@@ -4,6 +4,7 @@ import { detailsOf, messageKeyOf, STATUS_OF_CODE } from '../../api/error-mapping
 import ar from '../../api/i18n/ar.json';
 import en from '../../api/i18n/en.json';
 import { PackNotCountedError, ShipmentOpenError, StockConflictError } from '../../domain/errors';
+import { LocationAwaitsAnswerError } from '../../domain/locations/errors';
 
 describe('inventory error messages', () => {
   it('has a status and a text in Arabic and in English for every code', () => {
@@ -29,6 +30,10 @@ describe('inventory error messages', () => {
       expect([named, hidden]).toEqual([{ orderNumber: '1001' }, { orderNumber: null }]);
     },
   );
+
+  it.each(['1001', null])('names the order a location waits for, null when it is hidden: %s', (orderNumber) => {
+    expect(detailsOf(new LocationAwaitsAnswerError(orderNumber))).toEqual({ orderNumber });
+  });
 
   it('names the products of a pack, and adds nothing to any other refusal', () => {
     const products = [{ productId: '4', name: 'Soap' }];

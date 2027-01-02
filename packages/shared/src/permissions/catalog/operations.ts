@@ -7,8 +7,8 @@ const delivery = definitionsFor('delivery');
 
 export const FINANCE_PERMISSIONS = [
   finance.sensitive('finance.profit.view', 'See the profit report', 'عرض تقرير الأرباح', {
-    en: 'The report with its figures and chart, and the results by product, wilaya and ad. Profit and cost by product, wilaya and ad also need “See purchase prices”. With few sales, the product cost in the report can tell a purchase price.',
-    ar: 'التقرير بأرقامه ورسمه البياني، والنتائج حسب المنتج والولاية والإعلان. يتطلب الربح والتكلفة حسب المنتج والولاية والإعلان أيضًا صلاحية «الاطلاع على أسعار الشراء». عند وجود مبيعات قليلة، قد تكشف تكلفة المنتجات في التقرير سعر الشراء.',
+    en: 'The report with its figures and chart, and the results by product, wilaya and ad. Profit and cost by product, wilaya and ad also need “See purchase prices”. With few sales, the product cost in the report can tell a purchase price. The costs show as one total: the costs of one day can be one person’s pay.',
+    ar: 'التقرير بأرقامه ورسمه البياني، والنتائج حسب المنتج والولاية والإعلان. يتطلب الربح والتكلفة حسب المنتج والولاية والإعلان أيضًا صلاحية «الاطلاع على أسعار الشراء». عند وجود مبيعات قليلة، قد تكشف تكلفة المنتجات في التقرير سعر الشراء. وتظهر المصاريف كمجموع واحد: قد تكون مصاريف يوم واحد هي راتب شخص واحد.',
   }),
   finance.full('finance.expenses.add', 'Record expenses', 'تسجيل المصاريف'),
   finance.view('finance.expenses.view', 'See expenses', 'عرض المصاريف', {
@@ -33,8 +33,8 @@ export const FINANCE_PERMISSIONS = [
     ar: 'تصحيح إنفاق إعلاني مسجّل أو إلغاؤه. تتطلب أيضًا صلاحية «عرض الإنفاق على الإعلانات».',
   }),
   finance.full('finance.exchange-rates.edit', 'Set exchange rates', 'تحديد أسعار الصرف', {
-    en: 'Set the rate used from today on. Also needs “See ad spend”.',
-    ar: 'تحديد السعر المعتمد ابتداءً من اليوم. تتطلب أيضًا صلاحية «عرض الإنفاق على الإعلانات».',
+    en: 'Set the rate used from today on, and the first rate of a currency nothing was recorded in yet, for any day. Also needs “See ad spend”.',
+    ar: 'تحديد السعر المعتمد ابتداءً من اليوم، وأول سعر لعملة لم يُسجّل بها شيء بعد، لأي يوم. تتطلب أيضًا صلاحية «عرض الإنفاق على الإعلانات».',
   }),
   finance.sensitive('finance.exchange-rates.correct', 'Correct past exchange rates', 'تصحيح أسعار الصرف السابقة', {
     en: 'Set the rate of a past day, which changes the profit of that time. Also needs “See ad spend”.',

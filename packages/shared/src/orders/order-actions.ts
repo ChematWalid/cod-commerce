@@ -37,7 +37,7 @@ const isCleanText = (value: string, multiLine = false): boolean =>
   !hasControlCharacter(value, { allowLineBreaks: multiLine }) && !hasBidiControl(value) && !hasLoneSurrogate(value);
 
 /** Trimmed, non-empty text of at most `max` characters, with no control, bidi override or lone surrogate character. */
-function textSchema(max: number, multiLine = false) {
+export function textSchema(max: number, multiLine = false) {
   return z
     .string()
     .trim()

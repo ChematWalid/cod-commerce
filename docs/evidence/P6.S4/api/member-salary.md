@@ -16,8 +16,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"11e-X/PDHNJX8JSfdyJdmpSG8UQbQSA"
-date: Fri, 01 Jan 2027 19:24:17 GMT
+etag: W/"11e-xfTKUmiifa0hNDvEGvKCQXxxEd4"
+date: Sat, 02 Jan 2027 09:33:30 GMT
 
 {
   "id": "<MEMBER>",
@@ -31,7 +31,7 @@ date: Fri, 01 Jan 2027 19:24:17 GMT
   "maxOpenOrders": null,
   "receivingOrders": true,
   "invitedAt": null,
-  "joinedAt": "2027-01-01T19:24:06.770Z"
+  "joinedAt": "2027-01-02T09:33:17.292Z"
 }
 ```
 
@@ -51,8 +51,8 @@ HTTP/1.1 403 Forbidden
 cache-control: no-store
 referrer-policy: no-referrer
 content-type: application/json; charset=utf-8
-etag: W/"a3-HGWI+XrIZMGaFLpmsNvCAPK/zmk"
-date: Fri, 01 Jan 2027 19:24:17 GMT
+etag: W/"a3-8bu5K23LtX46CCtWcA0a5rVIq/U"
+date: Sat, 02 Jan 2027 09:33:30 GMT
 
 {
   "statusCode": 403,
@@ -76,8 +76,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"10b-Xsn1nVwHuXg/mwnDYpuLfBspefo"
-date: Fri, 01 Jan 2027 19:24:17 GMT
+etag: W/"10b-lES0WOClIZ36tFtwKD0LqGWK9kg"
+date: Sat, 02 Jan 2027 09:33:31 GMT
 
 {
   "id": "<MEMBER>",
@@ -90,7 +90,7 @@ date: Fri, 01 Jan 2027 19:24:17 GMT
   "maxOpenOrders": null,
   "receivingOrders": true,
   "invitedAt": null,
-  "joinedAt": "2027-01-01T19:24:06.770Z"
+  "joinedAt": "2027-01-02T09:33:17.292Z"
 }
 ```
 

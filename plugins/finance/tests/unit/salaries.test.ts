@@ -21,14 +21,15 @@ async function paidOnce() {
 
 describe('correcting a salary', () => {
   it('to nothing gives the default wallet all of it back', async () => {
-    const { corrections, entry, wallets, salaries } = await paidOnce();
+    const { corrections, entry, wallets, salaries, told } = await paidOnce();
 
-    await corrections.correct(CALLER, entry.id, { amount: 0, note }, newRequest());
+    const { operation } = await corrections.correct(CALLER, entry.id, { amount: 0, note }, newRequest());
 
     expect(salaries.corrections).toEqual([{ aboutId: entry.id, amount: -30_000 }]);
     expect(wallets.balanceOf(entry.walletId)).toBe(0n);
     expect(wallets.entries.at(-1)).toMatchObject({ type: 'salary-correction', amount: 30_000, note });
     expect(wallets.activity.map(([change]) => change)).toEqual(['salary-corrected']);
+    expect(told).toEqual([{ kind: 'salary', aboutId: entry.id, correctionId: operation?.id }]);
   });
 
   it("is never done by the person it was paid to, not even by sending someone else's request again", async () => {

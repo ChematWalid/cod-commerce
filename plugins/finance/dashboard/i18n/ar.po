@@ -1468,6 +1468,10 @@ msgid "finance.code-product-not-found"
 msgstr "لم نجد هذا المنتج."
 
 #. js-lingui-explicit-id
+msgid "finance.code-range-too-large"
+msgstr "في هذه المدة طلبات أكثر مما يمكن حسابه دفعة واحدة. اختر مدة أقصر."
+
+#. js-lingui-explicit-id
 msgid "finance.code-product-of-another-store"
 msgstr "هذا المنتج ليس في المتجر الذي اخترته. اختر متجره أو منتجًا آخر."
 
@@ -1502,6 +1506,10 @@ msgstr "انتهى هذا المصروف، فلم يبقَ ما يُغيَّر. 
 #. js-lingui-explicit-id
 msgid "finance.code-ad-spend-not-found"
 msgstr "لم نجد هذا الإنفاق الإعلاني."
+
+#. js-lingui-explicit-id
+msgid "finance.code-ad-spend-too-old"
+msgstr "يمكن تسجيل الإنفاق على الإعلانات قبل سنة واحدة على الأكثر. اختر يومًا أقرب."
 
 #. js-lingui-explicit-id
 msgid "finance.code-ad-not-of-product"
@@ -1904,6 +1912,10 @@ msgid "finance.every-ad-of-product"
 msgstr "كل إعلانات هذا المنتج"
 
 #. js-lingui-explicit-id
+msgid "finance.more-ads-of-product"
+msgstr "تظهر هنا الإعلانات التي جلبت أكثر الطلبات فقط، وعددها {count}."
+
+#. js-lingui-explicit-id
 msgid "finance.no-ads-of-product"
 msgstr "لم يأتِ أي طلب لهذا المنتج من إعلان بعد، لذلك يُحسب على المنتج كله."
 
@@ -1926,6 +1938,10 @@ msgstr "1 {currency} بالدينار"
 #. js-lingui-explicit-id
 msgid "finance.rate-needed"
 msgstr "أدخل السعر بالأرقام، مثل 245.50."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-not-yours"
+msgstr "سعر الصرف ليوم {day} غير محدَّد، ويتطلب تحديده صلاحية «{permission}»."
 
 #. js-lingui-explicit-id
 msgid "finance.rate-from-day"

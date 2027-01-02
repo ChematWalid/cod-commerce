@@ -1,5 +1,6 @@
 import { daysAfter, type ExpenseCategory, isPerOrder, type Schedule } from '@cod/shared';
 import { ExpenseDayOutOfRangeError, ExpenseEndedError, ExpenseStopInPastError } from './cost-errors';
+import type { CostRight } from './rights';
 
 export interface CostScope {
   readonly storeId: string | null;
@@ -24,10 +25,6 @@ export interface DatedAmount {
   readonly amount: number;
   readonly validFrom: string;
 }
-
-export type CostRight = 'edit' | 'correct';
-export type ChangeRight = CostRight | 'pay';
-export type RequireRight<Right extends string = CostRight> = (...anyOf: readonly Right[]) => void;
 
 export type PastChangeKind = 'ended-in-past' | 'category';
 

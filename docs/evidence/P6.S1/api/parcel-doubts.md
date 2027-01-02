@@ -11,28 +11,31 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"14c-9e+9qd6eu/647tr69xpkTQe8UUA"
-date: Fri, 01 Jan 2027 13:03:02 GMT
+etag: W/"185-y6YKCeOlwWZVMVscMXVN8iQuu0M"
+date: Sat, 02 Jan 2027 10:04:43 GMT
 
 [
   {
     "parcelId": "<PARCEL_UNSURE>",
     "state": "inDoubt",
+    "answers": [
+      "neverSent",
+      "carrierHasIt"
+    ],
+    "leadsTo": "thisOrder",
+    "blockedBy": null,
     "agent": {
       "id": "<ACCOUNT_ENDS_CARRIER>",
       "name": "Elogistia Alger",
       "system": "elogistia"
     },
-    "sentAt": "2027-01-01T13:01:59.996Z",
+    "sentAt": "2027-01-02T10:03:03.660Z",
     "foundNumber": null,
     "neverSentAt": null,
     "isCarrierStillAsked": false,
-    "answers": [
-      "neverSent",
-      "carrierHasIt"
-    ],
     "needsTrackingNumber": true,
-    "needsCarrierParcelId": false
+    "needsCarrierParcelId": false,
+    "countedSince": []
   }
 ]
 ```
@@ -46,27 +49,30 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"165-uQWdyGJzBiqokHsdfX5/JcGBDys"
-date: Fri, 01 Jan 2027 13:03:02 GMT
+etag: W/"19e-2jO5OM1jyetaROn8iV/QPKztegE"
+date: Sat, 02 Jan 2027 10:04:43 GMT
 
 [
   {
     "parcelId": "<PARCEL_FOUNDLATE>",
     "state": "notAdopted",
+    "answers": [
+      "carrierHasIt"
+    ],
+    "leadsTo": "thisOrder",
+    "blockedBy": null,
     "agent": {
       "id": "<ACCOUNT_ENDS_CARRIER>",
       "name": "Elogistia Alger",
       "system": "elogistia"
     },
-    "sentAt": "2027-01-01T13:01:59.996Z",
+    "sentAt": "2027-01-02T10:03:03.660Z",
     "foundNumber": "ELO-SYN-FOUND",
-    "neverSentAt": "2027-01-01T13:02:02.301Z",
+    "neverSentAt": "2027-01-02T10:03:06.275Z",
     "isCarrierStillAsked": false,
-    "answers": [
-      "carrierHasIt"
-    ],
     "needsTrackingNumber": false,
-    "needsCarrierParcelId": false
+    "needsCarrierParcelId": false,
+    "countedSince": []
   }
 ]
 ```
@@ -80,13 +86,13 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"92-SlhkRuSOM8ji/1XB2N0my4Rp2sI"
-date: Fri, 01 Jan 2027 13:03:02 GMT
+etag: W/"92-DsWVfRdjs5BUndqaeUJ/Pz+X8ho"
+date: Sat, 02 Jan 2027 10:04:44 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-01T13:03:02.680Z",
+  "timestamp": "2027-01-02T10:04:44.743Z",
   "path": "/orders/<ORDER_UNSURE>/parcel-doubts"
 }
 ```
@@ -100,14 +106,15 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"2ac-PP+e8zpqnv58ACRLvr/kZfFS4EQ"
-date: Fri, 01 Jan 2027 13:03:02 GMT
+etag: W/"2f9-iMbTfUQvbxYIlNxY2qy1FZ+fURY"
+date: Sat, 02 Jan 2027 10:04:44 GMT
 
 {
   "parcel": {
     "id": "<PARCEL_UNSURE>",
     "state": "failed",
     "reason": "carrierNoAnswer",
+    "hasOwnOrder": false,
     "agent": {
       "id": "<ACCOUNT_ENDS_CARRIER>",
       "name": "Elogistia Alger",
@@ -116,7 +123,7 @@ date: Fri, 01 Jan 2027 13:03:02 GMT
     "trackingNumber": null,
     "trackingStatus": null,
     "openingAllowed": false,
-    "createdAt": "2027-01-01T13:01:59.996Z",
+    "createdAt": "2027-01-02T10:03:03.660Z",
     "dispatchedAt": null,
     "orderDisagrees": false,
     "check": null,
@@ -126,21 +133,24 @@ date: Fri, 01 Jan 2027 13:03:02 GMT
     {
       "parcelId": "<PARCEL_UNSURE>",
       "state": "inDoubt",
+      "answers": [
+        "neverSent",
+        "carrierHasIt"
+      ],
+      "leadsTo": "thisOrder",
+      "blockedBy": null,
       "agent": {
         "id": "<ACCOUNT_ENDS_CARRIER>",
         "name": "Elogistia Alger",
         "system": "elogistia"
       },
-      "sentAt": "2027-01-01T13:01:59.996Z",
+      "sentAt": "2027-01-02T10:03:03.660Z",
       "foundNumber": null,
       "neverSentAt": null,
       "isCarrierStillAsked": false,
-      "answers": [
-        "neverSent",
-        "carrierHasIt"
-      ],
       "needsTrackingNumber": true,
-      "needsCarrierParcelId": false
+      "needsCarrierParcelId": false,
+      "countedSince": []
     }
   ]
 }
@@ -155,8 +165,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
-etag: W/"83-I4IoY3NQ2WJvxiJMlqpWRYsfoEA"
-date: Fri, 01 Jan 2027 13:03:02 GMT
+etag: W/"83-OIfIv3cXNOouOy5oTkBLIQwS69U"
+date: Sat, 02 Jan 2027 10:04:44 GMT
 
 {
   "statusCode": 404,

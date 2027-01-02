@@ -1,3 +1,4 @@
+import type { AdOfProductView } from '@cod/shared';
 import { vi } from 'vitest';
 import type { CostPorts } from '../../application/costs/cost-ports';
 import type { NewAdSpend } from '../../domain/costs/ad-spend';
@@ -5,6 +6,7 @@ import { standingAmountOf } from '../../domain/costs/correction';
 import { AdSpendNotFoundError, ExpenseAmountMissingError } from '../../domain/costs/cost-errors';
 import type { DatedAmount, Expense } from '../../domain/costs/expense';
 import type { BookedAmounts } from '../../domain/ports/booked-amounts.port';
+import type { CorrectedAmountFacts, PastRateFacts } from '../../domain/ports/correction-signals.port';
 import type { NewExchangeRate } from '../../domain/ports/exchange-rates.port';
 import type { BookedExpense } from '../../domain/ports/due-expense-run.port';
 import type { ExpenseCharge, ExpenseDue, PastChange } from '../../domain/ports/expenses.port';
@@ -26,11 +28,12 @@ export function costWorld() {
   const corrections: { readonly aboutId: string; readonly amount: number }[] = [];
   const rates: NewExchangeRate[] = [];
   const booked: BookedExpense[] = [];
+  const told: (CorrectedAmountFacts | PastRateFacts)[] = [];
   const salaries = salaryEntries(nextId);
   const memberNames = new Map<string, string>();
   const salariesBooked = new Map<string, number>();
   const productsOf = new Map([['5', ['50']]]);
-  const ads = new Map([['50', [{ adId: 'ad-1', campaign: 'Winter' }]]]);
+  const ads = new Map<string, readonly AdOfProductView[]>([['50', [{ adId: 'ad-1', campaign: 'Winter' }]]]);
   const productNames = new Map([['50', 'Watch']]);
   const productNamesOf = vi.fn<CostPorts['productNames']['of']>(() => Promise.resolve(productNames));
   const settings = { hasNoFixedCosts: true };
@@ -57,6 +60,10 @@ export function costWorld() {
         return Promise.resolve();
       },
     },
+    corrections: {
+      amountCorrected: (_tx, facts) => Promise.resolve(void told.push(facts)),
+      pastRateChanged: (_tx, facts) => Promise.resolve(void told.push(facts)),
+    },
     ...{ keys, ledger, wallets: wallets.ports.wallets, activity: wallets.ports.activity },
     settings: {
       returnFee: () => Promise.resolve(200),
@@ -76,7 +83,10 @@ export function costWorld() {
       isInStore: (_scope, storeId, productId) => Promise.resolve(productsOf.get(storeId)?.includes(productId) === true),
       isInBusiness: (_scope, productId) => Promise.resolve([...productsOf.values()].flat().includes(productId)),
     },
-    ads: { of: (_scope, productId) => Promise.resolve(ads.get(productId) ?? []) },
+    ads: {
+      isOf: (_scope, productId, adId) => Promise.resolve((ads.get(productId) ?? []).some((ad) => ad.adId === adId)),
+      of: (_scope, productId, limit) => Promise.resolve((ads.get(productId) ?? []).slice(0, limit)),
+    },
     productSearch: { page: refused },
     productNames: { of: productNamesOf },
     expenses: {
@@ -128,6 +138,7 @@ export function costWorld() {
         adSpends.push({ ...spend, id });
         return Promise.resolve(id);
       },
+      isAnyIn: (_scope, currency) => Promise.resolve(adSpends.some((spend) => spend.currency === currency)),
       latestFirst: refused,
     },
     rates: {
@@ -137,12 +148,14 @@ export function costWorld() {
       },
       isKnownOn: (_scope, currency, day) =>
         Promise.resolve(rates.some((rate) => rate.currency === currency && rate.validFrom <= day)),
+      isAnyOf: (_scope, currency) => Promise.resolve(rates.some((rate) => rate.currency === currency)),
       latestFirst: refused,
     },
   };
 
   const correctionsOf = (id: string) => corrections.filter(({ aboutId }) => aboutId === id);
   const bookedAdSpends: BookedAmounts = {
+    kind: 'ad-spend',
     ledgerType: 'ad-spend-correction',
     change: 'ad-spend-corrected',
     lockStanding: (_tx, id) => {
@@ -160,7 +173,7 @@ export function costWorld() {
 
   return {
     ...{ wallets, ports, expenses, expenseOf, amounts, charges, changes, adSpends, corrections, rates, settings },
-    ...{ booked, salariesBooked, salaries, memberNames, productNamesOf },
+    ...{ ads, booked, told, salariesBooked, salaries, memberNames, productNamesOf },
     bookedAdSpends,
   };
 }

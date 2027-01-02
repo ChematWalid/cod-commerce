@@ -13,6 +13,7 @@ const parcelOf = (id: string, reference: string, callStartedAt: Date | null) => 
   foundNumber: null as string | null,
   neverSentAt: null as Date | null,
   ownOrderId: null as string | null,
+  handledAt: null as Date | null,
 });
 
 describe('a parcel the carrier may already have (B1)', () => {
@@ -67,6 +68,7 @@ describe('what a parcel nobody confirmed is (D6138, D6141, D6142)', () => {
     ['it has a number', { trackingNumber: 'T-1' }, 'neither'],
     ['it is being sent', { state: 'dispatching' as const }, 'neither'],
     ['an order of its own carries it', { foundNumber: 'T-1', ownOrderId: '9' }, 'neither'],
+    ['someone dealt with it by hand', { foundNumber: 'T-1', handledAt: AT }, 'neither'],
   ])('when %s', (_name, change, expected) => {
     const parcels = [{ ...unknown, ...change }];
 

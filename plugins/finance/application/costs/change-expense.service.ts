@@ -2,16 +2,15 @@ import { type ExpenseCategory, isPerOrder } from '@cod/shared';
 import { todayOf } from '../../domain/costs/business-day';
 import { ExpenseNotFoundError } from '../../domain/costs/cost-errors';
 import {
-  type ChangeRight,
   type DatedAmount,
   dueUntil,
   endingOf,
   type Expense,
-  type RequireRight,
   requireStillDue,
   rightForAmount,
   rightForCategory,
 } from '../../domain/costs/expense';
+import type { ChangeRight, RequireRight } from '../../domain/costs/rights';
 import { FinanceInputInvalidError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import { once, type Operation, type OperationRequest } from '../once';

@@ -20,9 +20,11 @@ export const STOCK_KEYS = {
   viewMissing: 'inventory.missing.view',
   settleMissing: 'inventory.missing.settle',
 } as const satisfies Record<string, PermissionKey>;
+export type StockKey = (typeof STOCK_KEYS)[keyof typeof STOCK_KEYS];
 
 export const INVENTORY_QUERY_KEY = ['inventory'] as const;
 export const STOCK_COUNT_QUERY_KEY = ['inventory-count'] as const;
+export const UNPICKED_LOCATION = 'unpicked';
 export const SEARCH_DELAY_MS = 300;
 export const SHEET_ROWS_PER_PAGE = 50;
 
@@ -80,6 +82,9 @@ export const SHEET_TEST_ID = 'inventory-sheet';
 export const SHEET_LEFT_OUT_TEST_ID = 'inventory-sheet-left-out';
 export const SHEET_RESULT_TEST_ID = 'inventory-sheet-result';
 export const MOVEMENT_TEST_ID = 'inventory-movement';
+export const BUY_PRICES_PAGE_ID = 'inventory-buy-prices';
+export const BUY_PRICES_PAGE_TEST_ID = 'inventory-buy-prices-page';
+export const UNPRICED_TEST_ID = 'inventory-unpriced';
 export const MISSING_PAGE_ID = 'inventory-missing';
 export const MISSING_PAGE_TEST_ID = 'inventory-missing-page';
 export const MISSING_TEST_ID = 'inventory-missing-units';

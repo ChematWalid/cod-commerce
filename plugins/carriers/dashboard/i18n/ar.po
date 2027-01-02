@@ -17,7 +17,7 @@ msgstr "سبق أن أُجيب بأن هذا الطرد المرسل في {date}
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-not-followed"
-msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date}. لا يمكن للطلب متابعته، ولا يمكن إنشاء طلب خاص به. اطلبوا من الشركة إلغاءه أو إرجاعه."
+msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date}. لا يمكن للطلب متابعته، ولا يمكن إنشاء طلب خاص به. اطلبوا من الشركة إلغاءه أو إرجاعه، ثم عالجوه يدويًا في صفحة الطلب."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-own-order"
@@ -25,11 +25,79 @@ msgstr "هذا الطرد المرسل في {date} موجود لدى {name}، ل
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-product-deleted"
-msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date} ولا يتابعه أي طلب: حُذف منتج منه منذ ذلك الحين. اطلبوا من الشركة إرجاعه."
+msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date} ولا يتابعه أي طلب: حُذف منتج منه منذ ذلك الحين. اطلبوا من الشركة إرجاعه، ثم عالجوه يدويًا في صفحة الطلب."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-found-sibling-leaving"
 msgstr "لدى {name} طرد من هذا الطلب أُرسل في {date}. يجري الآن إرسال طرد آخر للطلب. بعد حسم ذلك، سيتابع الطلب هذا الطرد أو يُنشأ له طلب خاص."
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-by-hand"
+msgstr "معالجته يدويًا"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-by-hand-title"
+msgstr "هل تريدون معالجة هذا الطرد يدويًا؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-by-hand-hint"
+msgstr "لن يتابع أي طلب هذا الطرد أبدًا، ولن يُلتفت إلى ما تبلّغه الشركة عنه لاحقًا. لا يمكن التراجع عن ذلك."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-question"
+msgstr "هل عادت المنتجات؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-back"
+msgstr "نعم، عادت"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-gone"
+msgstr "لا، لم تعد"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-back-hint"
+msgstr "تبقى المنتجات على الرف، أو تعود إليه."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-gone-hint"
+msgstr "تخرج المنتجات من المخزون وتُحسب خسارة. إن عادت لاحقًا، فأضيفوها بتصحيح."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-answer-needed"
+msgstr "حدّدوا هل عادت المنتجات."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-counted"
+msgstr "عددتم {name} بتاريخ {date}، بعد إرسال هذا الطرد. هل كانت القطع قد عادت حينها؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-was-back"
+msgstr "نعم، كانت قد عادت"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-back-later"
+msgstr "لا، عادت بعد ذلك"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-counted-needed"
+msgstr "أجيبوا: هل كانت القطع قد عادت حينها؟"
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-money-add"
+msgstr "لا يسجّل التطبيق أي مال لهذا الطرد. إن دفع العميل، فأضيفوا المال إلى محفظة عبر «إضافة مال». لا يُحتسب ذلك ضمن أرباحكم."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-money-tell"
+msgstr "لا يسجّل التطبيق أي مال لهذا الطرد. إن دفع العميل، فأخبروا المالك أو زميلًا يدير المحافظ."
+
+#. js-lingui-explicit-id
+msgid "carriers.by-hand-note"
+msgstr "ملاحظة (اختيارية، دون بيانات العميل)"
+
+#. js-lingui-explicit-id
+msgid "carriers.doubt-toast-by-hand"
+msgstr "تم الحفظ: عولج الطرد يدويًا."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-make-order"
@@ -177,11 +245,19 @@ msgstr "تحتاج هذه الشركة أيضًا إلى رقم الطرد ال�
 
 #. js-lingui-explicit-id
 msgid "carriers.error-has-parcels-in-doubt"
-msgstr "{parcels, plural, zero {لم تؤكد الشركة طرودًا أُرسلت عبر وكيل التوصيل هذا.} one {لم تؤكد الشركة طردًا واحدًا أُرسل عبر وكيل التوصيل هذا.} two {لم تؤكد الشركة طردين أُرسلا عبر وكيل التوصيل هذا.} few {لم تؤكد الشركة # طرود أُرسلت عبر وكيل التوصيل هذا.} many {لم تؤكد الشركة # طردًا أُرسل عبر وكيل التوصيل هذا.} other {لم تؤكد الشركة # طرد أُرسل عبر وكيل التوصيل هذا.}} أجيبوا في صفحة كل طلب: هل أُرسل الطرد أم لا؟ ثم احذفوا وكيل التوصيل."
+msgstr "{parcels, plural, zero {طرود أُرسلت عبر وكيل التوصيل هذا تنتظر إجابة.} one {طرد واحد أُرسل عبر وكيل التوصيل هذا ينتظر إجابة.} two {طردان أُرسلا عبر وكيل التوصيل هذا ينتظران إجابة.} few {# طرود أُرسلت عبر وكيل التوصيل هذا تنتظر إجابة.} many {# طردًا أُرسل عبر وكيل التوصيل هذا ينتظر إجابة.} other {# طرد أُرسل عبر وكيل التوصيل هذا ينتظر إجابة.}} أجيبوا في صفحة كل طلب، ثم احذفوا وكيل التوصيل."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-order-cannot-follow"
 msgstr "تغيّر الطلب منذ إرسال هذا الطرد، أو يحمله طرد آخر، لذلك لا يمكنه متابعته."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-parcel-not-by-hand"
+msgstr "ما زال بإمكان طلب أن يتابع هذا الطرد، أو يجري الآن إرسال طرد آخر للطلب. أعيدوا تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "carriers.error-parcel-counted-since"
+msgstr "جُرد المخزون في هذه الأثناء. راجعوا الأسئلة، ثم أعيدوا المحاولة."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-parcel-answered"

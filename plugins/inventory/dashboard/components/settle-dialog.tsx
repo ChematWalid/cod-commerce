@@ -5,7 +5,10 @@ import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { routeOf } from '../api';
 import { DIALOG_TEST_ID } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
+import { type LocationPick, useLocationPick } from '../hooks/use-locations';
+import { pickedAmong } from '../model/locations';
 import {
+  asksLocation,
   FIRST_SETTLE_FORM,
   type OpenUnits,
   outcomesOf,
@@ -16,6 +19,7 @@ import {
   unitsToSettle,
 } from '../model/settle-form';
 import { Problem } from './atoms';
+import { LocationPickField } from './location-pick';
 import { NoteField } from './note-field';
 import { OutcomeField } from './outcome-field';
 
@@ -27,11 +31,12 @@ const OPEN_IDS: Readonly<Record<MissingKind, string>> = {
 interface SettleFieldsProps {
   readonly form: SettleForm;
   readonly open: OpenUnits;
+  readonly places: LocationPick;
   readonly isAsked: boolean;
   readonly onChange: (form: SettleForm) => void;
 }
 
-function SettleFields({ form, open, isAsked, onChange }: SettleFieldsProps): ReactNode {
+function SettleFields({ form, open, places, isAsked, onChange }: SettleFieldsProps): ReactNode {
   const { i18n } = useLingui();
   const errors = isAsked ? settleErrorsOf(form, open) : {};
   return (
@@ -59,6 +64,7 @@ function SettleFields({ form, open, isAsked, onChange }: SettleFieldsProps): Rea
           onChange({ ...form, units: event.target.value });
         }}
       />
+      {asksLocation(form, open) && <LocationPickField {...places} unpickedId="inventory.location-origin" />}
       <NoteField
         note={form.note}
         onChange={(note) => {
@@ -71,6 +77,7 @@ function SettleFields({ form, open, isAsked, onChange }: SettleFieldsProps): Rea
 
 interface SettleDialogProps {
   readonly scope: StoreScope | null;
+  readonly held: ReadonlySet<string>;
   readonly from: MissingKind;
   readonly opened: MissingUnitsView;
   readonly now: MissingUnitsView | undefined;
@@ -78,32 +85,34 @@ interface SettleDialogProps {
   readonly onClose: () => void;
 }
 
-function useSettlement({ scope, from, opened, now, onClose }: SettleDialogProps) {
+function useSettlement({ scope, held, from, opened, now, onClose }: SettleDialogProps) {
   const keyOf = useRequestKey();
   const [seen, setSeen] = useState(opened.units);
   const [form, setForm] = useState(FIRST_SETTLE_FORM);
   const [isAsked, setIsAsked] = useState(false);
+  const places = useLocationPick(scope, held, pickedAmong);
   const isSettled = useRef(false);
   const { save, isSaving, error } = useItemWrite(scope, 'inventory.settled', () => {
     isSettled.current = true;
     onClose();
   });
   const units = unitsToSettle({ seen, listed: now?.units }, error);
-  const open = units === undefined ? null : { from, units };
+  const open = units === undefined ? null : { from, units, isStoreArchived: opened.isStoreArchived };
   const submit = (): void => {
     setIsAsked(true);
-    const body = open && settleBodyOf(form, open);
-    if (body === null) return;
+    const settlement = open && settleBodyOf(form, open, places.location);
+    if (settlement === null) return;
+    const body = { ...settlement, storeId: opened.storeId };
     setSeen(body.seen);
     save({ path: routeOf(INVENTORY_ROUTES.settleMissing, opened.id), body, idempotencyKey: keyOf(body) });
   };
-  return { open, form, setForm, isAsked, submit, isSaving, error, isSettled };
+  return { open, form, setForm, places, isAsked, submit, isSaving, error, isSettled };
 }
 
 export function SettleDialog(props: SettleDialogProps): ReactNode {
   const { i18n } = useLingui();
   const { opened, now, list, onClose } = props;
-  const { open, form, setForm, isAsked, submit, isSaving, error, isSettled } = useSettlement(props);
+  const { open, form, setForm, places, isAsked, submit, isSaving, error, isSettled } = useSettlement(props);
   const number = opened.order?.orderNumber ?? null;
   const body =
     number === null
@@ -124,7 +133,7 @@ export function SettleDialog(props: SettleDialogProps): ReactNode {
     >
       {open !== null && (
         <div className="grid gap-4">
-          <SettleFields form={form} open={open} isAsked={isAsked} onChange={setForm} />
+          <SettleFields {...{ form, open, places, isAsked }} onChange={setForm} />
           <Problem error={error} />
         </div>
       )}

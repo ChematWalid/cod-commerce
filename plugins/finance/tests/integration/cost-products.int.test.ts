@@ -158,7 +158,7 @@ describe('who may search for the product of a cost', () => {
     });
 
     expect([idOf(cost), idOf(spend)]).toEqual([expect.any(String), expect.any(String)]);
-    expect([ads.status, ads.body]).toEqual([200, []]);
+    expect([ads.status, ads.body]).toEqual([200, { rows: [], hasMore: false }]);
   });
 });
 

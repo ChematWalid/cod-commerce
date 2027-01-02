@@ -12,6 +12,22 @@ msgid "order-ops.changed-parcel-never-sent"
 msgstr "لم يُرسل الطرد قط"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-by-hand-back"
+msgstr "عولج الطرد يدويًا: عادت منتجاته"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-by-hand-gone"
+msgstr "عولج الطرد يدويًا: لم تعد منتجاته"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-before-count"
+msgstr "{name}: كانت القطع قد عادت عند آخر جرد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-after-count"
+msgstr "{name}: عادت القطع بعد آخر جرد"
+
+#. js-lingui-explicit-id
 msgid "order-ops.changed-parcel-followed-after-hand"
 msgstr "هذا الطرد لدى شركة التوصيل. سبق تعليم هذا الطلب يدويًا على أنه مشحون، لذلك يتابع الطرد من جديد."
 

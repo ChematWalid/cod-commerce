@@ -1,5 +1,11 @@
 {
-  "order": { "named": "Order {number}", "unnamed": "An order of this product" },
+  "order": {
+    "named": "Order {number}",
+    "unnamed": "An order of this product",
+    "unnamed-any": "An order",
+    "page-named": "the page of order {number}",
+    "page-unnamed": "the page of its order"
+  },
   "error": {
     "inventory-invalid-input": "Some of the details are not valid.",
     "inventory-item-not-found": "This product is not counted in this store.",
@@ -26,6 +32,7 @@
     "inventory-location-holds-rest": "This is the store's main location. It cannot be closed.",
     "inventory-location-holds-stock": "This location still holds stock. Move it to another location first.",
     "inventory-location-is-sending": "A parcel is being sent from this location. Try again in a moment.",
+    "inventory-location-awaits-answer": "A parcel sent from this location waits for an answer. Answer on {page}, then close the location.",
     "inventory-too-many-locations": "This store has as many locations as it can have. Rename or reopen one you no longer use.",
     "inventory-packaging-not-found": "This packaging is not in this store.",
     "inventory-packaging-product-not-found": "One of these products is not in this store.",
@@ -43,8 +50,8 @@
     "inventory-missing-not-found": "These missing units were not found. Their return may have been undone. Reload the page.",
     "inventory-missing-changed": "The number of missing units has changed. Check it and try again.",
     "inventory-missing-parcel-lost": "This parcel is marked as lost, so its units cannot be settled here. If they turned up, open the order and correct how the parcel ended.",
-    "inventory-order-costs-not-found": "No order of this store sold this product.",
-    "inventory-order-costs-changed": "The number of orders without a buy price has changed. Check it and try again.",
+    "inventory-order-costs-not-found": "This store never sold, used or lost this.",
+    "inventory-order-costs-changed": "What lacks a buy price has changed. Check it and try again.",
     "inventory-conflict": "This stock is being changed by someone else. Try again."
   }
 }

@@ -6,15 +6,16 @@ import {
   FOUND_PARCEL_ORDERS,
   type FoundParcelOrdersPort,
   ORDER_TIMELINE_WRITER,
+  type OrderTimelineEntry,
   type OrderTimelineWriter,
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
-import { requestContextOf, SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
+import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
 import {
   ACTIVITY_ACTIONS,
-  type DoubtAnswer,
   ORDER_ACTIVITY_FIELDS,
   type PermissionKey,
+  type TenantScope,
   toSnowflake,
 } from '@cod/shared';
 import type { Provider } from '@nestjs/common';
@@ -28,42 +29,74 @@ import { ParcelSteps } from '../application/parcel-steps';
 import { RegisteredReturnedGoods } from '../application/returned-goods-registry';
 import { SentVersion } from '../application/sent-version';
 import { SettleDoubtService } from '../application/settle-doubt.service';
-import type { DoubtJournal, FollowJournal, ShortItems } from '../domain/ports/doubt.port';
+import type { AnswerSaid, DoubtJournal, FollowJournal, ShortItems } from '../domain/ports/doubt.port';
 import { CarrierAccountRepository } from './carrier-account.repository';
 import { carrierSignals } from './carriers.signals';
 import { OutboxDispatchAnnouncer } from './dispatch-announcer';
 import { OrderOpsFulfilments } from './order-fulfilments.adapter';
 import { isTrackingNumberTaken, ParcelRepository } from './parcel.repository';
+import { contextOf } from './scope-context';
 import { TenantScopedTransactions } from './tenant-scoped-transactions';
 
 const SETTLE_DOUBT: PermissionKey = 'orders.parcels.settle-doubt';
 const now = (): Date => new Date();
 
-const FIELD_OF: Readonly<Record<DoubtAnswer, (typeof ORDER_ACTIVITY_FIELDS)[number]>> = {
-  neverSent: 'parcelNeverSent',
-  carrierHasIt: 'parcelAtCarrier',
+interface JournalEntry {
+  readonly field: (typeof ORDER_ACTIVITY_FIELDS)[number];
+  readonly summary: string;
+}
+
+const ENTRY_OF: Readonly<Record<Exclude<AnswerSaid['answer'], 'handledByHand'>, JournalEntry>> = {
+  neverSent: { field: 'parcelNeverSent', summary: 'Parcel said never sent' },
+  carrierHasIt: { field: 'parcelAtCarrier', summary: 'Parcel said at the carrier' },
 };
+const GOODS_BACK: JournalEntry = {
+  field: 'parcelHandledGoodsBack',
+  summary: 'Parcel dealt with by hand, its goods came back',
+};
+const GOODS_GONE: JournalEntry = {
+  field: 'parcelHandledGoodsGone',
+  summary: 'Parcel dealt with by hand, its goods did not come back',
+};
+
+function entryOf(said: AnswerSaid): JournalEntry {
+  if (said.answer !== 'handledByHand') return ENTRY_OF[said.answer];
+  return said.areGoodsBack ? GOODS_BACK : GOODS_GONE;
+}
+
+function byHandFactsOf(said: AnswerSaid): OrderTimelineEntry['payload'] {
+  if (said.answer !== 'handledByHand') return {};
+  const atLastCount = said.atLastCount.map(({ name, wasBack }) => ({ name, wasBack }));
+  return {
+    ...(said.note === null ? {} : { byHandNote: said.note }),
+    ...(atLastCount.length === 0 ? {} : { atLastCount }),
+  };
+}
+
+const memberOf =
+  (administrators: AdministratorService) =>
+  (scope: TenantScope): Promise<number | null> =>
+    administratorIdOf(administrators, contextOf(scope));
 
 const journalOf = (
   timeline: OrderTimelineWriter,
   activity: SettingsActivityAdapter,
-  administrators: AdministratorService,
+  actorOf: (scope: TenantScope) => Promise<number | null>,
 ): DoubtJournal => ({
-  answered: async (scope, { codOrderId, storeId }, answer) => {
-    const ctx = requestContextOf(scope);
-    if (ctx === undefined) throw new Error('A member answers for a parcel through a request');
-    const changedFields = [FIELD_OF[answer]];
+  answered: async (scope, { codOrderId, storeId }, said) => {
+    const { field, summary } = entryOf(said);
+    const changedFields = [field];
     await timeline.append(scope, {
       codOrderId,
       storeId,
       kind: 'edit',
       actorKind: 'staff',
-      actorId: await administratorIdOf(administrators, ctx),
-      payload: { changedFields },
+      actorId: await actorOf(scope),
+      payload: { changedFields, ...byHandFactsOf(said) },
     });
     await activity.recordOrder(scope, {
       action: ACTIVITY_ACTIONS.ORDER_UPDATED,
-      summary: answer === 'neverSent' ? 'Parcel said never sent' : 'Parcel said at the carrier',
+      summary,
       storeId,
       diff: { codOrderId: toSnowflake(codOrderId), from: null, to: null, changedFields },
     });
@@ -165,13 +198,15 @@ const VERSION: Provider = {
 
 const VIEWS: Provider = {
   provide: ParcelDoubtViews,
+  // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
   useFactory: (
     accounts: CarrierAccountRepository,
     adapters: CarrierAdapterRegistry,
     units: OrderOpsFulfilments,
     ownOrder: OwnOrder,
-  ) => new ParcelDoubtViews({ accounts, adapters, units, ownOrder, now }),
-  inject: [CarrierAccountRepository, CarrierAdapterRegistry, OrderOpsFulfilments, OwnOrder],
+    steps: ParcelSteps,
+  ) => new ParcelDoubtViews({ accounts, adapters, units, ownOrder, steps, now }),
+  inject: [CarrierAccountRepository, CarrierAdapterRegistry, OrderOpsFulfilments, OwnOrder, ParcelSteps],
 };
 
 type SettleDeps = [
@@ -192,11 +227,26 @@ type SettleDeps = [
 const SETTLE: Provider = {
   provide: SettleDoubtService,
   useFactory: (...deps: SettleDeps) => {
-    const [stores, orders, parcels, accounts, adapters, doubts, views, version, stock, ...journal] = deps;
+    const [
+      stores,
+      orders,
+      parcels,
+      accounts,
+      adapters,
+      doubts,
+      views,
+      version,
+      stock,
+      timeline,
+      activity,
+      administrators,
+    ] = deps;
+    const actorOf = memberOf(administrators);
     return new SettleDoubtService<RequestContext>({
       reach: { run: (ctx, work) => stores.run(ctx, SETTLE_DOUBT, work) },
       ...{ orders, parcels, accounts, adapters, doubts, views, version },
-      journal: journalOf(...journal),
+      journal: journalOf(timeline, activity, actorOf),
+      memberOf: actorOf,
       shortItems: shortItemsOf(stock),
       signals: carrierSignals,
       isNumberTaken: isTrackingNumberTaken,

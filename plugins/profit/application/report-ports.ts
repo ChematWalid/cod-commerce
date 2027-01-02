@@ -29,9 +29,16 @@ export interface ToldChanges {
   readonly next: ChangePosition | null;
 }
 
+export interface ReportSight {
+  readonly seesExpenses: boolean;
+  readonly seesRefunds: boolean;
+}
+
+export type ChangeSight = Pick<ReportSight, 'seesExpenses'>;
+
 export interface ChangeReads {
-  count(scope: TenantScope, range: ReportRange): Promise<number>;
-  newestFirst(scope: TenantScope, range: ReportRange, window: ChangeWindow): Promise<ToldChanges>;
+  count(scope: TenantScope, range: ReportRange, sight: ChangeSight): Promise<number>;
+  newestFirst(scope: TenantScope, range: ReportRange, window: ChangeWindow, sight: ChangeSight): Promise<ToldChanges>;
 }
 
 export type NamesById = ReadonlyMap<string, string | null>;
@@ -59,8 +66,8 @@ export interface Stores {
 export const PROFIT_VIEWS = ['report', 'health', 'changes', 'products', 'wilayas', 'ads'] as const;
 export type ProfitView = (typeof PROFIT_VIEWS)[number];
 
-export interface ReportSignals {
-  measured<T>(view: ProfitView, scope: TenantScope, work: () => Promise<T>): Promise<T>;
+export interface ReportRuns {
+  run<T>(view: ProfitView, scope: TenantScope, work: () => Promise<T>): Promise<T>;
 }
 
 export interface ReportPorts {
@@ -69,7 +76,7 @@ export interface ReportPorts {
   readonly refunds: RefundsOwed;
   readonly fixedCosts: FixedCosts;
   readonly stores: Stores;
-  readonly signals: ReportSignals;
+  readonly runs: ReportRuns;
 }
 
 export interface ChangePorts {
@@ -77,10 +84,5 @@ export interface ChangePorts {
   readonly orders: OrderNumbers;
   readonly expenses: ExpenseNames;
   readonly stores: Stores;
-  readonly signals: ReportSignals;
-}
-
-export interface ReportSight {
-  readonly seesExpenses: boolean;
-  readonly seesRefunds: boolean;
+  readonly runs: ReportRuns;
 }

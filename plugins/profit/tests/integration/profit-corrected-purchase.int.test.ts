@@ -4,6 +4,7 @@ import { financeKit } from '../../../finance/tests/integration/finance-kit';
 import { type GivenRows, overRows } from '../../../order-intake/tests/integration/given-rows-kit';
 import { CHANGE_COUNT_SQL } from '../../infrastructure/profit-changes.sql';
 import { A, B, given, line, order, rent } from '../fakes/view-cases';
+import { walletEntry } from '../fakes/wallet-entries';
 import { figuresKit } from './view-figures-kit';
 
 const kit = financeKit(1019);
@@ -17,9 +18,6 @@ const [BOUGHT_AT, CORRECTED_IN_RANGE, CORRECTED_LATER] = [
 const OF_ITEM = { businessId: BUSINESS, storeId: STORE, productId: A, variantId: A, unitCost: 400 };
 
 const movement = (row: object) => ({ ...OF_ITEM, bucket: 'shelf', ...row });
-const walletEntry = (type: string, amount: number, occurredAt: string) => ({
-  ...{ businessId: BUSINESS, storeId: STORE, type, amount, currency: 'DZD', occurredAt, recordedAt: occurredAt },
-});
 
 const bought: GivenRows = {
   inventory_movement: [movement({ reason: 'received', direction: 'in', quantity: 100, recordedAt: BOUGHT_AT })],
@@ -35,7 +33,7 @@ const sold = given([order([line(A, 2_000), line(B, 1_000)], { costs: { [A]: 400,
 const read = async (rows: GivenRows) => {
   const [changes] = await overRows(kit.sql)<{ changes: number }>(
     CHANGE_COUNT_SQL,
-    [BUSINESS, FROM, BEFORE, null],
+    [BUSINESS, FROM, BEFORE, null, true],
     rows,
   );
   return {

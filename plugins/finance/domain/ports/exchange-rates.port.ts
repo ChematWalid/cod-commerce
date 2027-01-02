@@ -16,5 +16,6 @@ export interface ListedExchangeRate extends NewExchangeRate, PagePosition {
 export interface ExchangeRates {
   insert(tx: TenantScope, rate: NewExchangeRate & ByWhom): Promise<string>;
   isKnownOn(scope: TenantScope, currency: WalletCurrency, day: string): Promise<boolean>;
+  isAnyOf(scope: TenantScope, currency: WalletCurrency): Promise<boolean>;
   latestFirst(scope: TenantScope, window: PageWindow): Promise<readonly ListedExchangeRate[]>;
 }

@@ -29,7 +29,7 @@ function ReportBody({ report, search, ...asked }: ReportProps & { readonly repor
       <div>
         <GoTo labelId="profit.see-products" place={linkTo('products', search)} />
       </div>
-      {report.missingCount > 0 && <MissingFromProfit {...asked} />}
+      {report.missingCount > 0 && <MissingFromProfit {...asked} items={report.missing} />}
       <Waterfall report={report} />
       <DayByDay series={report.series} />
     </>

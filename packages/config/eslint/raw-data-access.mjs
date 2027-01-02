@@ -136,6 +136,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // grouped by line and day, per product, wilaya or ad, counts of orders and of missing units, and what changed a range after it ended. Sums,
   // counts, days, ids and cost categories only (P6.S4, D6401, D6402, D6403, D6438).
   '**/plugins/profit/infrastructure/profit.repository.ts',
+  // Runs only the transaction advisory lock that counts one business's profit reads at once, and the time limit of
+  // their statements; it reads no table (P6.S4, D6452).
+  '**/plugins/profit/infrastructure/profit-runs.ts',
   // Runs only the transaction advisory lock that serialises one business's picks and rule writes (P4.S4, D4410).
   '**/plugins/distribution/infrastructure/pg-distribution-lock.ts',
   // Raw statements bound to the scope's business: the `assignment_settings` upserts `ON CONFLICT ("businessId") DO
@@ -177,9 +180,11 @@ export const RAW_DATA_ACCESS_FILES = [
   // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
   // fulfilment rows they reference; counts and prices only (D6112).
   '**/plugins/inventory/infrastructure/inventory-totals.reader.ts',
-  // One statement bound to the scope's business and store, for a variant whose stock is locked: the buy price of the
-  // `goods_move` and `goods_out` rows that have none (D6435).
+  // Bound to the scope's business and stores: what was sold or lost on the shelf without a buy price, and, for a variant
+  // whose stock is locked, that price on the `goods_move`, `goods_out` and `inventory_movement` rows without one (D6435).
   '**/plugins/inventory/infrastructure/missing-costs.repository.ts',
+  // The same for packaging, its row locked: `packaging_use` and `inventory_movement` rows without a buy price (D6446).
+  '**/plugins/inventory/infrastructure/packaging/packaging-costs.repository.ts',
   // One read bound to the scope's business, of the orders asked for: the units their lost parcels held, from `goods_move`,
   // `goods_out`, `goods_back`, `return_record` and `parcel`; ids, units and prices only (D6439).
   '**/plugins/inventory/infrastructure/order-costs.reader.ts',
@@ -234,7 +239,8 @@ export const RAW_DATA_ACCESS_FILES = [
   // after runs in that business's scope (P5.S1, M8).
   '**/plugins/carriers/infrastructure/carrier-account-directory.ts',
   // Reads `parcel` across businesses for the job reconciler (ids, `businessId`, the call count and times; no buyer value,
-  // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2).
+  // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2). The
+  // gauges also read the order's and the store's status.
   '**/plugins/carriers/infrastructure/dispatch.scan.ts',
   // Reads `parcel_action` rows across businesses for the job reconciler, one row per open job (its id, `businessId`, the
   // kind, the run count and times), and for the purge of finished ones (id, `businessId`); every write after it goes

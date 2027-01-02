@@ -109,6 +109,10 @@ export class ParcelTakeoverService {
     const known = await this.ports.parcels.ofTracking(scope, carrierAccountId, [...wanted]);
     for (const { trackingNumber } of known) wanted.delete(trackingNumber ?? '');
     if (wanted.size === 0) return 'done';
+    for (const number of await this.ports.parcels.handledAmong(scope, carrierAccountId, [...wanted])) {
+      wanted.delete(number);
+    }
+    if (wanted.size === 0) return 'done';
     const query = { ...this.queryOf(TAKEOVER_EVENT_ASK_AGAIN_MS, TAKEOVER_EVENT_PARCELS), numbers: [...wanted] };
     for (const parcel of await this.ports.parcels.unconfirmed(scope, carrierAccountId, query)) {
       await this.askFor(scope, parcel, wanted);

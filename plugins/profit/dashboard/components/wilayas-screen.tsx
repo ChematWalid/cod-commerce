@@ -10,7 +10,6 @@ import { wilayaNameOf, type WilayaProfitsView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { WILAYA_ROW_TEST_ID, WILAYAS_PAGE } from '../constants';
-import type { ReportAccess } from '../model/access';
 import { isAnyPartIncomplete, type ListedWilaya, listedWilayasOf } from '../model/view-rows';
 import { sortChosen, sortsFor, wilayasParamsOf } from '../model/view-search';
 import { useWilayaProfits } from '../queries';
@@ -48,18 +47,17 @@ const EARNED: readonly Column<ListedWilaya>[] = [
   },
 ];
 
-interface WilayasViewProps {
+interface WilayasViewProps extends Pick<AskedProduct, 'access' | 'params'> {
   readonly view: WilayaProfitsView;
-  readonly access: ReportAccess;
 }
 
-function WilayasView({ view, access }: WilayasViewProps): ReactNode {
+function WilayasView({ view, ...asked }: WilayasViewProps): ReactNode {
   const { productName, rows, withoutOrder } = view;
   const showsProfit = withoutOrder !== undefined;
   return (
     <>
       <ProductHeading name={productName} />
-      <ViewNotes access={access} showsProfit={showsProfit} isIncomplete={isAnyPartIncomplete(view)} />
+      <ViewNotes {...asked} showsProfit={showsProfit} isIncomplete={isAnyPartIncomplete(view)} />
       {rows.length === 0 ? (
         <Quiet id="profit.no-wilayas" />
       ) : (
@@ -90,7 +88,7 @@ function Wilayas({ scope, access, params, product, search, change }: AskedProduc
           }}
         />
       </ListToolbar>
-      <Loaded answer={answer}>{(view) => <WilayasView view={view} access={access} />}</Loaded>
+      <Loaded answer={answer}>{(view) => <WilayasView view={view} access={access} params={params} />}</Loaded>
     </>
   );
 }

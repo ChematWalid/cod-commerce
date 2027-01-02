@@ -1,7 +1,7 @@
 import type { TenantScope } from '@cod/shared';
 import { assertShelfHolds } from '../domain/adjustment';
 import { answeredBy, type AskedShipment, bookedWithout, canBeAsked, type ShipmentAnswer } from '../domain/count-basis';
-import { MovementPlaceRequiredError, ShipmentOpenError } from '../domain/errors';
+import { MovementPlaceRequiredError, type ShipmentOpenError, unfinishedShipment } from '../domain/errors';
 import { countedIn, leftWithAny } from '../domain/locations/parcel-out';
 import { storePlacesOf } from '../domain/locations/store-places';
 import { shelfChangeOf } from '../domain/movement';
@@ -33,8 +33,6 @@ interface CountPlace {
   readonly at: string | null;
   readonly answers?: readonly ShipmentAnswer[];
 }
-
-const NOT_ASKED = { isBeingSent: false, isWaitingItsTurn: false, isInDoubt: false } as const;
 
 export class CountBasis implements CountBooks {
   constructor(private readonly ports: CountBasisPorts) {}
@@ -79,7 +77,6 @@ export class CountBasis implements CountBooks {
 
   private async refusalOf(scope: TenantScope, shipment: OpenShipment): Promise<ShipmentOpenError> {
     const visible = await ordersSeenAmong(this.ports.visibleOrders, { scope }, [shipment]);
-    const orderNumber = visible.size === 0 ? null : shipment.orderNumber;
-    return new ShipmentOpenError({ ...NOT_ASKED, orderNumber });
+    return unfinishedShipment(visible.size === 0 ? null : shipment.orderNumber);
   }
 }

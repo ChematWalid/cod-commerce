@@ -38,9 +38,9 @@ export class OwnOrder {
   }
 
   async planFor(scope: TenantScope, parcel: ParcelRecord, ofOrder: readonly ParcelRecord[]): Promise<OwnOrderPlan> {
+    if (ofOrder.some(({ state }) => state === 'dispatching')) return { kind: 'siblingLeaving' };
     const sent = await this.sentWith(scope, parcel);
     if (sent === null) return { kind: 'none' };
-    if (ofOrder.some(({ state }) => state === 'dispatching')) return { kind: 'siblingLeaving' };
     const canMake = await this.ports.orders.canMake(scope, parcel.storeId, sent);
     return canMake ? { kind: 'possible', sent } : { kind: 'productDeleted' };
   }

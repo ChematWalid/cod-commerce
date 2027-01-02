@@ -1,4 +1,10 @@
-import { INVENTORY_ERROR_CODES, type MissingUnitsView, settleMissingBodySchema, urlParamsOf } from '@cod/shared';
+import {
+  INVENTORY_ERROR_CODES,
+  type LocationView,
+  type MissingUnitsView,
+  settleMissingBodySchema,
+  urlParamsOf,
+} from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { InventoryApiError } from '../../dashboard/model/errors';
 import {
@@ -9,8 +15,9 @@ import {
   NO_FILTERS,
   parseMissingSearch,
 } from '../../dashboard/model/missing-search';
-import { daysSince, settleOfferOf, showsValues } from '../../dashboard/model/missing-view';
+import { daysSince, settleOfferOf, showsSettling, showsValues } from '../../dashboard/model/missing-view';
 import {
+  asksLocation,
   FIRST_SETTLE_FORM,
   outcomesOf,
   settleBodyOf,
@@ -30,12 +37,17 @@ describe('the address of the missing page', () => {
     expect(parseMissingSearch({ kind: 'lost', carrier: 'Yalidine', stores: 'some' })).toEqual({});
   });
 
+  it('asks for every store without naming one, so that archived ones are in it too', () => {
+    expect(missingParamsOf({ stores: 'all' }, '1')['storeIds']).toBeUndefined();
+    expect(missingParamsOf({}, '1')['storeIds']).toBe('1');
+  });
+
   it('asks for what is missing unless the link says written off', () => {
     expect([kindOf({}), kindOf({ kind: 'written-off' })]).toEqual(['missing', 'written-off']);
-    expect(missingParamsOf({ stores: 'all', before: 'c' }, '1,2')).toEqual({
+    expect(missingParamsOf({ before: 'c' }, '1')).toEqual({
       kind: 'missing',
       before: 'c',
-      storeIds: '1,2',
+      storeIds: '1',
     });
   });
 
@@ -76,21 +88,48 @@ describe('the missing units', () => {
 });
 
 describe('what a member can do with a row', () => {
-  const reach = { activeStoreId: '1', settlesHere: true, settleStoreIds: new Set(['1', '2']) };
+  const settles = new Set(['inventory.missing.settle']);
+  const looks = new Set(['inventory.missing.view']);
+  const reach = {
+    activeStoreId: '1',
+    held: settles,
+    heldElsewhere: new Map([
+      ['2', settles],
+      ['3', looks],
+    ]),
+  };
+  const rowOf = (storeId: string, change: Partial<MissingUnitsView> = {}) => ({
+    storeId,
+    isStoreArchived: false,
+    maySettle: true,
+    ...change,
+  });
 
   it('settles in the open store, and opens another one only where they may settle', () => {
-    expect(['1', '2', '3'].map((storeId) => settleOfferOf({ storeId }, reach))).toEqual(['settle', 'switch', null]);
+    expect(['1', '2', '3'].map((storeId) => settleOfferOf(rowOf(storeId), reach))).toEqual(['here', 'switch', null]);
+  });
+
+  it('settles in an archived store, which nobody can open, only where they may', () => {
+    const archived = [true, false].map((maySettle) => rowOf('4', { isStoreArchived: true, maySettle }));
+
+    expect(archived.map((row) => settleOfferOf(row, reach))).toEqual(['here', null]);
   });
 
   it('is nothing for a member who may only look, in any store', () => {
-    const looking = { ...reach, settlesHere: false, settleStoreIds: new Set<string>() };
+    const looking = { activeStoreId: '1', held: looks, heldElsewhere: new Map([['2', looks]]) };
 
-    expect(['1', '2'].map((storeId) => settleOfferOf({ storeId }, looking))).toEqual([null, null]);
+    const rows = ['1', '2'].map((storeId) => rowOf(storeId, { maySettle: false }));
+
+    expect(rows.map((row) => settleOfferOf(row, looking))).toEqual([null, null]);
+  });
+
+  it('gives the list no actions column when no row can be settled', () => {
+    expect([showsSettling([rowOf('3')], reach), showsSettling([rowOf('3'), rowOf('2')], reach)]).toEqual([false, true]);
   });
 });
 
 describe('settling missing units', () => {
-  const open = { from: 'missing', units: 3 } as const;
+  const open = { from: 'missing', units: 3, isStoreArchived: false } as const;
   const found = { ...FIRST_SETTLE_FORM, outcome: 'restock' } as const;
 
   it('offers to write off what is missing, never what is written off already', () => {
@@ -107,6 +146,35 @@ describe('settling missing units', () => {
       quantity: 1,
       note: 'Found in the van',
     });
+  });
+
+  it('puts found units where the parcel left from unless a location is picked', () => {
+    const shop = { id: '9007199254740881', name: 'Shop' } as LocationView;
+
+    expect(settleBodyOf(found, open)).not.toHaveProperty('locationId');
+    expect(settleBodyOf(found, open, shop)).toMatchObject({ outcome: 'restock', locationId: shop.id });
+  });
+
+  it('asks for no location and sends none for units that are not found, though one was picked before', () => {
+    const shop = { id: '9007199254740881', name: 'Shop' } as LocationView;
+    const others = (['damaged', 'written-off'] as const).map((outcome) => ({ ...found, outcome }));
+
+    const asked = [found, FIRST_SETTLE_FORM, ...others].map((form) => asksLocation(form, open));
+
+    expect(asked).toEqual([true, false, false, false]);
+    for (const form of others) {
+      const body = settleBodyOf(form, open, shop);
+      expect(body?.outcome).toBe(form.outcome);
+      expect(body).not.toHaveProperty('locationId');
+    }
+  });
+
+  it('leaves found units of an archived store where the parcel left from', () => {
+    const shop = { id: '9007199254740881', name: 'Shop' } as LocationView;
+    const archived = { ...open, isStoreArchived: true };
+
+    expect(asksLocation(found, archived)).toBe(false);
+    expect(settleBodyOf(found, archived, shop)).not.toHaveProperty('locationId');
   });
 
   it('follows a new count until a number is typed, which it keeps', () => {
@@ -148,7 +216,7 @@ describe('settling missing units', () => {
     const noAnswer = Object.assign(new Error('timeout'), { name: 'TimeoutError' });
     const one = { ...found, units: '1' };
     const bodyWith = (error: unknown, listed: number) =>
-      settleBodyOf(one, { from: 'missing', units: unitsToSettle({ seen: 3, listed }, error) ?? 0 });
+      settleBodyOf(one, { ...open, units: unitsToSettle({ seen: 3, listed }, error) ?? 0 });
 
     expect(bodyWith(noAnswer, 2)).toEqual(bodyWith(null, 3));
   });

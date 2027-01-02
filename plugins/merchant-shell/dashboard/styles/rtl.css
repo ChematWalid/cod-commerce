@@ -84,6 +84,10 @@ html[dir='rtl'] input {
   unicode-bidi: plaintext;
 }
 
+html[dir='rtl'] input[type='search']::-webkit-search-cancel-button {
+  margin-inline-start: 0.5rem;
+}
+
 /* A table column has one edge (issue 596): stock headers stay on the physical left, and `plaintext` above aligns each
    cell by its own first letter. `match-parent` takes the row's start for both; `start` would again follow the text.
    Chromium knows only the prefixed form. */

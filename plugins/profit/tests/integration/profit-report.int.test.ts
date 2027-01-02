@@ -74,7 +74,9 @@ describe('the amounts of the profit report', () => {
       missingCount: 0,
     });
     expect(unpriced).toMatchObject({ perDelivered: { state: 'incomplete' }, missingCount: 1 });
-    expect((await health({ from: unknown, to: unknown })).items).toEqual([{ key: 'buy-prices', count: 1 }]);
+    expect((await health({ from: unknown, to: unknown })).items).toEqual([
+      { key: 'buy-prices', count: 1, packagings: 1 },
+    ]);
   });
 
   it('are a loss without a percentage when units were stolen and nothing was sold', async () => {

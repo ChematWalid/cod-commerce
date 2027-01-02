@@ -166,6 +166,13 @@ describe('what the goods of orders cost, from their rows', { timeout: TEST_TIMEO
   it.each<[string, Partial<GoodsOrder>, number]>([
     ['whole', {}, 1_800],
     ['after its order was cancelled', { isCancelled: true }, 1_800],
+    ['before the stock books, its price filled in', { hasNoMoves: true, outQty: 2 }, 1_800],
+    ['before the stock books, after a return that was undone', { hasNoMoves: true, outQty: 0 }, 1_800],
+    [
+      'before the stock books, and a return brought one back',
+      { hasNoMoves: true, outQty: 0, returns: [back({ restocked: 1, missing: 1 }, { kind: 'undelivered' })] },
+      900,
+    ],
     ['before inventory heard of it', { hasNoGoodsOut: true }, 1_800],
     ['and names no fulfilment', { hasNoFulfilment: true }, 1_800],
     [
@@ -183,6 +190,19 @@ describe('what the goods of orders cost, from their rows', { timeout: TEST_TIMEO
 
     expect(rows.map(({ line, amount, isUnknown }) => [line, Number(amount), isUnknown])).toEqual([
       ['goods-lost', -cost, false],
+    ]);
+  });
+
+  it('a lost order on no record knows the cost of the product whose price was filled in, and not of the other', async () => {
+    const lines = [
+      { variantId: SHIRT, quantity: 2 },
+      { variantId: '8', quantity: 1 },
+    ];
+    const rows = await rowsOf(order({ end: 'lost', lines, hasNoMoves: true, outQty: 0 }));
+
+    expect(rows.map(({ itemId, amount, isUnknown }) => [lineOfItem(itemId ?? '0'), amount, isUnknown]).sort()).toEqual([
+      [1, '-1800', false],
+      [2, '0', true],
     ]);
   });
 

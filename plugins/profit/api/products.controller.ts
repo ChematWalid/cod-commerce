@@ -3,9 +3,11 @@ import {
   FinanceDesk,
   FinanceGate,
   FinanceRestErrorFilter,
+  memberOf,
   parsed,
   partsOfCursor,
 } from '@cod/plugin-finance/desk';
+import { MemberThrottle, RateLimitedFilter } from '@cod/plugin-rate-limit';
 import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type AdProfitsView,
@@ -33,12 +35,13 @@ function productIdOf(id: string): string {
 }
 
 @Controller()
-@UseFilters(FinanceRestErrorFilter)
+@UseFilters(FinanceRestErrorFilter, RateLimitedFilter)
 export class ProductsController {
   // eslint-disable-next-line max-params -- wiring: one argument per injected service
   constructor(
     private readonly gate: FinanceGate,
     private readonly desk: FinanceDesk,
+    private readonly throttle: MemberThrottle,
     private readonly products: ProductProfitsService,
     private readonly wilayas: WilayaProfitsService,
     private readonly ads: AdProfitsService,
@@ -83,8 +86,8 @@ export class ProductsController {
   }
 
   private async sightOf(ctx: RequestContext): Promise<ViewSight> {
-    await this.gate.require(ctx, K.viewProfit);
-    const { holds } = await this.gate.requireAny(ctx, [K.viewProfit, K.viewBuyPrices]);
+    const { holds } = await this.gate.requireAsking(ctx, [K.viewProfit], [K.viewBuyPrices]);
+    await this.throttle.spend('finance-profit-actor', memberOf(ctx));
     return { seesBuyPrices: holds(K.viewBuyPrices) };
   }
 }

@@ -25,7 +25,7 @@ export function RangeScreen({ scope, children, ...state }: RangeScreenProps): Re
   const params = reportParamsOf(state.search, today);
   return (
     <>
-      <ReportChoices {...state} today={today} />
+      <ReportChoices {...state} scope={scope} today={today} />
       {params === null ? (
         <Quiet id="profit.days-invalid" />
       ) : (

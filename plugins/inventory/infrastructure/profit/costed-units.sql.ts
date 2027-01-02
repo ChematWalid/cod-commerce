@@ -2,17 +2,16 @@ import { orderUnitsWorthSql } from '@cod/plugin-order-intake';
 import { processedReturnsSql } from '@cod/plugin-returns';
 import { collectedAtSql, inRangeSql, type ProfitParameters, reachedBuyerSql, shareSql } from '@cod/shared';
 import { lostUnitsSql } from './lost-units.sql';
+import { pricedUnitsSql } from './priced-units.sql';
 
 const COLLECTED_AT = collectedAtSql('o');
 
 const keptSql = (parameters: ProfitParameters): string => `
   SELECT o."storeId", o.id AS "codOrderId", unit."itemId", unit."productId", NULL::bigint AS "returnId",
     unit."variantId", ${COLLECTED_AT} AS at, FALSE AS "isLoss",
-    -unit."acceptedUnits"::bigint * COALESCE(sent."unitCost", 0) AS amount, sent."unitCost" IS NULL AS "isUnknown"
+    -unit."acceptedUnits"::bigint * COALESCE(unit."unitCost", 0) AS amount, unit."unitCost" IS NULL AS "isUnknown"
   FROM cod_order o
-  JOIN (${orderUnitsWorthSql(parameters)}) unit ON unit."storeId" = o."storeId" AND unit."codOrderId" = o.id
-  LEFT JOIN goods_out sent ON sent."businessId" = o."businessId" AND sent."storeId" = o."storeId"
-    AND sent."codOrderId" = o.id AND sent."variantId" = unit."variantId"
+  JOIN (${pricedUnitsSql(parameters)}) unit ON unit."storeId" = o."storeId" AND unit."codOrderId" = o.id
   WHERE o."businessId" = ${parameters.business} AND ${reachedBuyerSql('o')} AND unit."acceptedUnits" > 0
     AND ${inRangeSql(parameters, COLLECTED_AT)}`;
 

@@ -30,13 +30,13 @@ export const kindOf = ({ kind }: MissingSearch): MissingKind => kind ?? 'missing
 
 export const carrierOf = (account: MissingCarrierAccount | null): string => account?.id ?? NO_CARRIER_ACCOUNT;
 
-export const missingParamsOf = (search: MissingSearch, storeIds: string): Record<string, string> =>
+export const missingParamsOf = (search: MissingSearch, openStoreId: string | undefined): Record<string, string> =>
   urlParamsOf({
     kind: kindOf(search),
     carrierAccountId: search.carrier,
     after: search.after,
     before: search.before,
-    storeIds,
+    storeIds: search.stores === ALL_STORES ? undefined : openStoreId,
   });
 
 export const NO_FILTERS: Partial<MissingSearch> = { carrier: undefined };

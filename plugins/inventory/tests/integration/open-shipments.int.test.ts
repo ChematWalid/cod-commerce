@@ -155,7 +155,7 @@ describe('counting while a shipment is unanswered', { timeout: TEST_TIMEOUT_MS }
     await stock.asOwnerOf(kit.a());
 
     expect(codeOf(refused)).toEqual(UNFINISHED);
-    expect(refused.body['message']).toBe('An order of this product has an unfinished shipment. Contact support.');
+    expect(refused.body['message']).toBe('An order has an unfinished shipment. Contact support.');
     expect(refused.body['orderNumber']).toBeNull();
     expect(refused.text).not.toContain(await numberOf(order));
   });

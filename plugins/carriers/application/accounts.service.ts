@@ -180,8 +180,8 @@ export class CarrierAccountsService {
     const system = await this.ports.transactions.run(scope, async (tx) => {
       const account = await this.found(this.ports.accounts.lock(tx, id));
       if (await this.ports.usage.isInUse(tx, id)) throw new CarrierAccountRefusalError(C.BUSY);
-      const inDoubt = await this.ports.usage.parcelsInDoubt(tx, id);
-      if (inDoubt > 0) throw new CarrierAccountParcelsError(C.HAS_PARCELS_IN_DOUBT, inDoubt);
+      const awaiting = await this.ports.usage.parcelsAwaitingAnswer(tx, id);
+      if (awaiting > 0) throw new CarrierAccountParcelsError(C.HAS_PARCELS_IN_DOUBT, awaiting);
       if (this.ports.adapters.find(account.system)?.capabilities.manualStatus !== true) {
         const parcels = await this.ports.usage.parcelsOnTheWay(tx, id);
         if (parcels > 0) throw new CarrierAccountParcelsError(C.HAS_PARCELS, parcels);

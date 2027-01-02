@@ -10,7 +10,8 @@ import {
 } from './order-goods-rows';
 
 type Place = 'carrier' | 'buyer' | 'shelf' | 'damaged' | 'missing' | 'written-off' | 'lost';
-type Event = 'deliver' | 'refuse' | 'return' | 'settle' | 'reverse' | 'correct' | 'cancel' | 'lose' | 'come-back';
+type Event =
+  'deliver' | 'refuse' | 'return' | 'settle' | 'reverse' | 'correct' | 'cancel' | 'lose' | 'come-back' | 'unheard';
 
 interface Unit {
   readonly line: number;
@@ -41,7 +42,7 @@ const put = (unit: Unit, place: Place, isSold: boolean): void => {
 const isReturnedPlace = (place: Place): place is ReturnedPlace => place in PLACES;
 
 export class GoodsHistory {
-  static readonly EVENTS = 9;
+  static readonly EVENTS = 10;
   readonly seen = new Set<Event>();
   private readonly lines: readonly Omit<GoodsLine, 'accepted'>[];
   private readonly units: readonly Unit[];
@@ -50,6 +51,7 @@ export class GoodsHistory {
   private isCancelled = false;
   private isAcceptedInPart = false;
   private readonly refused = new Set<Unit>();
+  private readonly inBooks: Pick<GoodsOrder, 'hasNoMoves' | 'outQty'>;
 
   constructor(private readonly upTo: (most: number) => number) {
     this.lines = Array.from({ length: 1 + upTo(2) }, () => ({
@@ -58,6 +60,7 @@ export class GoodsHistory {
     this.units = this.lines.flatMap(({ variantId, quantity }, index) =>
       Array.from({ length: quantity }, (): Unit => ({ line: index + 1, variantId, place: 'carrier', isSold: false })),
     );
+    this.inBooks = upTo(2) === 0 ? this.unheard() : {};
   }
 
   lived(): this {
@@ -81,7 +84,19 @@ export class GoodsHistory {
       return this.isAcceptedInPart ? { ...line, accepted: line.quantity - refused } : line;
     });
     const { end, isCancelled } = this;
-    return { lines, end, isCancelled, costs: COSTS, returns: this.returns.map((came) => this.returnRow(came)) };
+    return {
+      ...this.inBooks,
+      lines,
+      end,
+      isCancelled,
+      costs: COSTS,
+      returns: this.returns.map((came) => this.returnRow(came)),
+    };
+  }
+
+  private unheard(): Pick<GoodsOrder, 'hasNoMoves' | 'outQty'> {
+    this.seen.add('unheard');
+    return { hasNoMoves: true, ...(this.upTo(1) === 0 ? { outQty: 0 } : {}) };
   }
 
   private parcelEnds(): void {

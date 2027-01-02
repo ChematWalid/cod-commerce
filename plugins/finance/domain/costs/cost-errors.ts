@@ -1,4 +1,6 @@
 import { DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
+import { DetailedError } from '../errors';
+import type { CostRight } from './rights';
 
 export class ProductOfAnotherStoreError extends DomainError {
   readonly code = C.PRODUCT_OF_ANOTHER_STORE;
@@ -88,6 +90,14 @@ export class AdSpendNotFoundError extends DomainError {
   }
 }
 
+export class AdSpendTooOldError extends DomainError {
+  readonly code = C.AD_SPEND_TOO_OLD;
+
+  constructor() {
+    super('Ad spend is recorded at most a year back');
+  }
+}
+
 export class AdNotOfProductError extends DomainError {
   readonly code = C.AD_NOT_OF_PRODUCT;
 
@@ -96,10 +106,12 @@ export class AdNotOfProductError extends DomainError {
   }
 }
 
-export class RateMissingError extends DomainError {
+export class RateMissingError extends DetailedError {
   readonly code = C.RATE_MISSING;
+  readonly details: { readonly setWithAnyOf: readonly CostRight[] };
 
-  constructor() {
+  constructor(setWithAnyOf: readonly CostRight[]) {
     super('The currency has no exchange rate on the day');
+    this.details = { setWithAnyOf };
   }
 }

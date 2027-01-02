@@ -12,8 +12,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"517-WVM6esMK1B4KnoSHp5zjX+2xbRs"
-date: Fri, 01 Jan 2027 12:55:03 GMT
+etag: W/"571-NJ+ErEWywiKr9mXxyvajY7nMWq8"
+date: Sat, 02 Jan 2027 09:55:05 GMT
 
 {
   "id": "<ORDER_SWAPPED>",
@@ -26,6 +26,7 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 3000,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic blanket",
@@ -39,21 +40,23 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
   "trackingNumber": "#00000008",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:03.070Z",
-  "dispatchedAt": "2027-01-01T12:53:22.713Z",
+  "trackingStatusSince": "2027-01-02T09:55:04.989Z",
+  "dispatchedAt": "2027-01-02T09:53:52.876Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": "awaiting",
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:03.070Z",
+      "occurredAt": "2027-01-02T09:55:04.989Z",
       "source": "staff",
       "seconds": null
     }
@@ -63,7 +66,7 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
     "id": "<END_OF_SWAPPED>",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:03.070Z",
+    "endedAt": "2027-01-02T09:55:04.989Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -79,6 +82,7 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": true,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,
@@ -113,8 +117,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"608-diQYrI0xnasqgjCrDtgqAtwqQjE"
-date: Fri, 01 Jan 2027 12:55:03 GMT
+etag: W/"662-6nsHkDkIHfhl3ikXziCI0wfXM+Q"
+date: Sat, 02 Jan 2027 09:55:05 GMT
 
 {
   "id": "<ORDER_SWAPPED>",
@@ -127,6 +131,7 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 0,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic blanket",
@@ -140,38 +145,40 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
   "trackingNumber": "#00000008",
   "trackingStatus": "returned",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:03.394Z",
-  "dispatchedAt": "2027-01-01T12:53:22.713Z",
+  "trackingStatusSince": "2027-01-02T09:55:05.431Z",
+  "dispatchedAt": "2027-01-02T09:53:52.876Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": null,
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:03.070Z",
+      "occurredAt": "2027-01-02T09:55:04.989Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:03.394Z",
+      "occurredAt": "2027-01-02T09:55:05.431Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "264738191481769985",
+    "id": "265055289449910273",
     "end": "returned",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:03.394Z",
+    "endedAt": "2027-01-02T09:55:05.431Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -188,7 +195,7 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
       "by": "Demo Owner",
       "note": null,
       "countedSince": [],
-      "correctedAt": "2027-01-01T12:55:03.394Z"
+      "correctedAt": "2027-01-02T09:55:05.431Z"
     }
   ],
   "isEndRepeated": false,
@@ -197,6 +204,7 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": true,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,

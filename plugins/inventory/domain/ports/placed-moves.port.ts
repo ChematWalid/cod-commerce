@@ -13,12 +13,18 @@ export interface PlacedMove {
   readonly places: readonly UnitsAtPlace[];
 }
 
+export interface ShippingOrder {
+  readonly codOrderId: string;
+  readonly orderNumber: string | null;
+  readonly isAwaitingAnswer: boolean;
+  readonly isBeingSent: boolean;
+}
+
 export interface PlacedMoves {
   /** Oldest first. */
   ofFulfilment(store: StoreScope, fulfilmentId: string): Promise<readonly PlacedMove[]>;
   add(store: StoreScope, movementId: string, places: readonly UnitsAtPlace[]): Promise<void>;
-  /** Whether units of the location are in a dispatch its carrier has not answered. */
-  isSendingFrom(store: StoreScope, locationId: string): Promise<boolean>;
+  ordersShippingFrom(store: StoreScope, locationId: string): Promise<readonly ShippingOrder[]>;
 }
 
 export interface VariantTerms {
@@ -35,6 +41,7 @@ export type OutsByParcel = ReadonlyMap<string, readonly ParcelOut[]>;
 export interface ParcelOrigins {
   insert(scope: TenantScope, parcel: RememberedOrigin): Promise<void>;
   of(scope: TenantScope, parcelId: string): Promise<string | null>;
+  outsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<OutsByParcel>;
   lockedOutsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<OutsByParcel>;
   lockedOutsOfOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<OutsByParcel>;
   setOuts(scope: TenantScope, parcelId: string, outs: readonly ParcelOut[]): Promise<void>;

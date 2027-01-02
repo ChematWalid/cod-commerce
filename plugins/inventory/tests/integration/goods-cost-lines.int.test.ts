@@ -134,7 +134,8 @@ describe('what the goods of real orders cost', { timeout: TEST_TIMEOUT_MS }, () 
     await kit.sql('DELETE FROM goods_move WHERE "codOrderId" = $1', [order.codOrderId]);
     await kit.sql('DELETE FROM goods_out WHERE "codOrderId" = $1', [order.codOrderId]);
 
-    expect([await costOf(order), await kit.costsOf(order)]).toEqual([[['goods-lost', 0]], []]);
+    expect(await costOf(order)).toEqual([['goods-lost', 0]]);
+    expect(await kit.costsOf(order)).toMatchObject([{ variantId, lostQty: 2, unitCost: null }]);
   });
 
   it('is the same when the shelf was counted again before the parcel was lost', async () => {

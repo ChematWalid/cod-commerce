@@ -48,6 +48,10 @@ msgid "profit.store"
 msgstr "Store"
 
 #. js-lingui-explicit-id
+msgid "profit.store-archived"
+msgstr "{name} (archived)"
+
+#. js-lingui-explicit-id
 msgid "profit.every-store"
 msgstr "All stores"
 
@@ -233,7 +237,7 @@ msgstr "Missing from this profit"
 
 #. js-lingui-explicit-id
 msgid "profit.missing-buy-prices"
-msgstr "{count, plural, one {# product sold or packaging used has no buy price, or its product is unknown, so it counts as free.} other {# products sold or packaging used have no buy price, or their product is unknown, so they count as free.}}"
+msgstr "{count, plural, one {# product has no buy price, so this profit counts it as free.} other {# products have no buy price, so this profit counts them as free.}}"
 
 #. js-lingui-explicit-id
 msgid "profit.add-buy-prices"
@@ -424,6 +428,10 @@ msgid "profit.change-salary-changed"
 msgstr "Salaries: a payment was recorded or corrected"
 
 #. js-lingui-explicit-id
+msgid "profit.change-some-cost-changed"
+msgstr "A cost was recorded or changed"
+
+#. js-lingui-explicit-id
 msgid "profit.change-ad-spend-changed"
 msgstr "Ad spend was recorded or corrected"
 
@@ -466,6 +474,10 @@ msgstr "{label}: {name}"
 #. js-lingui-explicit-id
 msgid "profit.product-not-found"
 msgstr "This product is not among yours. Choose another one."
+
+#. js-lingui-explicit-id
+msgid "profit.range-too-large"
+msgstr "This period holds too many orders to work out at once. Choose a shorter one."
 
 #. js-lingui-explicit-id
 msgid "profit.sort"
@@ -620,6 +632,10 @@ msgid "profit.after-ads"
 msgstr "Profit after ads"
 
 #. js-lingui-explicit-id
+msgid "profit.ads-unlisted"
+msgstr "Only the ads with the most orders are listed. Ads not listed: {count}."
+
+#. js-lingui-explicit-id
 msgid "profit.no-ads"
 msgstr "No order of this product and no ad spend on these days. Choose other days."
 
@@ -630,3 +646,7 @@ msgstr "Break-even cost per order"
 #. js-lingui-explicit-id
 msgid "profit.break-even-note"
 msgstr "The most one order may cost you in ads before this product loses money."
+
+#. js-lingui-explicit-id
+msgid "profit.missing-packaging-prices"
+msgstr "{count, plural, one {# kind of packaging has no buy price, so this profit counts it as free.} other {# kinds of packaging have no buy price, so this profit counts them as free.}}"

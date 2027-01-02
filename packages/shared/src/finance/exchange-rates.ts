@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { PLATFORM_CURRENCY_CODE } from '../platform/platform-defaults';
 import { type WalletCurrency, walletCurrencySchema } from './currencies';
-import { once, pageFields } from './fields';
+import { daySchema, once, pageFields } from './fields';
 import { DZD_PER_100_MAX } from './limits';
 import type { MemberNamesView } from './members';
 
@@ -20,7 +20,7 @@ export const dzdSql = (centsSql: string, dzdPer100Sql: string): string =>
 export const exchangeRateBodySchema = z.strictObject({
   currency: walletCurrencySchema.refine((currency) => currency !== PLATFORM_CURRENCY_CODE),
   dzdPer100: z.int().min(1).max(DZD_PER_100_MAX),
-  validFrom: z.iso.date(),
+  validFrom: daySchema,
   ...once,
 });
 

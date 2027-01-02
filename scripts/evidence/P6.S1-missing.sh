@@ -1,8 +1,9 @@
 # shellcheck shell=bash
 
-MISSING_SCREEN_COUNT=36
+MISSING_SCREEN_COUNT=40
 MISSING_FOR_DAYS=12
 MISSING_COURIER='Ends courier'
+MISSING_DEPOT='Oran depot'
 MISSING_KEYS='inventory.missing.view inventory.missing.settle'
 WORKER_WAIT_SECONDS=120
 declare -A MISSING_UNITS=()
@@ -136,11 +137,20 @@ missing_by_a_member() {
   step "$out/api/missing-list.md" "A member who may see stock, without inventory.missing.view: 403" GET /inventory/missing - 403
 }
 
+missing_second_location() {
+  as_owner
+  reset_limits
+  rest POST /inventory/locations \
+    "{\"name\":\"$MISSING_DEPOT\",\"kind\":\"warehouse\",\"wilayaCode\":\"31\",\"address\":null,\"shipsFromHere\":true}" \
+    "$owner" "$demo" "$(new_key)"
+  expect_status "add a second location" 201
+}
+
 missing_screens() {
   local group=$1 tag
   mkdir -p "$work/missing-shots"
-  printf '{"owner":"%s","member":"%s","otherOwner":"%s","demo":"%s","courier":"%s","units":"%s","screens":"%s","settled":"%s"}' \
-    "$OWNER" "$CLERK" "$SECOND_OWNER" "$demo" "$MISSING_COURIER" "${MISSING_UNITS[screens]}" "${NUMBERS[screens]}" \
+  printf '{"owner":"%s","member":"%s","otherOwner":"%s","demo":"%s","courier":"%s","depot":"%s","units":"%s","screens":"%s","settled":"%s"}' \
+    "$OWNER" "$CLERK" "$SECOND_OWNER" "$demo" "$MISSING_COURIER" "$MISSING_DEPOT" "${MISSING_UNITS[screens]}" "${NUMBERS[screens]}" \
     "${NUMBERS[settled]}" >"$work/missing.json"
   for tag in ar-desktop ar-mobile en-desktop en-mobile; do
     reset_limits
@@ -156,6 +166,7 @@ missing_evidence() {
   missing_list_api
   settle_missing_api
   missing_by_a_member
+  missing_second_location
   missing_screens owner
   as_missing_member inventory.missing.view orders.view orders.view-all
   missing_screens view-only

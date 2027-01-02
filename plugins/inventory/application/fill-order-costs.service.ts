@@ -1,36 +1,43 @@
-import { ACTIVITY_ACTIONS, type FillOrderCostsBody } from '@cod/shared';
+import type { FillOrderCostsBody } from '@cod/shared';
 import { OrderCostsChangedError, OrderCostsNotFoundError } from '../domain/errors';
-import type { MissingCosts, SoldVariant } from '../domain/ports/order-costs.port';
+import type { CostGap, FillableCosts } from '../domain/ports/order-costs.port';
 import type { StockCaller, StockDeskPorts, StockRequest } from '../domain/ports/stock-desk.port';
 import { isRepeated } from './repeated-request';
 
-export interface FillOrderCostsPorts extends Pick<StockDeskPorts, 'requests' | 'activity'> {
-  readonly shelf: Pick<StockDeskPorts['shelf'], 'lock'>;
-  readonly costs: Pick<MissingCosts, 'soldIn' | 'fill'>;
+export interface FillOrderCostsPorts extends Pick<StockDeskPorts, 'requests'> {
+  readonly goods: FillableCosts;
+  readonly packaging: FillableCosts;
   readonly now: () => Date;
+}
+
+interface Target {
+  readonly id: string;
+  readonly costs: FillableCosts;
 }
 
 export class FillOrderCostsService {
   constructor(private readonly ports: FillOrderCostsPorts) {}
 
   async fill(caller: StockCaller, body: FillOrderCostsBody, request: StockRequest): Promise<void> {
-    const { variantId, unitCost, seen } = body;
     if (await isRepeated(this.ports, caller, request)) return;
-    await this.sold(caller, variantId);
-    await this.ports.shelf.lock(caller.scope, [variantId]);
-    const { name, ordersWithoutCost } = await this.sold(caller, variantId);
-    if (ordersWithoutCost !== seen) throw new OrderCostsChangedError();
-    await this.ports.costs.fill(caller, { variantId, unitCost, filledAt: this.ports.now() });
-    await this.ports.activity.record(caller, {
-      action: ACTIVITY_ACTIONS.ORDER_COSTS_FILLED,
-      variant: { variantId, name },
-      summary: `Buy price set on past orders: ${name}`,
-    });
+    const { id, costs } = this.targetOf(body);
+    await found(costs, caller, id);
+    await costs.lock(caller, id);
+    const { name, missing } = await found(costs, caller, id);
+    if (missing !== body.seen) throw new OrderCostsChangedError();
+    await costs.fill(caller, { id, unitCost: body.unitCost, filledAt: this.ports.now() });
+    await costs.tell(caller, { id, name });
   }
 
-  private async sold(caller: StockCaller, variantId: string): Promise<SoldVariant> {
-    const sold = await this.ports.costs.soldIn(caller, variantId);
-    if (sold === null) throw new OrderCostsNotFoundError();
-    return sold;
+  private targetOf(body: FillOrderCostsBody): Target {
+    return 'packagingId' in body
+      ? { id: body.packagingId, costs: this.ports.packaging }
+      : { id: body.variantId, costs: this.ports.goods };
   }
+}
+
+async function found(costs: FillableCosts, caller: StockCaller, id: string): Promise<CostGap> {
+  const gap = await costs.find(caller, id);
+  if (gap === null) throw new OrderCostsNotFoundError();
+  return gap;
 }

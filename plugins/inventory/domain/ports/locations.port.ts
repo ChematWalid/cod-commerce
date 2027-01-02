@@ -1,7 +1,7 @@
 import type { ActivityAction } from '@cod/shared';
 import type { LocationState, StockLocation } from '../locations/stock-location';
 import type { PlacedMoves } from './placed-moves.port';
-import type { CountedShelf, StockCaller, StockRequests, StoreScope } from './stock-desk.port';
+import type { CountedShelf, StockCaller, StockRequests, StoreScope, VisibleOrders } from './stock-desk.port';
 
 export type LocationLock = 'share' | 'update';
 
@@ -54,7 +54,8 @@ export interface LocationPorts {
   readonly locations: StoreLocations;
   readonly elsewhere: UnitsElsewhere;
   readonly levels: Pick<CountedShelf, 'levelsOf'>;
-  readonly placed: Pick<PlacedMoves, 'isSendingFrom'>;
+  readonly placed: Pick<PlacedMoves, 'ordersShippingFrom'>;
+  readonly visibleOrders: VisibleOrders;
   readonly requests: StockRequests;
   readonly activity: LocationActivityLog;
 }

@@ -2,7 +2,7 @@ import { CatalogPacksPlugin } from '@cod/plugin-catalog-packs';
 import type { OutboxDelivery } from '@cod/plugin-platform-outbox';
 import { ReturnsPlugin } from '@cod/plugin-returns';
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
-import type { BusinessFixture } from '@cod/testing';
+import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import { afterEach, beforeAll, expect, vi } from 'vitest';
 import type { CreateScript } from '../../../carriers/tests/fixtures/dispatching-carrier';
@@ -73,6 +73,16 @@ export function orderStockKit(
     const row = { variantId, quantity: 5, ...(price === null ? {} : { price }) };
     const { id: itemId } = await stock.counted(row);
     return { variantId, itemId };
+  };
+
+  const whileArchived = async ({ id }: StoreFixture, work: () => Promise<void>): Promise<void> => {
+    const [store] = await sql<{ status: string }>('SELECT status FROM store WHERE id = $1', [id]);
+    await sql(`UPDATE store SET status = 'archived' WHERE id = $1`, [id]);
+    try {
+      await work();
+    } finally {
+      await sql('UPDATE store SET status = $2 WHERE id = $1', [id, store?.status]);
+    }
   };
 
   const sellWhenOut = async (variantId: string, allowOutOfStockOrders: boolean): Promise<void> => {
@@ -209,6 +219,6 @@ export function orderStockKit(
     moveFulfilment: tracking.moveFulfilment,
     ...{ editedAndUnconfirmed, undispatchAsked, runParcelAction: tracking.run },
     ...{ aProduct, counted, sellWhenOut, ordered, handed, undispatched, deliver, publishedOf, consume },
-    ...{ movesOf, goodsOutOf, historyOf, costsOf, totalsOf, levelOf, expectBooksToAgree, whileHeld },
+    ...{ movesOf, goodsOutOf, historyOf, costsOf, totalsOf, levelOf, expectBooksToAgree, whileHeld, whileArchived },
   };
 }

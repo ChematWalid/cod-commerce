@@ -63,7 +63,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [ ] | Custom order fields | S | `/orders/:id/custom-fields` |
 | [x] | Duplicate detection and merge | C | `POST /orders/:id/merge` (P4.S5b) |
 | [ ] | Abandoned checkouts captured from storefront form | C | `/orders?status=abandoned` |
-| [ ] | Stock warning when confirming | C | `/orders/:id/stock` |
+| [x] | Stock warning when confirming | C | `/orders/:id/stock` |
 | [ ] | WhatsApp order confirmation | I | `/integrations/whatsapp` |
 | [ ] | "Ask Tassya about your orders" (AI) | I | |
 
@@ -147,9 +147,9 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Stock per variant: on shelf, at carrier, damaged, cost per unit; expand variants; filters store, stock status (low, out, at carrier) | C | `/inventory` |
-| [ ] | Add stock (product picker), adjust stock, import stock sheet (xlsx/csv, preview), export | C | |
-| [ ] | Auto movements: −1 on dispatch, +1 on restocked return, damaged bucket | C | |
+| [x] | Stock per variant: on shelf, at carrier, damaged, cost per unit; expand variants; filters store, stock status (low, out, at carrier) | C | `/inventory` |
+| [x] | Add stock (product picker), adjust stock, import stock sheet (xlsx/csv, preview), export | C | |
+| [x] | Auto movements: −1 on dispatch, +1 on restocked return, damaged bucket | C | |
 | [ ] | Movements history: type, item, direction, reason, note, price, date, link to order | C | `?tab=movements` |
 | [x] | Packaging inventory: name, quantity, unit price, low-stock threshold, linked products; available/transit/delivered/damaged | S | `?tab=packaging` |
 | [x] | Stock locations: warehouse / shop / carrier hub, wilaya, address, ships from here | S | settings `?tab=locations` |
@@ -160,15 +160,15 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 
 | ✓ | Feature | Type | Where / notes |
 |---|---|---|---|
-| [ ] | Profit report for a date range: collected revenue − product cost − delivery (net) − returns = gross profit − ad spend − expenses = net; profit and ad cost per delivered order; delivery and confirmation rates | C | `/finance` |
-| [ ] | "Missing from this profit" checklist (no buy price, ad account disconnected, no costs) | S | |
-| [ ] | Money in / money out, your money right now, cash outlook | S | `/finance/money-map`, `/finance/outlook` |
+| [x] | Profit report for a date range: collected revenue − product cost − delivery (net) − returns = gross profit − ad spend − expenses = net; profit and ad cost per delivered order; delivery and confirmation rates | C | `/finance` |
+| [ ] | "Missing from this profit" checklist (no buy price, ad account disconnected, no costs) | S | buy prices, fixed costs, missing units and refunds owed done in P6.S4; the ad account is P9.S4 (P9.S4 ticks) |
+| [x] | Money in / money out, your money right now, cash outlook | S | `/finance/money-map`, `/finance/outlook` |
 | [x] | Carrier cash: held per carrier, payouts, record a collection into a wallet, opening balance | C | `/finance/cashout/delivery/*` |
-| [ ] | Expenses: one-time / recurring / per order, categories (packaging, confirmation calls, shoot, influencer, rent, salaries, calls, other), scope (product / store / business), paid from wallet, next due, process due | C | `?tab=costs` |
-| [ ] | Ad spend records: platform, currency (DZD/USD/EUR), amount, date, product, wallet | C | |
-| [ ] | Exchange rates (what 1 USD costs you, history) | C | |
-| [ ] | Per-product profit (losing money filter, spread shared costs) | C | `?tab=products` |
-| [ ] | Per-product by wilaya and per-product by ad (break-even cost per order) | S | `?tab=wilayas`, `?tab=ads` |
+| [x] | Expenses: one-time / recurring / per order, categories (packaging, confirmation calls, shoot, influencer, rent, salaries, calls, other), scope (product / store / business), paid from wallet, next due, process due | C | `/finance/costs`; due costs are booked by a daily task, no button (D6434) |
+| [x] | Ad spend records: platform, currency (DZD/USD/EUR), amount, date, product, wallet | C | |
+| [x] | Exchange rates (what 1 USD costs you, history) | C | |
+| [x] | Per-product profit (losing money filter, spread shared costs) | C | `/finance/products` |
+| [x] | Per-product by wilaya and per-product by ad (break-even cost per order) | S | `/finance/wilayas`, `/finance/ads`; ad spend is typed by hand until P9.S4 |
 | [ ] | Link ad campaigns to products | C | `/finance/campaigns` |
 | [x] | Wallets: create (DZD/USD/EUR), add cash, spend, move money, correct balance, rename, archive; ledger with filters; capital add/reduce | S | `/finance/wallets` |
 | [x] | Product study simulator: buy/sale price, ad budget, ad cost per order, USD rate, confirmation and delivery rates, packaging, COD fee, return fee, delivery fee difference, fixed costs | S | `/finance/simulator` |
@@ -192,7 +192,7 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 |---|---|---|---|
 | [x] | Members list: All / Active / Pending / Inactive; roles, salary, status, order count, store access, joined | C | `/team` (P1.S4; order count is 0 until P4.S1) |
 | [x] | Invite by email with roles, store access (all / selected), base salary, commission structures | C | P1.S4; the invitation email was not exercised in the source (real address needed), built from the brief |
-| [x] | Member actions: view details, edit, set limit (max open orders), stop receiving orders, pay salary | C | P1.S4; pay salary is a placeholder row plus `salary.paid` on the outbox (D222), ledger in P6.S4; the salary dialog was not exercised in the source |
+| [x] | Member actions: view details, edit, set limit (max open orders), stop receiving orders, pay salary | C | P1.S4; pay salary also books a cost and takes it from the default wallet since P6.S4 (D6418); the salary dialog was not exercised in the source |
 | [x] | Roles: 7 built-in templates; custom roles with name, description, start-from template; 94 permissions (the research list of 93 plus `store.stores.archive`, D97) in 12 areas with None/View/Full per area and "Sensitive" flags (full list in research notes) | C | `?tab=roles` |
 | [x] | Order distribution: Evenly (fewest open) / In turn / Nobody; reclaim timeout; exception rules (ordered) | C | `?tab=distribution` |
 | [ ] | Team stats report and commissions | S | |
@@ -254,7 +254,7 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
 | [x] | Automatic wallet ledger: stock purchases, return fees, carrier payouts; overdrawn warning; "What's coming" cash forecast | S | Finance |
 | [ ] | Carrier collection with expected vs received and difference category | C | Finance |
-| [ ] | P&L "at most" with missing-cost warnings; working money (carriers + road + stock) | C | Finance |
+| [x] | P&L "at most" with missing-cost warnings; working money (carriers + road + stock) | C | Finance |
 | [ ] | Product types incl. Pack (bundle pricing/variant/weight modes); AI image clean-up; product store-page template | S | Products |
 | [x] | Offer engine: 7 kinds (quantity, free delivery, product discount, discount codes, buy X get Y, order discount, add-on pre/post order) with audience, channels, schedule, usage limits, combination rules, live Arabic preview, draft/publish, performance stats | C | Offers |
 | [x] | Collections with automatic conditions (All/Any; tag, brand, price, on sale, title, option values) | C | Products |

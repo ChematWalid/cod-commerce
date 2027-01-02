@@ -139,7 +139,7 @@ export function accountsWorld({ experimental = false, prices = false, manualStat
     members: { list: () => Promise.resolve([{ id: '7', name: 'Nadia Saidi', active: true }]) },
     usage: {
       isInUse: () => Promise.resolve(state.inUse),
-      parcelsInDoubt: () => Promise.resolve(state.inDoubt),
+      parcelsAwaitingAnswer: () => Promise.resolve(state.inDoubt),
       parcelsOnTheWay: () => Promise.resolve(state.onTheWay),
     },
     storeDefaults: {

@@ -8,6 +8,7 @@ import {
 import { ProductOfAnotherStoreError } from '../../domain/costs/cost-errors';
 import type { CostScope } from '../../domain/costs/expense';
 import type { AdSpends, ProductAds } from '../../domain/ports/ad-spends.port';
+import type { CorrectionSignals } from '../../domain/ports/correction-signals.port';
 import type { ExpenseSignals } from '../../domain/ports/due-expense-run.port';
 import type { ExchangeRates } from '../../domain/ports/exchange-rates.port';
 import type { ExpenseEntries, Expenses } from '../../domain/ports/expenses.port';
@@ -42,6 +43,7 @@ export interface CostPorts {
   readonly settings: FinanceSettings;
   readonly activity: FinanceActivityLog;
   readonly signals: Pick<ExpenseSignals, 'booked'>;
+  readonly corrections: CorrectionSignals;
 }
 
 export async function requireCostScope(

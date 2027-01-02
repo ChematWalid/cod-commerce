@@ -256,3 +256,10 @@ export class OrderListRefusedError extends DomainError {
     super(`The orders list refused the query: ${code}`);
   }
 }
+
+export class PackUnitsCheckIncompleteError extends DomainError {
+  readonly code = 'order-ops.pack-units-check-incomplete';
+  constructor(unreadStores: number) {
+    super(`The packs of ${String(unreadStores)} stores could not be read`);
+  }
+}

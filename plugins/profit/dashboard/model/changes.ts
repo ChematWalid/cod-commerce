@@ -19,6 +19,7 @@ export const CHANGE_IDS: Readonly<Record<ProfitChangeKind, string>> = {
   'order-expense-changed': 'profit.change-order-expense-changed',
   'expense-redefined': 'profit.change-expense-redefined',
   'salary-changed': 'profit.change-salary-changed',
+  'some-cost-changed': 'profit.change-some-cost-changed',
   'ad-spend-changed': 'profit.change-ad-spend-changed',
   'rate-changed': 'profit.change-rate-changed',
 };

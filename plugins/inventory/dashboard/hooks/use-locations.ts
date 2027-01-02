@@ -12,13 +12,13 @@ export function useLocationFilter(scope: StoreScope | null, held: ReadonlySet<st
   return filterableAmong(found.data?.locations ?? NONE);
 }
 
-export function useLocationPick(scope: StoreScope | null, held: ReadonlySet<string>) {
+export function useLocationPick(scope: StoreScope | null, held: ReadonlySet<string>, locationOf = chosenAmong) {
   const found = useLocations(scope, held.has(STOCK_KEYS.viewLocations));
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const choices = choicesAmong(found.data?.locations ?? NONE);
   return {
     choices,
-    location: chosenAmong(choices, picked),
+    location: locationOf(choices, picked),
     pick: (locationId: string): void => {
       setPicked(locationId);
     },

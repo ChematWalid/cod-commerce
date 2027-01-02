@@ -2,8 +2,14 @@ import { describeFailure, quietly, type Schedule, SCHEDULES, isPerOrder, type Te
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { type Counter, metrics } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
-import { FINANCE_FAILURE_MAX_LENGTH, FINANCE_METER_NAME, FINANCE_METRICS } from '../../domain/constants';
+import {
+  EXPENSES_BOOK_DUE_SPAN,
+  FINANCE_FAILURE_MAX_LENGTH,
+  FINANCE_METER_NAME,
+  FINANCE_METRICS,
+} from '../../domain/constants';
 import type { BookedExpense, DueExpense, ExpenseSignals } from '../../domain/ports/due-expense-run.port';
+import { inFinanceSpan } from '../finance-span';
 import { contextOf } from '../scope-context';
 
 const LOG_CONTEXT = 'Finance';
@@ -43,6 +49,10 @@ export class OtelExpenseSignals implements ExpenseSignals, OnApplicationBootstra
       JSON.stringify({ event: 'finance.expense.failed', businessId, expenseId, schedule, failure }),
       LOG_CONTEXT,
     );
+  }
+
+  traced<T>(run: () => Promise<T>): Promise<T> {
+    return inFinanceSpan(EXPENSES_BOOK_DUE_SPAN, run);
   }
 
   private count(schedule: Schedule, outcome: 'booked' | 'failed', times: number): void {

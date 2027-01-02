@@ -1,6 +1,8 @@
 import { ParcelTakeoverService } from '@cod/plugin-carriers';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { FoundOrderPlacer } from '@cod/plugin-order-intake';
+import { DISPATCH_ROUTES } from '@cod/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
@@ -69,6 +71,25 @@ describe('an unconfirmed exchange parcel', { timeout: TEST_TIMEOUT_MS }, () => {
       eligible: false,
       reason: 'parcel-unconfirmed',
     });
+  });
+
+  it('leaves the way free for another exchange once it was dealt with by hand', async () => {
+    const made = await kit.confirmedExchange();
+    const { codOrderId } = made.exchange;
+    const { parcelId } = await unconfirmed(true, made.exchange);
+    await saidNeverSent(parcelId);
+    await cancelledAndOneUnitBack(made);
+    const aProductIsDeleted = vi.spyOn(suite.app.get(FoundOrderPlacer), 'canPlace').mockResolvedValue(false);
+    await suite.app.get(ParcelTakeoverService).runDue();
+    const blocked = await kit.prefill(made.original.codOrderId);
+
+    const path = pathOf(DISPATCH_ROUTES.settleDoubt, codOrderId);
+    const answer = await kit.api().rest('POST', path, { parcelId, answer: 'handledByHand', areGoodsBack: true });
+    aProductIsDeleted.mockRestore();
+
+    expect([answer.status, answer.body['outcome']], answer.text).toEqual([200, 'handledByHand']);
+    expect(blocked.body).toEqual({ eligible: false, reason: 'parcel-unconfirmed' });
+    expect(fieldsOf(await kit.prefill(made.original.codOrderId))).toMatchObject({ eligible: true });
   });
 
   it('followed before doubts were known: coming back frees the order, a repeat changing nothing', async () => {
