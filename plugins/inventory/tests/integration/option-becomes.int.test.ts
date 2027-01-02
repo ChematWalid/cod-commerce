@@ -113,9 +113,10 @@ describe('an old option that becomes a new one', { timeout: TEST_TIMEOUT_MS }, (
 
   it('is shown again at the price of its product when it was hidden and its product loses its options', async () => {
     const { productId, variantId } = await counted('Hidden size', 40, { optionGroups: sizes('S') });
-    const hidden = await saved(productId, { variants: [{ id: variantId, isHidden: true, price: 3000 }] });
+    const variants = [{ id: variantId, isHidden: true, price: 3000 }];
+    const hidden = await saved(productId, { variants });
 
-    const answer = await saved(productId, { optionGroups: [], becomes: [{ variantId, optionValues: [] }] });
+    const answer = await saved(productId, { optionGroups: [], becomes: [{ variantId, optionValues: [] }], variants });
 
     expect(hidden.status, hidden.text).toBe(200);
     expect(answer.status, answer.text).toBe(200);

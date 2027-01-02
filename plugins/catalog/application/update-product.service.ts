@@ -6,7 +6,12 @@ import type { OperationContext } from '../domain/ports/operation-context';
 import { optionSpecsOf, type ProductRecord, type ProductUpdate, type VariantChange } from '../domain/product';
 import { areOptionsCounted } from '../domain/sold-out';
 import type { StoreScope } from '../domain/store-scope';
-import { type BecomingVariant, type MatrixPlan, planVariantMatrix } from '../domain/variant-matrix';
+import {
+  type BecomingVariant,
+  becomesProductWithoutOptions,
+  type MatrixPlan,
+  planVariantMatrix,
+} from '../domain/variant-matrix';
 import type { ProductPorts } from './catalog-ports';
 import { optionsInTheWay } from './options-in-the-way';
 import { fieldsAfterPatch, slugOf } from './product-fields';
@@ -21,7 +26,8 @@ import { type ProductSaveResult, saveLinks, viewOf, warningsOf } from './product
 
 /**
  * The variant edits of a patch, each naming a live variant of `record`; any other id answers not found (D2135). An
- * edit of a variant whose combination the same save removes is dropped: the variant is gone once the save applies.
+ * edit of a variant whose combination the same save removes is dropped: the variant is gone once the save applies. So
+ * is one of a variant that becomes the product without options, which takes the product's own fields.
  */
 function variantChangesOf(
   record: ProductRecord,
@@ -29,11 +35,14 @@ function variantChangesOf(
   patches: readonly VariantPatchCommand[],
 ): VariantChange[] {
   const live = new Set<string>(record.variants.map((variant) => variant.id));
-  const removed = new Set<string>(plan.remove);
+  const dropped = new Set<string>([
+    ...plan.remove,
+    ...plan.keep.filter(becomesProductWithoutOptions).map(({ id }) => id),
+  ]);
   return patches.flatMap(({ id, featuredAssetId, ...change }) => {
     const variantId = parseCoreId(id);
     if (variantId === undefined || !live.has(variantId)) throw new ProductNotFoundError();
-    if (removed.has(variantId)) return [];
+    if (dropped.has(variantId)) return [];
     const asset =
       featuredAssetId === undefined || featuredAssetId === null
         ? featuredAssetId

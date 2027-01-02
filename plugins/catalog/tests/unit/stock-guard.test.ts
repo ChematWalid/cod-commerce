@@ -165,6 +165,15 @@ describe('an option or a product with stock', () => {
     expect(product.variants).toMatchObject([{ id: small, isHidden: false, price: 2500, sku: 'POLO' }]);
   });
 
+  it('takes no edit of the same save once it is the product without options', async () => {
+    const small = idOf('S');
+    const variants = [{ id: small, isHidden: true, price: 3000 }];
+
+    const { product } = await save({ optionGroups: [], becomes: [{ variantId: small, optionValues: [] }], variants });
+
+    expect(product.variants).toMatchObject([{ id: small, isHidden: false, price: 2500 }]);
+  });
+
   it('stays hidden, at its own price, as another option', async () => {
     const small = idOf('S');
     await save({ variants: [{ id: small, isHidden: true, price: 3000 }] });
