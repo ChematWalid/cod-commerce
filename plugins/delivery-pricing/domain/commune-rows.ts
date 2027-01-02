@@ -1,3 +1,4 @@
+import type { WilayaCode } from '@cod/shared';
 import type { CommuneRateRow } from './fee-group';
 import type { CommuneRowsChange } from './ports/fee-group-repository.port';
 
@@ -10,6 +11,17 @@ const COMMUNE_FIELDS = [
   'deliveryEnabled',
   'deskEnabled',
 ] as const satisfies readonly (keyof CommuneRateRow)[];
+
+export const inheritingCommune = (codeOns: number, provinceCode: WilayaCode): CommuneRateRow => ({
+  codeOns,
+  provinceCode,
+  baseHome: null,
+  baseDesk: null,
+  overrideHome: null,
+  overrideDesk: null,
+  deliveryEnabled: null,
+  deskEnabled: null,
+});
 
 /** Whether `right` is stored and holds the same prices and switches as `left`. */
 export const sameCommuneRow = (left: CommuneRateRow, right: CommuneRateRow | undefined): boolean =>

@@ -1,5 +1,5 @@
 import type { DeliveryFeeCsvChange, DeliveryFeeCsvIssue, WilayaCode } from '@cod/shared';
-import { sameCommuneRow } from '../commune-rows';
+import { inheritingCommune, sameCommuneRow } from '../commune-rows';
 import { InvalidPricingCsvFileError } from '../errors';
 import type { CommuneRateRow, FeeGroupRecord, WilayaRateRow } from '../fee-group';
 import { mergeCommuneRow } from '../override-rules';
@@ -78,15 +78,15 @@ function planCommune(
   stored: CommuneRateRow | undefined,
 ): void {
   const wilayaAfter = draft.wilayaRows.get(provinceCode) ?? wilaya;
-  const shown = stored === undefined ? null : communeValuesOf(stored, wilayaAfter);
+  const row = stored ?? inheritingCommune(codeOns, provinceCode);
+  const shown = communeValuesOf(row, wilayaAfter);
   const merged = mergeCommuneRow(stored, provinceCode, {
     codeOns,
     ...values,
-    homePrice: setUnlessShown(values.homePrice, shown?.homePrice ?? null, stored?.overrideHome ?? null),
-    deskPrice: setUnlessShown(values.deskPrice, shown?.deskPrice ?? null, stored?.overrideDesk ?? null),
+    homePrice: setUnlessShown(values.homePrice, shown.homePrice, row.overrideHome),
+    deskPrice: setUnlessShown(values.deskPrice, shown.deskPrice, row.overrideDesk),
   });
-  const isUnchanged = merged === null ? stored === undefined : sameCommuneRow(merged, stored);
-  if (isUnchanged) return;
+  if (sameCommuneRow(merged ?? inheritingCommune(codeOns, provinceCode), row)) return;
   if (merged === null) draft.removals.push(codeOns);
   else draft.upserts.push(merged);
   const before = stored === undefined ? null : communeValuesOf(stored, wilaya);

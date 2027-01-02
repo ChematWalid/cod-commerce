@@ -3,8 +3,13 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { type DeliveryFeeCsvImportDto, type DeliveryFeeGroupCsvDto, toCsvFileDto } from './csv-dto';
 import { withDeliveryPricingErrors } from './error-mapping';
-import { FeeGroupCsvActions } from './fee-group-csv-actions';
+import { type CsvImportOptions, FeeGroupCsvActions } from './fee-group-csv-actions';
 import { DELIVERY_PRICING_PERMISSIONS as P } from './permissions';
+
+interface CsvImportArgs extends CsvImportOptions {
+  readonly groupId: unknown;
+  readonly file: unknown;
+}
 
 /** The CSV export and import of the active store's fee groups on the Admin API (D3142). */
 @Resolver()
@@ -26,13 +31,8 @@ export class FeeGroupCsvResolver {
   @requirePermission(P.edit)
   importDeliveryFeeGroupCsv(
     @Ctx() ctx: RequestContext,
-    @Args('groupId') groupId: unknown,
-    @Args('file') file: unknown,
-    @Args('dryRun') dryRun: unknown,
-    @Args('expectedUpdatedAt') expectedUpdatedAt: unknown,
+    @Args() { groupId, file, ...options }: CsvImportArgs,
   ): Promise<DeliveryFeeCsvImportDto> {
-    return withDeliveryPricingErrors(() =>
-      this.actions.importUpload(ctx, groupId, file, { dryRun, expectedUpdatedAt }),
-    );
+    return withDeliveryPricingErrors(() => this.actions.importUpload(ctx, groupId, file, options));
   }
 }

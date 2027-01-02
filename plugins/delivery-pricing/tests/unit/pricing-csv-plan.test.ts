@@ -20,10 +20,7 @@ const wilaya = (provinceCode: WilayaCode, fields: Partial<WilayaRateRow> = {}): 
 const commune = (codeOns: number, fields: Partial<CommuneRateRow> = {}): CommuneRateRow => ({
   codeOns,
   provinceCode: '16',
-  baseHome: null,
-  baseDesk: null,
-  overrideHome: null,
-  overrideDesk: null,
+  ...{ baseHome: null, baseDesk: null, overrideHome: null, overrideDesk: null },
   deliveryEnabled: null,
   deskEnabled: null,
   ...fields,

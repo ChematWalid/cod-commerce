@@ -14,7 +14,7 @@ import { ctx, STORE_A1 } from '../support/world';
 const repositoryStub = (affected: number) => ({
   update: vi.fn(() => Promise.resolve(affected)),
   insert: vi.fn(() => Promise.resolve()),
-  insertAll: vi.fn((_scope: unknown, _rows: readonly unknown[]) => Promise.resolve()),
+  insertAll: vi.fn<(scope: unknown, rows: readonly unknown[]) => Promise<void>>(() => Promise.resolve()),
   delete: vi.fn(() => Promise.resolve()),
 });
 

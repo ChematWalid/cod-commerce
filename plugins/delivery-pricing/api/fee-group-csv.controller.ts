@@ -16,7 +16,7 @@ import { Ctx, type RequestContext } from '@vendure/core';
 import { DeliveryFeeGroupNotFoundError, InvalidPricingCsvFileError } from '../domain/errors';
 import type { DeliveryFeeCsvImportDto } from './csv-dto';
 import { DeliveryPricingRestErrorFilter, restCall } from './error-mapping';
-import { FeeGroupCsvActions } from './fee-group-csv-actions';
+import { type CsvImportOptions, FeeGroupCsvActions } from './fee-group-csv-actions';
 import { DELIVERY_PRICING_PERMISSIONS as P } from './permissions';
 import { type BodyRequest, readBodyAtMost } from './read-upload';
 
@@ -65,14 +65,13 @@ export class FeeGroupCsvController {
   importCsv(
     @Ctx() ctx: RequestContext,
     @Param('id') id: string,
-    @Query('dryRun') dryRun: unknown,
-    @Query('expectedUpdatedAt') expectedUpdatedAt: unknown,
+    @Query() options: CsvImportOptions,
     @Req() request: BodyRequest,
   ): Promise<DeliveryFeeCsvImportDto> {
     return restCall(async () => {
       if (!isCsvMediaType(request.headers['content-type'])) throw new InvalidPricingCsvFileError();
       const bytes = await readBodyAtMost(request, PRICING_CSV_MAX_BYTES + 1);
-      return this.actions.importBytes(ctx, id, bytes, { dryRun, expectedUpdatedAt });
+      return this.actions.importBytes(ctx, id, bytes, options);
     });
   }
 }
