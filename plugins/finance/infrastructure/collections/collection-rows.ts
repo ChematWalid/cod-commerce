@@ -21,6 +21,7 @@ export const collectionRowOf = (id: string, collection: NewCollection) => ({
   isOpeningBalance: collection.isOpeningBalance,
   note: collection.note,
   actorId: collection.actorId,
+  occurredAt: collection.occurredAt,
   createdAt: collection.createdAt,
 });
 
@@ -45,6 +46,7 @@ export const collectionOf = (
   isOpeningBalance: row.isOpeningBalance,
   note: row.note,
   actorId: textOf(row.actorId),
+  occurredAt: row.occurredAt,
   createdAt: row.createdAt,
   undoneAt: row.undoneAt,
   undoneById: textOf(row.undoneById),

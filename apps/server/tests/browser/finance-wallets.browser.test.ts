@@ -14,10 +14,12 @@ import {
   processElsewhere,
   returnIdOf,
 } from './returns-fixtures';
+import { addActiveMember, loginAsInvitee, SELECTED_CHANNEL_KEY, uniqueEmail } from './team-fixtures';
 
 const runId = Date.now().toString(36);
 const COURIER = `Courier ${runId}`;
 const FINANCE_BLIND_EMAIL = 'settingsview@demo.example.test';
+const TRACKER_EMAIL = uniqueEmail('tracker');
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
 const BALANCE_COLUMN = 1;
@@ -35,6 +37,10 @@ const PICTURES_TIMEOUT_MS = 240_000;
 const expectedCash = (orders: readonly PricedOrder[]) =>
   new RegExp(`Expected\\s*${orders.reduce((cash, { total }) => cash + total, 0).toLocaleString('en')}`);
 const LANGUAGES = ['en', 'ar'] as const;
+const TRACKING_WORDS = {
+  en: { payout: 'Payment', withdrawn: 'Withdrawn', any: 'All', refused: 'You do not have permission for this.' },
+  ar: { payout: 'الدفع', withdrawn: 'مسحوب', any: 'الكل', refused: 'ليس لديك إذن لهذا.' },
+} as const;
 
 const shown = (page: Page, testId: string) => page.getByTestId(testId).filter({ visible: true });
 const dialogOf = (page: Page) => page.getByTestId('finance-dialog');
@@ -78,6 +84,16 @@ async function overflowsAfterShots(page: Page, name: string, row?: Locator): Pro
   return overflows;
 }
 
+async function onTheStoreOf(owner: Page, member: Page): Promise<void> {
+  const token = await owner.evaluate((key) => localStorage.getItem(key), SELECTED_CHANNEL_KEY);
+  await member.evaluate(
+    ([key, selected]) => {
+      localStorage.setItem(key, selected);
+    },
+    [SELECTED_CHANNEL_KEY, token ?? ''] as const,
+  );
+}
+
 describe('the wallets page', () => {
   let browser: Browser;
   let page: Page;
@@ -100,6 +116,7 @@ describe('the wallets page', () => {
     await parcelEnds(setup, sentBack, 'deliver');
     await openAfterDelivery(setup, sentBack);
     await processElsewhere(setup, await returnIdOf(setup, sentBack));
+    await addActiveMember(browser, setup, TRACKER_EMAIL, 'order-tracker');
     await setup.context().close();
   }, 300_000);
 
@@ -208,6 +225,34 @@ describe('the wallets page', () => {
     });
     await setDisplayLanguage(page, 'en');
   });
+
+  it.each(LANGUAGES)(
+    'refuses a saved tracking link about payouts to a member who may not see them, and lets them clear it (%s)',
+    async (language) => {
+      const words = TRACKING_WORDS[language];
+      const member = await (await browser.newContext({ viewport: DESKTOP })).newPage();
+      await loginAsInvitee(member, TRACKER_EMAIL);
+      await setDisplayLanguage(member, language);
+      await onTheStoreOf(page, member);
+      const link = new URLSearchParams({ view: 'all', q: kept.orderNumber, payout: 'withdrawn' }).toString();
+      const filter = member.getByRole('combobox', { name: words.payout, exact: true });
+      const refusal = member.getByRole('alert').filter({ hasText: words.refused });
+
+      await member.goto(`${DASHBOARD_URL}/tracking?${link}`, { waitUntil: 'domcontentloaded' });
+      await refusal.waitFor();
+      expect(await filter.innerText()).toContain(words.withdrawn);
+      expect(await overflowsAfterShots(member, `tracking-refused-${language}`)).toBe(false);
+      await filter.click();
+      await member.getByRole('option', { name: words.any, exact: true }).click();
+      await shown(member, 'tracking-row').filter({ hasText: kept.orderNumber }).waitFor();
+
+      expect(await refusal.count()).toBe(0);
+      expect(await filter.count()).toBe(0);
+      expect(member.url()).not.toContain('payout=');
+      expect(await overflowsAfterShots(member, `tracking-cleared-${language}`)).toBe(false);
+      await member.context().close();
+    },
+  );
 
   it('is closed to a member with no finance permission', async () => {
     const member = await (await browser.newContext()).newPage();

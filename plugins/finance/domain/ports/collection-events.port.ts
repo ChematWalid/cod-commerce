@@ -1,13 +1,8 @@
 import type { TenantScope } from '@cod/shared';
-import type { NewCollection } from '../collections/collection';
 
 export type CollectionStep = 'record' | 'opening-balance' | 'undo';
 export const COLLECTION_OUTCOMES = ['recorded', 'opening-balance', 'undone'] as const;
 export type CollectionOutcome = (typeof COLLECTION_OUTCOMES)[number];
-
-export interface CollectionEvents {
-  recorded(tx: TenantScope, collectionId: string, collection: NewCollection): Promise<void>;
-}
 
 export interface CollectionFacts {
   readonly collectionId: string;

@@ -1,15 +1,11 @@
 import type { TenantScope } from '@cod/shared';
 import type { Collection, NewCollection } from '../collections/collection';
+import type { PageWindow } from '../page';
 
 export interface CarrierRecap {
   readonly carrierAccountId: string;
   readonly receivedSince: number;
-  readonly latest: Pick<Collection, 'id' | 'createdAt' | 'receivedAmount'> | null;
-}
-
-export interface CollectionsPage {
-  readonly rows: readonly Collection[];
-  readonly nextAfterId: string | null;
+  readonly latest: Pick<Collection, 'id' | 'occurredAt' | 'receivedAmount'> | null;
 }
 
 export interface CollectionUndoing {
@@ -36,10 +32,7 @@ export interface Collections {
   insert(tx: TenantScope, collection: NewCollection): Promise<string>;
   find(scope: TenantScope, id: string): Promise<Collection | null>;
   lock(tx: TenantScope, id: string): Promise<Collection | null>;
-  newestFirst(
-    scope: TenantScope,
-    window: { readonly afterId?: string; readonly limit: number },
-  ): Promise<CollectionsPage>;
+  newestFirst(scope: TenantScope, window: PageWindow): Promise<readonly Collection[]>;
   recapByCarrier(scope: TenantScope, since: Date): Promise<readonly CarrierRecap[]>;
   hasOpeningBalance(scope: TenantScope, carrierAccountId: string): Promise<boolean>;
   standingOrderIds(scope: TenantScope, collectionId: string): Promise<readonly string[]>;

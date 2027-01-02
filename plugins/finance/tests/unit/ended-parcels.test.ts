@@ -12,11 +12,13 @@ describe('the money of a parcel whose end turns out wrong (D6340)', () => {
   });
 });
 
+const RECEIVED_AT = new Date('2026-12-11T10:00:00Z');
+
 async function owedBack() {
   const world = endedParcelWorld();
   const { cases } = world;
   await cases.delivered('d1', 3_500);
-  await cases.collected(true, {});
+  await cases.collected(true, { occurredAt: RECEIVED_AT });
   await cases.endTakenBack();
   await cases.heardCorrection('d1', 'delivered');
   return world;
@@ -24,13 +26,13 @@ async function owedBack() {
 
 describe('a payout owed back', () => {
   it('names the order, parcel and coverage, on the day of the payout, and so does its correction', async () => {
-    const { entries, correct, collectionOf, released, orderId, wallets } = await owedBack();
+    const { entries, correct, released, orderId, wallets } = await owedBack();
 
     const correction = await correct('payout-owed-back', 0);
 
     const [coverageId] = released;
     const [owed] = entries;
-    const about = { codOrderId: orderId, parcelId: '71', storeId: '5', occurredAt: collectionOf(0)?.createdAt };
+    const about = { codOrderId: orderId, parcelId: '71', storeId: '5', occurredAt: RECEIVED_AT };
     expect(entries).toMatchObject([
       { kind: 'payout-owed-back', amount: 3_500, coverageId, ...about, actorId: null },
       { kind: 'payout-owed-back-correction', amount: -3_500, aboutEntryId: owed?.id, ...about, note: 'agreed' },

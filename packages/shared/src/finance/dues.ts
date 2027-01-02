@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import methods from './due-methods.json';
-import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
+import { amountOrNoneSchema, amountSchema, noteSchema, occurredAtSchema, once, pageFields } from './fields';
 import type { MemberNamesView } from './members';
 
 export const DUE_KINDS = ['buyer-refund', 'carrier-compensation'] as const;
@@ -36,7 +36,7 @@ export const duePaymentBodySchema = z.strictObject({
   amount: amountSchema,
   walletId: idSchema,
   method: z.enum(DUE_METHODS),
-  occurredAt: z.iso.datetime({ offset: true }),
+  occurredAt: occurredAtSchema,
   note: noteSchema.optional(),
   ...once,
 });
@@ -98,15 +98,19 @@ export interface RefundView {
   readonly toReview: boolean;
   readonly amount: number;
   readonly paid: number;
-  /** Still to pay; below 0 the buyer was paid too much. */
+  /** Still to pay after `heldElsewhere`; below 0 the buyer was paid too much. */
   readonly left: number;
+  /** Given too much on the other refunds of the order and its exchanges; 0 when nothing would be left here anyway. */
+  readonly heldElsewhere: number;
+  /** All open refunds of the order and its exchanges together, the same on each; below 0 to get back; null when no other is open. */
+  readonly leftForOrder: number | null;
   readonly entries: readonly DueEntryView[];
 }
 
 export interface RefundsView {
   readonly rows: readonly RefundView[];
   readonly nextCursor: string | null;
-  /** The `left` of every refund in this state, not of this page, as decimal text; null for `to-review`. */
+  /** What is still to pay or to get back in all, each order with its exchanges counted once, as decimal text; null for `to-review`. */
   readonly total: string | null;
   readonly members: MemberNamesView;
 }

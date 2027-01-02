@@ -2,28 +2,17 @@ import {
   type OutboxConsumer,
   OutboxConsumerRegistry,
   type OutboxDelivery,
-  OutboxParkError,
+  payloadOf,
 } from '@cod/plugin-platform-outbox';
-import {
-  type ParcelEndCorrectedPayload,
-  parcelEndCorrectedPayloadSchema,
-  type QueueName,
-  type TenantScope,
-} from '@cod/shared';
+import { type ParcelEndCorrectedPayload, parcelEndCorrectedPayloadSchema, type TenantScope } from '@cod/shared';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { VoidEndService } from '../../application/collections/void-end.service';
 import { EndedParcelsAdapter } from '../ended-parcels.adapter';
-import { FinanceEventSignals } from '../finance-event.signals';
+import { FINANCE_EVENTS_QUEUE, handleFinanceEvent } from '../finance-event.handling';
+import { type FinanceEventOutcome, FinanceEventSignals } from '../finance-event.signals';
 
 export const FINANCE_END_CORRECTED_CONSUMER = 'finance-end-corrected';
-const ORDER_EFFECTS_QUEUE: QueueName = 'order-effects';
 const SOURCE = 'end-corrected';
-
-function heardOf({ topic, payload }: OutboxDelivery): ParcelEndCorrectedPayload {
-  const { data } = parcelEndCorrectedPayloadSchema.safeParse(payload);
-  if (data === undefined) throw new OutboxParkError(`the ${topic} delivery is malformed`);
-  return data;
-}
 
 @Injectable()
 export class EndCorrectedConsumer implements OnModuleInit {
@@ -38,21 +27,20 @@ export class EndCorrectedConsumer implements OnModuleInit {
     const consumer: OutboxConsumer = {
       name: FINANCE_END_CORRECTED_CONSUMER,
       topics: ['parcel.end_corrected'],
-      queue: ORDER_EFFECTS_QUEUE,
+      queue: FINANCE_EVENTS_QUEUE,
       handle: (delivery, scope) => this.handle(delivery, scope),
     };
     this.registry.register(consumer);
   }
 
-  async handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
-    try {
-      const { endId, parcelId, codOrderId, storeId, from: end } = heardOf(delivery);
-      const carrierAccountId = await this.parcels.carrierOf(scope, { parcelId, codOrderId, storeId });
-      const outcome = await this.ends.apply(scope, { endId, parcelId, codOrderId, carrierAccountId, end });
-      await this.signals.handled(scope, SOURCE, outcome);
-    } catch (error: unknown) {
-      this.signals.failed(SOURCE, delivery, error);
-      throw error;
-    }
+  handle(delivery: OutboxDelivery, scope: TenantScope): Promise<void> {
+    const heard = { signals: this.signals, source: SOURCE, delivery, scope } as const;
+    return handleFinanceEvent(heard, () => this.voided(payloadOf(parcelEndCorrectedPayloadSchema, delivery), scope));
+  }
+
+  private async voided(corrected: ParcelEndCorrectedPayload, scope: TenantScope): Promise<FinanceEventOutcome> {
+    const { endId, parcelId, codOrderId, storeId, from: end } = corrected;
+    const carrierAccountId = await this.parcels.carrierOf(scope, { parcelId, codOrderId, storeId });
+    return this.ends.apply(scope, { endId, parcelId, codOrderId, carrierAccountId, end });
   }
 }

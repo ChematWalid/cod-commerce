@@ -2,7 +2,7 @@ import type { CarrierHeldView, TenantScope } from '@cod/shared';
 import type { OpenCharges } from '../../domain/charges/charge';
 import { covered, type CoveredOrder, type HeldOrder, heldKeyOf } from '../../domain/collections/coverage';
 import { HeldChangedError } from '../../domain/errors';
-import type { CollectionEvents, CollectionSignals } from '../../domain/ports/collection-events.port';
+import type { CollectionSignals } from '../../domain/ports/collection-events.port';
 import type { Collections } from '../../domain/ports/collections.port';
 import type { HeldCash, HeldTotals } from '../../domain/ports/held-cash.port';
 import type { ParcelEnds } from '../../domain/ports/parcel-ends.port';
@@ -14,7 +14,6 @@ export interface CollectionPorts extends Omit<ChargePorts, 'settings' | 'signals
   readonly ends: ParcelEnds;
   readonly collections: Collections;
   readonly wallets: Wallets;
-  readonly events: CollectionEvents;
   readonly signals: CollectionSignals;
 }
 

@@ -4,8 +4,8 @@ import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
-import { addStudyViewer, createStudy, loginAsStudyViewer, removeStudiesNamed } from './product-study-fixtures';
-import { uniqueEmail } from './team-fixtures';
+import { addStudyViewer, createStudy, removeStudiesNamed } from './product-study-fixtures';
+import { loginAsInvitee, uniqueEmail } from './team-fixtures';
 
 const runId = Date.now().toString(36);
 const STUDY_URL = `${DASHBOARD_URL}/finance/study`;
@@ -152,7 +152,7 @@ describe('product study', () => {
   });
 
   it('hides saving, duplicating and deleting from a member who may only view', async () => {
-    await loginAsStudyViewer(page, everyStoreViewer);
+    await loginAsInvitee(page, everyStoreViewer);
     await openStudies(page);
     await rowOf(page, SAVED).waitFor();
 
@@ -165,7 +165,7 @@ describe('product study', () => {
   });
 
   it('tells a member who may view on one store only that every store is needed, in both languages', async () => {
-    await loginAsStudyViewer(page, oneStoreViewer);
+    await loginAsInvitee(page, oneStoreViewer);
     await openStudies(page);
 
     await page.getByText('You need this permission on every store of the business.').waitFor();

@@ -924,6 +924,10 @@ msgid "finance.still-unexplained"
 msgstr "بقي دون تفسير:"
 
 #. js-lingui-explicit-id
+msgid "finance.received-on"
+msgstr "يوم الاستلام"
+
+#. js-lingui-explicit-id
 msgid "finance.more-options"
 msgstr "خيارات أخرى"
 
@@ -1158,6 +1162,14 @@ msgstr "لا شيء للمراجعة."
 #. js-lingui-explicit-id
 msgid "finance.ceiling"
 msgstr "المبلغ المحسوب {proposed}، وحدّده {member} بـ {amount} في {date}"
+
+#. js-lingui-explicit-id
+msgid "finance.held-elsewhere"
+msgstr "سبق إعطاء الزبون {amount} عن هذا الطلب ضمن مبلغ مسترد آخر. الباقي للدفع عن الطلب كله: {rest}"
+
+#. js-lingui-explicit-id
+msgid "finance.get-back-for-order"
+msgstr "لهذا الطلب مبالغ مستردة أخرى. المبلغ الواجب استرجاعه من الزبون عن الطلب كله: {rest}"
 
 #. js-lingui-explicit-id
 msgid "finance.entry-expected"
@@ -1401,7 +1413,11 @@ msgstr "لم نجد هذه الدفعة ضمن هذا المبلغ المستر�
 
 #. js-lingui-explicit-id
 msgid "finance.code-more-than-owed"
-msgstr "لا يمكن دفع أكثر مما بقي مستحقًا لهذا الزبون. ربما تغيّر المبلغ للتو: أغلق هذه النافذة لتراه."
+msgstr "لا يمكن دفع أكثر مما بقي مستحقًا لهذا الزبون. ربما تغيّر المبلغ للتو: الباقي ظاهر أعلاه."
+
+#. js-lingui-explicit-id
+msgid "finance.code-given-elsewhere"
+msgstr "لا يمكن دفع هذا المبلغ: سبق إعطاء الزبون {amount} عن هذا الطلب ضمن مبلغ مسترد آخر. الباقي للدفع ظاهر أعلاه."
 
 #. js-lingui-explicit-id
 msgid "finance.code-correction-above-payment"

@@ -6,6 +6,8 @@ import { DIALOG_TEST_ID } from '../constants';
 import { type CollectionState, useCollectionForm } from '../hooks/use-collection-form';
 import { useWords } from '../hooks/use-words';
 import { HOME_CURRENCY } from '../model/amount';
+import { receivedAtOf } from '../model/collection-form';
+import { Day } from './atoms';
 import { CollectionOptions } from './collection-options';
 import { CollectionReasons } from './collection-reasons';
 import { CollectionSummary, HeldChanged, WorkingOut } from './collection-summary';
@@ -19,6 +21,21 @@ export interface CarrierDialogProps {
   readonly onClose: () => void;
 }
 
+interface ReceivedEarlierProps {
+  readonly day: string;
+  readonly openedOn: string;
+}
+
+function ReceivedEarlier({ day, openedOn }: ReceivedEarlierProps): ReactNode {
+  const { i18n } = useLingui();
+  if (day === openedOn) return null;
+  return (
+    <p role="status" className="text-sm">
+      {i18n._('finance.received-on')} <Day at={receivedAtOf(day)} />
+    </p>
+  );
+}
+
 function CollectionFields({ collection }: { readonly collection: CollectionState }): ReactNode {
   const { i18n } = useLingui();
   const { form, change, problems, held, wallet, figures, preview } = collection;
@@ -29,6 +46,7 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
       <HeldChanged held={figures.changed} />
       <WorkingOut isShown={collection.isWorkingOut} />
       <CollectionSummary preview={preview} />
+      <ReceivedEarlier day={form.receivedOn} openedOn={collection.openedOn} />
       <AmountField
         labelId="finance.amount-received"
         hint={i18n._('finance.amount-received-hint')}
@@ -41,7 +59,12 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
       />
       <CollectionReasons {...part} preview={preview} />
       {answer.isError && <LoadError error={answer.error} onRetry={() => void answer.refetch()} />}
-      <CollectionOptions {...part} wallet={wallet} openCharges={figures.shown.openCharges} />
+      <CollectionOptions
+        {...part}
+        today={collection.openedOn}
+        wallet={wallet}
+        openCharges={figures.shown.openCharges}
+      />
       <WorkedOutFailure
         worked={collection}
         onLeaveOut={(ids) => {

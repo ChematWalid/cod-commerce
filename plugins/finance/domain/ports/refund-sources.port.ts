@@ -8,7 +8,7 @@ export interface ReturnedGoodsRefund {
 }
 
 export interface RefundSources {
-  familyOf(scope: TenantScope, codOrderId: string): Promise<readonly RefundOrder[]>;
+  familiesOf(scope: TenantScope, codOrderIds: readonly string[]): Promise<ReadonlyMap<string, readonly RefundOrder[]>>;
   lockOrders(tx: TenantScope, codOrderIds: readonly string[]): Promise<void>;
   refundsOfReturns(scope: TenantScope, codOrderId: string): Promise<readonly ReturnedGoodsRefund[]>;
   creditStands(scope: TenantScope, exchangeOrderId: string): Promise<boolean>;
