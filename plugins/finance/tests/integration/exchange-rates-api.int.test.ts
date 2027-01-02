@@ -1,7 +1,7 @@
 import { dzdOf, dzdSql, type ExchangeRatesView, FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SetExchangeRateService } from '../../application/costs/set-exchange-rate.service';
-import type { CostRight } from '../../domain/costs/expense';
+import type { CostRight } from '../../domain/costs/rights';
 import { costsKit, dayFromToday, idOf, today } from './costs-kit';
 import { financeApiKit } from './finance-api-kit';
 import { heldTransaction, untilWaiting } from './finance-kit';

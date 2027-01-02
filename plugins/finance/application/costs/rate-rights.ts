@@ -1,6 +1,6 @@
 import type { TenantScope } from '@cod/shared';
 import { todayOf } from '../../domain/costs/business-day';
-import type { CostRight } from '../../domain/costs/expense';
+import type { CostRight } from '../../domain/costs/rights';
 import type { NewExchangeRate } from '../../domain/ports/exchange-rates.port';
 import type { CostPorts } from './cost-ports';
 

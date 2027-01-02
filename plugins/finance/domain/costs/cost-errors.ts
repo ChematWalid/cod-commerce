@@ -1,6 +1,6 @@
 import { DomainError, FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { DetailedError } from '../errors';
-import type { CostRight } from './expense';
+import type { CostRight } from './rights';
 
 export class ProductOfAnotherStoreError extends DomainError {
   readonly code = C.PRODUCT_OF_ANOTHER_STORE;

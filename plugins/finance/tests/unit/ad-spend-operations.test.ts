@@ -5,7 +5,7 @@ import { CorrectBookedAmountService } from '../../application/costs/correct-book
 import { RecordAdSpendService } from '../../application/costs/record-ad-spend.service';
 import { SetExchangeRateService } from '../../application/costs/set-exchange-rate.service';
 import type { NewAdSpend } from '../../domain/costs/ad-spend';
-import type { CostRight } from '../../domain/costs/expense';
+import type { CostRight } from '../../domain/costs/rights';
 import { costWorld } from '../fakes/cost-world';
 import { CALLER, newRequest } from '../fakes/wallet-world';
 

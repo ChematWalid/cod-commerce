@@ -1,4 +1,4 @@
-import type { RequireRight } from '../../domain/costs/expense';
+import type { RequireRight } from '../../domain/costs/rights';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import type { NewExchangeRate } from '../../domain/ports/exchange-rates.port';
 import { once, type Operation, type OperationRequest } from '../once';
