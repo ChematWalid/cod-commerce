@@ -40,6 +40,7 @@ export interface LineOutcome {
   /** Buyer saving used to rank candidates (D2411), waived fee included. */
   readonly value: number;
   readonly freeDelivery: boolean;
+  readonly waivesUnknownFee: boolean;
 }
 
 /** A discount on the order of `amount` DZD. */
@@ -53,6 +54,7 @@ export interface OrderOutcome {
 export interface DeliveryOutcome {
   readonly kind: 'delivery';
   readonly value: number;
+  readonly waivesUnknownFee: boolean;
 }
 
 /**
@@ -86,15 +88,16 @@ export type EffectOutcome = Exclude<OfferOutcome, { kind: 'skip' }>;
 
 /**
  * Whether an effect does nothing, by effect kind (§3a.7): an add-on the buyer chose counts by its lines, even at no
- * saving (a fixed price at the list price, D2507); every other effect by its value to the buyer.
+ * saving (a fixed price at the list price, D2507), and a waiver whatever fee it waives when that fee was not recorded;
+ * every other effect by its value to the buyer.
  */
 const IS_EMPTY_BY_EFFECT: {
   readonly [K in EffectOutcome['kind']]: (outcome: Extract<EffectOutcome, { kind: K }>) => boolean;
 } = {
-  line: (outcome) => outcome.value === 0,
+  line: (outcome) => outcome.value === 0 && !outcome.waivesUnknownFee,
   gift: (outcome) => outcome.value === 0,
   order: (outcome) => outcome.value === 0,
-  delivery: (outcome) => outcome.value === 0,
+  delivery: (outcome) => outcome.value === 0 && !outcome.waivesUnknownFee,
   addon: (outcome) => outcome.lines.length === 0,
 };
 

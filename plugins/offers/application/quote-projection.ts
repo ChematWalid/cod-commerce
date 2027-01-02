@@ -10,7 +10,14 @@ export interface EvaluatedCart {
   readonly packs: PacksByVariant;
   /** The buyer's orders before the cart's order, as priced; null without a buyer. */
   readonly buyerOrdersBefore: number | null;
+  readonly isDeliveryFeeUnknown: boolean;
 }
+
+export const deliveryOf = ({ priced: { delivery }, isDeliveryFeeUnknown }: EvaluatedCart) => ({
+  isPriced: delivery.resolved,
+  isFeeUnknown: isDeliveryFeeUnknown,
+  isWaived: delivery.waived,
+});
 
 export const hasPriceToday = ({ priced, refusedLines }: EvaluatedCart): boolean =>
   refusedLines.length === 0 && priced.rejectedAddons.every(({ reason }) => reason !== 'unavailable');

@@ -1,4 +1,5 @@
-import type { AddonPlacement, AgreedGoods, Quote, QuoteRequest, QuoteRequestInput } from '@cod/shared';
+import type { AddonPlacement, Quote, QuoteRequest, QuoteRequestInput } from '@cod/shared';
+import { hasDeliveryPrice, shippingAgreed } from '../domain/agreed-delivery';
 import type { BuyerHistoryMode } from '../domain/buyer-history-mode';
 import type { PricingCart } from '../domain/cart';
 import { MS_PER_SECOND } from '../domain/constants';
@@ -18,11 +19,19 @@ import type { PricingSignalsPort } from '../domain/ports/pricing-signals.port';
 import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
-import { type ContentsCheck, lineProblemsOf, refusedLinesOf } from './line-problems';
+import { type Evaluation, NO_AGREED_DELIVERY } from './cart-evaluation';
+import { lineProblemsOf, refusedLinesOf } from './line-problems';
 import { type AnsweredCart, packLineAnswersOf } from './pack-line-answers';
 import type { RepriceInput, RepriceResult } from './order-change';
 import { parseOrderUsage, parseStoredTotal } from './order-usage.schema';
-import { type EvaluatedCart, hasPriceToday, orderFieldsOf, publicQuoteOf, unsignedQuoteOf } from './quote-projection';
+import {
+  deliveryOf,
+  type EvaluatedCart,
+  hasPriceToday,
+  orderFieldsOf,
+  publicQuoteOf,
+  unsignedQuoteOf,
+} from './quote-projection';
 import { parseRequest, tokenCartOf } from './quoted-request';
 import type { QuoteSigner } from './quote-signer';
 import { assertOnChannelOf } from './store-channel';
@@ -79,14 +88,6 @@ export const PUBLIC_QUOTE_OPTIONS: ScopedQuoteOptions = {
   buyerHistory: 'assume_new_buyer',
   stockCheck: 'checked',
 };
-
-/** How a cart is evaluated: the quote's add-on placement and, when re-pricing an order, its own uses (D2427). */
-interface Evaluation {
-  readonly options: ScopedQuoteOptions;
-  readonly release: OrderRelease | null;
-  readonly contents: ContentsCheck['contents'];
-  readonly held: AgreedGoods;
-}
 
 /** What a scoped quote gives back: an existing order's own uses, with its own buyer (the cart is the order's). */
 function releaseOf({ orderUsage }: ScopedQuoteOptions): OrderRelease | null {
@@ -186,6 +187,7 @@ export class PricingService {
   }
 
   private async reprice(ctx: OperationContext, scope: StoreScope, input: RepriceInput): Promise<RepriceResult> {
+    const { acceptedContents, held = NOTHING_HELD, agreedDelivery = NO_AGREED_DELIVERY } = input;
     const usage = parseOrderUsage(input.orderUsage);
     const storedTotal = parseStoredTotal(input.storedTotal);
     const current = parseRequest(input.current);
@@ -196,13 +198,14 @@ export class PricingService {
       release: { ...usage, ownBuyer: true },
       contents: 'history',
       held: NOTHING_HELD,
+      delivery: agreedDelivery.current,
     });
-    const { acceptedContents, held = NOTHING_HELD } = input;
     const after = await this.evaluate(ctx, scope, next, {
       options: { ...STAFF_QUOTE_OPTIONS, acceptedContents },
       release: { ...usage, ownBuyer },
       contents: 'checked',
       held,
+      delivery: agreedDelivery.next,
     });
     this.tellPackLines(scope, { lines: next.lines, packs: after.packs, problems: after.refusedLines }, 'refused');
     const [beforeQuote, afterQuote] = [quoteOfChange(before), quoteOfChange(after)];
@@ -214,6 +217,7 @@ export class PricingService {
       after: afterQuote,
       delta: afterQuote.total - storedTotal,
       drift: hasPriceToday(before) ? beforeQuote.total - storedTotal : null,
+      hasDeliveryPrice: hasDeliveryPrice(deliveryOf(before), deliveryOf(after), agreedDelivery.next),
       orderFields: orderFieldsOf(after),
     };
   }
@@ -231,6 +235,7 @@ export class PricingService {
       release: releaseOf(options),
       contents: 'checked',
       held: NOTHING_HELD,
+      delivery: null,
     });
     const { priced } = evaluated;
     const problems = await lineProblemsOf(ctx, scope, evaluated, {
@@ -250,7 +255,7 @@ export class PricingService {
     ctx: OperationContext,
     scope: StoreScope,
     request: QuoteRequest,
-    { options, release, contents, held }: Evaluation,
+    { options, release, contents, held, delivery }: Evaluation,
   ): Promise<EvaluatedCart> {
     const destination = request.destination ?? null;
     const phone = request.phone ?? null;
@@ -269,10 +274,14 @@ export class PricingService {
       ...{ addons: loaded.addons, addonPlacement: options.addonPlacement },
     };
     const read = newBuyer ? asNewBuyer(loaded.snapshot) : loaded.snapshot;
-    const snapshot = release === null ? read : releaseOrderUsage(read, release);
+    const released = release === null ? read : releaseOrderUsage(read, release);
+    const snapshot = { ...released, shipping: shippingAgreed(released.shipping, delivery) };
     const priced = priceCart({ registry: this.deps.kinds, snapshot, cart });
     const refusedLines = refusedLinesOf(request, loaded, { contents, accepted: acceptedContents, held });
-    return { priced, refusedLines, packs: loaded.packs, buyerOrdersBefore: snapshot.buyerOrderCount };
+    return {
+      ...{ priced, refusedLines, packs: loaded.packs, buyerOrdersBefore: snapshot.buyerOrderCount },
+      isDeliveryFeeUnknown: snapshot.shipping.isFeeUnknown === true,
+    };
   }
 
   private tellPackLines(scope: StoreScope, cart: AnsweredCart, told: PackLinesTold | undefined): void {

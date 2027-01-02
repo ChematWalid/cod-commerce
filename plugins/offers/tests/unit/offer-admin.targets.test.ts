@@ -53,7 +53,7 @@ const GIFT_KIND: OfferKindCalculator<unknown> = {
   combinationClass: 'delivery',
   stage: STAGE_DELIVERY,
   configSchema: z.object({}),
-  evaluate: () => ({ kind: 'delivery', value: 0 }),
+  evaluate: () => ({ kind: 'delivery', waivesUnknownFee: false, value: 0 }),
   targetRules: () => ({ allowed: ['buy', 'get'], required: [] }),
 };
 

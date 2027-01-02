@@ -1,4 +1,4 @@
-import type { AgreedGoods, LineProblem, Quote, QuoteRequestInput } from '@cod/shared';
+import type { AgreedDeliveries, AgreedGoods, LineProblem, Quote, QuoteRequestInput } from '@cod/shared';
 import type { OrderUsage } from '../domain/engine/order-usage';
 import type { TokenAddon, TokenUse } from '../domain/engine/priced-quote';
 import type { AcceptedContents } from '../domain/pack-contents';
@@ -29,6 +29,8 @@ export interface RepriceInput {
   readonly orderUsage: OrderUsage;
   readonly acceptedContents?: readonly AcceptedContents[];
   readonly held?: AgreedGoods;
+  /** What each cart's delivery costs while its address has no price today; null or omitted leaves it without one. */
+  readonly agreedDelivery?: AgreedDeliveries;
 }
 
 /** One order line as the order stores it (ADR 0004 `quotedUnitPrice`). */
@@ -81,6 +83,8 @@ export interface PricedOrderChange {
    * order was priced, not from the edit (0 when nothing moved); null when the stored cart has no price today.
    */
   readonly drift: number | null;
+  /** Whether the changed cart's delivery has a price: never true for a fee of 0 that only means "none found". */
+  readonly hasDeliveryPrice: boolean;
   readonly orderFields: OrderFields;
 }
 
