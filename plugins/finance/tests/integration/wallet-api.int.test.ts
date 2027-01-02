@@ -90,13 +90,52 @@ describe('what a wallet really holds', () => {
   it('posts the difference as a correction, and nothing the second time', async () => {
     const walletId = await holding(9_500);
 
-    const first = await setBalance(walletId, { actual: 12_000, note: 'counted' });
-    const again = await setBalance(walletId, { actual: 12_000, note: 'counted' });
+    const first = await setBalance(walletId, { actual: 12_000, seen: '9500', note: 'counted' });
+    const again = await setBalance(walletId, { actual: 12_000, seen: '12000', note: 'counted' });
 
     expect([first.status, again.status, again.body]).toEqual([200, 200, { id: null }]);
     expect((await entriesOf(walletId)).slice(1)).toMatchObject([
       { id: posted(first).id, type: 'balance-correction', amount: '2500' },
     ]);
+  });
+});
+
+describe('a count made before money moved (issue 881)', () => {
+  it('is refused with the new balance and writes nothing, then is taken once that balance was seen', async () => {
+    const walletId = await holding(10_000);
+    await record({ kind: 'spend', walletId, amount: 2_000 });
+    const before = await entriesOf(walletId);
+
+    const refused = await setBalance(walletId, { actual: 9_500, seen: '10000', note: 'counted' });
+
+    expect(refusalOf(refused)).toEqual([409, C.BALANCE_CHANGED]);
+    expect(refused.body).toMatchObject({ wallet: { id: walletId, balance: '8000' } });
+    expect(await entriesOf(walletId)).toEqual(before);
+    expect((await setBalance(walletId, { actual: 7_500, seen: '8000', note: 'counted again' })).status).toBe(200);
+    expect((await entriesOf(walletId)).at(-1)).toMatchObject({ type: 'balance-correction', amount: '-500' });
+  });
+
+  it('answers a repeat of a saved count as before, whatever the balance is now', async () => {
+    const walletId = await holding(1_000);
+    const count = { idempotencyKey: randomUUID(), actual: 900, seen: '1000', note: 'counted' };
+    const first = await setBalance(walletId, count);
+
+    const repeated = await setBalance(walletId, count);
+
+    expect([repeated.status, repeated.body]).toEqual([200, first.body]);
+    expect(await entriesOf(walletId)).toHaveLength(2);
+  });
+
+  it('finds no wallet of another business, and tells nothing of its balance', async () => {
+    const { b, a, store } = kit;
+    const theirs = await holding(4_321);
+    await store().asOwner(b());
+
+    const refused = await setBalance(theirs, { actual: 1, seen: '0', note: 'counted' });
+    await store().asOwner(a());
+
+    expect(refusalOf(refused)).toEqual([404, C.WALLET_NOT_FOUND]);
+    expect(refused.text).not.toContain('4321');
   });
 });
 
@@ -169,8 +208,8 @@ describe('the activity log of the wallets', () => {
     const other = await made();
     const added = await record({ kind: 'add-cash', walletId: id, amount: 77_777, note: 'Hidden note' });
     const moved = await move({ fromWalletId: id, toWalletId: other, amount: 77_777 });
-    const corrected = await setBalance(id, { actual: 77_777, note: 'Hidden note' });
-    await setBalance(id, { actual: 77_777, note: 'Hidden note' });
+    const corrected = await setBalance(id, { actual: 77_777, seen: '0', note: 'Hidden note' });
+    await setBalance(id, { actual: 77_777, seen: '77777', note: 'Hidden note' });
 
     const rows = await sql<Record<string, unknown>>(
       `SELECT action, "entityType", "entityId", summary, diff, "storeId", "actorAdministratorId" IS NOT NULL AS "hasActor"

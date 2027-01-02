@@ -35,7 +35,7 @@ export class DispatchingCarrier extends FakeCarrier {
   /** What the next creates do, in order; a plain yes once it is empty. */
   readonly script: CreateScript[] = [];
   finds = 0;
-  onFind: () => Promise<void> = () => Promise.resolve();
+  onFind: (reference: string) => Promise<void> = () => Promise.resolve();
   findParcel?: (account: CarrierAccountView, reference: string, call: CarrierCall) => Promise<ParcelOutcome | null>;
 
   constructor(kind: DispatchFake, capabilities: Partial<CarrierCapabilities> = {}) {
@@ -44,7 +44,7 @@ export class DispatchingCarrier extends FakeCarrier {
     if (kind !== 'finds') return;
     this.findParcel = async (_account, reference) => {
       this.finds += 1;
-      await this.onFind();
+      await this.onFind(reference);
       const found = this.held(reference);
       return found === undefined ? null : yes(reference, found.trackingNumber);
     };

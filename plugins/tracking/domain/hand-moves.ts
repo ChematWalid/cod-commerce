@@ -6,6 +6,7 @@ export interface HandMoves extends WordReader {
   readonly manualStatus: boolean;
   readonly loginRefused: boolean;
   readonly accountDeleted: boolean;
+  readonly silentDays: number | null;
 }
 
 interface LastHeard {
@@ -18,7 +19,8 @@ export function unheardOf(carrier: HandMoves | null, carrierDeletedAt: Date | nu
   if (carrier === null || carrier.manualStatus) return null;
   if (carrier.accountDeleted) return 'account-deleted';
   if (carrier.loginRefused) return 'login-refused';
-  return carrierDeletedAt === null ? null : 'parcel-gone';
+  if (carrierDeletedAt !== null) return 'parcel-gone';
+  return carrier.silentDays === null ? null : 'carrier-silent';
 }
 
 export function movesByHand(

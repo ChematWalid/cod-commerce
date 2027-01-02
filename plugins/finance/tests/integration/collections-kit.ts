@@ -9,6 +9,8 @@ import { beforeAll, expect } from 'vitest';
 import { financeApiKit } from './finance-api-kit';
 import { heldOrdersKit } from './held-orders-kit';
 
+export const OPENING_DAY = { deliveredBefore: '2026-12-01' };
+
 export const refusalOf = ({ status, body }: StoreRestAnswer) => [status, (body as { code?: string }).code];
 
 export function collectionsKit(snowflakeWorkerId: number) {
@@ -42,5 +44,11 @@ export function collectionsKit(snowflakeWorkerId: number) {
     return answer.body as CollectionView;
   };
 
-  return { ...kit, ...held, newCarrier, cashOf, ordersOf, keyOf, collected };
+  const opened = async (carrierId: string, change: Readonly<Record<string, unknown>> = {}) => {
+    const { heldKey, charges } = await ordersOf(carrierId, OPENING_DAY);
+    const body = { deliveryAgentId: carrierId, ...OPENING_DAY, heldKey, note: 'before we began', ...change };
+    return { shown: Number(charges), answer: await kit.openBalance(body) };
+  };
+
+  return { ...kit, ...held, newCarrier, cashOf, ordersOf, keyOf, collected, opened };
 }

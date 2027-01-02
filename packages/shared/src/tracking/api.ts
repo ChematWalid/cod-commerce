@@ -197,7 +197,7 @@ export interface TrackingListPage {
 }
 
 /** Why nobody but a member can say how a parcel ended (D5126, D5127). */
-export type UnheardReason = 'account-deleted' | 'login-refused' | 'parcel-gone';
+export type UnheardReason = 'account-deleted' | 'login-refused' | 'parcel-gone' | 'carrier-silent';
 
 /** The parcel drawer: the row, the address and note, the history and what the caller may do now. */
 export interface TrackingDetail extends TrackingRow {
@@ -219,6 +219,8 @@ export interface TrackingDetail extends TrackingRow {
   readonly isEndRepeated: boolean;
   /** Why the carrier reports nothing more, so a member may only say how the parcel ended; null while it does. */
   readonly unheard: UnheardReason | null;
+  /** For how many days the carrier answered nothing; null unless `unheard` is `carrier-silent`. */
+  readonly silentDays: number | null;
   /** The parcel is delivered but its order is still Confirmed: `deliver` brings the order there too (#636). */
   readonly canCloseOrder: boolean;
   readonly canUndispatch: boolean;

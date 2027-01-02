@@ -86,7 +86,7 @@ $(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basenam
 | \`collection-difference\` | A collection 500 short, with its two reasons |
 | \`collection-options\` | "More options": the wallet, the day the money was received, the charges and the orders in it |
 | \`write-off-note\`, \`write-off-refused\` | "Not into a wallet": the owner is asked for a note, a member who only records collections can't record it |
-| \`opening-balance\` | What was settled before the app was used |
+| \`opening-balance\` | What was settled before the app was used: refused once a payout was recorded, and what to do |
 | \`charges\`, \`charge-billed-another\` | What a delivery company charges, and correcting a return fee |
 | \`charge-lost-parcel\` | The lost parcel that "See the lost parcel" opens |
 | \`refund-pay\`, \`refunds-overpaid\`, \`refunds-to-review\` | A refund to pay, one paid too much, one to review |

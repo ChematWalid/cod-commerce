@@ -26,14 +26,15 @@ import { loginStampOf } from '../domain/login-stamp';
 import { provesNotFound, unconfirmedOf } from '../domain/unanswered';
 import type { CarrierCallFailure, CarrierCalls } from './carrier-calls';
 import { acceptedOf } from './parcel-answer';
+import type { LookupTurns } from './lookup-turns';
 import type { SentVersion } from './sent-version';
 import type { DoubtSettlement } from './doubt-settlement';
 import { notingWhenOwnOrderFails } from './own-order';
 
 /** What {@link ParcelTakeoverService} works with. */
 export interface TakeoverPorts {
-  readonly parcels: UnconfirmedParcels &
-    Pick<ParcelStore, 'find'> &
+  readonly unconfirmed: UnconfirmedParcels;
+  readonly parcels: Pick<ParcelStore, 'find'> &
     Pick<OrderParcels, 'ofOrders'> & {
       ofTracking(
         scope: TenantScope,
@@ -49,6 +50,7 @@ export interface TakeoverPorts {
   readonly version: Pick<SentVersion, 'isOutdated'>;
   readonly doubts: Pick<DoubtSettlement, 'carrierHasIt' | 'neverSent'>;
   readonly signals: TakeoverSignals;
+  readonly turns: Pick<LookupTurns, 'take' | 'giveBack'>;
   readonly now: () => Date;
 }
 
@@ -109,26 +111,27 @@ export class ParcelTakeoverService {
     const known = await this.ports.parcels.ofTracking(scope, carrierAccountId, [...wanted]);
     for (const { trackingNumber } of known) wanted.delete(trackingNumber ?? '');
     if (wanted.size === 0) return 'done';
-    for (const number of await this.ports.parcels.handledAmong(scope, carrierAccountId, [...wanted])) {
+    for (const number of await this.ports.unconfirmed.handledAmong(scope, carrierAccountId, [...wanted])) {
       wanted.delete(number);
     }
     if (wanted.size === 0) return 'done';
     const query = { ...this.queryOf(TAKEOVER_EVENT_ASK_AGAIN_MS, TAKEOVER_EVENT_PARCELS), numbers: [...wanted] };
-    for (const parcel of await this.ports.parcels.unconfirmed(scope, carrierAccountId, query)) {
+    for (const parcel of await this.ports.unconfirmed.unconfirmed(scope, carrierAccountId, query)) {
       await this.askFor(scope, parcel, wanted);
       if (wanted.size === 0) return 'done';
     }
     // However lately asked: only an answer since the report arrived settles a parcel.
     const askedBefore = new Date(this.ports.now().getTime() + 1);
     const left = { ...query, askedBefore, answeredBefore: reportedAt, limit: 1, numbers: [...wanted] };
-    return (await this.ports.parcels.unconfirmed(scope, carrierAccountId, left)).length > 0 ? 'unanswered' : 'done';
+    return (await this.ports.unconfirmed.unconfirmed(scope, carrierAccountId, left)).length > 0 ? 'unanswered' : 'done';
   }
 
   private async askFor(scope: TenantScope, parcel: ParcelRecord, wanted: Set<string>): Promise<void> {
+    if (!(await this.ports.turns.take(scope, parcel))) return;
     const looked = await this.look(scope, parcel);
     const isLeftToAskAtOnce = looked.kind === 'unanswered' && !looked.called;
-    if (isLeftToAskAtOnce) return;
-    await this.ports.parcels.asked(scope, parcel.id, this.ports.now(), wordOf(looked));
+    if (isLeftToAskAtOnce) return this.ports.turns.giveBack(scope, parcel);
+    await this.ports.unconfirmed.asked(scope, parcel.id, this.ports.now(), wordOf(looked));
     if (looked.kind === 'found') wanted.delete(looked.accepted.trackingNumber);
     await this.settle(scope, parcel, looked);
   }
@@ -136,12 +139,7 @@ export class ParcelTakeoverService {
   /** The timed check of every business; one parcel that fails does not stop the others. */
   async runDue(): Promise<{ checked: number; failed: number }> {
     const counts = { checked: 0, failed: 0 };
-    const noneAnsweredBefore = new Date(this.ports.now().getTime() - TAKEOVER_NONE_ASK_AGAIN_MS);
-    const query = {
-      ...this.queryOf(TAKEOVER_TIMED_ASK_AGAIN_MS, TAKEOVER_RUN_PARCELS),
-      noneAnsweredBefore,
-      settledAfterMs: TAKEOVER_SETTLED_AFTER_MS,
-    };
+    const query = this.queryOf(TAKEOVER_TIMED_ASK_AGAIN_MS, TAKEOVER_RUN_PARCELS);
     for (const { id, businessId } of await this.ports.due.unconfirmedDue(query)) {
       try {
         await this.check(await this.ports.scopes.of(businessId), id);
@@ -160,18 +158,24 @@ export class ParcelTakeoverService {
 
   private async check(scope: TenantScope, parcelId: string): Promise<void> {
     const parcel = await this.ports.parcels.find(scope, parcelId);
-    if (parcel === null) return;
+    if (parcel === null || !(await this.ports.turns.take(scope, parcel))) return;
     const looked = await this.look(scope, parcel).catch(async (error: unknown) => {
-      await this.ports.parcels.asked(scope, parcelId, this.ports.now(), 'silent');
+      await this.ports.unconfirmed.asked(scope, parcelId, this.ports.now(), 'silent');
       throw error;
     });
-    await this.ports.parcels.asked(scope, parcelId, this.ports.now(), wordOf(looked));
+    await this.ports.unconfirmed.asked(scope, parcelId, this.ports.now(), wordOf(looked));
     await this.settle(scope, parcel, looked);
   }
 
   private queryOf(askAgainMs: number, limit: number): UnconfirmedQuery {
     const now = this.ports.now().getTime();
-    return { askedBefore: new Date(now - askAgainMs), since: new Date(now - TAKEOVER_WINDOW_MS), limit };
+    return {
+      askedBefore: new Date(now - askAgainMs),
+      since: new Date(now - TAKEOVER_WINDOW_MS),
+      noneAnsweredBefore: new Date(now - TAKEOVER_NONE_ASK_AGAIN_MS),
+      settledAfterMs: TAKEOVER_SETTLED_AFTER_MS,
+      limit,
+    };
   }
 
   private async look(scope: TenantScope, parcel: ParcelRecord): Promise<Looked> {

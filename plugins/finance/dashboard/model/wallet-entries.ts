@@ -59,7 +59,10 @@ export const setBalanceOf = (wallet: WalletView, name: string): EntrySpec => ({
     ...{ amount: { labelId: 'finance.actual', mayBeZero: true }, note: 'needed' },
     fixedCurrency: wallet.currency,
   },
-  write: ({ amount: actual, note }) => ({ path: ofWallet(R.balance, wallet), body: { actual, note } }),
+  write: ({ amount: actual, note }) => ({
+    path: ofWallet(R.balance, wallet),
+    body: { actual, seen: wallet.balance, note },
+  }),
 });
 
 export const renameOf = (wallet: WalletView, name: string): EntrySpec => ({

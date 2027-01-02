@@ -1,4 +1,4 @@
-import type { WalletView } from '@cod/shared';
+import { FINANCE_ERROR_CODES as C, type WalletView } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   type EntryFields,
@@ -8,6 +8,7 @@ import {
   readEntry,
   walletChoicesOf,
 } from '../../dashboard/model/entry';
+import { FinanceApiError, walletNowOf } from '../../dashboard/model/errors';
 import { ADD_CASH, MOVE_MONEY, setBalanceOf } from '../../dashboard/model/wallet-entries';
 
 const NOW = new Date(2026, 11, 5, 9, 7);
@@ -60,6 +61,18 @@ describe('a form that moves money', () => {
 
     expect(read(ADD_CASH.fields, { amount: '0' }).problems).toEqual({ amount: 'finance.amount-needed' });
     expect(read(fields, { amount: '0', note: 'empty' }).problems).toEqual({});
+  });
+
+  it('sends the balance it showed, also after a refusal brought a new one', () => {
+    const shown = { ...wallet('3'), balance: '10000' };
+    const refusal = new FinanceApiError(409, C.BALANCE_CHANGED, { wallet: { id: '3', balance: '8000' } });
+    const bodyOf = (seen: WalletView) => {
+      const { fields, write } = setBalanceOf(seen, 'W3');
+      return write(read(fields, { amount: '9500', note: 'counted' }).entry).body;
+    };
+
+    expect(bodyOf(shown)).toEqual({ actual: 9_500, seen: '10000', note: 'counted' });
+    expect(bodyOf({ ...shown, ...walletNowOf(refusal) })).toMatchObject({ seen: '8000' });
   });
 
   it('asks for a note that says why, and sends none when it may stay empty', () => {

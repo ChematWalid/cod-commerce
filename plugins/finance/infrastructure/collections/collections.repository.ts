@@ -111,9 +111,12 @@ export class CollectionsRepository implements Collections {
     });
   }
 
-  async hasOpeningBalance(scope: TenantScope, carrierAccountId: string): Promise<boolean> {
-    const standing = { carrierAccountId, isOpeningBalance: true, undoneAt: IsNull() };
-    return (await this.collections.count(scope, standing)) > 0;
+  hasOpeningBalance(scope: TenantScope, carrierAccountId: string): Promise<boolean> {
+    return this.hasStanding(scope, { carrierAccountId, isOpeningBalance: true });
+  }
+
+  hasPayout(scope: TenantScope, carrierAccountId: string): Promise<boolean> {
+    return this.hasStanding(scope, { carrierAccountId, isOpeningBalance: false });
   }
 
   async standingOrderIds(scope: TenantScope, collectionId: string): Promise<readonly string[]> {
@@ -137,6 +140,13 @@ export class CollectionsRepository implements Collections {
   async undo(tx: TenantScope, { id, at, actorId, note }: CollectionUndoing): Promise<void> {
     await this.collections.update(tx, { id }, { undoneAt: at, undoneById: actorId, undoNote: note });
     await this.coverage.update(tx, { collectionId: id, ...STANDING }, { undoneAt: at });
+  }
+
+  private async hasStanding(
+    scope: TenantScope,
+    kind: Pick<CarrierCollectionEntity, 'carrierAccountId' | 'isOpeningBalance'>,
+  ): Promise<boolean> {
+    return (await this.collections.count(scope, { ...kind, undoneAt: IsNull() })) > 0;
   }
 
   private async cover(

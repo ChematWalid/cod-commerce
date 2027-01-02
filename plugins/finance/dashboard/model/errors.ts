@@ -7,6 +7,7 @@ import {
   isolateName,
   type RefundView,
   requestFailureOf,
+  type WalletView,
   type Words,
 } from '@cod/shared';
 
@@ -38,6 +39,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.WALLET_NOT_EMPTY]: 'finance.code-wallet-not-empty',
   [C.WALLET_IN_USE]: 'finance.code-wallet-in-use',
   [C.WALLET_LIMIT_REACHED]: 'finance.code-wallet-limit-reached',
+  [C.BALANCE_CHANGED]: 'finance.code-balance-changed',
   [C.CARRIER_NOT_FOUND]: 'finance.code-carrier-not-found',
   [C.CHARGE_NOT_FOUND]: 'finance.code-charge-not-found',
   [C.CHARGE_ABOVE_OPEN]: 'finance.code-charge-above-open',
@@ -54,6 +56,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.WRITE_OFF_NOTE_REQUIRED]: 'finance.code-write-off-note-required',
   [C.WRITE_OFF_NOT_ALLOWED]: 'finance.code-write-off-not-allowed',
   [C.NOTHING_TO_COLLECT]: 'finance.code-nothing-to-collect',
+  [C.OPENING_BALANCE_AFTER_MONEY]: 'finance.code-opening-balance-after-money',
   [C.OPENING_BALANCE_RECORDED]: 'finance.code-opening-balance-recorded',
   [C.COLLECTION_NOT_FOUND]: 'finance.code-collection-not-found',
   [C.COLLECTION_ALREADY_UNDONE]: 'finance.code-collection-already-undone',
@@ -139,6 +142,9 @@ export function archivedWalletWordsOf(error: unknown): Words | undefined {
     ? undefined
     : { id: 'finance.code-archived-wallet-named', values: { name: isolateName(wallet.name) } };
 }
+
+export const walletNowOf = (error: unknown): Pick<WalletView, 'id' | 'balance'> | undefined =>
+  detailOf(error, C.BALANCE_CHANGED, 'wallet') as Pick<WalletView, 'id' | 'balance'> | undefined;
 
 export const compensationNowOf = (error: unknown): CompensationView | undefined =>
   detailOf(error, C.COMPENSATION_CHANGED, 'compensation') as CompensationView | undefined;

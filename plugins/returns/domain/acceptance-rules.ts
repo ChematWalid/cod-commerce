@@ -64,6 +64,11 @@ export function acceptanceBlockOf(standing: AcceptanceStanding): Rule[0] | null 
   return rules.find(([, breaks]) => breaks(standing))?.[0] ?? null;
 }
 
+export const takesOnlyEverything = (standing: AcceptanceStanding): boolean =>
+  acceptanceBlockOf(standing) === 'collected' &&
+  standing.order.acceptanceId === null &&
+  asksOf(standing.order) === 'kept-units';
+
 export const keptOf = ({ items }: Pick<ReturnedOrder, 'items'>): ReadonlyMap<string, number> =>
   new Map(items.map(({ id, quantity, acceptedQuantity }) => [id, acceptedQuantity ?? quantity]));
 

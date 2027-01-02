@@ -23,8 +23,8 @@ const spendIn =
   (walletId: string, request = requestOf()) =>
   (tx: TenantScope) =>
     app().get(RecordMovementService).record(callerOf(tx), { kind: 'spend', walletId, amount: 700 }, request);
-const setTo = (walletId: string, actual: number) => (tx: TenantScope) =>
-  app().get(SetBalanceService).set(callerOf(tx), { walletId, actual, note: 'counted' }, requestOf());
+const setTo = (walletId: string, actual: number, seen: string) => (tx: TenantScope) =>
+  app().get(SetBalanceService).set(callerOf(tx), { walletId, actual, seen, note: 'counted' }, requestOf());
 const archive = (walletId: string) => (tx: TenantScope) =>
   app().get(WalletAdminService).change(callerOf(tx), walletId, { archived: true }, requestOf());
 const balanceOf = async (walletId: string) => (await ledger().balances(await scopeOf(business))).get(walletId)?.balance;
@@ -36,16 +36,18 @@ const isArchived = async (walletId: string): Promise<boolean> => {
 };
 
 describe('two requests at once', () => {
-  it('two counts of one wallet end at the last amount, not at the sum of their corrections', async () => {
+  it('the second of two counts of one wallet is refused with the balance the first left', async () => {
     const walletId = await makeWallet(business);
     await post(business, walletId, { amount: 9_500 });
-    const first = await heldTransaction(kit, business, setTo(walletId, 12_000));
-    const second = inTransaction(business, setTo(walletId, 8_000));
+    const first = await heldTransaction(kit, business, setTo(walletId, 12_000, '9500'));
+    const refused = expect(inTransaction(business, setTo(walletId, 8_000, '9500'))).rejects.toMatchObject({
+      ...{ code: C.BALANCE_CHANGED, details: { wallet: { id: walletId, balance: '12000' } } },
+    });
     await untilWaiting(kit);
     await first.commit();
-    await second;
+    await refused;
 
-    expect(await balanceOf(walletId)).toBe(8_000n);
+    expect(await balanceOf(walletId)).toBe(12_000n);
   });
 
   it('one idempotency key writes one entry and answers its id to both', async () => {

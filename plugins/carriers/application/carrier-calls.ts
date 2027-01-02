@@ -13,6 +13,7 @@ import {
 import { carrierSystemOf } from '../domain/catalogue';
 import { CIRCUIT_OPEN_CODE, RATE_LIMITED_DEFAULT_DELAY_SECONDS, RETRY_AFTER_MAX_SECONDS } from '../domain/constants';
 import type { CarrierAccountStore } from '../domain/ports/account-store.port';
+import { silenceAfter } from '../domain/silence';
 import type {
   ActiveBusinesses,
   CallAccounts,
@@ -26,6 +27,7 @@ import type { ScopedTransactions } from '../domain/ports/scoped-transactions.por
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import { answerWithin, type CallSettings } from './answer-within';
 import { OwnStepError } from './own-step';
+import { type ResponseWatch, watchedCall } from './response-watch';
 
 /**
  * Why a call gave no value. After `unavailable` and `no_answer` the carrier may still have done what was asked (B1);
@@ -68,12 +70,13 @@ export interface CarrierCallPorts {
   readonly adapters: Pick<CarrierAdapterRegistry, 'find'>;
   readonly businesses: ActiveBusinesses;
   readonly accounts: CallAccounts;
-  readonly store: Pick<CarrierAccountStore, 'lock' | 'update'>;
+  readonly store: Pick<CarrierAccountStore, 'lock' | 'update' | 'note'>;
   readonly transactions: ScopedTransactions;
   readonly limiter: CallLimiter;
   readonly breaker: CallBreaker;
   readonly signals: CarrierCallSignals;
   readonly settings: CallSettings;
+  readonly now: () => Date;
 }
 
 type Refused = Extract<CarrierCallResult<never>, { ok: false }>;
@@ -125,15 +128,17 @@ export class CarrierCalls {
     // Before the breaker: an empty bucket must not use up its only probe.
     const empty = await this.emptyBucketOf(adapter, accountId);
     if (empty !== null) return empty;
+    const watch: ResponseWatch = { hasResponse: false };
     const ask = async (): Promise<CarrierCallResult<T>> => {
       const answer = await this.ports.signals.calling(adapter.system, () =>
-        this.answerOf((call) => work(adapter, account, call)),
+        this.answerOf((call) => work(adapter, account, watchedCall(call, watch))),
       );
       if ('cause' in answer) throw new OwnStepError(answer.cause);
       if (!answer.ok && answer.failure.kind === 'bucket_empty') throw new PutOffError(answer);
       return answer;
     };
     const result = await this.guarded(scope, account, { adapter, ask });
+    if (adapter.capabilities.usesNetwork) await this.noteSilence(scope, account, { result, ...watch });
     if (!result.ok && result.failure.kind === 'auth') await this.markRefused(scope, account, adapter.system);
     return result;
   }
@@ -200,6 +205,22 @@ export class CarrierCalls {
     const { accountId, system } = ref;
     this.ports.signals.callFaulted({ accountId, system, error: error instanceof Error ? error.name : 'unknown' });
     return 'no_answer';
+  }
+
+  private async noteSilence(
+    scope: TenantScope,
+    { accountId, system, silence, credentialsVersion }: CarrierCallAccount,
+    { result, hasResponse }: ResponseWatch & { readonly result: CarrierCallResult<unknown> },
+  ): Promise<void> {
+    if (result.ok && !hasResponse) return;
+    const next = silenceAfter(silence, result.ok ? null : result.failure, this.ports.now());
+    if (next === null) return;
+    const guard = next.silentSince === null ? {} : { credentialsVersion, unansweredAt: silence.unansweredAt };
+    try {
+      await this.ports.store.note(scope, accountId, next, guard);
+    } catch (error: unknown) {
+      this.ports.signals.callFaulted({ accountId, system, error: error instanceof Error ? error.name : 'unknown' });
+    }
   }
 
   /** Only while the refused credentials are still the saved ones (M4). */

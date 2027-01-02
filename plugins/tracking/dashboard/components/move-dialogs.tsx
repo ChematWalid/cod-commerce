@@ -75,6 +75,8 @@ const FINAL = {
   'return-account-deleted': { ...RETURN, body: 'tracking.return-account-deleted-body' },
   'deliver-parcel-gone': { ...DELIVER, body: 'tracking.deliver-gone-body' },
   'return-parcel-gone': { ...RETURN, body: 'tracking.return-gone-body' },
+  'deliver-carrier-silent': { ...DELIVER, body: 'tracking.deliver-silent-body' },
+  'return-carrier-silent': { ...RETURN, body: 'tracking.return-silent-body' },
   // The parcel is delivered and its order is not: the same route brings the order there.
   close: {
     route: TRACKING_ROUTES.deliver,
@@ -89,10 +91,19 @@ export type FinalMove = keyof typeof FINAL;
 
 interface FinalMoveDialogProps extends MoveDialogProps {
   readonly move: FinalMove;
+  readonly silentDays: number | null;
   readonly heading: RefObject<HTMLElement | null>;
 }
 
-export function FinalMoveDialog({ scope, id, number, heading, onClose, move }: FinalMoveDialogProps): ReactNode {
+export function FinalMoveDialog({
+  scope,
+  id,
+  number,
+  silentDays,
+  heading,
+  onClose,
+  move,
+}: FinalMoveDialogProps): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
   const { finalFocus, markEnded } = useFocusOnceEnded(heading);
@@ -106,7 +117,7 @@ export function FinalMoveDialog({ scope, id, number, heading, onClose, move }: F
     <Modal
       finalFocus={finalFocus}
       title={i18n._(words.title)}
-      description={i18n._(words.body, { number: isolateLtr(number) })}
+      description={i18n._(words.body, { number: isolateLtr(number), days: silentDays ?? 0 })}
       closeLabel={i18n._('tracking.go-back')}
       submit={{
         label: i18n._(words.button),

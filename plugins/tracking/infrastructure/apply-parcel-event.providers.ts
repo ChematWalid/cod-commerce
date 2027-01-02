@@ -1,4 +1,4 @@
-import { CarrierShipments, ParcelActions, ParcelRepository } from '@cod/plugin-carriers';
+import { ParcelActions, ParcelRepository } from '@cod/plugin-carriers';
 import { CarrierSilence } from '@cod/plugin-order-ops';
 import { RequestTenantScope, requestContextOf, TenantTransaction } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
@@ -17,6 +17,7 @@ import { CORRECTED_STOCK_REGISTRAR } from '../domain/ports/corrected-stock.port'
 import { RegisteredCorrectedReturns } from './corrected-returns.registry';
 import { RegisteredCorrectedStock } from './corrected-stock.registry';
 import { ParcelEndActivityAdapter } from './parcel-end-activity.adapter';
+import { ParcelAccountsAdapter } from './parcel-accounts.adapter';
 import { ParcelEndRepository } from './parcel-end.repository';
 import { OutboxParcelEvents } from './parcel-events.outbox';
 import { ParcelHistoryRepository } from './parcel-history.repository';
@@ -49,7 +50,7 @@ type WordDeps = [
   RecordedEnds,
   RegisteredCorrectedReturns,
   ParcelEndRepository,
-  CarrierShipments,
+  ParcelAccountsAdapter,
   PartialWords,
 ];
 type ApplyDeps = [
@@ -59,7 +60,7 @@ type ApplyDeps = [
   TrackedOrdersAdapter,
   ParcelHistoryRepository,
   ParcelEndRepository,
-  CarrierShipments,
+  ParcelAccountsAdapter,
   ParcelMover,
   WordAfterEnd,
 ];
@@ -67,7 +68,7 @@ type CorrectDeps = [
   TenantTransaction,
   ParcelRepository,
   TrackedOrdersAdapter,
-  CarrierShipments,
+  ParcelAccountsAdapter,
   RecordedEnds,
   RegisteredCorrectedReturns,
   EndCorrection,
@@ -88,6 +89,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
   ParcelEndRepository,
   TrackedOrdersAdapter,
   OutboxParcelEvents,
+  ParcelAccountsAdapter,
   {
     provide: RecordedEnds,
     useFactory: (ends: ParcelEndRepository, history: ParcelHistoryRepository, orders: TrackedOrdersAdapter) =>
@@ -152,7 +154,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       RecordedEnds,
       RegisteredCorrectedReturns,
       ParcelEndRepository,
-      CarrierShipments,
+      ParcelAccountsAdapter,
       PartialWords,
     ],
   },
@@ -172,7 +174,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       TrackedOrdersAdapter,
       ParcelHistoryRepository,
       ParcelEndRepository,
-      CarrierShipments,
+      ParcelAccountsAdapter,
       ParcelMover,
       WordAfterEnd,
     ],
@@ -201,7 +203,7 @@ export const APPLY_PARCEL_EVENT_PROVIDERS: Provider[] = [
       TenantTransaction,
       ParcelRepository,
       TrackedOrdersAdapter,
-      CarrierShipments,
+      ParcelAccountsAdapter,
       RecordedEnds,
       RegisteredCorrectedReturns,
       EndCorrection,

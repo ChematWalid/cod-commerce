@@ -1,6 +1,6 @@
 import { type AcceptanceForm, type ContradictedReturn, recordAcceptanceBodySchema } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { canClear, clearedOf, recordBodyOf } from '../../dashboard/order-detail/model/acceptance';
+import { canClear, clearedOf, isShut, recordBodyOf } from '../../dashboard/order-detail/model/acceptance';
 import { FORM, CORRECTION, WHOLE, RETURNED, READY, drafted, waits, shirts } from './acceptance-form-fixtures';
 
 describe('the bodies', () => {
@@ -47,6 +47,17 @@ describe('recording again after an undo', () => {
     expect(again).toEqual({ ...recordBodyOf(FORM, drafted(FORM, update), null), seen: '78' });
     expect(again).not.toHaveProperty('reason');
     expect(waits(reloaded, update, READY)).toBeNull();
+  });
+});
+
+describe('a form that is blocked', () => {
+  it('still sends that everything was kept and paid when only that may be recorded (issue 878)', () => {
+    const collected: AcceptanceForm = { ...FORM, blocked: 'collected', onlyEverything: true };
+    const body = recordBodyOf(collected, clearedOf(collected, drafted(collected, {})), null);
+
+    expect([FORM, collected, { ...collected, onlyEverything: false }].map(isShut)).toEqual([false, false, true]);
+    expect(body).toMatchObject({ seen: null, cash: 3_500 });
+    expect(body.kept.map(({ quantity }) => quantity)).toEqual([3, 1, 1]);
   });
 });
 

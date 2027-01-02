@@ -588,6 +588,10 @@ msgid "carriers.error-changed"
 msgstr "غيّر شخص آخر هذا الحساب في الأثناء. أغلق النافذة وافتحه من جديد."
 
 #. js-lingui-explicit-id
+msgid "carriers.error-too-many"
+msgstr "محاولات كثيرة في وقت قصير. انتظر بضع دقائق ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
 msgid "carriers.error-forbidden"
 msgstr "ليست لديك الصلاحية لذلك. التغييرات تتطلب الصلاحية على كل المتاجر."
 

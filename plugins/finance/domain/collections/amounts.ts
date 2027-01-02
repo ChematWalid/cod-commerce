@@ -1,6 +1,6 @@
 import type { CollectionAmounts } from './collection';
 import { cashOf, type HeldOrder } from './coverage';
-import { type ChargesOnDay, chargesOfOpening, chargesTaken } from './settled-charges';
+import { chargesOfOpening, chargesTaken } from './settled-charges';
 
 type Cash = Pick<HeldOrder, 'amount'>;
 
@@ -17,7 +17,7 @@ export function payoutAmounts(orders: readonly Cash[], open: number, asked: Payo
   return { coveredAmount, charges, expectedAmount, receivedAmount, difference: receivedAmount - expectedAmount };
 }
 
-export function openingAmounts(orders: readonly Cash[], open: number, onDay: ChargesOnDay): CollectionAmounts {
+export function openingAmounts(orders: readonly Cash[], open: number, onDay: number): CollectionAmounts {
   const [coveredAmount, charges] = [cashOf(orders), chargesOfOpening(onDay, open)];
   const settled = coveredAmount - charges;
   return { coveredAmount, charges, expectedAmount: settled, receivedAmount: settled, difference: 0 };

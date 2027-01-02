@@ -2,6 +2,12 @@ import { CARRIER_ACCOUNT_ERROR_CODES as C } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CarriersApiError, errorMessageIdOf, errorValuesOf } from '../../../dashboard/model/errors';
 
+describe('what the screen says when something was asked too often', () => {
+  it('says to wait and try again', () => {
+    expect(errorMessageIdOf(new CarriersApiError(429, undefined))).toBe('carriers.error-too-many');
+  });
+});
+
 describe('what the screen says when a delivery agent cannot be deleted', () => {
   it('names the parcels nobody answered for', () => {
     const error = new CarriersApiError(409, C.HAS_PARCELS_IN_DOUBT, [], 1);

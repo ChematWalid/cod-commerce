@@ -114,7 +114,7 @@ function useSeenVersion(form: AcceptanceForm | undefined) {
 function useTypedAnswer(form: AcceptanceForm | undefined) {
   const [typed, setTyped] = useState(NOTHING_TYPED);
   const [wantsUndo, setWantsUndo] = useState(false);
-  const isUndoing = wantsUndo && form !== undefined && canClear(form);
+  const isUndoing = form !== undefined && (form.onlyEverything || (wantsUndo && canClear(form)));
   return {
     ...{ typed, isUndoing, setWantsUndo },
     isTakingBack: isUndoing && isCorrection(form),

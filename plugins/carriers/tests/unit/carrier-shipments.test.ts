@@ -6,7 +6,14 @@ import { CarrierShipments } from '../../infrastructure/carrier-shipments';
 import { FakeCarrier } from '../fixtures/fake-carrier';
 
 const SCOPE = { businessId: toBusinessId('9') };
-const ACCOUNT = { name: 'Main', system: 'any', status: 'active', deletedAt: null };
+const ACCOUNT = {
+  name: 'Main',
+  system: 'any',
+  status: 'active',
+  deletedAt: null,
+  silentSince: null,
+  unansweredAt: null,
+};
 
 const shipmentOver = (adapter: FakeCarrier | undefined, account: object = {}) =>
   new CarrierShipments(

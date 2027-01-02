@@ -3152,6 +3152,10 @@ msgid "order-ops.acceptance-collected"
 msgstr "هذا الطلب ضمن تحصيل من شركة التوصيل. تراجعوا عن ذلك التحصيل في المالية، ثم سجّلوا هذا، ثم أعيدوا التحصيل."
 
 #. js-lingui-explicit-id
+msgid "order-ops.acceptance-only-everything"
+msgstr "إن أخذ الزبون كل شيء ودفع ثمنه كاملًا، فيمكنكم تسجيل ذلك الآن: لن يتغير أي مبلغ."
+
+#. js-lingui-explicit-id
 msgid "order-ops.acceptance-not-now"
 msgstr "لا يمكن تغيير هذا في هذا الطلب الآن. اطلبوا ذلك من مالك النشاط."
 

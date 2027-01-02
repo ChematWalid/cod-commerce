@@ -22,6 +22,7 @@ export type PageDialog =
       readonly id: string;
       readonly number: string;
       readonly unheard: UnheardReason | null;
+      readonly silentDays: number | null;
     }
   | { readonly type: 'labels' | 'label-status'; readonly ids: readonly string[] }
   | { readonly type: 'end'; readonly detail: TrackingDetail }
@@ -60,7 +61,11 @@ function UndispatchDialog({
   );
 }
 
-const moveOf = (dialog: Extract<PageDialog, { type: 'deliver' | 'return' | 'close' }>): FinalMove =>
+type FinalDialog = Extract<PageDialog, { type: 'deliver' | 'return' | 'close' }>;
+
+const silentDaysOf = (dialog: FinalDialog): number | null => (dialog.type === 'close' ? null : dialog.silentDays);
+
+const moveOf = (dialog: FinalDialog): FinalMove =>
   dialog.type === 'close' || dialog.unheard === null ? dialog.type : `${dialog.type}-${dialog.unheard}`;
 
 function ChosenDialog({
@@ -85,6 +90,7 @@ function ChosenDialog({
           scope={scope}
           id={dialog.id}
           number={dialog.number}
+          silentDays={silentDaysOf(dialog)}
           heading={heading}
           onClose={onClose}
         />

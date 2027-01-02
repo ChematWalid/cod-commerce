@@ -1,12 +1,12 @@
 import type { TenantScope } from '@cod/shared';
 import type { ChargeEntry, NewCharge, OpenCharges } from '../charges/charge';
-import type { ChargesOnDay } from '../collections/settled-charges';
 import type { PageWindow } from '../page';
 
 export interface Charges {
   append(tx: TenantScope, charge: NewCharge): Promise<string>;
   open(scope: TenantScope, carrierAccountId: string): Promise<OpenCharges>;
-  onDay(scope: TenantScope, carrierAccountId: string, day: Date): Promise<ChargesOnDay>;
+  onDay(scope: TenantScope, carrierAccountId: string, day: Date): Promise<number>;
+  hasPaidInCash(scope: TenantScope, carrierAccountId: string): Promise<boolean>;
   openByCarrier(scope: TenantScope): Promise<ReadonlyMap<string, OpenCharges>>;
   ofCollection(scope: TenantScope, collectionId: string): Promise<readonly ChargeEntry[]>;
   find(scope: TenantScope, carrierAccountId: string, id: string): Promise<ChargeEntry | null>;

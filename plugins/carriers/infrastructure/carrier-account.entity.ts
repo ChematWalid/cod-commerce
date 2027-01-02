@@ -3,6 +3,8 @@ import { CARRIER_ACCOUNT_STATUSES, type CarrierAccountStatus, type CarrierPriceP
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import { BUSINESS_WIDE_CHECK, oneOf } from './checks';
 
+const SILENCE_CHECK = `("silentSince" IS NULL) = ("unansweredAt" IS NULL)`;
+
 /**
  * The `carrier_account` row (D5105): one connected carrier of a business, store-less and soft-deleted. It never holds
  * a credential: those are `TenantSecretService` entries under this id (D5104).
@@ -10,6 +12,7 @@ import { BUSINESS_WIDE_CHECK, oneOf } from './checks';
 @Entity('carrier_account')
 @Check('CHK_carrier_account_business', BUSINESS_WIDE_CHECK)
 @Check('CHK_carrier_account_status', oneOf('status', CARRIER_ACCOUNT_STATUSES))
+@Check('CHK_carrier_account_silence', SILENCE_CHECK)
 // Across businesses: a webhook names its account by this key alone.
 @Index('carrier_account_webhook_key', ['webhookKey'], { unique: true })
 export class CarrierAccountEntity extends TenantEntity {
@@ -84,6 +87,12 @@ export class CarrierAccountEntity extends TenantEntity {
   /** Why the last sync wrote nothing. */
   @Column({ type: 'text', nullable: true })
   pricesProblem!: CarrierPriceProblem | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  silentSince!: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  unansweredAt!: Date | null;
 
   @Column({ type: 'timestamptz' })
   createdAt!: Date;

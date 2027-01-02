@@ -100,6 +100,8 @@ export const asksCash = ({ asks, isExchange }: AcceptanceForm): boolean => asks 
 export const typedCashOf = ({ cash }: AcceptanceDraft): number | null =>
   wholeNumberOf(normalizeForSearch(cash)) ?? null;
 
+export const isShut = ({ blocked, onlyEverything }: AcceptanceForm): boolean => blocked !== null && !onlyEverything;
+
 export const canQuote = (form: AcceptanceForm, draft: AcceptanceDraft): boolean =>
   form.asks === 'kept-units' && form.blocked === null && refusedCountOf(form, draft) > 0 && !keptNothing(form, draft);
 

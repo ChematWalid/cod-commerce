@@ -46,6 +46,7 @@ describe('carriers entities', () => {
     // Assert
     expect(checksOf(CarrierAccountEntity)).toEqual([
       ['CHK_carrier_account_business', '"storeId" IS NULL'],
+      ['CHK_carrier_account_silence', '("silentSince" IS NULL) = ("unansweredAt" IS NULL)'],
       ['CHK_carrier_account_status', `"status" IN ('active', 'auth_failed')`],
     ]);
     expect(checksOf(DispatchBatchEntity)).toEqual([['CHK_dispatch_batch_business', '"storeId" IS NULL']]);

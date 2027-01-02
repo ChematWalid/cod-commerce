@@ -91,6 +91,8 @@ export interface AcceptanceUnit {
 /** What `GET /orders/:id/acceptance` answers; amounts are whole DZD. */
 export interface AcceptanceForm {
   readonly blocked: AcceptanceBlock | null;
+  /** Blocked for every answer but one: that the buyer kept and paid for everything, which changes no amount. */
+  readonly onlyEverything: boolean;
   /** `cash-only`: the parcel came back, so nothing was kept and only what the buyer paid is asked. */
   readonly asks: 'kept-units' | 'cash-only';
   readonly acceptanceId: string | null;

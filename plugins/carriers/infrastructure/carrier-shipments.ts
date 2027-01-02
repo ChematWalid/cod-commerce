@@ -1,6 +1,7 @@
 import type { DeliveryType, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
+import { unansweredDaysOf } from '../domain/silence';
 import { CarrierAccountRepository } from './carrier-account.repository';
 
 /** How a parcel's carrier account is named, and what can be asked of it. Never a credential. */
@@ -14,6 +15,8 @@ export interface CarrierShipment {
   readonly loginRefused: boolean;
   /** The merchant deleted the account: the carrier is not asked any more, nor heard. */
   readonly accountDeleted: boolean;
+  /** Whole days from the first to the last call it left unanswered, with no answer in between; 0 while it answers. */
+  readonly unansweredDays: number;
   readonly validation: boolean;
   readonly undispatch: boolean;
   readonly polling: boolean;
@@ -48,7 +51,11 @@ export class CarrierShipments {
     const account = await this.accounts.ofParcel(scope, accountId);
     if (account === null) return null;
     const { name, system, status, deletedAt } = account;
-    const silence = { loginRefused: status === 'auth_failed', accountDeleted: deletedAt !== null };
+    const silence = {
+      loginRefused: status === 'auth_failed',
+      accountDeleted: deletedAt !== null,
+      unansweredDays: unansweredDaysOf(account),
+    };
     return { name, system, ...silence, ...this.offeredBy(system), ...(silence.accountDeleted ? UNASKED : {}) };
   }
 
@@ -69,7 +76,9 @@ export class CarrierShipments {
   }
 
   /** A system without an adapter offers nothing. */
-  private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system' | 'loginRefused' | 'accountDeleted'> {
+  private offeredBy(
+    system: string,
+  ): Omit<CarrierShipment, 'name' | 'system' | 'loginRefused' | 'accountDeleted' | 'unansweredDays'> {
     const adapter = this.adapters.find(system);
     const { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel } = adapter?.capabilities ?? NONE;
     return {

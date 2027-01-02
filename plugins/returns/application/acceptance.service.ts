@@ -37,7 +37,7 @@ export interface AcceptancePorts<Ctx> {
 }
 
 export interface AcceptanceFlows {
-  readonly standing: Pick<AcceptanceStandingReader, 'locked' | 'blockOf'>;
+  readonly standing: Pick<AcceptanceStandingReader, 'locked' | 'limitsOf'>;
   readonly goods: Pick<RefusedGoods, 'follow'>;
   readonly reversal: Pick<ReturnReversal, 'takeBackStock'>;
   readonly settlement: Pick<ReturnSettlement, 'openWaiting'>;
@@ -146,8 +146,9 @@ export class AcceptanceService<Ctx> {
     if (asked.seen !== order.acceptanceVersion) throw new ReturnRefusalError(A.CHANGED);
     if (!member.may(KEY_OF[change.action], order.storeId)) throw new ReturnRefusalError(A.FORBIDDEN);
     if (change.action !== 'record' && asked.reason === undefined) throw new ReturnRefusalError(A.REASON);
-    const block = await this.flows.standing.blockOf(member, found);
-    if (block !== null) throw new ReturnRefusalError(acceptanceBlockCodeOf(block));
+    const { blocked, onlyEverything } = await this.flows.standing.limitsOf(member, found);
+    const isTaken = blocked === null || (onlyEverything && change.wanted(order).keptEverything);
+    if (!isTaken) throw new ReturnRefusalError(acceptanceBlockCodeOf(blocked));
     return this.write(member, found, change);
   }
 

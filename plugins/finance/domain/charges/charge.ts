@@ -29,8 +29,6 @@ export interface OpenCharges {
 
 export const NO_CHARGES: OpenCharges = { amount: 0n, entryCount: 0 };
 
-export const PAYING_CHARGE_KINDS: readonly CarrierChargeKind[] = ['settled-by-collection', 'paid-in-cash'];
-
 export interface ChargeCorrection {
   readonly kind: CarrierChargeKind;
   readonly change: FinanceChange;

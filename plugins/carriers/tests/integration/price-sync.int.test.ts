@@ -3,6 +3,7 @@ import {
   type CarrierAccountDetails,
   type CarrierAdapter,
   CarrierNoAnswerError,
+  CARRIER_LIMITS,
   CARRIER_ROUTES as R,
 } from '@cod/shared';
 import { type BusinessFixture, createTwoBusinesses, PLUGIN_TEST_INITIAL_DATA, type TwoBusinesses } from '@cod/testing';
@@ -149,6 +150,20 @@ describe('the price sync of carrier accounts (P5.S4)', { timeout: TEST_TIMEOUT_M
     expect(refused).toMatchObject({ status: 404, body: { code: C.NOT_FOUND } });
     await kit.asOwner(fixtures.a);
     expect(await read(id)).toEqual(before);
+  });
+
+  it('takes only so many requests for one account, and counts no other account or business', async () => {
+    const { id } = await connect(fixtures.a);
+    const { id: second } = await connect(fixtures.a);
+    const ask = async (accountId: string) => (await kit.rest('POST', pathOf(R.priceSync, accountId))).status;
+
+    const answers = [];
+    for (let time = 0; time <= CARRIER_LIMITS.priceSyncs.capacity; time += 1) answers.push(await ask(id));
+
+    expect(answers).toEqual([...Array<number>(CARRIER_LIMITS.priceSyncs.capacity).fill(202), 429]);
+    expect(await ask(second)).toBe(202);
+    await kit.asOwner(fixtures.b);
+    expect(await ask(id)).toBe(404);
   });
 
   it('refuses to sync the prices of a carrier that gives none', async () => {

@@ -37,6 +37,7 @@ export const CARRIER_CALLS_PROVIDER: Provider = {
       breaker,
       signals: carrierSignals,
       settings: { timeoutMs: CARRIER_CALL_TIMEOUT_MS, httpOf: guardedCarrierHttp },
+      now: () => new Date(),
     }),
   inject: [
     CarrierAdapterRegistry,

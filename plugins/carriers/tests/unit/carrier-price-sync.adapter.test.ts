@@ -27,6 +27,7 @@ const ACCOUNT: CarrierCallAccount = {
   config: {},
   status: 'active',
   credentialsVersion: 0,
+  silence: { silentSince: null, unansweredAt: null },
 };
 const RATE: CarrierRate = { provinceCode: '16', codeOns: null, home: 700, desk: 450 };
 const CALL = { signal: new AbortController().signal, http: NO_HTTP(new AbortController().signal) };

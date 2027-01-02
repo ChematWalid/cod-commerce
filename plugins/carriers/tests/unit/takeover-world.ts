@@ -55,6 +55,7 @@ export const PARCEL = {
 
 export interface Given {
   readonly row?: Partial<ParcelRecord>;
+  readonly hasTurn?: boolean;
   readonly number?: string | null;
   readonly failure?: CarrierCallFailure;
   readonly known?: readonly ParcelRecord[];
@@ -97,6 +98,7 @@ export function takeoverOf(given: Given = {}) {
   const words: string[] = [];
   const settled: string[] = [];
   const told: string[] = [];
+  const givenBack: string[] = [];
   const call: CarrierCalls['call'] = async (_scope, _id, work) => {
     if (failure !== undefined) return { ok: false, failure };
     const signal = new AbortController().signal;
@@ -106,13 +108,16 @@ export function takeoverOf(given: Given = {}) {
   const ofOrders = (_scope: TenantScope, ids: readonly string[]) =>
     Promise.resolve(original !== undefined && ids.includes(original.codOrderId) ? [original] : ofOrder);
   const ports: TakeoverPorts = {
+    unconfirmed: {
+      handledAmong: (_scope, _account, numbers) => Promise.resolve(numbers.filter((number) => handled.has(number))),
+      unconfirmed: (_scope, _account, { limit }) => Promise.resolve(limit === 1 ? left : [parcel]),
+      lookupsUnansweredSince: () => Promise.resolve(0),
+      asked: (_scope, id, _at, word) => (asked.push(id), words.push(word), Promise.resolve()),
+    },
     parcels: {
       find: () => Promise.resolve(parcel),
       ofOrders,
       ofTracking: () => Promise.resolve(known),
-      handledAmong: (_scope, _account, numbers) => Promise.resolve(numbers.filter((number) => handled.has(number))),
-      unconfirmed: (_scope, _account, { limit }) => Promise.resolve(limit === 1 ? left : [parcel]),
-      asked: (_scope, id, _at, word) => (asked.push(id), words.push(word), Promise.resolve()),
     },
     due: { unconfirmedDue: () => Promise.resolve([{ id: '5', businessId: SCOPE.businessId }]) },
     scopes: { of: () => Promise.resolve(SCOPE) },
@@ -129,6 +134,10 @@ export function takeoverOf(given: Given = {}) {
       },
       neverSent: (_scope, id, by) => (settled.push(`${id} by ${by}`), Promise.resolve('settled')),
     },
+    turns: {
+      take: () => Promise.resolve(given.hasTurn ?? true),
+      giveBack: (_scope, { id }) => (givenBack.push(id), Promise.resolve()),
+    },
     signals: {
       takenOver: ({ outdated }) => told.push(outdated ? 'taken_outdated' : 'taken'),
       doubtEnded: ({ result }) => told.push(result),
@@ -138,5 +147,5 @@ export function takeoverOf(given: Given = {}) {
     now: () => NOW,
   };
   const service = new ParcelTakeoverService({ ...ports, ...given.ports?.(ports) });
-  return { service, adapter, taken, asked, words, settled, told };
+  return { service, adapter, taken, asked, givenBack, words, settled, told };
 }

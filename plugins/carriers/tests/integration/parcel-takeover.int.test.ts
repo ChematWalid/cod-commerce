@@ -2,7 +2,7 @@ import { CarrierNoAnswerError, DISPATCH_ROUTES } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
-import { ParcelRepository } from '../../infrastructure/parcel.repository';
+import { UnconfirmedParcelRepository } from '../../infrastructure/unconfirmed-parcel.repository';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
 import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
@@ -15,25 +15,11 @@ const suite = dispatchSuite(973);
 const orders = orderEditKit(suite);
 const buyers = orderProcessKit(suite);
 const kit = dispatchKit(suite, orders);
-const { unconfirmed, saidNeverSent } = takeoverKit(suite, kit);
+const { planted, unconfirmed, saidNeverSent } = takeoverKit(suite, kit);
 const { cancelOrder } = byHandKit(suite, kit);
 
 const service = () => suite.app.get(ParcelTakeoverService);
 const reportOf = (...trackingNumbers: string[]) => ({ trackingNumbers, reportedAt: new Date() });
-
-/** A parcel planted as unconfirmed, with no call spent on it; `number`: what the carrier has it under. */
-async function planted(accountId: string, number?: string) {
-  const order = await kit.confirmed();
-  const parcelId = await kit.parcel(order, accountId);
-  await kit
-    .api()
-    .sql(`UPDATE parcel SET state = 'failed', reason = 'carrierNoAnswer', "callStartedAt" = now() WHERE id = $1`, [
-      parcelId,
-    ]);
-  const reference = `ref-${order.codOrderId}`;
-  if (number !== undefined) fakes.finds.parcels.push({ input: { reference } as never, trackingNumber: number });
-  return { order, parcelId };
-}
 
 describe('taking over a parcel the carrier never confirmed (issue 662)', { timeout: TEST_TIMEOUT_MS }, () => {
   it('ships the order of one the carrier has, once, and leaves one it does not have', async () => {
@@ -168,7 +154,7 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
     await planted(accountId);
     await kit.api().sql(`UPDATE parcel SET "foundNumber" = 'T-by-hand', "handledAt" = now() WHERE id = $1`, [parcelId]);
     const before = fakes.finds.finds;
-    const parcels = suite.app.get(ParcelRepository);
+    const parcels = suite.app.get(UnconfirmedParcelRepository);
     const scopeOfB = await kit.api().scopeOf(suite.fixtures.b);
 
     const heard = await service().byNumbers(await scopeOfA(), accountId, reportOf('T-by-hand'));

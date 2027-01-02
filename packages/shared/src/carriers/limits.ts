@@ -24,6 +24,8 @@ const limitsFileSchema = z.strictObject({
   dispatchWaitMinutes: cap,
   /** How often one business may have carrier credentials checked. */
   credentialChecks: z.strictObject({ capacity: cap, windowSeconds: cap }),
+  /** How often the prices of one account may be asked for by hand. */
+  priceSyncs: z.strictObject({ capacity: cap, windowSeconds: cap }),
 });
 
 /** The caps of carrier requests, read from `limit-data.json` (data over constants). */

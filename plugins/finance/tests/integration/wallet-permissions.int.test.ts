@@ -63,7 +63,7 @@ const NAMING_ROUTES: readonly Route[] = [
   {
     name: 'set a balance',
     needs: ['finance.wallets.correct', ...SIGHT],
-    call: ({ full }) => setBalance(full, { actual: 3, note: 'counted' }),
+    call: ({ full }) => setBalance(full, { actual: 3, seen: '1000', note: 'counted' }),
   },
   { name: 'list entries', needs: SIGHT, call: ({ full }) => ledger({ walletIds: full }) },
 ];

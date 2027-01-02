@@ -8,6 +8,7 @@ import { CarrierCalls } from '../application/carrier-calls';
 import { CarrierHandover } from '../application/carrier-handover';
 import { RegisteredReturnedGoods, RETURNED_GOODS_REGISTRAR } from '../application/returned-goods-registry';
 import { DoubtSettlement } from '../application/doubt-settlement';
+import { LookupTurns } from '../application/lookup-turns';
 import { OverdueDispatches } from '../application/overdue-dispatches.service';
 import { ParcelSettlement } from '../application/parcel-settlement';
 import { ParcelSteps } from '../application/parcel-steps';
@@ -26,6 +27,8 @@ import { carrierSignals } from './carriers.signals';
 import { OrderOpsFulfilments } from './order-fulfilments.adapter';
 import { ParcelActionReconcileSource } from './parcel-action.reconcile-source';
 import { ParcelRepository } from './parcel.repository';
+import { TenantScopedTransactions } from './tenant-scoped-transactions';
+import { UnconfirmedParcelRepository } from './unconfirmed-parcel.repository';
 import { CarrierWorkerScopes } from './worker-scopes';
 
 const now = (): Date => new Date();
@@ -112,10 +115,22 @@ const OVERDUE: Provider = {
   inject: [DispatchScan, CarrierWorkerScopes, RunDispatchService],
 };
 
+const LOOKUP_TURNS: Provider = {
+  provide: LookupTurns,
+  useFactory: (
+    transactions: TenantScopedTransactions,
+    parcels: ParcelRepository,
+    unconfirmed: UnconfirmedParcelRepository,
+    accounts: CarrierAccountRepository,
+  ) => new LookupTurns({ transactions, parcels, unconfirmed, accounts, now }),
+  inject: [TenantScopedTransactions, ParcelRepository, UnconfirmedParcelRepository, CarrierAccountRepository],
+};
+
 const TAKEOVER: Provider = {
   provide: ParcelTakeoverService,
   // eslint-disable-next-line max-params -- wiring: one argument per dependency the use case holds
   useFactory: (
+    unconfirmed: UnconfirmedParcelRepository,
     parcels: ParcelRepository,
     due: DispatchScan,
     scopes: CarrierWorkerScopes,
@@ -124,8 +139,10 @@ const TAKEOVER: Provider = {
     orders: CodOrderDispatchReader,
     doubts: DoubtSettlement,
     version: SentVersion,
+    turns: LookupTurns,
   ) =>
     new ParcelTakeoverService({
+      unconfirmed,
       parcels,
       due,
       scopes,
@@ -134,10 +151,12 @@ const TAKEOVER: Provider = {
       orders,
       doubts,
       version,
+      turns,
       signals: carrierSignals,
       now,
     }),
   inject: [
+    UnconfirmedParcelRepository,
     ParcelRepository,
     DispatchScan,
     CarrierWorkerScopes,
@@ -146,6 +165,7 @@ const TAKEOVER: Provider = {
     CodOrderDispatchReader,
     DoubtSettlement,
     SentVersion,
+    LookupTurns,
   ],
 };
 
@@ -163,6 +183,8 @@ export const DISPATCH_WORKER_PROVIDERS: Provider[] = [
   HANDOVER,
   RUNNER,
   OVERDUE,
+  UnconfirmedParcelRepository,
+  LOOKUP_TURNS,
   TAKEOVER,
   DispatchRegistration,
 ];

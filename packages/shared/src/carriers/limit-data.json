@@ -11,5 +11,6 @@
   "createGraceSeconds": 120,
   "dispatchGiveUpMinutes": 15,
   "dispatchWaitMinutes": 120,
-  "credentialChecks": { "capacity": 60, "windowSeconds": 3600 }
+  "credentialChecks": { "capacity": 60, "windowSeconds": 3600 },
+  "priceSyncs": { "capacity": 3, "windowSeconds": 3600 }
 }

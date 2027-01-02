@@ -1,7 +1,11 @@
 import { PlatformStoreLookup } from '@cod/plugin-tenancy';
 import { type TenantScope, toBusinessId, toSnowflake } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import type { CarrierProductOwner, CarrierProducts } from '../../domain/ports/carrier-products.port';
+import type {
+  CarrierProductMaker,
+  CarrierProductOwner,
+  CarrierProducts,
+} from '../../domain/ports/carrier-products.port';
 import { CarrierProductRepository } from '../carrier-product.repository';
 import { CarrierWorkerScopes } from '../worker-scopes';
 
@@ -23,13 +27,13 @@ export class StoreCarrierProducts implements CarrierProducts {
   }
 
   async save(
-    { storeId, accountId }: CarrierProductOwner,
+    { storeId, accountId, loginStamp }: CarrierProductMaker,
     variantId: string,
     carrierProductId: string,
   ): Promise<string | null> {
     const scope = await this.scopeOf(storeId);
     if (scope === null) return null;
-    return this.products.save(scope, { carrierAccountId: accountId, variantId, carrierProductId });
+    return this.products.save(scope, { carrierAccountId: accountId, loginStamp, variantId, carrierProductId });
   }
 
   private async scopeOf(storeId: string): Promise<TenantScope | null> {

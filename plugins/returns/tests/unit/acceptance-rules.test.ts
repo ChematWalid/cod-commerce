@@ -5,6 +5,7 @@ import {
   acceptanceBlockOf,
   asksOf,
   repeatsWhatStands,
+  takesOnlyEverything,
   wantedOf,
 } from '../../domain/acceptance-rules';
 import type { ReturnedOrder } from '../../domain/ports/returned-orders.port';
@@ -58,6 +59,18 @@ describe('why what the buyer kept cannot be recorded (D6605)', () => {
     ['an order in a collection', { order: deal({ payoutState: 'withdrawn' }) }, 'collected'],
   ])('%s', (_case, facts, block) => {
     expect(acceptanceBlockOf(standing(facts))).toBe(block);
+  });
+
+  it.each<[string, Partial<AcceptanceStanding>, boolean]>([
+    ['a first answer on a collected order', { order: deal({ payoutState: 'withdrawn' }) }, true],
+    ['a first answer on a paid exchange', { order: deal({ payoutState: 'paid', exchangeCredit: 3_000 }) }, true],
+    ['a correction', { order: deal({ payoutState: 'withdrawn', acceptanceId: '77' }) }, false],
+    ['a parcel that came back', { order: deal({ ...CAME_BACK, deliveredAt: null, payoutState: 'paid' }) }, false],
+    ['a parcel that may still arrive', { order: deal({ payoutState: 'paid' }), mayStillArrive: true }, false],
+    ['an open return', { order: deal({ payoutState: 'paid' }), returns: [past('after-delivery', 'open')] }, false],
+    ['an order in no collection', {}, false],
+  ])('leaves "everything was kept and paid" open or not: %s (D6928)', (_case, facts, isOpen) => {
+    expect(takesOnlyEverything(standing(facts))).toBe(isOpen);
   });
 
   it('asks only for cash once the parcel came back, whatever its own return is at (D6621)', () => {

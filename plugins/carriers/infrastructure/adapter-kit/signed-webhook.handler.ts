@@ -27,7 +27,7 @@ export interface CarrierWebhookFormat {
 /** What {@link SignedWebhookHandler} works with. */
 export interface SignedWebhookPorts {
   readonly adapter: Pick<CarrierAdapter, 'system'>;
-  readonly accounts: Pick<CarrierAccounts, 'byWebhookKey' | 'webhookSecret' | 'hasCredential'>;
+  readonly accounts: Pick<CarrierAccounts, 'byWebhookKey' | 'webhookSecret' | 'hasCredential' | 'heardFrom'>;
   readonly scopes: Pick<CarrierWorkerScopes, 'of'>;
   /** Tracking's `CarrierEventsService`. */
   readonly events: {
@@ -81,6 +81,7 @@ export class SignedWebhookHandler implements InboundWebhookHandler {
     { accountId, payload, receivedAt }: InboundWebhookRecord,
     scope: TenantScope,
   ): Promise<'ready' | 'retry'> {
+    await this.ports.accounts.heardFrom(scope, accountId, receivedAt);
     const report = { trackingNumbers: this.format.trackingNumbersOf(payload), reportedAt: receivedAt };
     return (await this.ports.takeover.byNumbers(scope, accountId, report)) === 'unanswered' ? 'retry' : 'ready';
   }

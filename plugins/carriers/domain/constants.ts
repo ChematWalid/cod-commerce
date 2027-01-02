@@ -26,6 +26,8 @@ export const RATE_LIMITED_DEFAULT_DELAY_SECONDS = 30;
  * the time a breaker stays open, or one open period would use up two tries (D5712).
  */
 export const NOT_REACHED_DELAY_SECONDS = 60;
+export const SILENCE_NOTE_MS = 3_600_000;
+export const SILENCE_GAP_MAX_MS = 3 * 86_400_000;
 /** The code platform-jobs' breaker refuses a call with while it is open (D103). */
 export const CIRCUIT_OPEN_CODE = 'jobs.circuit-open';
 
@@ -74,6 +76,9 @@ export const TAKEOVER_SETTLED_AFTER_MS = 15 * 60_000;
 export const TAKEOVER_NONE_ASK_AGAIN_MS = 6 * 60 * 60_000;
 /** The most parcels one timed run asks about. */
 export const TAKEOVER_RUN_PARCELS = 50;
+
+export const LOOKUPS_UNANSWERED_MAX = 2;
+export const LOOKUPS_UNANSWERED_WINDOW_MS = 120_000;
 
 /** The detail of a parcel the carrier may have as an older version of the order, or under an older login (B1). */
 export const OUTDATED_DETAIL = 'outdated';

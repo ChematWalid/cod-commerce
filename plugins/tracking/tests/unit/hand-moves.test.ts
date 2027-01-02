@@ -41,6 +41,13 @@ describe('what a member may set by hand', () => {
       reason: 'parcel-gone',
     },
     {
+      is: 'only the end once the carrier answered nothing for as long as the business allows',
+      carrier: { ...REPORTS, silentDays: 15 },
+      goneAt: null,
+      allowed: END,
+      reason: 'carrier-silent',
+    },
+    {
       is: 'told by the deleted account first when the parcel is gone too',
       carrier: { ...REPORTS, accountDeleted: true },
       goneAt: GONE,

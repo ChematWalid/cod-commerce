@@ -92,6 +92,20 @@ describe('a delivery agent that reports its parcels no more', () => {
       button: 'Mark returned',
       words: 'so we stopped asking about it',
     },
+    {
+      unheard: 'carrier-silent',
+      language: 'en',
+      move: 'deliver',
+      button: 'Mark delivered',
+      words: 'answered none of our requests for 15 days',
+    },
+    {
+      unheard: 'carrier-silent',
+      language: 'ar',
+      move: 'return',
+      button: 'تم الإرجاع',
+      words: 'لم تُجب شركة التوصيل عن أي من طلباتنا منذ 15 يومًا',
+    },
     { unheard: 'parcel-gone', language: 'ar', move: 'deliver', button: 'تم التوصيل', words: 'فتوقفنا عن السؤال عنه' },
   ] as const)('$unheard ($language): says why and what to check before $move', async (shown) => {
     const { unheard, language, move, button, words } = shown;
@@ -100,7 +114,8 @@ describe('a delivery agent that reports its parcels no more', () => {
     await page.route(`**/orders/tracking/${order.id}`, async (route) => {
       const response = await route.fetch();
       const goneAt = unheard === 'parcel-gone' ? new Date().toISOString() : null;
-      const silenced = { unheard, canUpdateStatus: false, carrierDeletedAt: goneAt };
+      const silentDays = unheard === 'carrier-silent' ? 15 : null;
+      const silenced = { unheard, silentDays, canUpdateStatus: false, carrierDeletedAt: goneAt };
       await route.fulfill({ response, json: { ...((await response.json()) as object), ...silenced } });
     });
     await page.goto(`${DASHBOARD_URL}/tracking?orderId=${order.id}`, { waitUntil: 'domcontentloaded' });

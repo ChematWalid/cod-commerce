@@ -1,4 +1,4 @@
-import { type CarrierShipment, CarrierShipments, parcelCheckOf, ParcelRepository } from '@cod/plugin-carriers';
+import { parcelCheckOf, ParcelRepository } from '@cod/plugin-carriers';
 import {
   asOperationContext,
   CodOrderCursorInvalidError,
@@ -28,6 +28,7 @@ import type { ParcelHistoryRow } from '../domain/ports/apply-parcel-event.port';
 import type { TrackedEnds, TrackedOrder, TrackedSearch, TrackingReads } from '../domain/ports/tracking-reads.port';
 import { PartialWords } from '../application/partial-words';
 import { ActionReachAdapter } from './action-reach.adapter';
+import { type ParcelAccount, ParcelAccountsAdapter } from './parcel-accounts.adapter';
 import { ParcelHistoryRepository } from './parcel-history.repository';
 import { ShownEnds } from './shown-ends';
 import { acceptanceOf, trackedRowOf } from './tracked-row';
@@ -70,6 +71,7 @@ const NO_CARRIER: TrackedOrder['capabilities'] = {
   manualStatus: false,
   loginRefused: false,
   accountDeleted: false,
+  silentDays: null,
   readsAsPartlyAccepted: () => false,
   validation: false,
   undispatch: false,
@@ -83,7 +85,7 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
     private readonly orders: CodOrderQueryService,
     private readonly details: CodOrderDispatchReader,
     private readonly parcels: ParcelRepository,
-    private readonly shipments: CarrierShipments,
+    private readonly accounts: ParcelAccountsAdapter,
     private readonly events: ParcelHistoryRepository,
     private readonly stores: ActionStores,
     private readonly administrators: AdministratorService,
@@ -192,8 +194,8 @@ export class TrackingReadsAdapter implements TrackingReads<RequestContext> {
       items.map(({ id }) => id),
     );
     const live = parcels.filter(({ state }) => state === 'dispatched');
-    const carriers = await Promise.all(accountIds.map(async (id) => [id, await this.shipments.of(scope, id)] as const));
-    const carrierOf = new Map<string, CarrierShipment | null>(carriers);
+    const carriers = await Promise.all(accountIds.map(async (id) => [id, await this.accounts.of(scope, id)] as const));
+    const carrierOf = new Map<string, ParcelAccount | null>(carriers);
     const cameBack = live
       .filter(({ trackingStatus }) => trackingStatus === 'returned')
       .map((parcel) => ({ ...parcel, carrier: carrierOf.get(parcel.carrierAccountId) ?? null }));

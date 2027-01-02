@@ -24,6 +24,8 @@ export interface CarrierAccountRecord {
   readonly pricesDueAt: Date | null;
   readonly pricesSyncedAt: Date | null;
   readonly pricesProblem: CarrierPriceProblem | null;
+  readonly silentSince: Date | null;
+  readonly unansweredAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -37,6 +39,8 @@ export type NewCarrierAccount = Omit<
   | 'credentialsVersion'
   | 'pricesSyncedAt'
   | 'pricesProblem'
+  | 'silentSince'
+  | 'unansweredAt'
   | 'createdAt'
   | 'updatedAt'
 >;
@@ -47,10 +51,13 @@ export type CarrierAccountPatch = { readonly [K in keyof Changeable]?: Changeabl
 
 /** What the platform notes about an account by itself. */
 export type CarrierAccountNote = Partial<
-  Pick<CarrierAccountRecord, 'credentialsUnchecked' | 'pricesDueAt' | 'pricesSyncedAt' | 'pricesProblem'>
+  Pick<
+    CarrierAccountRecord,
+    'credentialsUnchecked' | 'pricesDueAt' | 'pricesSyncedAt' | 'pricesProblem' | 'silentSince' | 'unansweredAt'
+  >
 >;
 /** What the row must still say for a note to be written. */
-export type CarrierAccountNoteGuard = Partial<Pick<CarrierAccountRecord, 'credentialsVersion'>> & {
+export type CarrierAccountNoteGuard = Partial<Pick<CarrierAccountRecord, 'credentialsVersion' | 'unansweredAt'>> & {
   readonly pricesDueAt?: Date;
 };
 

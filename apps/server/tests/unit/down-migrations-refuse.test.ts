@@ -47,6 +47,7 @@ import { ParcelHandled1800900000000 } from '../../src/migrations/1800900000000-p
 import { CountDates1800900000002 } from '../../src/migrations/1800900000002-count-dates';
 import { MovedToOption1801000000000 } from '../../src/migrations/1801000000000-moved-to-option';
 import { OrderLineNames1801000000002 } from '../../src/migrations/1801000000002-order-line-names';
+import { CarrierSilence1801200000000 } from '../../src/migrations/1801200000000-carrier-silence';
 import { statementsOf } from './finance-migration-parity';
 
 const MIGRATIONS = join(__dirname, '../../src/migrations');
@@ -154,6 +155,7 @@ const REFUSING: readonly (readonly [MigrationInterface, readonly string[]])[] = 
     new OrderLineNames1801000000002(),
     ['cod_order_item', 'cod_order_item_component'].map((table) => `"${table}" WHERE "variantName" IS NOT NULL`),
   ],
+  [new CarrierSilence1801200000000(), ['"carrier_account" WHERE "silentSince" IS NOT NULL']],
   [new ReturnItemComponent1799500000004(), ['"return_record_item" WHERE "componentId" IS NOT NULL']],
   [
     new OrderItemsPermission1799500000003(),

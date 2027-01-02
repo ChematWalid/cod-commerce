@@ -46,6 +46,16 @@ export class WalletArchivedError extends DetailedError {
   }
 }
 
+export class BalanceChangedError extends DetailedError {
+  readonly code = C.BALANCE_CHANGED;
+  readonly details: { readonly wallet: { readonly id: string; readonly balance: string } };
+
+  constructor(wallet: BalanceChangedError['details']['wallet']) {
+    super('The balance of the wallet is not the one staff saw');
+    this.details = { wallet };
+  }
+}
+
 export class SameWalletError extends DomainError {
   readonly code = C.SAME_WALLET;
 
@@ -196,14 +206,6 @@ export class NothingToCollectError extends DomainError {
 
   constructor() {
     super('A payout covers an order, settles a charge or brings money');
-  }
-}
-
-export class OpeningBalanceRecordedError extends DomainError {
-  readonly code = C.OPENING_BALANCE_RECORDED;
-
-  constructor() {
-    super('A carrier has one opening balance');
   }
 }
 

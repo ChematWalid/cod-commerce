@@ -1,10 +1,12 @@
 import type { CarrierAccountStatus, CarrierAccountView, TenantScope } from '@cod/shared';
+import type { Silence } from '../silence';
 
 /** An account ready for a carrier call, with what the caller checks around it (M4). Never log, return or enqueue one. */
 export interface CarrierCallAccount extends CarrierAccountView {
   readonly status: CarrierAccountStatus;
   /** Of the credentials beside it: unchanged after a refused call, it proves the refused ones are still the saved ones. */
   readonly credentialsVersion: number;
+  readonly silence: Silence;
 }
 
 /** The accounts a call is made for. */

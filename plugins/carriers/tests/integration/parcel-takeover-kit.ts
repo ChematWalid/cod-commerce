@@ -26,6 +26,21 @@ export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchK
     return { order, accountId: String(row['carrierAccountId']), parcelId, numberAtCarrier: made?.trackingNumber ?? '' };
   };
 
+  const planted = async (accountId: string, numberAtCarrier?: string) => {
+    const order = await kit.confirmed();
+    const parcelId = await kit.parcel(order, accountId);
+    await kit
+      .api()
+      .sql(`UPDATE parcel SET state = 'failed', reason = 'carrierNoAnswer', "callStartedAt" = now() WHERE id = $1`, [
+        parcelId,
+      ]);
+    const reference = `ref-${order.codOrderId}`;
+    if (numberAtCarrier !== undefined) {
+      fakes.finds.parcels.push({ input: { reference } as never, trackingNumber: numberAtCarrier });
+    }
+    return { order, parcelId, reference };
+  };
+
   const saidNeverSent = async (parcelId: string): Promise<void> => {
     const scope = await kit.api().scopeOf(suite.fixtures.a);
     expect(await suite.app.get(DoubtSettlement).neverSent(scope, parcelId, 'member')).toBe('settled');
@@ -60,5 +75,5 @@ export function takeoverKit(suite: IntakeSuite, kit: ReturnType<typeof dispatchK
     return lost;
   };
 
-  return { unconfirmed, saidNeverSent, takenOver };
+  return { planted, unconfirmed, saidNeverSent, takenOver };
 }
