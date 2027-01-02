@@ -11,6 +11,7 @@ export * from './members';
 export * from './money-map';
 export * from './outlook';
 export * from './pages';
+export * from './permission-keys';
 export * from './routes';
 export * from './settings';
 export * from './wallets';

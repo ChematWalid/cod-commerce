@@ -4,11 +4,11 @@ import {
   type CarrierHeldOrderView,
   type CollectionDifferenceCategory,
   type CollectionPreviewView,
+  NAMES_ITS_ORDERS,
 } from '@cod/shared';
 import { HOME_CURRENCY, signOf, typedAmountOf } from './amount';
 
-export const MISSING_PARCELS = 'missing-parcels' satisfies CollectionDifferenceCategory;
-export type TypedReason = Exclude<CollectionDifferenceCategory, typeof MISSING_PARCELS>;
+export type TypedReason = Exclude<CollectionDifferenceCategory, typeof NAMES_ITS_ORDERS>;
 
 export interface CollectionForm {
   readonly walletId: string;
@@ -51,7 +51,7 @@ const signIn = (category: TypedReason, direction: Direction): 1 | -1 => {
   return (sign === 'either' ? direction : sign) === 'plus' ? 1 : -1;
 };
 
-const isTyped = (category: CollectionDifferenceCategory): category is TypedReason => category !== MISSING_PARCELS;
+const isTyped = (category: CollectionDifferenceCategory): category is TypedReason => category !== NAMES_ITS_ORDERS;
 
 export const reasonsFor = (direction: Direction): readonly TypedReason[] =>
   COLLECTION_DIFFERENCE_CATEGORIES.filter(isTyped).filter((category) =>
@@ -121,7 +121,7 @@ export function collectionBodyOf(
   { unpaidAmount }: Pick<CollectionPreviewView, 'unpaidAmount'>,
   { walletId, note }: { readonly walletId: string | null; readonly note: string },
 ) {
-  const missing = { category: MISSING_PARCELS, amount: -unpaidAmount, orderIds: unpaidOrderIds };
+  const missing = { category: NAMES_ITS_ORDERS, amount: -unpaidAmount, orderIds: unpaidOrderIds };
   const written = note.trim();
   return {
     ...{ ...draft, walletId },
