@@ -1,3 +1,4 @@
+import { RateLimitedError } from '@cod/plugin-rate-limit';
 import { StoreNotFoundError, toBusinessId } from '@cod/shared';
 import {
   type Attributes,
@@ -10,6 +11,7 @@ import {
 } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ProfitRangeTooLargeError } from '../../domain/errors';
 import { OtelProfitSignals } from '../../infrastructure/profit.signals';
 
 const SCOPE = { businessId: toBusinessId('9') };
@@ -53,7 +55,7 @@ describe('the signals of the profit report', () => {
 
     expect(seeded).toEqual(
       ['report', 'health', 'changes', 'products', 'wilayas', 'ads'].flatMap((view) =>
-        ['answered', 'refused', 'failed'].map((outcome) => [REPORTS, 0, { view, outcome }]),
+        ['answered', 'refused', 'too-large', 'failed'].map((outcome) => [REPORTS, 0, { view, outcome }]),
       ),
     );
   });
@@ -89,15 +91,27 @@ describe('the signals of the profit report', () => {
     expect(lines).toEqual(expected);
   });
 
-  it('count a refusal without a line in the log', async () => {
+  it.each([
+    ['a store of another business', new StoreNotFoundError()],
+    ['one view more at once than a business may have', new RateLimitedError(5)],
+  ])('count a refusal without a line in the log: %s', async (_why, refusal) => {
     const { signals, counted, timed, lines } = booted();
 
-    await expect(signals.measured('health', SCOPE, () => Promise.reject(new StoreNotFoundError()))).rejects.toThrow(
-      StoreNotFoundError,
-    );
+    await expect(signals.measured('health', SCOPE, () => Promise.reject(refusal))).rejects.toBe(refusal);
 
     expect(counted).toEqual([[REPORTS, 1, { view: 'health', outcome: 'refused' }]]);
     expect([timed, lines]).toEqual([[], []]);
+  });
+
+  it('count a range with too many orders apart, and name its business in a warning', async () => {
+    const { signals, counted, lines } = booted();
+
+    await expect(signals.measured('ads', SCOPE, () => Promise.reject(new ProfitRangeTooLargeError()))).rejects.toThrow(
+      ProfitRangeTooLargeError,
+    );
+
+    expect(counted).toEqual([[REPORTS, 1, { view: 'ads', outcome: 'too-large' }]]);
+    expect(lines).toEqual([{ event: 'profit.report.too-large', view: 'ads', businessId: '9' }]);
   });
 
   it('count and log a failure by its business, and hand it through', async () => {

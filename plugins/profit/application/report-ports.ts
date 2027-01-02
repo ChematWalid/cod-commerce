@@ -66,8 +66,8 @@ export interface Stores {
 export const PROFIT_VIEWS = ['report', 'health', 'changes', 'products', 'wilayas', 'ads'] as const;
 export type ProfitView = (typeof PROFIT_VIEWS)[number];
 
-export interface ReportSignals {
-  measured<T>(view: ProfitView, scope: TenantScope, work: () => Promise<T>): Promise<T>;
+export interface ReportRuns {
+  run<T>(view: ProfitView, scope: TenantScope, work: () => Promise<T>): Promise<T>;
 }
 
 export interface ReportPorts {
@@ -76,7 +76,7 @@ export interface ReportPorts {
   readonly refunds: RefundsOwed;
   readonly fixedCosts: FixedCosts;
   readonly stores: Stores;
-  readonly signals: ReportSignals;
+  readonly runs: ReportRuns;
 }
 
 export interface ChangePorts {
@@ -84,5 +84,5 @@ export interface ChangePorts {
   readonly orders: OrderNumbers;
   readonly expenses: ExpenseNames;
   readonly stores: Stores;
-  readonly signals: ReportSignals;
+  readonly runs: ReportRuns;
 }

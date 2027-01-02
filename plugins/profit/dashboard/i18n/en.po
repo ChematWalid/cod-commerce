@@ -476,6 +476,10 @@ msgid "profit.product-not-found"
 msgstr "This product is not among yours. Choose another one."
 
 #. js-lingui-explicit-id
+msgid "profit.range-too-large"
+msgstr "This period holds too many orders to work out at once. Choose a shorter one."
+
+#. js-lingui-explicit-id
 msgid "profit.sort"
 msgstr "Sort by"
 

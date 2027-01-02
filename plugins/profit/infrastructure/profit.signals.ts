@@ -1,8 +1,9 @@
+import { RateLimitedError } from '@cod/plugin-rate-limit';
 import { describeFailure, DomainError, quietly, type TenantScope } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { type Counter, type Histogram, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
-import { PROFIT_VIEWS, type ProfitView, type ReportSignals } from '../application/report-ports';
+import { PROFIT_VIEWS, type ProfitView } from '../application/report-ports';
 import {
   PROFIT_DURATION_BUCKETS_S,
   PROFIT_FAILURE_MAX_LENGTH,
@@ -11,13 +12,14 @@ import {
   PROFIT_SPAN,
   PROFIT_TARGET_S,
 } from '../domain/constants';
+import { ProfitRangeTooLargeError } from '../domain/errors';
 
 const LOG_CONTEXT = 'Profit';
-const OUTCOMES = ['answered', 'refused', 'failed'] as const;
+const OUTCOMES = ['answered', 'refused', 'too-large', 'failed'] as const;
 type Outcome = (typeof OUTCOMES)[number];
 
 @Injectable()
-export class OtelProfitSignals implements ReportSignals, OnApplicationBootstrap {
+export class OtelProfitSignals implements OnApplicationBootstrap {
   private reports: Counter | undefined;
   private duration: Histogram | undefined;
 
@@ -44,7 +46,12 @@ export class OtelProfitSignals implements ReportSignals, OnApplicationBootstrap 
   }
 
   private tellFailure(view: ProfitView, businessId: string, error: unknown): void {
-    if (error instanceof DomainError) {
+    if (error instanceof ProfitRangeTooLargeError) {
+      this.count(view, 'too-large');
+      Logger.warn(JSON.stringify({ event: 'profit.report.too-large', view, businessId }), LOG_CONTEXT);
+      return;
+    }
+    if (error instanceof DomainError || error instanceof RateLimitedError) {
       this.count(view, 'refused');
       return;
     }

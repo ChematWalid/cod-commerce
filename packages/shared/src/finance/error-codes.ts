@@ -47,6 +47,7 @@ export const FINANCE_ERROR_CODES = {
   CORRECTION_ABOVE_ENTRY: 'finance.correction-above-entry',
   STORE_NOT_FOUND: 'finance.store-not-found',
   PRODUCT_NOT_FOUND: 'finance.product-not-found',
+  RANGE_TOO_LARGE: 'finance.range-too-large',
   PRODUCT_OF_ANOTHER_STORE: 'finance.product-of-another-store',
   EXPENSE_NOT_FOUND: 'finance.expense-not-found',
   EXPENSE_ENTRY_NOT_FOUND: 'finance.expense-entry-not-found',
