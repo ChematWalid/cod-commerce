@@ -1208,6 +1208,14 @@ msgid "inventory.packaging-add"
 msgstr "إضافة مادة تغليف"
 
 #. js-lingui-explicit-id
+msgid "inventory.packaging-edit"
+msgstr "تعديل"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-edit-title"
+msgstr "تعديل {name}"
+
+#. js-lingui-explicit-id
 msgid "inventory.packaging-form-body"
 msgstr "سمِّ مادة التغليف واختر المنتجات التي تُرسل بها."
 

@@ -1208,6 +1208,14 @@ msgid "inventory.packaging-add"
 msgstr "Add packaging"
 
 #. js-lingui-explicit-id
+msgid "inventory.packaging-edit"
+msgstr "Edit"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-edit-title"
+msgstr "Edit {name}"
+
+#. js-lingui-explicit-id
 msgid "inventory.packaging-form-body"
 msgstr "Name the packaging and choose the products that are sent in it."
 
