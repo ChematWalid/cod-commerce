@@ -161,8 +161,8 @@ const likePattern = (text: string): string => `%${text.replace(/[\\%_]/g, (chara
 
 /**
  * The batched, read-only product facts reads (reviewed `RAW_DATA_ACCESS_FILES` entry, P2.S3 D2308): Vendure's product,
- * variant, price and option tables, which hold no tenant column, always joined to the context's channel and without
- * deleted rows. Vendure's services read one product at a time with every relation (N+1) and have no keyset page or
+ * variant, price and option tables, which hold no tenant column, joined to the context's channel and without deleted
+ * rows; only `names` reads the channels it is given, deleted products too. Vendure's services read one product at a time with every relation (N+1) and have no keyset page or
  * store-wide option list. Each method is one statement in the transaction `ctx` carries; the caller has checked that
  * the channel is its store's, and passes only parsed ids, so no input reaches Postgres unchecked.
  */

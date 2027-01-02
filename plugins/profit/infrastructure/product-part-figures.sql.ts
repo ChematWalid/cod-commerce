@@ -19,13 +19,11 @@ const figuresOfOneProductSql = (amounts: ViewKey, orders: string): string => `
   )
   ${VIEW_FIGURES}`;
 
-/** What one product earned in each wilaya; what names no order is in none. */
 export const WILAYA_FIGURES_SQL = figuresOfOneProductSql(
   { key: 'origin."wilayaCode"', isOutside: 'origin."codOrderId" IS NULL' },
   'origin."wilayaCode"',
 );
 
-/** What one product earned with each ad, and without one; what names neither an order nor an ad is in none. */
 export const AD_FIGURES_SQL = figuresOfOneProductSql(
   {
     key: 'COALESCE(allotted."adId", origin."adId")',

@@ -1,4 +1,3 @@
-/** The SQL of what a view is grouped by: `key`, and whether a row belongs to no key at all. */
 export interface ViewKey {
   readonly key: string;
   readonly isOutside: string;
@@ -12,7 +11,6 @@ export const amountOfSql = ({ key, isOutside }: ViewKey): string => `
 export const orderOfSql = (key: string): string => `
     SELECT (${key})::text, FALSE, FALSE, FALSE, 0, FALSE, sale."isDelivered", sale."isBack", sale."isPlaced"`;
 
-/** One row per key of `counted`, the union of {@link amountOfSql} and {@link orderOfSql}. */
 export const VIEW_FIGURES = `
   SELECT counted.key, counted."isOutside", SUM(counted.amount)::bigint AS profit,
     COALESCE(SUM(counted.amount) FILTER (WHERE counted."isGoods"), 0)::bigint AS collected,

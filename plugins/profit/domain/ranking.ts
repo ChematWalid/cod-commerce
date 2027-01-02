@@ -1,7 +1,6 @@
 import type { ProfitSort } from '@cod/shared';
 import type { ViewFigures } from './view-figures';
 
-/** Where a row stands: a lower rank first, a missing rank last, and equal ranks by key. */
 export interface RankPosition {
   readonly rank: number | null;
   readonly key: string | null;
