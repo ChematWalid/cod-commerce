@@ -129,7 +129,7 @@ describe('an answer that does not fit the counts there are', { timeout: TEST_TIM
 
     const refused = await parcel.answer({ ...said(asked, true), ...GONE });
 
-    expect(refused.status).toBe(400);
+    expect(refused.status).toBe(422);
     await parcel.expectShelves([8, 10]);
   });
 });

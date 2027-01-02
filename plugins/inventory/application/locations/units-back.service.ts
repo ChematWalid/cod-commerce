@@ -1,8 +1,7 @@
 import type { UnitsBackOutcome } from '@cod/plugin-carriers';
 import type { CountedSinceView, TenantScope, WasBackAtCount } from '@cod/shared';
-import { placesOf } from '../../domain/goods-out';
-import { unitsCountedOut, unitsLeftOut } from '../../domain/locations/found-units';
-import { negated, unitsIn } from '../../domain/locations/placed-units';
+import { costOfSale, unitsCountedOut, unitsLeftOut, unitsSentWith } from '../../domain/locations/found-units';
+import { unitsIn } from '../../domain/locations/placed-units';
 import { lastCountedAt } from '../../domain/locations/shelf-counts';
 import type { CountedProducts } from '../../domain/ports/counted-products.port';
 import type { MovementDraft, StockItems } from '../../domain/ports/movement-recorder.port';
@@ -10,7 +9,7 @@ import type { OrderStockLocks } from '../../domain/ports/order-stock.port';
 import type { OutsByParcel, ParcelOrigins, PlacedMove, PlacedMoves } from '../../domain/ports/placed-moves.port';
 import type { StoreScope } from '../../domain/ports/stock-desk.port';
 import { type CountedPorts, countsNow } from '../counts-now';
-import { backIn, type FoundUnitsOfParcel, goodsOf, parcelOutsOf, variantsOf } from './parcel-units';
+import { type FoundUnitsOfParcel, goodsOf, parcelOutsOf, variantsOf } from './parcel-units';
 import type { ShelfPlacer } from './shelf-placer.service';
 
 export interface UnitsBackPorts extends CountedPorts {
@@ -31,7 +30,7 @@ export interface BackUnitsOfParcel extends FoundUnitsOfParcel {
 interface LeftOutProduct {
   readonly view: CountedSinceView;
   readonly goods: Parameters<typeof unitsLeftOut>[0];
-  readonly back: readonly PlacedMove[];
+  readonly sent: readonly PlacedMove[];
 }
 
 const isAbout =
@@ -43,17 +42,17 @@ export class UnitsBack {
   constructor(private readonly ports: UnitsBackPorts) {}
 
   async countedSince(scope: TenantScope, parcel: FoundUnitsOfParcel): Promise<readonly CountedSinceView[]> {
-    const back = await this.backOf(scope, parcel);
-    const left = await this.leftOut(scope, parcel, back, (ids) => this.ports.origins.outsOf(scope, ids));
+    const sent = await this.sentWith(scope, parcel);
+    const left = await this.leftOut(scope, parcel, sent, (ids) => this.ports.origins.outsOf(scope, ids));
     return left.map(({ view }) => view);
   }
 
   async backOnShelf(scope: TenantScope, parcel: BackUnitsOfParcel): Promise<UnitsBackOutcome> {
     const { locks, origins } = this.ports;
     await locks.order(scope, parcel);
-    const back = await this.backOf(scope, parcel);
-    const skus = await locks.stock(scope, variantsOf(back));
-    const left = await this.leftOut(scope, parcel, back, (ids) => origins.lockedOutsOf(scope, ids));
+    const sent = await this.sentWith(scope, parcel);
+    const skus = await locks.stock(scope, variantsOf(sent));
+    const left = await this.leftOut(scope, parcel, sent, (ids) => origins.lockedOutsOf(scope, ids));
     const answered = left.flatMap((product) => {
       const said = parcel.wereBackAtCount.find(isAbout(product.view));
       return said === undefined ? [] : [{ product, wasBack: said.wasBack }];
@@ -70,28 +69,25 @@ export class UnitsBack {
     };
   }
 
-  private async backOf(
-    scope: TenantScope,
-    { storeId, fulfilmentId }: FoundUnitsOfParcel,
-  ): Promise<readonly PlacedMove[]> {
-    return backIn(await this.ports.placed.ofFulfilment({ scope, storeId }, fulfilmentId));
+  private sentWith(scope: TenantScope, { storeId, fulfilmentId }: FoundUnitsOfParcel): Promise<readonly PlacedMove[]> {
+    return this.ports.placed.ofFulfilment({ scope, storeId }, fulfilmentId);
   }
 
   private async leftOut(
     scope: TenantScope,
     parcel: FoundUnitsOfParcel,
-    back: readonly PlacedMove[],
+    sent: readonly PlacedMove[],
     read: (parcelIds: readonly string[]) => Promise<OutsByParcel>,
   ): Promise<readonly LeftOutProduct[]> {
-    if (back.length === 0) return [];
+    if (sent.length === 0) return [];
     const { placed, products } = this.ports;
     const store: StoreScope = { scope, storeId: parcel.storeId };
     const outs = await parcelOutsOf(placed, store, parcel, read);
     const left: LeftOutProduct[] = [];
-    for (const [variantId, name] of await products.namesOfExisting(store, variantsOf(back))) {
+    for (const [variantId, name] of await products.namesOfExisting(store, variantsOf(sent))) {
       const goods = { ...goodsOf(outs, variantId), originId: parcel.originId };
       const product = await this.leftOutOf(store, goods, name);
-      if (product !== null) left.push({ ...product, back: back.filter((move) => move.variantId === variantId) });
+      if (product !== null) left.push({ ...product, sent: sent.filter((move) => move.variantId === variantId) });
     }
     return left;
   }
@@ -100,7 +96,7 @@ export class UnitsBack {
     { scope, storeId }: StoreScope,
     goods: Omit<LeftOutProduct['goods'], 'counts'>,
     name: string,
-  ): Promise<Omit<LeftOutProduct, 'back'> | null> {
+  ): Promise<Omit<LeftOutProduct, 'sent'> | null> {
     const { variantId } = goods;
     const item = { storeId, variantId, name, sku: '' };
     const counts = await countsNow(this.ports, scope, item);
@@ -115,14 +111,15 @@ export class UnitsBack {
 
   private async putBack(
     scope: TenantScope,
-    { storeId, codOrderId, actorId }: BackUnitsOfParcel,
-    { view: { variantId, name }, goods, back }: LeftOutProduct,
+    { storeId, codOrderId, fulfilmentId, actorId }: BackUnitsOfParcel,
+    { view: { variantId, name }, goods, sent }: LeftOutProduct,
     sku: string,
   ): Promise<void> {
-    const places = await this.ports.placer.give({ scope, storeId }, negated(back.flatMap(placesOf)));
+    const left = unitsSentWith(fulfilmentId, { ...goods, moves: sent });
+    const places = await this.ports.placer.give({ scope, storeId }, left);
     for (const { locationId, units: quantity } of unitsCountedOut({ ...goods, sales: [{ places }] })) {
       await this.ports.movements.record(scope, {
-        ...{ item: { storeId, variantId, name, sku }, unitCost: back[0]?.unitCost ?? null },
+        ...{ item: { storeId, variantId, name, sku }, unitCost: costOfSale(sent) },
         ...{ bucket: 'shelf', direction: 'in', reason: 'return_restocked', quantity },
         ...{ links: { codOrderId, locationId }, actorId },
       });

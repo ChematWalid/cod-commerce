@@ -22,9 +22,29 @@ describe('the units of a parcel dealt with by hand, when its goods did not come 
     ]);
   });
 
+  it('cost what they had cost when they left, whatever the price is now', async () => {
+    const earlier = [moveOf(2, { unitCost: 900 }), moveOf(-2, { unitCost: 1000 })];
+
+    expect(await goneOf({ earlier })).toMatchObject([{ quantity: 2, unitCost: 900 }]);
+  });
+
+  const SHARED = { others: { '6': [outWith('70', 1)] } };
+  const SECOND_UNDISPATCHED = moveOf(-2, { places: [{ locationId: MAIN, units: -2 }] });
+
+  it.each<[string, Given]>([
+    ['is still out', { ...SHARED, earlier: [moveOf(2)] }],
+    ['was undispatched', { ...SHARED, earlier: [moveOf(2), SECOND_UNDISPATCHED] }],
+  ])('leave for this parcel too when the other one that left with its fulfilment %s', async (_name, given) => {
+    expect(await unitsOf(given)).toEqual([['42', 2, DEPOT]]);
+  });
+
+  it('leave no second time when a count after both parcels left them out', async () => {
+    expect(await unitsOf({ ...SHARED, earlier: [moveOf(2)], counts: countsAt({ [DEPOT]: 2 }) })).toEqual([]);
+  });
+
   it.each<[string, Given]>([
     ['a count left them out since', { counts: countsAt({ [DEPOT]: 2 }) }],
-    ['another parcel still holds them, so none came back to the shelf', { earlier: [moveOf(2)] }],
+    ['its fulfilment gave nothing back and no other parcel left with it', { earlier: [moveOf(2)] }],
     ['the product is no longer counted', { isCountedNow: false }],
   ])('are left alone when %s', async (_name, given) => {
     expect(await unitsOf(given)).toEqual([]);

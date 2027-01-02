@@ -21,8 +21,6 @@ export const variantsOf = (moves: readonly PlacedMove[]): readonly string[] => [
   ...new Set(moves.map(({ variantId }) => variantId)),
 ];
 
-export const backIn = (moves: readonly PlacedMove[]): readonly PlacedMove[] => moves.filter(({ units }) => units < 0);
-
 export const goodsOf = (
   { moves, ...outs }: ParcelOuts,
   variantId: string,

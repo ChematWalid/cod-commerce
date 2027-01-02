@@ -8,20 +8,22 @@ import {
   type Given,
   MAIN,
   moveOf,
+  outWith,
 } from '../../fakes/found-units-world';
 import { CALLER } from '../../fakes/stock-world';
 
 const PARCEL = {
   ...{ parcelId: '5', storeId: CALLER.storeId, codOrderId: '1001', fulfilmentId: '70', originId: DEPOT },
-  ...{ otherParcelIds: [], actorId: 3 },
+  actorId: 3,
 };
 const SHIRT = { variantId: '42', name: 'Product 42', countedAt: COUNTED_AT.toISOString() };
 const saidOf = (wasBack: boolean, countedAt = SHIRT.countedAt) => ({ variantId: '42', countedAt, wasBack });
 
 async function backWith(given: Given, wereBackAtCount = [] as ReturnType<typeof saidOf>[]) {
   const { unitsBack, journal } = foundUnitsWorld(given);
-  const asked = await unitsBack.countedSince(CALLER.scope, PARCEL);
-  const outcome = await unitsBack.backOnShelf(CALLER.scope, { ...PARCEL, wereBackAtCount });
+  const parcel = { ...PARCEL, otherParcelIds: Object.keys(given.others ?? {}) };
+  const asked = await unitsBack.countedSince(CALLER.scope, parcel);
+  const outcome = await unitsBack.backOnShelf(CALLER.scope, { ...parcel, wereBackAtCount });
   return { asked, outcome, moved: journal.map(({ quantity, links }) => [quantity, links.locationId]), journal };
 }
 
@@ -51,7 +53,7 @@ describe('the goods of a parcel dealt with by hand, when they came back', () => 
     ['only another location was counted since', { counts: countsAt({ [DEPOT]: 1, [MAIN]: 3 }) }],
     ['the product was deleted', { deleted: ['42'] }],
     ['the product is no longer counted', { isCountedNow: false }],
-    ['another parcel still holds them', { earlier: [moveOf(2)] }],
+    ['its fulfilment gave nothing back and no other parcel left with it', { earlier: [moveOf(2)] }],
   ])('need no answer and move nothing when %s', async (_name, given) => {
     const { asked, outcome, moved } = await backWith(given);
 
@@ -81,6 +83,14 @@ describe('the goods of a parcel dealt with by hand, when they came back', () => 
       [1, MAIN],
       [1, DEPOT],
     ]);
+  });
+
+  it('go back for this parcel alone when another one left with the same fulfilment', async () => {
+    const given = { others: { '6': [outWith('70', 1)] }, earlier: [moveOf(2)] };
+
+    const { asked, moved } = await backWith(given, [saidOf(false)]);
+
+    expect([asked, moved]).toEqual([[SHIRT], [[2, DEPOT]]]);
   });
 
   it('go to the default location when theirs was closed', async () => {

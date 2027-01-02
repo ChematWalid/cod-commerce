@@ -69,9 +69,9 @@ export interface DispatchOrigins {
   wentOut(scope: TenantScope, parcel: ParcelOutWith): Promise<void>;
   /** Gives the shelf back the units of `fulfilmentId` that the last count left out, and names their variants. */
   keepCounted(scope: TenantScope, found: FoundParcelUnits): Promise<readonly string[]>;
-  /** Takes off the shelf, as a loss, what `fulfilmentId` gave back to it and no count left out since. */
+  /** Takes off the shelf, as a loss, the units the parcel left with that no count left out since. */
   goneForGood(scope: TenantScope, gone: GoneParcelUnits): Promise<void>;
-  /** The products of `fulfilmentId` that exist and were counted after their units were back on the books. */
+  /** The products the parcel left with that exist and that a later count left out. */
   countedSince(scope: TenantScope, found: FoundParcelUnits): Promise<readonly CountedSinceView[]>;
   /** Puts back what the last count left out and came back after it; writes nothing unless every such count is answered. */
   backOnShelf(scope: TenantScope, back: BackParcelUnits): Promise<UnitsBackOutcome>;

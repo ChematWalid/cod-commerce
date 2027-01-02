@@ -37,6 +37,23 @@ function passedOnAt(out: ParcelOut, { outsOfOthers, variantId }: GoodsSinceTheyL
   return starts.length === 0 ? null : Math.min(...starts);
 }
 
+export type UnitsSent = Pick<GoodsSinceTheyLeft, 'originId' | 'outsOfOthers'> & {
+  readonly moves: readonly PlacedMove[];
+};
+
+const placeAtOrigin = ({ units }: PlacedMove, { originId }: Pick<UnitsSent, 'originId'>): readonly UnitsFor[] => [
+  { locationId: originId, units },
+];
+
+export function unitsSentWith(fulfilmentId: string, sent: UnitsSent): readonly UnitsFor[] {
+  const isShared = sent.outsOfOthers.some((other) => other.fulfilmentId === fulfilmentId);
+  return isShared
+    ? sent.moves.filter(isSale).flatMap((move) => placeAtOrigin(move, sent))
+    : sent.moves.filter((move) => !isSale(move)).flatMap((move) => negated(placesOf(move)));
+}
+
+export const costOfSale = (moves: readonly PlacedMove[]): number | null => moves.find(isSale)?.unitCost ?? null;
+
 function missedOnceOutWith(out: ParcelOut, found: GoodsSinceTheyLeft): readonly UnitsMissed[] {
   const moves = found.movesOf(out.fulfilmentId);
   const passedOn = passedOnAt(out, found);
@@ -51,9 +68,7 @@ function missedOnceOutWith(out: ParcelOut, found: GoodsSinceTheyLeft): readonly 
       }));
   }
   const since = Math.max(passedOn, countedInAt);
-  return moves
-    .filter(isSale)
-    .map(({ units, isCounted }) => ({ since, isCounted, places: [{ locationId: found.originId, units }] }));
+  return moves.filter(isSale).map((move) => ({ since, isCounted: move.isCounted, places: placeAtOrigin(move, found) }));
 }
 
 function leftOutBetween(out: ParcelOut, next: ParcelOut | undefined, found: GoodsSinceTheyLeft): readonly UnitsFor[] {

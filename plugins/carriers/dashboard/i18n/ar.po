@@ -61,7 +61,7 @@ msgstr "تبقى المنتجات على الرف، أو تعود إليه."
 
 #. js-lingui-explicit-id
 msgid "carriers.by-hand-gone-hint"
-msgstr "تخرج المنتجات من المخزون وتُحسب خسارة، ما لم تكن في طرد آخر لهذا الطلب. إن عادت لاحقًا، فأضيفوها بتصحيح."
+msgstr "تخرج المنتجات من المخزون وتُحسب خسارة. إن عادت لاحقًا، فأضيفوها بتصحيح."
 
 #. js-lingui-explicit-id
 msgid "carriers.by-hand-answer-needed"

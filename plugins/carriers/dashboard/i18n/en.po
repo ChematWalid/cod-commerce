@@ -61,7 +61,7 @@ msgstr "The products stay on the shelf, or return to it."
 
 #. js-lingui-explicit-id
 msgid "carriers.by-hand-gone-hint"
-msgstr "The products leave the stock and count as a loss, unless another parcel of this order has them. If they come back later, add them with a correction."
+msgstr "The products leave the stock and count as a loss. If they come back later, add them with a correction."
 
 #. js-lingui-explicit-id
 msgid "carriers.by-hand-answer-needed"

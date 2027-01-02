@@ -7,12 +7,14 @@ import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-ki
 import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
 import { BACK, byHandKit, GONE, LOCK_ORDER_SQL } from './by-hand-kit';
 import { orderStockSuite } from './order-stock-kit';
+import { returnStockKit } from './return-stock-kit';
 
 const suite = orderStockSuite(470);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const { counting, deleted, foundWithADeletedProduct } = byHandKit(suite, dispatching, orders);
-const { kit, doubts, found, sentAgain } = counting;
+const { kit, doubts, found, stock, sentAgain } = counting;
+const back = returnStockKit(suite, dispatching, kit);
 
 const LOST_TWO = ['theft_or_loss', 'out', 2];
 const LOST_ONE = ['theft_or_loss', 'out', 1];
@@ -66,6 +68,20 @@ describe('a found parcel no order can follow, dealt with by hand', { timeout: TE
       [409, 'handledByHand'],
     ]);
     await expectShelves(shelves);
+  });
+
+  it('loses what the goods cost when they were sent, whatever the price is now', async () => {
+    const lost = await counting.tenOnTheShelf('Dearer since');
+    await stock.edit(lost.itemId, { price: 1000 });
+    await counting.neverSent(lost);
+    await kit.cancelOrder(lost.order);
+    await deleted(lost.variantId);
+    await doubts.takeOver();
+
+    await doubts.settle(lost.order, { parcelId: lost.parcelId, ...GONE });
+
+    const losses = (await stock.journalOf(lost.variantId)).filter(({ reason }) => reason === 'theft_or_loss');
+    expect(losses).toMatchObject([{ quantity: 2, unitCost: 900 }]);
   });
 
   it('a later report of its number and the next checks make nothing and move nothing', async () => {
@@ -133,18 +149,58 @@ describe('the delivery account of a found parcel', { timeout: TEST_TIMEOUT_MS },
 });
 
 describe('a parcel found after the order was sent again with the same goods', { timeout: TEST_TIMEOUT_MS }, () => {
-  it.each([
-    ['gone', GONE],
-    ['back', BACK],
-  ] as const)('leaves the shelf alone: the parcel that left holds them, goods %s', async (title, said) => {
-    const lost = await sentAgain(`Sent again, ${title}`);
+  type Lost = Awaited<ReturnType<typeof sentAgain>>;
+  const say = async (lost: Omit<Lost, 'second'>, said: object): Promise<void> => {
+    const answer = await doubts.settle(lost.order, { parcelId: lost.parcelId, ...said });
+    expect(answer.status, answer.text).toBe(200);
+  };
+  const foundAndDeleted = async (lost: Omit<Lost, 'second'>): Promise<void> => {
     await deleted(lost.variantId);
     await doubts.nextCheck(lost.parcelId);
-
-    const answer = await doubts.settle(lost.order, { parcelId: lost.parcelId, ...said });
-
-    expect(answer.status, answer.text).toBe(200);
+  };
+  const ownFulfilment = async (title: string) => {
+    const lost = await counting.tenOnTheShelf(title);
+    await counting.neverSent(lost);
+    await counting.sentOnce(lost.order);
     await counting.expectShelf(lost, 8);
+    return lost;
+  };
+
+  it.each([
+    ['sharing the fulfilment, gone', sentAgain, GONE, 6],
+    ['sharing the fulfilment, back', sentAgain, BACK, 8],
+    ['with a fulfilment of its own, gone', ownFulfilment, GONE, 6],
+    ['with a fulfilment of its own, back', ownFulfilment, BACK, 8],
+  ] as const)('%s: each parcel counts once', async (title, sent, said, left) => {
+    const lost = await sent(`Sent again ${title}`);
+    await foundAndDeleted(lost);
+
+    await say(lost, said);
+
+    await counting.expectShelf(lost, left);
+  });
+
+  const undispatched = ({ order, second }: Lost) => kit.undispatched(order, second);
+  const returned = async ({ order, second }: Lost): Promise<void> => {
+    await kit.hear(second, 'returned');
+    await kit.consume(order);
+    await back.cameBack(order, 2, { arrived: 2 });
+  };
+
+  it.each([
+    ['undispatched', undispatched],
+    ['returned', returned],
+  ] as const)('ends at 8 whether the second parcel is %s before or after the goods are gone', async (title, end) => {
+    const before = await sentAgain(`${title} before`);
+    const after = await sentAgain(`${title} after`);
+    for (const lost of [before, after]) await foundAndDeleted(lost);
+
+    await end(before);
+    await say(before, GONE);
+    await say(after, GONE);
+    await end(after);
+
+    for (const lost of [before, after]) await counting.expectShelf(lost, 8);
   });
 
   it('is refused while the order itself can follow the parcel', async () => {
