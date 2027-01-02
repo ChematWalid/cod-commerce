@@ -709,7 +709,7 @@ msgstr "فتح الوحدات المفقودة"
 
 #. js-lingui-explicit-id
 msgid "catalog.option-taken"
-msgstr "لا يمكن أن يصبح خياران خيارًا واحدًا. احفظ أولًا، ثم استعمل «نقل إلى خيار آخر» في المخزون."
+msgstr "لا يمكن أن يصبح خياران خيارًا واحدًا: اختر غيره، أو استعمل أولًا «نقل إلى خيار آخر» في المخزون."
 
 #. js-lingui-explicit-id
 msgid "catalog.become-heading"

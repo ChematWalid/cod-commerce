@@ -709,7 +709,7 @@ msgstr "Open missing units"
 
 #. js-lingui-explicit-id
 msgid "catalog.option-taken"
-msgstr "Two options cannot become the same one. Save first, then use “Move to another option” in the stock."
+msgstr "Two options can't become one: choose another one, or use “Move to another option” in the stock first."
 
 #. js-lingui-explicit-id
 msgid "catalog.become-heading"
