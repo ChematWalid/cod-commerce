@@ -19,7 +19,7 @@ export const DISTRIBUTION_TEST_KITS_RULE: IForbiddenRuleType = {
     pathNot: [
       '^plugins/[^/]+/index[.]ts$',
       '^plugins/(order-intake|order-ops|team)/tests/integration/',
-      '^plugins/(carriers|tracking|returns|finance)/tests/(integration|fixtures|fakes)/',
+      '^plugins/(carriers|tracking|returns|inventory|finance)/tests/(integration|fixtures|fakes)/',
     ],
   },
 };

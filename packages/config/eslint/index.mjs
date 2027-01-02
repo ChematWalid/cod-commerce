@@ -147,6 +147,11 @@ const boundaryPolicies = [
     from: { element: { type: 'tests', captured: { plugin: '{simulator,profit}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'finance' } } } },
   },
+  // The profit of random histories is worked out over the goods inventory's own histories are made of (P6.S4, D6438).
+  {
+    from: { element: { type: 'tests', captured: { plugin: 'profit' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: 'inventory' } } } },
+  },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own
   // plugin: never tests/, and of dashboard/ only the framework-free files an entry point re-exports.
   {

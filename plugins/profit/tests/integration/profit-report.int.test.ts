@@ -2,10 +2,15 @@ import { TenantTransaction } from '@cod/plugin-tenancy';
 import { toBusinessId } from '@cod/shared';
 import { Channel, RequestContextService, TransactionalConnection } from '@vendure/core';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { costsKit, dayFromToday } from '../../../finance/tests/integration/costs-kit';
+import { endedParcelsKit } from '../../../finance/tests/integration/ended-parcels-kit';
 import { AROUND_NOW, DECEMBER, DELIVERY, GOODS, groupIn, profitKit } from './profit-kit';
 
 const kit = profitKit(1003);
-const { a, b, health, placed, report, stolen, store } = kit;
+const { a, b, cameBack, health, placed, report, stolen, store } = kit;
+const { hearReturn, parcelOf } = endedParcelsKit(kit);
+
+const BACK_AT = '2026-05-13T10:00:00Z';
 
 const ended = (column: 'deliveredAt' | 'returnedAt' | 'lostAt', instant: string, status: string): string =>
   `status = '${status}', "confirmedAt" = "createdAt", "dispatchedAt" = "createdAt", "${column}" = '${instant}'`;
@@ -18,32 +23,38 @@ beforeEach(async () => {
 });
 
 describe('the amounts of the profit report', () => {
-  it('are those of the worked example, before the fee of its return', async () => {
+  it('are those of the worked example, with the fee of its return', async () => {
     const at = '2026-05-10T10:00:00Z';
     const paid = `total = 9620, "discountTotal" = 280, ${deliveredAt('2026-05-12T10:00:00Z')}`;
     await placed(a(), { at, unitCost: 2_000, set: paid });
-    await placed(a(), { at, unitCost: 2_000, set: ended('returnedAt', '2026-05-13T10:00:00Z', 'Returned') });
+    const back = await placed(a(), { at, unitCost: 2_000, set: ended('returnedAt', BACK_AT, 'Returned') });
     await placed(a(), { at, unitCost: 2_000, set: ON_ITS_WAY });
     await placed(a(), { at });
+    const parcel = await parcelOf(a(), back, await kit.makeCarrier(a().businessId));
+    await hearReturn(a(), parcel, kit.newId(), { at: BACK_AT });
+    await cameBack(back, { at: '2026-05-13T12:00:00Z', kind: 'undelivered', restocked: 2 });
+    await kit.tellFixedCosts(false);
 
     const pnl = await report({ from: '2026-05-10', to: '2026-05-13' });
+    await kit.tellFixedCosts(true);
 
     expect(pnl.groups.map(({ key, amount, percent }) => [key, amount, percent])).toEqual([
       ['collected', 8_820, 100],
       ['goods', -4_000, -45],
       ['delivery', 800, 9],
-      ['returns', 0, 0],
+      ['returns', -200, -2],
       ['ads', 0, 0],
       ['expenses', 0, 0],
     ]);
     expect(pnl).toMatchObject({
-      netProfit: { amount: 5_620, percent: 64 },
-      perDelivered: { state: 'known', amount: 5_620 },
+      grossProfit: { amount: 5_420, percent: 61 },
+      netProfit: { amount: 5_420, percent: 61 },
+      perDelivered: { state: 'known', amount: 5_420 },
       deliveryRate: { percent: 50 },
       confirmationRate: { percent: 75 },
-      missingCount: 0,
+      missingCount: 1,
     });
-    expect(pnl.series.map(({ net }) => net)).toEqual([0, 0, 5_620, 0]);
+    expect(pnl.series.map(({ net }) => net)).toEqual([0, 0, 5_620, -200]);
   });
 
   it('are a loss without a percentage when units were stolen and nothing was sold', async () => {
@@ -75,6 +86,19 @@ describe('the amounts of the profit report', () => {
     expect(other.netProfit.amount).toBe(-700);
     expect([all.sharedElsewhere, one.sharedElsewhere, other.sharedElsewhere]).toEqual([null, 0, 0]);
     expect(one.netProfit.amount + other.netProfit.amount).toBe(all.netProfit.amount);
+  });
+
+  it('are only the loss of a rent when nothing was sold, which no store carries alone', async () => {
+    const day = dayFromToday(-90);
+    await store().asOwner(b());
+    await costsKit(kit).add({ schedule: 'once', amount: 20_000, startsOn: day });
+
+    const [all, one] = [await onDay(day), await report({ from: day, to: day, storeId: b().stores[0].id })];
+
+    expect(all).toMatchObject({ netProfit: { amount: -20_000, percent: null }, sharedElsewhere: null });
+    expect(all).toMatchObject({ perDelivered: { state: 'none' }, deliveryRate: null, confirmationRate: null });
+    expect(groupIn(all, 'expenses')?.parts[0]?.categories).toEqual([{ key: 'rent', amount: -20_000 }]);
+    expect([one.netProfit.amount, one.sharedElsewhere]).toEqual([0, -20_000]);
   });
 
   it('say that one product has no buy price, and give no profit per delivered order then', async () => {
