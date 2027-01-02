@@ -1,4 +1,4 @@
-import { StorefrontStoreRefusedError } from '@cod/plugin-tenancy';
+import { answeredJsonRequired, StorefrontStoreRefusedError } from '@cod/plugin-tenancy';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import { AbandonedBodyInvalidError } from '../domain/abandoned-checkout';
@@ -79,6 +79,7 @@ export function intakeRefusalOf(error: unknown): IntakeRefusal {
 @Catch()
 export class IntakeErrorFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
+    if (answeredJsonRequired(error, host)) return;
     const refusal = intakeRefusalOf(error);
     if (refusal.status >= SERVER_FAULT) {
       Logger.error(`An order intake failed: ${describeFault(error)}`, LOG_CONTEXT);

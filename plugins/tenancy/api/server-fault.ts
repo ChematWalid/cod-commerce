@@ -1,6 +1,7 @@
 import { DomainError } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpException, InternalServerErrorException } from '@nestjs/common';
 import { ExceptionLoggerFilter, I18nError } from '@vendure/core';
+import { answeredJsonRequired } from './json-required';
 
 /** What a client reads for a fault of the server: never SQL, an entity name or a stack. */
 export const INTERNAL_MESSAGE = 'The request could not be completed';
@@ -26,6 +27,7 @@ export function withoutFaultText(error: unknown): Error {
 @Catch()
 export class ServerFaultFilter extends ExceptionLoggerFilter {
   override catch(error: Error, host: ArgumentsHost): I18nError | undefined {
+    if (answeredJsonRequired(error, host)) return undefined;
     return super.catch(withoutFaultText(error), host);
   }
 }
