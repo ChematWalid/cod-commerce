@@ -39,6 +39,9 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     "closedLocationId" bigint,
     "transferId" bigint,
     "packagingId" bigint,
+    "shelfCounts" integer,
+    "correctsMovementId" bigint,
+    "correctedUnits" integer,
     CONSTRAINT "CHK_inventory_movement_store" CHECK ("storeId" IS NOT NULL),
     CONSTRAINT "CHK_inventory_movement_item" CHECK (
       num_nonnulls("variantId", "productId", "itemSku") = CASE WHEN "packagingId" IS NULL THEN 3 ELSE 0 END
@@ -58,13 +61,18 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     CONSTRAINT "CHK_inventory_movement_transfer" CHECK (
       ("reason" = 'transfer') = ("transferId" IS NOT NULL) AND ("reason" <> 'transfer' OR "locationId" IS NOT NULL)
     ),
+    CONSTRAINT "CHK_inventory_movement_corrects" CHECK (
+      num_nonnulls("correctsMovementId", "correctedUnits") = CASE WHEN "reason" = 'entry_corrected' THEN 2 ELSE 0 END
+      AND "correctedUnits" <> 0 AND "quantity" IN (0, abs("correctedUnits"))
+    ),
     PRIMARY KEY ("recordedAt", "id")
   ) PARTITION BY RANGE ("recordedAt");
   CREATE INDEX "IDX_inventory_movement_store_time" ON "inventory_movement" ("businessId", "storeId", "recordedAt");
   CREATE INDEX "IDX_inventory_movement_variant_time" ON "inventory_movement" ("businessId", "variantId", "recordedAt");
   CREATE INDEX "IDX_inventory_movement_reason_time" ON "inventory_movement" ("businessId", "storeId", "reason", "recordedAt");
   CREATE INDEX "IDX_inventory_movement_location_time" ON "inventory_movement" ("businessId", "storeId", "locationId", "recordedAt");
-  CREATE INDEX "IDX_inventory_movement_order" ON "inventory_movement" ("businessId", "codOrderId") WHERE "codOrderId" IS NOT NULL`,
+  CREATE INDEX "IDX_inventory_movement_order" ON "inventory_movement" ("businessId", "codOrderId") WHERE "codOrderId" IS NOT NULL;
+  CREATE INDEX "IDX_inventory_movement_corrects" ON "inventory_movement" ("businessId", "storeId", "correctsMovementId") WHERE "correctsMovementId" IS NOT NULL`,
 };
 
 export const inventoryMovementPartitionPolicy: PartitionPolicy = {

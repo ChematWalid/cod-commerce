@@ -1,6 +1,12 @@
 import { ACTIVITY_ACTIONS, type StockReason } from '@cod/shared';
 import type { Movement } from '../domain/movement-types';
-import type { StockCaller, StockDeskPorts, StockItem, StockVariant } from '../domain/ports/stock-desk.port';
+import type {
+  StockActivity,
+  StockCaller,
+  StockDeskPorts,
+  StockItem,
+  StockVariant,
+} from '../domain/ports/stock-desk.port';
 import type { CountedPart } from '../domain/ports/movement-recorder.port';
 import type { MovementRecorder } from './movement-recorder.service';
 
@@ -58,7 +64,7 @@ export class StockItemWriter {
     return this.ports.items.counted(scope, { storeId, variantId, name, sku }, part);
   }
 
-  adjusted(caller: StockCaller, variant: StockVariant, reason: StockReason): Promise<void> {
+  adjusted(caller: StockCaller, variant: StockActivity['variant'], reason: StockReason): Promise<void> {
     const action = ACTIVITY_ACTIONS.STOCK_ADJUSTED;
     return this.ports.activity.record(caller, { action, variant, summary: `Stock adjusted: ${variant.name}`, reason });
   }

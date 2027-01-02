@@ -6,6 +6,7 @@ import {
   damagedChangeOf,
   isMended,
   isPurchase,
+  isStockEntry,
   leavesCountsAlone,
   shelfChangeOf,
 } from '../domain/movement';
@@ -27,11 +28,17 @@ export class MovementRecorder {
     await this.changeQuantities(scope, draft, variant.productId);
     await this.keepCounts(scope, draft, reach);
     const isAlreadyPaid = draft.isAlreadyPaid === true && isPurchase(draft);
+    const shelfCounts = await this.countsBefore(scope, draft);
     const recordedAt = draft.recordedAt ?? now();
-    const movement = { ...draft, isAlreadyPaid, id: nextId(), productId: variant.productId, recordedAt };
+    const movement = { ...draft, isAlreadyPaid, shelfCounts, id: nextId(), productId: variant.productId, recordedAt };
     await journal.append(scope, movement);
     await events.recorded(scope, movement);
     await signals.recorded(scope, movement);
+  }
+
+  private async countsBefore(scope: TenantScope, draft: MovementDraft): Promise<number | null> {
+    if (!isStockEntry(draft)) return null;
+    return (await this.ports.items.countsOf(scope, draft.item))?.shelf ?? null;
   }
 
   private async changeQuantities(scope: TenantScope, draft: MovementDraft, productId: string): Promise<void> {

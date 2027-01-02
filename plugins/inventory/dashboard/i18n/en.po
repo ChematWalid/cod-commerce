@@ -1152,6 +1152,10 @@ msgid "inventory.reason-transfer"
 msgstr "Transfer between locations"
 
 #. js-lingui-explicit-id
+msgid "inventory.reason-entry-corrected"
+msgstr "Stock entry corrected"
+
+#. js-lingui-explicit-id
 msgid "inventory.reason-found-after-count"
 msgstr "Found at the delivery company, already left out by a count"
 

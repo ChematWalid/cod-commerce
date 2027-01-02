@@ -18,6 +18,7 @@ import type {
   StockVariant,
 } from '../../domain/ports/stock-desk.port';
 import type { UnitsInDoubt } from '../../domain/ports/units-in-doubt.port';
+import { wholeCounts } from './bucket-counts';
 import { doubtedUnitsAmong } from './doubted-units';
 import { LocationRows, MAIN_LOCATION } from './location-rows';
 import { RequestKeys } from './request-keys';
@@ -49,7 +50,8 @@ export class StockWorld {
   private readonly variants = new Map<string, StockVariant>();
   private readonly packs = new Map<string, readonly string[]>();
   protected readonly ports: StockDeskPorts = this.portsOfDesk();
-  protected readonly writer = new StockItemWriter(this.ports, this.recorder());
+  protected readonly movementRecorder = this.recorder();
+  protected readonly writer = new StockItemWriter(this.ports, this.movementRecorder);
   protected readonly counting = new CountStockService(this.ports, this.writer);
   private readonly adjusting = new AdjustStockService(this.ports, this.writer);
   readonly unitsInDoubt: UnitsInDoubt[] = [];
@@ -266,6 +268,7 @@ export class StockWorld {
       shelf: this.ports.shelf,
       items: {
         counted: this.ports.items.counted,
+        countsOf: (_scope, { variantId }) => Promise.resolve(wholeCounts(this.itemOf(variantId).shelfCounts)),
         has: (_scope, { variantId }) =>
           Promise.resolve([...this.items.values()].some((item) => item.variantId === variantId)),
         mended: (_scope, { variantId }, { locationId, units }) => {

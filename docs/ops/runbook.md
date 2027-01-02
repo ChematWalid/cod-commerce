@@ -492,6 +492,9 @@ first step to its last; a first count above 0 is an `on-sale` too.
 `parcel_ends_from_history_total{outcome="unknown"}` is an ended parcel whose history tells no end: `parcel.end.unknown`
 names it. Spans `inventory.sync` (an order followed), `inventory.sheet`, `inventory.transfer`, `inventory.consolidate`.
 
+The reason `entry_corrected` puts a mistyped stock entry right: `inventory.movement` adds `correctsMovementId` and
+`correctedUnits`, and its `quantity` is 0 when a later count, or counting that stopped, left nothing to move.
+
 Packs (P6.S7): dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `pack_lines_priced_total{outcome}` counts
 each pack line of a quote once; a cart priced again (order submit, staff order, hold release, order edit) adds only the
 lines it refuses. `pack.refused`, one line per cart, names the store, how many lines were refused and the first five

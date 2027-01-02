@@ -26,6 +26,14 @@ export class StockItemNotFoundError extends DomainError {
   }
 }
 
+export class StockEntryNotFoundError extends DomainError {
+  readonly code = 'inventory.entry-not-found';
+
+  constructor() {
+    super('The store has no stock entry of this id that can be corrected');
+  }
+}
+
 export class MovementPlaceRequiredError extends Error {
   constructor() {
     super('Units that change the shelf total name their location');

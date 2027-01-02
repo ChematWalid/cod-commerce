@@ -1,5 +1,6 @@
 import type { Provider } from '@nestjs/common';
 import { AdjustStockService } from '../application/adjust-stock.service';
+import { CorrectEntryService } from '../application/correct-entry.service';
 import { CountStockService } from '../application/count-stock.service';
 import { DoubtedUnits } from '../application/doubted-units';
 import { FillOrderCostsService } from '../application/fill-order-costs.service';
@@ -15,6 +16,7 @@ import { InventoryItemRepository } from './inventory-item.repository';
 import { MissingCostsRepository } from './missing-costs.repository';
 import { OpenShipmentsQuery } from './open-shipments.query';
 import { StockActivityAdapter } from './stock-activity.adapter';
+import { StockEntriesQuery } from './stock-entries.query';
 import { StockRequestKeyRepository } from './stock-request-key.repository';
 import { VendureShelf } from './vendure-shelf';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
@@ -33,6 +35,14 @@ type PortDependencies = [
   CatalogStorefrontNews,
 ];
 
+type CorrectEntryDependencies = [
+  StockDeskPorts,
+  InventoryItemRepository,
+  StockEntriesQuery,
+  MovementRecorder,
+  StockItemWriter,
+];
+
 export const STOCK_DESK_PROVIDERS: Provider[] = [
   CatalogStockProducts,
   StockActivityAdapter,
@@ -40,6 +50,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   StockRequestKeyRepository,
   VisibleOrdersAdapter,
   MissingCostsRepository,
+  StockEntriesQuery,
   {
     provide: STOCK_DESK_PORTS,
     useFactory: (
@@ -81,6 +92,12 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
     provide: AdjustStockService,
     useFactory: (ports: StockDeskPorts, writer: StockItemWriter) => new AdjustStockService(ports, writer),
     inject: [STOCK_DESK_PORTS, StockItemWriter],
+  },
+  {
+    provide: CorrectEntryService,
+    useFactory: (...[{ requests, shelf, places }, items, entries, recorder, writer]: CorrectEntryDependencies) =>
+      new CorrectEntryService({ requests, shelf, places, items, entries, recorder, writer }),
+    inject: [STOCK_DESK_PORTS, InventoryItemRepository, StockEntriesQuery, MovementRecorder, StockItemWriter],
   },
   {
     provide: StockItemViews,

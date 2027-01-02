@@ -24,6 +24,7 @@ const ALLOWED: Readonly<Record<StockReason, AllowedDirections>> = {
   missing_damaged: { damaged: ['in'] },
   missing_written_off: { carrier: ['in', 'out'] },
   transfer: { shelf: ['in', 'out'] },
+  entry_corrected: { shelf: ['in', 'out', 'none'] },
   found_after_count: { shelf: ['in'] },
   never_sent_after_count: { shelf: ['out'] },
 };
@@ -46,8 +47,10 @@ export function assertMovementAllowed(movement: Movement): void {
 
 export const countsTheShelf = ({ bucket, reason }: Movement): boolean => bucket === 'shelf' && isCountReason(reason);
 
-export const isPurchase = ({ reason, direction, unitCost }: Movement & { readonly unitCost: number | null }): boolean =>
-  reason === 'received' && direction === 'in' && unitCost !== null && unitCost > 0;
+export const isStockEntry = ({ reason, direction }: Movement): boolean => reason === 'received' && direction === 'in';
+
+export const isPurchase = (movement: Movement & { readonly unitCost: number | null }): boolean =>
+  isStockEntry(movement) && movement.unitCost !== null && movement.unitCost > 0;
 
 export const isMended = ({ bucket, direction, reason }: Movement): boolean =>
   reason === 'damaged' && bucket === 'shelf' && direction === 'in';
@@ -57,8 +60,10 @@ export const signedQuantity = ({ direction, quantity }: Movement): number => {
   return direction === 'in' ? quantity : -quantity;
 };
 
-export const leavesCountsAlone = ({ bucket, reason }: Movement): boolean =>
-  bucket === 'carrier' || REASONS_VENDURE_ALREADY_COUNTED.includes(reason);
+export const leavesCountsAlone = ({ bucket, reason, quantity }: Movement): boolean =>
+  bucket === 'carrier' ||
+  REASONS_VENDURE_ALREADY_COUNTED.includes(reason) ||
+  (reason === 'entry_corrected' && quantity === 0);
 
 export const shelfChangeOf = (movement: Movement): number =>
   movement.bucket !== 'shelf' || REASONS_THAT_KEEP_THE_TOTAL.includes(movement.reason) ? 0 : signedQuantity(movement);
