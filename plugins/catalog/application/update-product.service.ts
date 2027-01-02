@@ -4,6 +4,7 @@ import { InvalidCatalogInputError, OptionHasStockError, ProductNotFoundError } f
 import { keepsPackBoundary } from '../domain/pack-boundary';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { optionSpecsOf, type ProductRecord, type ProductUpdate, type VariantChange } from '../domain/product';
+import { areOptionsCounted } from '../domain/sold-out';
 import type { StoreScope } from '../domain/store-scope';
 import { type BecomingVariant, type MatrixPlan, planVariantMatrix } from '../domain/variant-matrix';
 import type { ProductPorts } from './catalog-ports';
@@ -125,7 +126,7 @@ export class UpdateProductService {
       const refs = await this.references.check(tx, scope, references, heldImagesOf(record));
       await this.references.shareImages(tx, references);
       const update = updateOf(record, patch, refs, this.ports);
-      const isCounted = (await this.ports.saleStates.of(tx, scope, [id])).get(id)?.countedFromStock === true;
+      const isCounted = await this.isCounted(tx, scope, record);
       await this.assertNoStockLeaves(tx, scope, { record, update, isCounted });
       const saved = await this.save(tx, id, update);
       await saveLinks(this.ports, tx, { scope, productId: id, type: record.type }, { refs, settings: patch.settings });
@@ -148,6 +149,12 @@ export class UpdateProductService {
     if (inTheWay.length === 0) return;
     const combinations = create.map(({ optionValues }) => optionValues);
     throw new OptionHasStockError(inTheWay, { combinations, areCounted: isCounted });
+  }
+
+  private async isCounted(ctx: OperationContext, scope: StoreScope, { id, variants }: ProductRecord): Promise<boolean> {
+    const state = (await this.ports.saleStates.of(ctx, scope, [id])).get(id);
+    const variantIds = variants.map((variant) => variant.id);
+    return state !== undefined && areOptionsCounted(state, variantIds);
   }
 
   private tellKept(ctx: OperationContext, scope: StoreScope, { matrix }: ProductUpdate): void {

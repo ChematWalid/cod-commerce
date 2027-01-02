@@ -17,6 +17,7 @@ const buyers = orderProcessKit(suite);
 
 const { OPTION_HAS_STOCK, PRODUCT_HAS_STOCK, PRODUCT_NOT_FOUND } = CATALOG_ERROR_CODES;
 const SIZES = { optionGroups: [{ name: 'Size', values: ['S', 'M'] }] };
+const ONLY_S = { optionGroups: [{ name: 'Size', values: ['S'] }] };
 const ONLY_M = { optionGroups: [{ name: 'Size', values: ['M'] }] };
 const MAY_EDIT: readonly PermissionKey[] = [
   'catalog.products.view',
@@ -33,9 +34,10 @@ describe('an option that still has units', { timeout: TEST_TIMEOUT_MS }, () => {
   const withoutS = (productId: string) => dispatching.api().rest('PATCH', `/catalog/products/${productId}`, ONLY_M);
   const deleted = (productId: string) => dispatching.api().rest('DELETE', `/catalog/products/${productId}`);
   const counted = async (title: string, quantity = 40) => {
-    const { productId, variantId } = await stock.productOf(title, SIZES);
+    const { productId, idOf } = await stock.productOf(title, SIZES);
+    const variantId = idOf('S');
     const { id } = await stock.counted({ variantId, quantity, price: 900 });
-    return { productId, variantId, itemId: id };
+    return { productId, variantId, itemId: id, mediumId: idOf('M') };
   };
   const isLive = async (variantId: string): Promise<boolean> =>
     (await kit.sql('SELECT 1 FROM product_variant WHERE id = $1 AND "deletedAt" IS NULL', [variantId])).length === 1;
@@ -109,16 +111,15 @@ describe('an option that still has units', { timeout: TEST_TIMEOUT_MS }, () => {
         optionGroups: [{ name: 'Size', values: ['S', 'M', 'L'] }],
       });
     const optionsOf = (productId: string) =>
-      kit.sql<{ id: string; tracking: string; units: number }>(
-        `SELECT variant.id::text, variant."trackInventory" AS tracking, COALESCE(level."stockOnHand", 0) AS units
+      kit.sql<{ tracking: string; units: number }>(
+        `SELECT variant."trackInventory" AS tracking, COALESCE(level."stockOnHand", 0) AS units
          FROM product_variant variant LEFT JOIN stock_level level ON level."productVariantId" = variant.id
-         WHERE variant."productId" = $1 AND variant."deletedAt" IS NULL ORDER BY variant.id`,
+         WHERE variant."productId" = $1 AND variant."deletedAt" IS NULL ORDER BY units DESC, tracking DESC`,
         [productId],
       );
-    const { productId: whole } = await counted('All counted');
+    const { productId: whole, mediumId } = await counted('All counted');
     const { productId: partly } = await counted('One counted');
-    const medium = (await optionsOf(whole))[1]?.id ?? '';
-    await stock.counted({ variantId: medium, quantity: 3, price: 900 });
+    await stock.counted({ variantId: mediumId, quantity: 3, price: 900 });
 
     const answers = [await larger(whole), await larger(partly)];
 
@@ -129,6 +130,28 @@ describe('an option that still has units', { timeout: TEST_TIMEOUT_MS }, () => {
       ['TRUE', 0],
     ]);
     expect((await optionsOf(partly)).map(({ tracking }) => tracking)).toEqual(['TRUE', 'FALSE', 'FALSE']);
+  });
+
+  it('leaves a new option counted from 0 when every option of a counted product is hidden', async () => {
+    const { productId, variantId } = await stock.productOf('All hidden', ONLY_S);
+    await stock.counted({ variantId, quantity: 40, price: 900 });
+    const save = (body: object) => dispatching.api().rest('PATCH', `/catalog/products/${productId}`, body);
+    const hidden = await save({ variants: [{ id: variantId, isHidden: true }] });
+
+    const answer = await save(SIZES);
+
+    expect([hidden.status, answer.status]).toEqual([200, 200]);
+    expect(
+      await kit.sql(
+        `SELECT variant."trackInventory" AS tracking, level."stockOnHand" AS units
+         FROM product_variant variant JOIN stock_level level ON level."productVariantId" = variant.id
+         WHERE variant."productId" = $1 AND variant."deletedAt" IS NULL ORDER BY variant.id`,
+        [productId],
+      ),
+    ).toEqual([
+      { tracking: 'TRUE', units: 40 },
+      { tracking: 'TRUE', units: 0 },
+    ]);
   });
 
   it('is unknown to another business and another store, whose answer tells nothing of its stock', async () => {

@@ -132,6 +132,49 @@ describe('an option or a product with stock', () => {
     expect(counted).toEqual([[added]]);
   });
 
+  it('counts when every option is hidden: L starts at 0, and "What is it now?" says so', async () => {
+    const [small, medium] = [idOf('S'), idOf('M')];
+    world.saleStates.unitsLeft.set(small, 40).set(medium, 3);
+    await save({ variants: [small, medium].map((id) => ({ id, isHidden: true })) });
+
+    const { product } = await save({ optionGroups: [{ name: 'Size', values: ['S', 'M', 'L'] }] });
+    const largeId = product.variants.find(({ optionValues }) => optionValues[0] === 'L')?.id ?? '';
+    world.saleStates.unitsLeft.set(largeId, 0);
+    withStock.set(small, FORTY);
+    const refused = save({ optionGroups: [{ name: 'Taille', values: ['38', '40', '42'] }] });
+
+    expect(counted).toEqual([[largeId]]);
+    await expect(refused).rejects.toMatchObject({ newOptions: { areCounted: true } });
+  });
+
+  it('stays counted for its new options when only a hidden one is not counted', async () => {
+    world.saleStates.unitsLeft.set(idOf('S'), 40);
+    await save({ variants: [{ id: idOf('M'), isHidden: true }] });
+
+    await save({ optionGroups: [{ name: 'Size', values: ['S', 'M', 'L'] }] });
+
+    expect(counted).toHaveLength(1);
+  });
+
+  it('is shown again, at the price and SKU of its product, once it is the product without options', async () => {
+    const small = idOf('S');
+    await save({ sku: 'POLO', variants: [{ id: small, isHidden: true, price: 3000, sku: 'OLD' }] });
+
+    const { product } = await save({ optionGroups: [], becomes: [{ variantId: small, optionValues: [] }] });
+
+    expect(product.variants).toMatchObject([{ id: small, isHidden: false, price: 2500, sku: 'POLO' }]);
+  });
+
+  it('stays hidden, at its own price, as another option', async () => {
+    const small = idOf('S');
+    await save({ variants: [{ id: small, isHidden: true, price: 3000 }] });
+
+    const optionGroups = [{ name: 'Taille', values: ['38'] }];
+    const { product } = await save({ optionGroups, becomes: [{ variantId: small, optionValues: ['38'] }] });
+
+    expect(product.variants).toMatchObject([{ id: small, isHidden: true, price: 3000 }]);
+  });
+
   it('is named beside the code for GraphQL clients', () => {
     const inTheWay = [{ variantId: '4', name: 'Shirt - S', units: FORTY }];
 

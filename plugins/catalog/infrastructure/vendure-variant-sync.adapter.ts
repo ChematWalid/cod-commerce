@@ -5,7 +5,7 @@ import { ProductVariantService } from '@vendure/core';
 import { comparableText } from '../domain/comparable-text';
 import type { CoreId } from '../domain/core-id';
 import type { OptionGroupRecord, ProductFields, VariantChange, VariantRecord } from '../domain/product';
-import type { MatrixPlan, NewVariant } from '../domain/variant-matrix';
+import { becomesProductWithoutOptions, type MatrixPlan, type NewVariant } from '../domain/variant-matrix';
 import type { OptionTarget } from './vendure-option-sync';
 import { clearableId, type VariantCustomFields } from './vendure-product-mapper';
 
@@ -58,10 +58,6 @@ export class VendureVariantSync {
     if (plan.remove.length > 0) await this.variants.softDelete(target.ctx, [...plan.remove]);
   }
 
-  /**
-   * Gives the kept variants their current name, and those that take a new combination its options. Core checks the
-   * options against the product's live groups, so a dropped group must be detached first (`detachStale`).
-   */
   async rename(
     target: OptionTarget,
     plan: MatrixPlan,
@@ -79,6 +75,7 @@ export class VendureVariantSync {
         id: engineIdOf(kept.id),
         translations: [{ languageCode: target.language, name: kept.name }],
         ...(kept.takesNewOptions === true ? { optionIds: optionIdsOf(groups, kept.optionValues) } : {}),
+        ...(becomesProductWithoutOptions(kept) ? { customFields: { isHidden: false } } : {}),
       })),
     );
   }

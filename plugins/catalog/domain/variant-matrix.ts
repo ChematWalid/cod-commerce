@@ -72,6 +72,9 @@ export interface MatrixPlan {
 export const createsDefaultVariant = (plan: MatrixPlan): boolean =>
   plan.create.some((created) => created.optionValues.length === 0);
 
+export const becomesProductWithoutOptions = ({ takesNewOptions, optionValues }: KeptVariant): boolean =>
+  takesNewOptions === true && optionValues.length === 0;
+
 /**
  * A combination keyed by its ordered (group, value) pairs: option groups are matched by name, so a renamed group is
  * a new group with new options, and a variant must not survive it pointing at the options of the group it replaced.

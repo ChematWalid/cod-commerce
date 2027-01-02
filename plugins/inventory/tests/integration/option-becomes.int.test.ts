@@ -16,6 +16,7 @@ const kit = { ...goods, ...returnStockKit(suite, dispatching, goods) };
 const stock = stockApiKit(dispatching);
 const reads = stockReadsKit(dispatching);
 
+const LOCK_VARIANT_SQL = 'SELECT 1 FROM product_variant WHERE id = $1 FOR UPDATE';
 const sizes = (...values: string[]) => [{ name: 'Size', values }];
 const refusalOf = ({ status, body: { code, newOptions } }: RestAnswer) => ({ status, code, newOptions });
 
@@ -32,7 +33,7 @@ describe('an old option that becomes a new one', { timeout: TEST_TIMEOUT_MS }, (
   const optionsOf = async (title: string) =>
     (await reads.listed({ q: title }))
       .map(({ variantId, name, onHand, price }) => ({ variantId, name, onHand, price }))
-      .sort((one, other) => Number(one.variantId) - Number(other.variantId));
+      .sort((one, other) => one.name.localeCompare(other.name));
   const namesOn = async ({ codOrderId }: ConfirmedOrder) => {
     const detail = await dispatching.api().rest('GET', `/orders/${codOrderId}/detail`);
     const returnable = await dispatching.api().rest('GET', pathOf(RETURN_ROUTES.returnable, codOrderId));
@@ -57,9 +58,9 @@ describe('an old option that becomes a new one', { timeout: TEST_TIMEOUT_MS }, (
     });
     expect(answer.status, answer.text).toBe(200);
     expect(await optionsOf('Plain shirt')).toEqual([
-      { variantId, name: 'Plain shirt - S', onHand: 40, price: 900 },
-      { variantId: expect.any(String) as string, name: 'Plain shirt - M', onHand: 0, price: null },
       { variantId: expect.any(String) as string, name: 'Plain shirt - L', onHand: 0, price: null },
+      { variantId: expect.any(String) as string, name: 'Plain shirt - M', onHand: 0, price: null },
+      { variantId, name: 'Plain shirt - S', onHand: 40, price: 900 },
     ]);
     expect((await reads.summary()).onShelf).toEqual(before);
     expect(await stock.journalOf(variantId)).toEqual(journal);
@@ -83,6 +84,45 @@ describe('an old option that becomes a new one', { timeout: TEST_TIMEOUT_MS }, (
     expect((await kit.levelOf(variantId)).onHand).toBe(5);
     expect((await optionsOf('Red cap')).map(({ name }) => name)).toEqual(['Red cap - S']);
     await kit.expectBooksToAgree(variantId);
+  });
+
+  it.each(['order first', 'save first'] as const)(
+    'keeps its stock and a new order of 2 placed at the same moment, %s',
+    async (first) => {
+      const title = `At once, ${first}`;
+      const { productId, variantId } = await counted(title);
+      const becomes = [{ variantId, optionValues: ['S'] }];
+      const saving = () => saved(productId, { optionGroups: sizes('S', 'M'), becomes });
+      const ordering = () => kit.ordered(variantId, 2);
+
+      const ended = await kit.whileHeld<unknown>(
+        LOCK_VARIANT_SQL,
+        variantId,
+        first === 'order first' ? [ordering, saving] : [saving, ordering],
+      );
+
+      expect(ended.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled']);
+      expect(await kit.levelOf(variantId)).toEqual({ onHand: 40, allocated: 2 });
+      expect((await optionsOf(title)).map(({ name, onHand }) => [name, onHand])).toEqual([
+        [`${title} - M`, 0],
+        [`${title} - S`, 40],
+      ]);
+      await kit.expectBooksToAgree(variantId);
+    },
+  );
+
+  it('is shown again at the price of its product when it was hidden and its product loses its options', async () => {
+    const { productId, variantId } = await counted('Hidden size', 40, { optionGroups: sizes('S') });
+    const hidden = await saved(productId, { variants: [{ id: variantId, isHidden: true, price: 3000 }] });
+
+    const answer = await saved(productId, { optionGroups: [], becomes: [{ variantId, optionValues: [] }] });
+
+    expect(hidden.status, hidden.text).toBe(200);
+    expect(answer.status, answer.text).toBe(200);
+    expect((answer.body['product'] as { variants: object[] }).variants).toMatchObject([
+      { id: variantId, isHidden: false, price: 2500, optionValues: [] },
+    ]);
+    expect(await optionsOf('Hidden size')).toEqual([{ variantId, name: 'Hidden size', onHand: 40, price: 900 }]);
   });
 
   it('is one only: two old options never become the same new one, and nothing is written', async () => {
