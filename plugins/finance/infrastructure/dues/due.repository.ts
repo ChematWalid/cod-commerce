@@ -161,7 +161,9 @@ export class DueRepository implements Dues, OwedRefunds {
   }
 
   owedCount(scope: TenantScope, { from, before, storeId }: DueWindow): Promise<number> {
-    const owed = this.listed(scope, 'owed').andWhere('due.dueAt >= :from AND due.dueAt < :before', { from, before });
+    const owed = this.standing(scope)
+      .andWhere(REFUND_STATE_SQL.owed)
+      .andWhere('due.dueAt >= :from AND due.dueAt < :before', { from, before });
     if (storeId !== undefined) owed.andWhere('due.storeId = :storeId', { storeId });
     return owed.getCount();
   }
