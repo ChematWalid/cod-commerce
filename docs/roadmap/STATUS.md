@@ -1,4 +1,4 @@
-# Where we stopped: onboarding for the next agent (2027-01, P6 merged, #812, #773 and #774 next, then P7)
+# Where we stopped: onboarding for the next agent (2027-01, P6 merged, #812, #950, #773 and #774 next, then P7)
 
 Read this first, then `CLAUDE.md` (session rules, mandatory) and `docs/roadmap/CONTRIBUTING.md`.
 
@@ -125,8 +125,9 @@ This is a multi-store cash-on-delivery commerce SaaS for Algeria, built on **Ven
 1. Check PR state: `gh pr list --state all --limit 10`.
 2. Branch from an up-to-date `main` (all earlier PRs are merged).
 3. **P6 is merged** (inventory and finance): P6.S1-S7, phase PR #947, tag `phase-P6-final`. Handoffs `handoff/P6.S1.md` to `handoff/P6.S7.md`, decisions `P6-decisions.md`. Earlier: P5 (phase PR #767, tag `phase-P5-final`); its criteria still open are unticked in `P5-delivery.md`, each with its reason.
-4. **Before P7**, a fix and then the two steps the user asked for:
+4. **Before P7**, a fix and then the three steps the user asked for:
    - **#812, first:** the offers table shows 0 orders, 0 revenue and 0 discount for every offer. Nothing registers on `OFFER_PERFORMANCE_SOURCE_REGISTRAR` since P3 (D2514).
+   - **#950:** every issue that says "after P2" or "after P3" is solved and tested, in one PR or a few grouped by relation, and every other open issue without a place gets one.
    - **#773:** an audit of the whole repo for taped solutions (symptoms patched instead of causes, things identified by display name, limits raised, statuses nobody can resolve) and for behaviour written more than once; the copies found so far are listed in the issue.
    - **#774:** the old code comments go, and a lint rule keeps them out (CLAUDE.md §3a).
    Then **P7** (create `phase/P7` from `main`, ADR 0018; load the skills CLAUDE.md §3b requires; read the P6 handoffs first). Commissions, calculation and payout, are P7.S1; see also #828. **After P8, and before P9 starts, talk with the user** about P9 and about launching without it. #313 (real staging deploy, accounts) and #304 (multi-country data) stay deferred.
