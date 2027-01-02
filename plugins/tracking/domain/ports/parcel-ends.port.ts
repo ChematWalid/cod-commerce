@@ -7,6 +7,7 @@ export interface NewParcelEnd {
   readonly codOrderId: string;
   readonly end: ParcelEnd;
   readonly endedAt: Date;
+  readonly recordedAt: Date;
   readonly source: ParcelEventSource;
   readonly rawStatus: string | null;
   readonly actorId: number | null;
@@ -48,10 +49,11 @@ export interface ParcelEnds {
   ): Promise<{ readonly endedAt: Date } | null>;
 }
 
-export type HeardWord = Pick<ParcelHistoryRow, 'parcelId' | 'rawStatus'> & { readonly recordedAt: Date };
+export type HeardRow = ParcelHistoryRow & { readonly recordedAt: Date };
+export type HeardWord = Pick<HeardRow, 'parcelId' | 'rawStatus' | 'recordedAt'>;
 
 export interface HeardOfParcel {
   wordsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<readonly HeardWord[]>;
-  inOrderHeard(scope: TenantScope, parcelId: string): Promise<readonly ParcelHistoryRow[]>;
+  inOrderHeard(scope: TenantScope, parcelId: string): Promise<readonly HeardRow[]>;
   lastSaidAt(scope: TenantScope, parcelId: string): Promise<Date | null>;
 }

@@ -24,6 +24,7 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secrets';
 import { PlatformWebhooksPlugin } from '@cod/plugin-platform-webhooks';
+import { ProfitPlugin } from '@cod/plugin-profit';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { RbacPlugin } from '@cod/plugin-rbac';
 import { SimulatorPlugin } from '@cod/plugin-simulator';
@@ -237,6 +238,7 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     ReturnsPlugin,
     InventoryPlugin,
     FinancePlugin,
+    ProfitPlugin,
     // After carriers and tracking, which get their adapters and their webhooks' events (P5.S4).
     ...CARRIER_ADAPTER_PLUGINS,
     SimulatorPlugin,

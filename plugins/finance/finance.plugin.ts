@@ -18,6 +18,7 @@ import { AdSpendController } from './api/costs/ad-spend.controller';
 import { ExchangeRatesController } from './api/costs/exchange-rates.controller';
 import { ExpenseEntriesController } from './api/costs/expense-entries.controller';
 import { ExpensesController } from './api/costs/expenses.controller';
+import { FixedCostsController } from './api/costs/fixed-costs.controller';
 import { SalariesController } from './api/costs/salaries.controller';
 import { CompensationsController } from './api/dues/compensations.controller';
 import { RefundsController } from './api/dues/refunds.controller';
@@ -29,8 +30,11 @@ import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { OutlookController } from './api/outlook/outlook.controller';
 import { TransactionsController } from './api/wallets/transactions.controller';
 import { WalletsController } from './api/wallets/wallets.controller';
+import { ExpenseNames } from './domain/ports/expense-names.port';
+import { FixedCosts } from './domain/ports/fixed-costs.port';
 import { FINANCE_KEYS } from './domain/ports/keys.port';
 import { LEDGER } from './domain/ports/ledger.port';
+import { OwedRefunds } from './domain/ports/owed-refunds.port';
 import { WALLETS } from './domain/ports/wallets.port';
 import { CarrierChargeEntryEntity } from './infrastructure/charges/carrier-charge-entry.entity';
 import { CHARGE_PROVIDERS } from './infrastructure/charges/charge.providers';
@@ -57,6 +61,7 @@ import { FinanceSignals } from './infrastructure/finance.signals';
 import { MEMBER_NAMES_PROVIDERS } from './infrastructure/member-names.providers';
 import { OUTLOOK_PROVIDERS } from './infrastructure/outlook/outlook.providers';
 import { FinancePartitions } from './infrastructure/partitions-bootstrap';
+import { StoresAdapter } from './infrastructure/stores.adapter';
 import { LedgerRepository } from './infrastructure/wallets/ledger.repository';
 import { STOCK_PURCHASE_PROVIDERS } from './infrastructure/wallets/stock-purchase.providers';
 import { WALLET_DESK_PROVIDERS } from './infrastructure/wallets/wallet-desk.providers';
@@ -75,6 +80,7 @@ const CONTROLLERS = [
   OutlookController,
   FinanceSettingsController,
   ExpensesController,
+  FixedCostsController,
   ExpenseEntriesController,
   SalariesController,
   AdSpendController,
@@ -135,7 +141,7 @@ const CONTROLLERS = [
   controllers: CONTROLLERS,
   configuration: configureExpensesProcessDue,
   dashboard: './dashboard/index.tsx',
-  exports: [FinanceSettingsRepository],
+  exports: [FinanceSettingsRepository, FinanceGate, FinanceDesk, ExpenseNames, FixedCosts, OwedRefunds, StoresAdapter],
   compatibility: '^3.8.0',
 })
 export class FinancePlugin implements NestModule {

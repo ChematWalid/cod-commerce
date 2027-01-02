@@ -12,7 +12,7 @@ export const INTAKE_TEST_KITS_RULE: IForbiddenRuleType = {
   from: {
     path: '^plugins/',
     pathNot:
-      '^plugins/(order-intake|order-ops/tests|distribution/tests|carriers/tests|tracking/tests|returns/tests|inventory/tests|finance/tests)/',
+      '^plugins/(order-intake|order-ops/tests|distribution/tests|carriers/tests|tracking/tests|returns/tests|inventory/tests|finance/tests|profit/tests)/',
   },
   to: { path: '^plugins/order-intake/tests/integration/' },
 };

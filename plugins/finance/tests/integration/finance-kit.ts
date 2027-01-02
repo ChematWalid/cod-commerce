@@ -70,8 +70,8 @@ export const financeTestEnvironment = (
     partitionedSchemas: [PARCEL_EVENT_SCHEMA, INVENTORY_MOVEMENT_SCHEMA, WALLET_TRANSACTION_SCHEMA],
   });
 
-export function financeKit(snowflakeWorkerId: number) {
-  const { server, adminClient } = financeTestEnvironment(snowflakeWorkerId);
+export function financeKit(snowflakeWorkerId: number, after?: VendureConfig['plugins']) {
+  const { server, adminClient } = financeTestEnvironment(snowflakeWorkerId, after);
   beforeAll(async () => {
     await server.init({ initialData: PLUGIN_TEST_INITIAL_DATA, customerCount: 0 });
     const { rawConnection } = server.app.get(TransactionalConnection);

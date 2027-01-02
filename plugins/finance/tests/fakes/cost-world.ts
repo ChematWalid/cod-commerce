@@ -58,6 +58,11 @@ export function costWorld() {
     settings: {
       returnFee: () => Promise.resolve(200),
       saveReturnFee: () => Promise.resolve(nextId()),
+      hasNoFixedCosts: () => Promise.resolve(settings.hasNoFixedCosts),
+      saveNoFixedCosts: (_tx, hasNoFixedCosts) => {
+        settings.hasNoFixedCosts = hasNoFixedCosts;
+        return Promise.resolve('900');
+      },
       forgetNoFixedCosts: () => {
         settings.hasNoFixedCosts = false;
         return Promise.resolve();

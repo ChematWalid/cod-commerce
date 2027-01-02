@@ -45,6 +45,7 @@ const DECLARED_KEYS = {
   'GET /finance/outlook': ['finance.wallets.view'],
   'GET /finance/settings': ['finance.carrier-cash.view'],
   'PUT /finance/settings': ['finance.settings.edit'],
+  'PUT /finance/health/fixed-costs': ['finance.expenses.add'],
   'GET /expenses': ['finance.expenses.view'],
   'POST /expenses': ['finance.expenses.add'],
   'PATCH /expenses/:id': ['finance.expenses.edit', 'finance.expenses.correct'],

@@ -8,7 +8,7 @@ import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In, IsNull, Not } from 'typeorm';
 import type { ParcelHistory, ParcelHistoryRow, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
-import type { HeardOfParcel, HeardWord } from '../domain/ports/parcel-ends.port';
+import type { HeardOfParcel, HeardRow, HeardWord } from '../domain/ports/parcel-ends.port';
 import { ParcelEventKeyEntity } from './parcel-event-key.entity';
 import { ParcelEventEntity } from './parcel-event.entity';
 
@@ -40,9 +40,9 @@ export class ParcelHistoryRepository implements ParcelHistory, HeardOfParcel {
     return rows as ParcelHistoryRow[];
   }
 
-  async inOrderHeard(scope: TenantScope, parcelId: string): Promise<ParcelHistoryRow[]> {
+  async inOrderHeard(scope: TenantScope, parcelId: string): Promise<HeardRow[]> {
     const rows = await this.events.find(scope, { where: { parcelId }, order: { recordedAt: 'ASC', id: 'ASC' } });
-    return rows as ParcelHistoryRow[];
+    return rows as HeardRow[];
   }
 
   wordsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<HeardWord[]> {
@@ -59,7 +59,9 @@ export class ParcelHistoryRepository implements ParcelHistory, HeardOfParcel {
     return row?.occurredAt ?? null;
   }
 
-  async append(scope: TenantScope, row: ParcelHistoryRow): Promise<void> {
-    await this.events.insert(scope, { ...row, id: this.ids.next(), recordedAt: new Date() });
+  async append(scope: TenantScope, row: ParcelHistoryRow): Promise<Date> {
+    const recordedAt = new Date();
+    await this.events.insert(scope, { ...row, id: this.ids.next(), recordedAt });
+    return recordedAt;
   }
 }

@@ -33,7 +33,7 @@ async function seedMissingUnits(seed: TrackingSeed, business: BusinessWorld) {
     returnId,
   ]);
   if (missing === undefined) throw new Error('the processed return misses no units');
-  return { ...carriers, missingId: missing.id };
+  return { ...carriers, missingId: missing.id, soldVariantId: variantId };
 }
 
 async function productIdOf({ sql }: TrackingSeed, variantId: string): Promise<string> {

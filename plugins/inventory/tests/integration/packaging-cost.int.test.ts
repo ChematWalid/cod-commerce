@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
-import { packagingCostSql } from '../../index';
+import { packagingCostSql, stockLostSql } from '../../index';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { packagingKit } from './packaging-kit';
 import { returnStockKit } from './return-stock-kit';
@@ -87,6 +87,33 @@ describe('what packaging costs the profit', { timeout: TEST_TIMEOUT_MS }, () => 
     await kit.undispatched(takenBack.order, takenBack.parcelId);
 
     for (const { order } of [out, back, takenBack]) expect(await costsOf(order)).toEqual([]);
+  });
+
+  it('is no stock lost, whatever became of the parcel, and packaging written off by hand is that alone', async () => {
+    const stockLost = async () => {
+      const ofShelf = stockLostSql({ business: '$1', from: '$2', before: '$3' });
+      const [sum] = await kit.sql<{ amount: string | null }>(
+        `SELECT SUM(amount)::text AS amount FROM (${ofShelf}) lost`,
+        [...[kit.a().businessId, '-infinity', 'infinity']],
+      );
+      return Number(sum?.amount ?? 0);
+    };
+    const { variantId, box } = await boxed('Followed, and written off');
+    const before = await stockLost();
+    const { order: delivered } = await ended(variantId, 'delivered');
+    const { order: back } = await ended(variantId, 'returned');
+    await kit.cameBack(back, 2, { arrived: 2, damaged: 2 });
+    const { order: lost, parcelId } = await kit.sentAndHeard(variantId, 1);
+    await kit.markLost(parcelId);
+    await kit.consume(lost);
+    const followed = await stockLost();
+
+    await stock.asOwnerOf(kit.a());
+    const thrownAway = await stock.adjustPackaging(box, { delta: -2, reason: 'damaged' });
+
+    expect(thrownAway.status, thrownAway.text).toBe(204);
+    expect([followed - before, (await stockLost()) - followed]).toEqual([0, -100]);
+    for (const order of [delivered, back, lost]) expect(await costsOf(order)).toMatchObject([{ amount: -50 }]);
   });
 
   it("is never another business's, and names its store and its line", async () => {

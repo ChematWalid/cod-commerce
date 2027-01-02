@@ -20,6 +20,7 @@ import { KEY_OF_NO_ORDER_HELD, OPEN_CHARGES } from '../isolation/finance-collect
 import { SWEPT_DAY } from '../isolation/finance-costs-sweep';
 import { FINANCE_SWEEP, once } from '../isolation/finance-operations';
 import { type FinanceRows, UNKNOWN_FINANCE_ROWS } from '../isolation/finance-rows';
+import { PROFIT_SWEEP } from '../isolation/profit-operations';
 import type { Sql } from './support/p5-sweep-checks';
 import { describeP5Sweep } from './support/p5-sweep-suite';
 import { E2E_PORTS } from './support/ports';
@@ -76,7 +77,7 @@ describeP5Sweep<FinanceRows>(
   {
     suite: 'p6-finance-isolation',
     port: E2E_PORTS.p6FinanceIsolation,
-    sweep: FINANCE_SWEEP,
+    sweep: [...FINANCE_SWEEP, ...PROFIT_SWEEP],
     grants: [
       'finance.wallets.view',
       'finance.wallets.manage',
@@ -95,6 +96,7 @@ describeP5Sweep<FinanceRows>(
       'finance.compensations.record',
       'finance.compensations.correct',
       'finance.expenses.view',
+      'finance.profit.view',
       'finance.expenses.add',
       'finance.expenses.edit',
       'finance.expenses.correct',

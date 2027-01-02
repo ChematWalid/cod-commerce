@@ -1,5 +1,6 @@
 export interface FinanceRows {
   readonly businessId: string;
+  readonly storeId: string;
   readonly walletId: string;
   readonly walletName: string;
   readonly otherWalletId: string;
@@ -9,7 +10,6 @@ export interface FinanceRows {
   readonly collectionId: string;
   readonly refundId: string;
   readonly compensationId: string;
-  readonly storeId: string;
   readonly expenseId: string;
   readonly expenseEntryId: string;
   readonly salaryEntryId: string;
@@ -19,6 +19,7 @@ export interface FinanceRows {
 
 export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
   businessId: '9007199254740901',
+  storeId: '9007199254740919',
   walletId: '9007199254740903',
   walletName: 'no such wallet',
   otherWalletId: '9007199254740905',
@@ -28,7 +29,6 @@ export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
   collectionId: '9007199254740913',
   refundId: '9007199254740915',
   compensationId: '9007199254740917',
-  storeId: '9007199254740919',
   expenseId: '9007199254740921',
   expenseEntryId: '9007199254740923',
   salaryEntryId: '9007199254740927',

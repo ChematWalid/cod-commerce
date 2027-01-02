@@ -47,6 +47,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     reopenLocation: (id: string) => rest('POST', pathOf(L.reopen, id)),
     transfer: (body: object, key?: string) => once(L.transfer, body, key),
     settleMissing: (id: string, body: object, key?: string) => once(pathOf(R.settleMissing, id), body, key),
+    fillCosts: (body: object, key?: string) => once(R.fillOrderCosts, body, key),
     packagings: () => rest('GET', P.all),
     addPackaging: (body: object, key?: string) => once(P.all, body, key),
     editPackaging: (id: string, body: object) => rest('PATCH', pathOf(P.one, id), body),

@@ -27,6 +27,7 @@ export const FINANCE_KEYS_OF = {
   correctAdSpend: 'finance.ad-spend.correct',
   editRates: 'finance.exchange-rates.edit',
   correctRates: 'finance.exchange-rates.correct',
+  viewProfit: 'finance.profit.view',
   viewSalaries: 'team.salaries.view',
   viewBuyPrices: 'inventory.buy-prices',
 } as const satisfies Record<string, PermissionKey>;

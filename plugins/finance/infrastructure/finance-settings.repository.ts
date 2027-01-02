@@ -25,16 +25,31 @@ export class FinanceSettingsRepository implements FinanceSettings {
     return (await this.settings.findOne(scope, {}))?.returnFee ?? FINANCE_DEFAULTS.returnFee;
   }
 
-  async saveReturnFee(tx: TenantScope, returnFee: number): Promise<string> {
-    const saved = { returnFee, updatedAt: new Date() };
-    await this.settings.insertAbsent(tx, [{ id: this.ids.next(), ...saved }]);
-    await this.settings.update(tx, {}, saved);
-    const row = await this.settings.findOne(tx, {});
-    if (row === null) throw new FinanceSettingsMissingError();
-    return row.id;
+  saveReturnFee(tx: TenantScope, returnFee: number): Promise<string> {
+    return this.save(tx, { returnFee });
+  }
+
+  async hasNoFixedCosts(scope: TenantScope): Promise<boolean> {
+    return (await this.settings.findOne(scope, {}))?.hasNoFixedCosts ?? false;
+  }
+
+  saveNoFixedCosts(tx: TenantScope, hasNoFixedCosts: boolean): Promise<string> {
+    return this.save(tx, { hasNoFixedCosts });
   }
 
   async forgetNoFixedCosts(tx: TenantScope): Promise<void> {
     await this.settings.update(tx, { hasNoFixedCosts: true }, { hasNoFixedCosts: false, updatedAt: new Date() });
+  }
+
+  private async save(
+    tx: TenantScope,
+    change: Partial<Pick<FinanceSettingsEntity, 'returnFee' | 'hasNoFixedCosts'>>,
+  ): Promise<string> {
+    const saved = { ...change, updatedAt: new Date() };
+    await this.settings.insertAbsent(tx, [{ id: this.ids.next(), ...FINANCE_DEFAULTS, ...saved }]);
+    await this.settings.update(tx, {}, saved);
+    const row = await this.settings.findOne(tx, {});
+    if (row === null) throw new FinanceSettingsMissingError();
+    return row.id;
   }
 }
