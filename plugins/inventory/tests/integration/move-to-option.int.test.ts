@@ -15,7 +15,8 @@ const kit = orderStockKit(suite, dispatching, orders);
 const stock = stockApiKit(dispatching);
 const reads = stockReadsKit(dispatching);
 
-const SIZES = { optionGroups: [{ name: 'Size', values: ['S', 'M', 'L'] }] };
+const VALUES = ['S', 'M', 'L'];
+const SIZES = { optionGroups: [{ name: 'Size', values: VALUES }] };
 const MAY_ADJUST: readonly PermissionKey[] = ['inventory.stock.adjust', 'inventory.stock.view'];
 
 describe('moving units to another option of the product', { timeout: TEST_TIMEOUT_MS }, () => {
@@ -23,14 +24,10 @@ describe('moving units to another option of the product', { timeout: TEST_TIMEOU
   beforeEach(() => stock.asOwnerOf(a()));
 
   const shirtIn = async (title: string, ...quantities: readonly { quantity: number; price?: number }[]) => {
-    const { productId } = await stock.productOf(title, SIZES);
-    const variants = await kit.sql<{ id: string }>(
-      'SELECT id::text FROM product_variant WHERE "productId" = $1 ORDER BY id',
-      [productId],
-    );
+    const { idOf } = await stock.productOf(title, SIZES);
     const items = [];
     for (const [index, goods] of quantities.entries()) {
-      items.push(await stock.counted({ variantId: variants[index]?.id ?? '', ...goods }));
+      items.push(await stock.counted({ variantId: idOf(VALUES[index] ?? ''), ...goods }));
     }
     return items;
   };
@@ -105,17 +102,57 @@ describe('moving units to another option of the product', { timeout: TEST_TIMEOU
 
   it('is refused between two buy prices, which only a member who may see them reads', async () => {
     const { small, medium } = await sizesOf('Two prices', { quantity: 40, price: 900 }, { quantity: 10, price: 1_000 });
+    await dispatching.api().asMember(a(), [...MAY_ADJUST]);
     const before = await stock.writtenIn(a());
     const move = () => stock.moveToOption(small.id, { toVariantId: medium.variantId, quantity: 40 });
 
-    const asOwner = await move();
-    await dispatching.api().asMember(a(), [...MAY_ADJUST]);
     const asMember = await move();
+    await stock.asOwnerOf(a());
+    const asOwner = await move();
 
     const refused = { status: 409, code: C.OPTION_PRICES_DIFFER };
     expect(refusalOf(asOwner)).toEqual({ ...refused, prices: { from: 900, to: 1_000 } });
     expect(refusalOf(asMember)).toEqual({ ...refused, prices: undefined });
     expect(await stock.writtenIn(a())).toEqual(before);
+  });
+
+  it.each([
+    ['900', { quantity: 5, price: 900 }, C.OPTION_PRICES_DIFFER, 900],
+    ['no price', { quantity: 5 }, C.OPTION_PRICE_MISSING, null],
+  ] as const)(
+    'leaves 3 on the road at 1,000 alone when the units that come have %s',
+    async (given, goods, code, from) => {
+      const { small, medium } = await sizesOf(`On the road, ${given}`, goods, { quantity: 3, price: 1_000 });
+      const order = await kit.ordered(medium.variantId, 3);
+      await kit.handed(order);
+      await kit.consume(order);
+      const before = await stock.writtenIn(a());
+
+      const answer = await stock.moveToOption(small.id, { toVariantId: medium.variantId, quantity: 5 });
+
+      expect(refusalOf(answer)).toEqual({ status: 409, code, prices: { from, to: 1_000 } });
+      expect(await stock.writtenIn(a())).toEqual(before);
+      expect(await goodsOf(`On the road, ${given}`)).toEqual([
+        ['L', 0, 0, null],
+        ['M', 0, 0, 1_000],
+        ['S', 5, 0, from],
+      ]);
+    },
+  );
+
+  it('brings 40 and 10 at 900 together as 50, worth 45,000', async () => {
+    const before = BigInt((await reads.summary()).onShelf.value ?? 0);
+    const { small, medium } = await sizesOf('Together', { quantity: 40, price: 900 }, { quantity: 10, price: 900 });
+
+    const answer = await stock.moveToOption(small.id, { toVariantId: medium.variantId, quantity: 40 });
+
+    expect(answer.status, answer.text).toBe(204);
+    expect(await goodsOf('Together')).toEqual([
+      ['L', 0, 0, null],
+      ['M', 50, 0, 900],
+      ['S', 0, 0, 900],
+    ]);
+    expect(BigInt((await reads.summary()).onShelf.value ?? 0) - before).toBe(45_000n);
   });
 
   it('names no option of another business or store, and needs the key of adjustments', async () => {

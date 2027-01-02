@@ -1,4 +1,4 @@
-import { type Snowflake, toSnowflake } from '@cod/shared';
+import { INVENTORY_ERROR_CODES as C, type Snowflake, toSnowflake } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NotEnoughOnShelfError, StockItemNotFoundError } from '../../domain/errors';
 import { OptionNotCountedError, OptionRemovedError } from '../../domain/option-errors';
@@ -6,6 +6,8 @@ import { MAIN_LOCATION } from '../fakes/location-rows';
 import { OptionWorld } from '../fakes/option-world';
 
 const PRODUCT = '9';
+const OTHER_PRICE = C.OPTION_PRICES_DIFFER;
+const MISSING_PRICE = C.OPTION_PRICE_MISSING;
 
 describe('moving units to another option', () => {
   let world: OptionWorld;
@@ -20,6 +22,8 @@ describe('moving units to another option', () => {
     await world.add({ variantId, quantity, ...(price === undefined ? {} : { price }) });
     return world.itemOf(variantId).id;
   };
+  const setLevel = (variantId: string, level: { onHand?: number; allocated?: number }) =>
+    world.shelf.set(variantId, { onHand: 0, allocated: 0, isCounted: true, ...level });
   const goodsOf = (variantId: string) => {
     const { unitCost, damagedQty } = world.itemOf(variantId);
     return [world.shelf.get(variantId)?.onHand, damagedQty, unitCost];
@@ -113,6 +117,27 @@ describe('moving units to another option', () => {
 
     expect(goodsOf(medium)).toEqual([40, 0, 900]);
     expect(world.movements.slice(-2).map(({ previousUnitCost }) => previousUnitCost)).toEqual([undefined, 1_000]);
+  });
+
+  it.each<[string, number | undefined, string, (id: string) => void]>([
+    ['no price, M 3 on the road', undefined, MISSING_PRICE, (id) => world.withCarrier.set(id, 3)],
+    ['no price, M none anywhere', undefined, MISSING_PRICE, () => undefined],
+    ['900, M 3 on the road', 900, OTHER_PRICE, (id) => world.withCarrier.set(id, 3)],
+    ['900, M 3 missing', 900, OTHER_PRICE, (id) => world.missing.set(id, 3)],
+    ['900, M 3 held for an order', 900, OTHER_PRICE, (id) => setLevel(id, { allocated: 3 })],
+    ['900, M 2 below 0', 900, OTHER_PRICE, (id) => setLevel(id, { onHand: -2 })],
+  ])('leaves the 1,000 of M alone and is refused when S has %s', async (_case, price, code, given) => {
+    const shirt = await counted(small, 40, price);
+    await counted(medium, 1, 1_000);
+    await world.adjust(world.itemOf(medium).id, { delta: -1, reason: 'theft_or_loss' });
+    given(medium);
+    world.movements.length = 0;
+
+    const moving = world.moveToOption(shirt, { toVariantId: medium, quantity: 40 });
+
+    await expect(moving).rejects.toMatchObject({ code, prices: { from: price ?? null, to: 1_000 } });
+    expect([world.itemOf(medium).unitCost, goodsOf(small)[0]]).toEqual([1_000, 40]);
+    expect(world.movements).toEqual([]);
   });
 
   it('stays at its location, and takes no more than stands there', async () => {

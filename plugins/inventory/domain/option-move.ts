@@ -13,10 +13,9 @@ export const unitsMoved = ({ quantity, damaged }: MoveToOptionBody): readonly Mo
     { reason: MOVED_TO_OPTION, bucket: 'damaged', quantity: damaged } as const,
   ].filter((moved) => moved.quantity > 0);
 
-interface OptionGoods {
-  readonly onHand: number;
-  readonly damaged: number;
-}
+export type OptionUnits = Readonly<Record<'onHand' | 'damaged' | 'held' | 'withCarrier' | 'missing', number>>;
 
-export const keepsTheValue = ({ from, to }: OptionPrices, { onHand, damaged }: OptionGoods): boolean =>
-  from === to || (onHand === 0 && damaged === 0);
+const hasNone = (units: OptionUnits): boolean => Object.values(units).every((count) => count === 0);
+
+export const keepsTheValue = ({ from, to }: OptionPrices, units: OptionUnits): boolean =>
+  from === to || (from !== null && hasNone(units));

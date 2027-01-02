@@ -25,6 +25,12 @@ export interface JournalRow {
   readonly note: string | null;
 }
 
+interface MadeProduct {
+  readonly productId: string;
+  readonly variantId: string;
+  readonly idOf: (...optionValues: string[]) => string;
+}
+
 export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
   const rest = (
     method: 'GET' | 'POST' | 'PATCH',
@@ -88,11 +94,16 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     return String(answer.body['id']);
   };
 
-  const productOf = async (title: string, more: object = {}): Promise<{ productId: string; variantId: string }> => {
+  const productOf = async (title: string, more: object = {}): Promise<MadeProduct> => {
     const answer = await rest('POST', '/catalog/products', { title, status: 'active', price: 2500, ...more });
     expect(answer.status, answer.text).toBe(201);
-    const product = answer.body['product'] as { id: string; variants: { id: string }[] };
-    return { productId: product.id, variantId: product.variants[0]?.id ?? '' };
+    const product = answer.body['product'] as { id: string; variants: { id: string; optionValues: string[] }[] };
+    const idOf = (...values: string[]): string => {
+      const made = product.variants.find(({ optionValues }) => optionValues.join() === values.join());
+      if (made === undefined) throw new Error(`${title} has no option ${values.join()}`);
+      return made.id;
+    };
+    return { productId: product.id, variantId: product.variants[0]?.id ?? '', idOf };
   };
 
   const journalOf = (variantId: string): Promise<JournalRow[]> =>

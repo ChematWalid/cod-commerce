@@ -2,9 +2,11 @@ import type { MoveToOptionBody, TenantScope } from '@cod/shared';
 import { assertShelfHolds } from '../domain/adjustment';
 import { StockItemNotFoundError } from '../domain/errors';
 import { OptionNotCountedError, OptionPricesDifferError, OptionRemovedError } from '../domain/option-errors';
-import { keepsTheValue, unitsMoved } from '../domain/option-move';
+import { keepsTheValue, type OptionUnits, unitsMoved } from '../domain/option-move';
 import type { MovementDraft } from '../domain/ports/movement-recorder.port';
+import type { OpenMissingUnits } from '../domain/ports/missing-units.port';
 import type { StockCaller, StockDeskPorts, StockRequest } from '../domain/ports/stock-desk.port';
+import type { GoodsAtCarriers } from '../domain/ports/stock-reads.port';
 import { type KeptItem, lockKeptItems, variantOf } from './counted-item';
 import { claimRequest } from './repeated-request';
 import type { StockItemWriter } from './stock-item-writer';
@@ -12,6 +14,8 @@ import type { StockItemWriter } from './stock-item-writer';
 export interface OptionMovePorts extends StockDeskPorts {
   readonly movements: { record(scope: TenantScope, draft: MovementDraft): Promise<void> };
   readonly writer: Pick<StockItemWriter, 'adjusted'>;
+  readonly goods: GoodsAtCarriers;
+  readonly missing: OpenMissingUnits;
   readonly now: () => Date;
 }
 
@@ -59,13 +63,22 @@ export class MoveToOptionService {
   }
 
   private async takePrice(caller: StockCaller, { source, target }: OptionPair, seesPrices: boolean): Promise<void> {
-    const { variantId, damagedQty: damaged } = target.item;
     const prices = { from: source.item.unitCost, to: target.item.unitCost };
-    const onHand = (await this.ports.shelf.levelsOf(caller.scope, [variantId])).get(variantId)?.onHand ?? 0;
-    if (!keepsTheValue(prices, { onHand, damaged })) {
+    if (!keepsTheValue(prices, await this.unitsOf(caller, target))) {
       throw new OptionPricesDifferError(prices, seesPrices ? prices : undefined);
     }
     if (prices.from !== prices.to) await this.ports.items.change(caller, target.item.id, { unitCost: prices.from });
+  }
+
+  private async unitsOf(
+    caller: StockCaller,
+    { item: { variantId, damagedQty: damaged } }: KeptItem,
+  ): Promise<OptionUnits> {
+    const { shelf, goods, missing } = this.ports;
+    const levels = (await shelf.levelsOf(caller.scope, [variantId])).get(variantId);
+    const withCarrier = (await goods.atCarrierOf(caller.scope, [caller.storeId])).get(variantId) ?? 0;
+    const { onHand = 0, allocated: held = 0 } = levels ?? {};
+    return { onHand, damaged, held, withCarrier, missing: await missing.openUnitsOf(caller, variantId) };
   }
 
   private async record(
