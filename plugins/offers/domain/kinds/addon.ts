@@ -55,8 +55,8 @@ function addonLinesOf(input: KindInput<AddonConfig>, parentVariantId: string | n
     const quantity = Math.min(item.quantity, left);
     left -= quantity;
     if (quantity === 0) return [];
-    const { variantId, productId, originalPrice, collectionIds } = item;
-    const unitPrice = addonPriceOf(config.price, originalPrice);
+    const { variantId, productId, originalPrice, collectionIds, agreedUnitPrice } = item;
+    const unitPrice = agreedUnitPrice ?? addonPriceOf(config.price, originalPrice);
     const key = addonLineKey(variantId, offer.id);
     return [
       {

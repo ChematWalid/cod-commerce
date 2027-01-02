@@ -1392,6 +1392,10 @@ msgid "order-ops.form-total-changed-title"
 msgstr "The total changed"
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-no-price-today"
+msgstr "Can't compare with today's prices: a product in this order is no longer sold."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-total-changed-body"
 msgstr "Nothing was placed. Check the new total, then confirm again."
 
@@ -1417,7 +1421,7 @@ msgstr "Calculating the total…"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-unavailable"
-msgstr "Remove the products that are not available today to continue."
+msgstr "Change or remove the products that are not available today to continue."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-delivery"
@@ -1580,8 +1584,12 @@ msgid "order-ops.idempotency-claim-unfinished"
 msgstr "The order is still being placed. Wait a moment, then check the orders list before trying again."
 
 #. js-lingui-explicit-id
+msgid "order-ops.edit-delivery-unpriced"
+msgstr "The store no longer delivers to this place, so this change leaves the delivery without a price. Type a delivery price, choose another place, or keep the order as it was."
+
+#. js-lingui-explicit-id
 msgid "order-ops.edit-variant-unavailable"
-msgstr "A product of this order is no longer available. Remove it to continue."
+msgstr "A product of this order is no longer sold. Go back to the number that was ordered, or remove it."
 
 #. js-lingui-explicit-id
 msgid "order-ops.upsell-title"

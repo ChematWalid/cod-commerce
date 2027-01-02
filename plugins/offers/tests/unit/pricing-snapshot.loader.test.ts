@@ -11,6 +11,7 @@ import type { SnapshotRequest } from '../../domain/ports/pricing-snapshot-source
 import { UNRESOLVED_SHIPPING } from '../../domain/snapshot';
 import { UnitPriceRegistry } from '../../application/unit-price.registry';
 import { OfferKindRegistry } from '../../domain/engine/kind-registry';
+import { NOTHING_HELD } from '../../domain/kept-lines';
 import { BUILT_IN_OFFER_KINDS } from '../../domain/kinds';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import type { ShippingQuoteInput } from '../../domain/ports/shipping-quote.port';
@@ -55,6 +56,7 @@ const aSnapshotRequest = (overrides: Partial<SnapshotRequest> = {}): SnapshotReq
   codes: [],
   addons: [],
   acceptedContents: [],
+  held: NOTHING_HELD,
   ...overrides,
 });
 

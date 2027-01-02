@@ -40,6 +40,7 @@
 
 **Read first**
 - docs/roadmap/plans/P6.S1-plan.md (executable plan)
+- docs/roadmap/plans/P6.S1-7b-plan.md (executable plan, issue 809)
 - `CLAUDE.md` (repo root; session procedure) and this session's plan in `docs/roadmap/plans/` once written.
 - `docs/roadmap/CONTRIBUTING.md`; handoffs `P5.S3.md`, `P5.S1.md` (`StockAvailability` port), `P4.S1.md` (`PreConfirmCheck` registry)
 - `docs/research/data-model.md`: "Inventory" (batch endpoint, Inventory, Movement, reasons, KPI tiles, Add Stock UI, "stock is only tracked once a product has inventory")

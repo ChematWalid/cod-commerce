@@ -20,7 +20,7 @@ function evaluateQuantity(input: KindInput<QuantityConfig>): OfferOutcome {
   const tier = tierFor(config, piecesOf(lines));
   if (tier === undefined) return { kind: 'skip', reason: 'no_tier_reached' };
   const discounts = lines.map((line) => ({ line, perUnit: unitDiscountAtTier(config, tier, line) }));
-  return lineOutcome(discounts, tier.freeDelivery ? delivery.baseFee + delivery.overweightFee : null);
+  return lineOutcome(discounts, tier.freeDelivery ? delivery : null);
 }
 
 /** A preview cart of `pieces` pieces of the matched product, without get line or add-on. */

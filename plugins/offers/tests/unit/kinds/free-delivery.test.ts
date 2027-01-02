@@ -28,7 +28,7 @@ describe('freeDeliveryCalculator', () => {
     const outcome = freeDeliveryCalculator.evaluate(input);
 
     // Assert
-    expect(outcome).toEqual({ kind: 'delivery', value: 800 });
+    expect(outcome).toEqual({ kind: 'delivery', value: 800, waivesUnknownFee: false });
   });
 
   it('waives from 3 pieces', () => {
@@ -39,7 +39,7 @@ describe('freeDeliveryCalculator', () => {
     const outcome = freeDeliveryCalculator.evaluate(input);
 
     // Assert
-    expect(outcome).toEqual({ kind: 'delivery', value: 800 });
+    expect(outcome).toEqual({ kind: 'delivery', value: 800, waivesUnknownFee: false });
   });
 
   it('skips at 2 pieces with min_not_met and suggests one more piece', () => {
@@ -100,7 +100,7 @@ describe('freeDeliveryCalculator', () => {
     const outcome = freeDeliveryCalculator.evaluate(input);
 
     // Assert
-    expect(outcome).toEqual({ kind: 'delivery', value: 1_000 });
+    expect(outcome).toEqual({ kind: 'delivery', value: 1_000, waivesUnknownFee: false });
   });
 
   it('waives nothing when the delivery is unresolved', () => {
@@ -111,7 +111,7 @@ describe('freeDeliveryCalculator', () => {
     const outcome = freeDeliveryCalculator.evaluate(input);
 
     // Assert
-    expect(outcome).toEqual({ kind: 'delivery', value: 0 });
+    expect(outcome).toEqual({ kind: 'delivery', value: 0, waivesUnknownFee: false });
   });
 
   it('is a delivery-class calculator at the delivery stage', () => {

@@ -21,7 +21,7 @@ export interface ColourPack {
 
 const COLOURS = ['Red', 'Blue'] as const;
 
-async function createProduct(page: Page, input: object): Promise<MadeProduct> {
+export async function createProduct(page: Page, input: object): Promise<MadeProduct> {
   const { createCatalogProduct } = await adminApi<{ createCatalogProduct: { product: MadeProduct } }>(
     page,
     `mutation ($input: CreateCatalogProductInput!) {

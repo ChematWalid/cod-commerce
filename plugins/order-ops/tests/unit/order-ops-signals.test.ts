@@ -74,10 +74,12 @@ describe('order flow signals (issue 507)', () => {
   });
 
   it.each([
-    [0, 'ok', 'same'],
-    [300, 'ok', 'changed'],
-    [300, 'stale_409', 'stale_409'],
-  ])('counts a re-price of drift %i ending %s as %s and records the drift', (drift, outcome, repriced) => {
+    [0, 'ok', 'same', [[{}, 0]]],
+    [300, 'ok', 'changed', [[{}, 300]]],
+    [300, 'stale_409', 'stale_409', [[{}, 300]]],
+    ['no_price_today' as const, 'ok', 'no_price_today', []],
+    ['no_price_today' as const, 'stale_409', 'stale_409', []],
+  ])('counts a re-price of drift %s ending %s as %s and records %j', (drift, outcome, repriced, drifts) => {
     // Arrange
     const { signals, recorded } = recordingSignals();
     vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
@@ -87,7 +89,7 @@ describe('order flow signals (issue 507)', () => {
 
     // Assert
     expect(countsOf(recorded, M.reprices)).toEqual([[{ outcome: repriced }, 1]]);
-    expect(countsOf(recorded, M.repriceDrift)).toEqual([[{}, drift]]);
+    expect(countsOf(recorded, M.repriceDrift)).toEqual(drifts);
   });
 
   it('logs a drifted re-price by its amount only', () => {

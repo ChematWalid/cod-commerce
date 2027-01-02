@@ -36,12 +36,12 @@ export const orderEditAdminApiSchema = gql`
     contents: [CodOrderPackedUnits!]
   }
 
-  "An edit at today's prices: \`delta\` and \`drift\` from the stored total, \`fields\` the i18n ids of what changes."
+  "An edit at today's prices: \`delta\` and \`drift\` from the stored total, \`fields\` the i18n ids of what changes; \`before\` and \`drift\` are null when the stored cart has no price today."
   type CodOrderEditPreview {
-    before: CodOrderTotals!
+    before: CodOrderTotals
     after: CodOrderTotals!
     delta: Int!
-    drift: Int!
+    drift: Int
     lines: [CodOrderEditPreviewLine!]!
     fields: [String!]!
   }

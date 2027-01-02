@@ -28,6 +28,8 @@ import type {
 import type { OrderEditCaller } from '../../application/edit/edit-request';
 import type { EditItem, NewEditItem, RecordedPack, StoredEditItem } from '../../domain/edit/cart';
 import type { OrderTimelineEntry, OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { aQuote, aQuoteLine } from './quote-fakes';
 
 export const anEditCaller = (over: Partial<OrderEditCaller> = {}): OrderEditCaller => ({
@@ -153,6 +155,9 @@ export class InMemoryEditPorts
   manualDiscount = 0;
   shipping = 600;
   lineProblems: LineProblem[] = [];
+  hasPriceToday = true;
+  hasDeliveryPrice = true;
+  deletedVariantIds: readonly string[] = [];
   readonly writes: string[] = [];
   readonly requests: RepriceRequest[] = [];
   readonly saved: { fields: EditedOrderFields; items: readonly NewEditItem[] | null }[] = [];
@@ -205,8 +210,9 @@ export class InMemoryEditPorts
     if (lineProblems.length > 0) return Promise.resolve({ available: false, lineProblems });
     return Promise.resolve({
       available: true,
-      before: this.priced(request.current),
+      before: this.hasPriceToday ? this.priced(request.current) : null,
       after: this.priced(request.next),
+      hasDeliveryPrice: this.hasDeliveryPrice,
       quoteDiscounts: '[]',
       appliedOffers: [{ offerId: '501' }],
       buyerOrdersBefore: request.buyerOrdersBefore,
@@ -232,6 +238,11 @@ export class InMemoryEditPorts
   lockStock(): Promise<void> {
     this.writes.push('lock-stock');
     return Promise.resolve();
+  }
+
+  assertCanGain(_scope: TenantScope, _storeId: string, variantIds: Iterable<string>): Promise<void> {
+    const isRefused = [...variantIds].some((variantId) => this.deletedVariantIds.includes(variantId));
+    return isRefused ? Promise.reject(new OrderEditRefusedError(C.EDIT_VARIANT_UNAVAILABLE)) : Promise.resolve();
   }
 
   lock(_scope: TenantScope, _storeId: string, _orderId: string, forUpdate: boolean): Promise<LockedOrder> {

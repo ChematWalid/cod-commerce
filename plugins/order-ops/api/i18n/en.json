@@ -47,6 +47,7 @@
     "order-ops-idempotency-claim-unfinished": "This order is still being placed. Wait a moment and try again.",
     "order-ops-order-not-editable": "This order can no longer be changed: it has left for delivery, or it is closed.",
     "order-ops-nothing-to-edit": "Nothing was changed.",
+    "order-ops-edit-delivery-unpriced": "The store no longer delivers to this place, so this change leaves the delivery without a price. Type a delivery price, choose another place, or keep the order as it was.",
     "order-ops-edit-variant-unavailable": "Some products of this order are unavailable now.",
     "order-ops-order-total-changed": "The total changed since you checked it. Review the new total and save again.",
     "order-ops-edit-payment-locked": "This order's payment is already settled, so its total cannot change.",
