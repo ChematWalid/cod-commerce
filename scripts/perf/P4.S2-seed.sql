@@ -23,7 +23,7 @@ SELECT s.business, s.store, s.g, s.g, s.number, s.status, false,
     s.product_names)),
   floor(s.r_phone * 3)::int,
   CASE WHEN s.r_offer < 0.1
-    THEN jsonb_build_array(jsonb_build_object('offerId', (s.business * 100 + 1)::text, 'code', 'PROMO' || (1 + floor(s.r_offer * 50)::int)))
+    THEN jsonb_build_array(jsonb_build_object('offerId', (s.business * 100 + 1)::text, 'amount', 500, 'code', 'PROMO' || (1 + floor(s.r_offer * 50)::int)))
     ELSE '[]'::jsonb END,
   CASE WHEN s.r_custom < 0.02 THEN s.business * 10 + 1 + floor(s.r_custom * 150)::int % 3 END,
   CASE WHEN s.status = 'Cancelled' THEN s.business * 10 + 1 END,

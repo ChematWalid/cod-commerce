@@ -44,6 +44,7 @@ import { CodOrderItemComponentRepository } from './cod-order-item-component.repo
 import { VendurePackedProducts } from './packed-products.reader';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
 import { OffersBuyerHistoryAdapter } from './offers-buyer-history.adapter';
+import { OffersPerformanceAdapter } from './offers-performance.adapter';
 import { OffersIntakePricing } from './offers-pricing.adapter';
 import { OffersOrderUsage } from './offer-usage.adapter';
 import { TenancyOrderNumbers } from './order-number.adapter';
@@ -114,6 +115,7 @@ const ADAPTERS: Provider[] = [
   CatalogOrderableProducts,
   TenancyStoreChannels,
   OffersBuyerHistoryAdapter,
+  OffersPerformanceAdapter,
   PgOrderCounter,
   TypeOrmCodOrderStore,
   CodOrderItemComponentRepository,

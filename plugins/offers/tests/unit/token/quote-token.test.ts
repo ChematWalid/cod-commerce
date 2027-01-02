@@ -208,7 +208,7 @@ describe('signQuote: gift lines', () => {
 
   it('round-trips a gift line entry', () => {
     // Arrange
-    const body = aBody({ t: 9_800, l: GIFT_LINES, o: [{ offerId: '7005' }] });
+    const body = aBody({ t: 9_800, l: GIFT_LINES, o: [{ offerId: '7005', amount: 4_900 }] });
 
     // Act
     const result = verifyQuoteToken(aVerifyInput(aToken(body)));
@@ -238,7 +238,7 @@ describe('signQuote: add-ons (D2506)', () => {
 
   it('signs a with offerId and a null parent', () => {
     // Arrange
-    const body = aBody({ t: 8_820 + 2_400, a: [ANY_ORDER_ADDON, RIDING_ADDON], o: [{ offerId: '7006' }] });
+    const body = aBody({ t: 8_820 + 2_400, a: [ANY_ORDER_ADDON, RIDING_ADDON], o: [{ offerId: '7006', amount: 0 }] });
 
     // Act
     const result = verifyQuoteToken(aVerifyInput(aToken(body)));

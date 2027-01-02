@@ -50,9 +50,9 @@ export class OfferReadController {
     });
   }
 
-  /** The offer's orders, delivered revenue and discount given (offers.view, D2514). */
+  /** The offer's orders, delivered revenue and discount given (analytics.view, D2514). */
   @Get(':id/stats')
-  @requirePermission(OFFER_PERMISSIONS.view)
+  @requirePermission(OFFER_PERMISSIONS.viewFigures)
   stats(@Ctx() ctx: RequestContext, @Param('id') id: string): Promise<OfferPerformance> {
     return restCall(() => this.actions.stats(ctx, id));
   }

@@ -6,9 +6,10 @@ import {
   type OfferPerformance,
   type OfferPreview,
   type OfferPreviewInput,
+  vendurePermissionName,
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import type { RequestContext } from '@vendure/core';
+import type { Permission, RequestContext } from '@vendure/core';
 import type { CodeInput } from '../domain/code-text';
 import { InvalidOfferConfigError, InvalidQuoteRequestError, OfferNotFoundError } from '../domain/errors';
 import type { OfferRecord, OfferSummaryRecord } from '../domain/offer-record';
@@ -17,6 +18,7 @@ import { asOperationContext, type OperationContext } from '../domain/ports/opera
 import type { StoreScope } from '../domain/store-scope';
 import { type OfferCodeDto, type OfferPageDto, type OfferViewDto, toCodeDto, toOfferViewDto } from './offer-dto';
 import { OfferReadUseCases, OfferWriteUseCases } from './offer-use-cases';
+import { OFFER_PERMISSIONS } from './permissions';
 import { fieldOf, idArgOf, offerInputOf, offerPatchOf, versionOf, withoutNullFields } from './request-body';
 import { scopeOf } from './store-scope-of';
 
@@ -24,10 +26,15 @@ import { scopeOf } from './store-scope-of';
 interface Caller {
   readonly op: OperationContext;
   readonly scope: StoreScope;
+  readonly seesFigures: boolean;
 }
 
 /** The tenant from the request (never from the path or body, D2518), for the use cases. */
-const callerOf = (ctx: RequestContext): Caller => ({ op: asOperationContext(ctx), scope: scopeOf(ctx) });
+const callerOf = (ctx: RequestContext): Caller => ({
+  op: asOperationContext(ctx),
+  scope: scopeOf(ctx),
+  seesFigures: ctx.userHasPermissions([vendurePermissionName(OFFER_PERMISSIONS.viewFigures) as unknown as Permission]),
+});
 
 /** A status move of the lifecycle use case (D2510, D2511). */
 type LifecycleMove = 'publish' | 'pause' | 'resume' | 'archive' | 'duplicate';
@@ -176,8 +183,9 @@ export class OfferActions {
     return view;
   }
 
-  /** The DTOs of `offers` with their performance, read in one call. */
+  /** The DTOs of `offers`, with their performance, read in one call, for a caller who sees sales figures. */
   private async viewsOf(caller: Caller, offers: readonly OfferSummaryRecord[]): Promise<OfferViewDto[]> {
+    if (!caller.seesFigures) return offers.map((offer) => toOfferViewDto(offer, null));
     const ids = offers.map((offer) => offer.id);
     const performance = await this.reads.stats.performanceOf(caller.op, caller.scope, ids);
     return offers.map((offer) => toOfferViewDto(offer, performance.get(offer.id) ?? NO_PERFORMANCE));

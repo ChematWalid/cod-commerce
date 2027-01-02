@@ -10,15 +10,15 @@ import { scopeA, scopeB } from '../support/offer-records';
 const stores = new FakeActiveStores();
 const ctx = stores.contextOf(scopeA);
 
-/** A source with one delivered order of 9,620 holding offer 7001 with 980 off, recording the scopes it is asked. */
+const SOLD = { orders: 1, deliveredRevenue: 9_620, discountGiven: 980 };
+const NOTHING = { orders: 0, deliveredRevenue: 0, discountGiven: 0 };
+
 function aRecordingSource() {
   const asked: StoreScope[] = [];
   const source: OfferPerformanceSource = {
-    factsOf: (_ctx, scope) => {
+    performanceOf: (_ctx, scope) => {
       asked.push(scope);
-      return Promise.resolve([
-        { orderId: '9001', state: 'delivered', total: 9_620, offers: [{ offerId: '7001', amount: 980 }] },
-      ]);
+      return Promise.resolve(new Map([['7001', SOLD]]));
     },
   };
   return { source, asked };
@@ -39,18 +39,18 @@ describe('OfferStatsService (D2514)', () => {
     ]);
   });
 
-  it("aggregates the registered source's orders of the scope's store", async () => {
-    // Arrange
+  it("answers the registered source's figures of the scope's store, and zeros for an offer it leaves out", async () => {
     const registry = newOfferPerformanceRegistry();
     const { source, asked } = aRecordingSource();
     registry.register(source);
     const service = new OfferStatsService({ stores, performance: registry });
 
-    // Act
-    const performance = await service.performanceOf(ctx, scopeA, ['7001']);
+    const performance = await service.performanceOf(ctx, scopeA, ['7001', '7002']);
 
-    // Assert
-    expect(performance.get('7001')).toEqual({ orders: 1, deliveredRevenue: 9_620, discountGiven: 980 });
+    expect([...performance]).toEqual([
+      ['7001', SOLD],
+      ['7002', NOTHING],
+    ]);
     expect(asked).toEqual([scopeA]);
   });
 
