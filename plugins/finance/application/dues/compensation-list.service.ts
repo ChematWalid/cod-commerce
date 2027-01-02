@@ -1,6 +1,7 @@
-import type { CompensationState, TenantScope } from '@cod/shared';
+import type { TenantScope } from '@cod/shared';
 import { type Compensation, type CompensationStanding, compensationStandingOf } from '../../domain/dues/compensation';
 import type { DueEntry } from '../../domain/dues/due';
+import type { CompensationsAsked } from '../../domain/ports/dues.port';
 import { type Page, pageOf, type PageWindow } from '../../domain/page';
 import type { DuePorts } from './due-ports';
 
@@ -34,12 +35,12 @@ export class CompensationListService {
 
   async page(
     scope: TenantScope,
-    state: CompensationState,
+    asked: CompensationsAsked,
     { after, limit }: PageWindow,
     { seesBuyPrices }: { readonly seesBuyPrices: boolean },
   ): Promise<CompensationsPage> {
     const { dues, sources, costs } = this.ports;
-    const found = await dues.compensationsOldestFirst(scope, state, { after, limit: limit + 1 });
+    const found = await dues.compensationsOldestFirst(scope, asked, { after, limit: limit + 1 });
     const orderIds = found.compensations.map(({ codOrderId }) => codOrderId);
     const numbers = await sources.orderNumbersOf(scope, orderIds);
     const costOf = seesBuyPrices ? await costs.ofOrders(scope, orderIds) : null;
@@ -51,6 +52,6 @@ export class CompensationListService {
       ),
       ...(costOf === null ? {} : { goodsCost: costOf.get(due.codOrderId) ?? null }),
     }));
-    return { ...pageOf(listed, limit), total: String(await dues.leftInCompensations(scope, state)) };
+    return { ...pageOf(listed, limit), total: String(await dues.leftInCompensations(scope, asked)) };
   }
 }

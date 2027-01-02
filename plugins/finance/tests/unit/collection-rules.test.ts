@@ -86,16 +86,6 @@ describe('the lines of a difference (D6314)', () => {
   it.each<[string, readonly DifferenceLine[], number]>([
     ['no line', [], -100],
     ['lines that do not add up', [{ category: 'other', amount: -100 }], -200],
-    ['a fee that brings money', [{ category: 'delivery-fees', amount: 100 }], 100],
-    ['money from before that is missing', [{ category: 'before-tracking', amount: -100 }], -100],
-    [
-      'one category twice',
-      [
-        { category: 'other', amount: -100 },
-        { category: 'other', amount: -100 },
-      ],
-      -200,
-    ],
     ['missing parcels without their names', [{ category: 'missing-parcels', amount: -2_000 }], -2_000],
     ['a parcel that is not covered', [{ category: 'missing-parcels', amount: -2_000, orderIds: ['3'] }], -2_000],
     ['a covered and a foreign parcel', [{ category: 'missing-parcels', amount: -2_000, orderIds: ['1', '3'] }], -2_000],

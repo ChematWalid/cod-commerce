@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { type DomainError, idSchema } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, dayStartIn, type DomainError, idSchema } from '@cod/shared';
 import type { z } from 'zod';
 import type { OperationRequest } from '../application/once';
 import { CompensationNotFoundError } from '../domain/dues/compensation-errors';
@@ -26,6 +26,8 @@ export function parsed<S extends z.ZodType>(schema: S, value: unknown): z.output
   if (!result.success) throw new FinanceInputInvalidError();
   return result.data;
 }
+
+export const startOfDay = (day: string): Date => dayStartIn(day, BUSINESS_TIME_ZONE);
 
 export function keyedRequestOf<B extends KeyedBody>(
   schema: z.ZodType<B>,

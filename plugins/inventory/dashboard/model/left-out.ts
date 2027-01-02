@@ -1,6 +1,12 @@
-import { isolateLtr, MONEY_MAX_DZD, STOCK_QUANTITY_MAX, type StockSheetProblem } from '@cod/shared';
-import { beingSentWords, inDoubtWords, packWords, separatorOf, unfinishedWords, waitingWords } from './errors';
-import type { Words } from './words';
+import {
+  isolateLtr,
+  MONEY_MAX_DZD,
+  separatorOf,
+  STOCK_QUANTITY_MAX,
+  type StockSheetProblem,
+  type Words,
+} from '@cod/shared';
+import { beingSentWords, inDoubtWords, packWords, unfinishedWords, waitingWords } from './errors';
 
 type WordsOf = (problem: StockSheetProblem, language: string) => Words;
 

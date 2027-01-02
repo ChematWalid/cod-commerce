@@ -43,7 +43,7 @@ describe('a movement in words', () => {
 
   it('says who did it, or that nobody did', () => {
     expect(authorOf({ member: { id: '1', name: 'Amina' } })).toBe('Amina');
-    expect(authorOf({ member: { id: '1', name: null } })).toEqual({ id: 'inventory.by-former-member' });
+    expect(authorOf({ member: { id: '1', name: null } })).toEqual({ id: 'inventory.by-outsider' });
     expect(authorOf({ member: null })).toEqual({ id: 'inventory.by-system' });
   });
 });

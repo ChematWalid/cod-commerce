@@ -13,6 +13,8 @@ export interface CompensationsFound {
   readonly entries: readonly DueEntry[];
 }
 
+export type CompensationsAsked = { readonly parcelId: string } | { readonly state: CompensationState };
+
 export interface OpenedCompensation {
   readonly compensation: Compensation;
   readonly isNew: boolean;
@@ -31,8 +33,8 @@ export interface Dues {
   lockCompensation(tx: TenantScope, id: string): Promise<Compensation | null>;
   compensationsOldestFirst(
     scope: TenantScope,
-    state: CompensationState,
+    asked: CompensationsAsked,
     window: PageWindow,
   ): Promise<CompensationsFound>;
-  leftInCompensations(scope: TenantScope, state: CompensationState): Promise<bigint>;
+  leftInCompensations(scope: TenantScope, asked: CompensationsAsked): Promise<bigint>;
 }

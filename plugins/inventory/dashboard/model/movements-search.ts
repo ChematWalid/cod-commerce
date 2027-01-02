@@ -1,16 +1,13 @@
-import { STOCK_REASONS, type StockReason } from '@cod/shared';
 import {
-  aDay,
-  ALL_STORES,
-  anId,
-  anyText,
-  oneOf,
-  type PagePosition,
-  paramsOf,
-  readUrl,
-  type StoresChoice,
+  STOCK_REASONS,
+  type StockReason,
+  urlDay,
+  urlOneOf,
+  urlParamsOf,
+  readUrlState,
   type UrlReaders,
-} from './url-state';
+} from '@cod/shared';
+import { ALL_STORES, anId, anyText, type PagePosition, type StoresChoice } from './url-state';
 
 export const DIRECTIONS = ['in', 'out'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
@@ -27,19 +24,20 @@ export interface MovementsSearch extends PagePosition {
 }
 
 const READERS: UrlReaders<MovementsSearch> = {
-  reason: oneOf(STOCK_REASONS),
-  direction: oneOf(DIRECTIONS),
-  from: aDay,
-  to: aDay,
+  reason: urlOneOf(STOCK_REASONS),
+  direction: urlOneOf(DIRECTIONS),
+  from: urlDay,
+  to: urlDay,
   productId: anId,
   variantId: anId,
   locationId: anId,
-  stores: oneOf([ALL_STORES]),
+  stores: urlOneOf([ALL_STORES]),
   after: anyText,
   before: anyText,
 };
 
-export const parseMovementsSearch = (raw: Readonly<Record<string, unknown>>): MovementsSearch => readUrl(READERS, raw);
+export const parseMovementsSearch = (raw: Readonly<Record<string, unknown>>): MovementsSearch =>
+  readUrlState(READERS, raw);
 
 const filtersOf = ({ reason, direction, from, to, productId, variantId, locationId }: MovementsSearch) => ({
   reasons: reason,
@@ -47,7 +45,7 @@ const filtersOf = ({ reason, direction, from, to, productId, variantId, location
 });
 
 export const movementsParamsOf = (search: MovementsSearch, storeIds: string): Record<string, string> =>
-  paramsOf({ ...filtersOf(search), after: search.after, before: search.before, storeIds });
+  urlParamsOf({ ...filtersOf(search), after: search.after, before: search.before, storeIds });
 
 export const isNarrowed = (search: MovementsSearch): boolean =>
   Object.values(filtersOf(search)).some((value) => value !== undefined);

@@ -1,10 +1,9 @@
-import { Modal, SelectField, TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, SelectField, TextField, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateName, LOCATION_ROUTES, type StockPlaceView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { DIALOG_TEST_ID } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
-import { useRequestKey } from '../hooks/use-request-key';
 import { firstTransferOf, type TransferForm, transferBodyOf } from '../model/transfer-form';
 import { Problem } from './atoms';
 import type { ItemDialogProps } from './dialog-props';

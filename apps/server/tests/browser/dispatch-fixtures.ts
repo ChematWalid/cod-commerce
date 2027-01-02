@@ -26,6 +26,10 @@ export interface PlacedOrder {
   readonly orderNumber: string;
 }
 
+export interface PricedOrder extends PlacedOrder {
+  readonly total: number;
+}
+
 /** The active store's id and one variant it sells. */
 export async function storeAndVariant(page: Page, adminApi: string): Promise<{ storeId: string; variantId: string }> {
   const data = await query<{
@@ -60,7 +64,7 @@ export async function placeOrder(
     phone?: string;
     confirm: boolean;
   },
-): Promise<PlacedOrder> {
+): Promise<PricedOrder> {
   const { storeId, variantId, name, phone = BUYER.phone, confirm } = input;
   const body = {
     storeId,
@@ -86,5 +90,5 @@ export async function placeOrder(
     [`${origin}/orders`, JSON.stringify({ ...body, expectedTotal: total }), randomUUID()] as const,
   );
   if (confirm) await carriersApi(page, `${origin}/orders/confirm/${placed.id}`, 'POST', {});
-  return placed;
+  return { ...placed, total };
 }
