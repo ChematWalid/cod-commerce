@@ -15,7 +15,7 @@ import {
   NO_FILTERS,
   parseMissingSearch,
 } from '../../dashboard/model/missing-search';
-import { daysSince, settleOfferOf, showsValues } from '../../dashboard/model/missing-view';
+import { daysSince, settleOfferOf, showsSettling, showsValues } from '../../dashboard/model/missing-view';
 import {
   asksLocation,
   FIRST_SETTLE_FORM,
@@ -83,16 +83,32 @@ describe('the missing units', () => {
 });
 
 describe('what a member can do with a row', () => {
-  const reach = { activeStoreId: '1', settlesHere: true, settleStoreIds: new Set(['1', '2']) };
+  const settles = new Set(['inventory.missing.settle']);
+  const looks = new Set(['inventory.missing.view']);
+  const reach = {
+    activeStoreId: '1',
+    held: settles,
+    heldElsewhere: new Map([
+      ['2', settles],
+      ['3', looks],
+    ]),
+  };
 
   it('settles in the open store, and opens another one only where they may settle', () => {
-    expect(['1', '2', '3'].map((storeId) => settleOfferOf({ storeId }, reach))).toEqual(['settle', 'switch', null]);
+    expect(['1', '2', '3'].map((storeId) => settleOfferOf({ storeId }, reach))).toEqual(['here', 'switch', null]);
   });
 
   it('is nothing for a member who may only look, in any store', () => {
-    const looking = { ...reach, settlesHere: false, settleStoreIds: new Set<string>() };
+    const looking = { activeStoreId: '1', held: looks, heldElsewhere: new Map([['2', looks]]) };
 
     expect(['1', '2'].map((storeId) => settleOfferOf({ storeId }, looking))).toEqual([null, null]);
+  });
+
+  it('gives the list no actions column when no row can be settled', () => {
+    expect([
+      showsSettling([{ storeId: '3' }], reach),
+      showsSettling([{ storeId: '3' }, { storeId: '2' }], reach),
+    ]).toEqual([false, true]);
   });
 });
 

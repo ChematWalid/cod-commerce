@@ -26,6 +26,7 @@ function useRowActions(props: ScreenProps & { readonly stores: StockStores }, pa
   const actions: RowActions = {
     held: props.held,
     activeStoreId: props.scope?.storeId,
+    heldElsewhere: props.stores.heldElsewhere,
     storesChoice: props.stores.choice,
     storeNameOf: props.stores.nameOf,
     onSwitch: props.stores.switchTo,

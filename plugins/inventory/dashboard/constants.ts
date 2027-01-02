@@ -20,6 +20,7 @@ export const STOCK_KEYS = {
   viewMissing: 'inventory.missing.view',
   settleMissing: 'inventory.missing.settle',
 } as const satisfies Record<string, PermissionKey>;
+export type StockKey = (typeof STOCK_KEYS)[keyof typeof STOCK_KEYS];
 
 export const INVENTORY_QUERY_KEY = ['inventory'] as const;
 export const STOCK_COUNT_QUERY_KEY = ['inventory-count'] as const;

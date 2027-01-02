@@ -1,10 +1,6 @@
-import {
-  type PermissionKey,
-  STOCK_STORES_MAX,
-  type StockProductView,
-  type StockVariantView,
-  vendurePermissionName,
-} from '@cod/shared';
+import { STOCK_STORES_MAX, type StockProductView, type StockVariantView, vendurePermissionName } from '@cod/shared';
+import { STOCK_KEYS, type StockKey } from '../constants';
+import { editableFieldsOf } from './edit-form';
 import type { StoresChoice } from './url-state';
 
 export type StockFlag = 'out' | 'low';
@@ -72,12 +68,63 @@ interface HeldChannel {
   readonly permissions: readonly string[];
 }
 
-export function storesHolding(
-  key: PermissionKey,
+type HeldKeys = ReadonlySet<string>;
+
+const keysOf = (permissions: readonly string[]): HeldKeys =>
+  new Set(Object.values(STOCK_KEYS).filter((key) => permissions.includes(vendurePermissionName(key))));
+
+export const heldByStore = (
   stores: readonly StockStore[],
   channels: readonly HeldChannel[],
-): readonly StockStore[] {
-  const permission = vendurePermissionName(key);
-  const holding = new Set(channels.filter(({ permissions }) => permissions.includes(permission)).map(({ id }) => id));
-  return stores.filter(({ channelId }) => holding.has(channelId));
+): ReadonlyMap<string, HeldKeys> => {
+  const granted = new Map(channels.map(({ id, permissions }) => [id, permissions]));
+  return new Map(stores.map(({ id, channelId }) => [id, keysOf(granted.get(channelId) ?? [])]));
+};
+
+export const storesHolding = (
+  key: StockKey,
+  stores: readonly StockStore[],
+  held: ReadonlyMap<string, HeldKeys>,
+): readonly StockStore[] => stores.filter(({ id }) => held.get(id)?.has(key) === true);
+
+export interface StoreReach {
+  readonly activeStoreId: string | undefined;
+  readonly held: HeldKeys;
+  readonly heldElsewhere: ReadonlyMap<string, HeldKeys>;
 }
+
+export type StoreOffer = 'here' | 'switch' | null;
+
+export function offerIn(
+  storeId: string,
+  { activeStoreId, held, heldElsewhere }: StoreReach,
+  canAct: (held: HeldKeys) => boolean,
+): StoreOffer {
+  if (storeId === activeStoreId) return canAct(held) ? 'here' : null;
+  const heldThere = heldElsewhere.get(storeId);
+  return heldThere !== undefined && canAct(heldThere) ? 'switch' : null;
+}
+
+export type ItemDialog = 'adjust' | 'edit' | 'stop' | 'transfer';
+
+export function changesOf(held: HeldKeys, { places }: Pick<StockVariantView, 'places'>): ReadonlySet<ItemDialog> {
+  const offered: (ItemDialog | false)[] = [
+    held.has(STOCK_KEYS.adjust) && 'adjust',
+    held.has(STOCK_KEYS.transfer) && places !== undefined && 'transfer',
+    editableFieldsOf(held).size > 0 && 'edit',
+    held.has(STOCK_KEYS.stopCounting) && 'stop',
+  ];
+  return new Set(offered.filter((change) => change !== false));
+}
+
+export const changeOfferOf = (storeId: string, item: Pick<StockVariantView, 'places'>, reach: StoreReach): StoreOffer =>
+  offerIn(storeId, reach, (held) => changesOf(held, item).size > 0);
+
+export const showsActions = (
+  products: readonly Pick<StockProductView, 'storeId' | 'variants'>[],
+  reach: StoreReach,
+): boolean =>
+  products.some(
+    ({ storeId, variants }) =>
+      storeId === reach.activeStoreId || variants.some((item) => changeOfferOf(storeId, item, reach) !== null),
+  );

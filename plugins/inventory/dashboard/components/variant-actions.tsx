@@ -4,15 +4,11 @@ import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
-import { STOCK_KEYS } from '../constants';
-import { editableFieldsOf } from '../model/edit-form';
+import { changeOfferOf, changesOf, type ItemDialog, type StoreReach } from '../model/stock-view';
 import type { StoresChoice } from '../model/url-state';
-import type { ItemDialog } from './dialog-props';
 import { SwitchStore } from './switch-store';
 
-export interface RowActions {
-  readonly held: ReadonlySet<string>;
-  readonly activeStoreId: string | undefined;
+export interface RowActions extends StoreReach {
   readonly storesChoice: StoresChoice | undefined;
   readonly storeNameOf: (storeId: string) => string | null;
   readonly onSwitch: (storeId: string) => void;
@@ -50,6 +46,7 @@ function DialogItem({ dialog, labelId, isDestructive = false, onPick }: DialogIt
 function VariantMenu({ item, actions }: Omit<VariantActionsProps, 'storeId'>): ReactNode {
   const { i18n } = useLingui();
   const { held, storesChoice, onOpen } = actions;
+  const changes = changesOf(held, item);
   const open = (dialog: ItemDialog): void => {
     onOpen(dialog, item);
   };
@@ -66,13 +63,9 @@ function VariantMenu({ item, actions }: Omit<VariantActionsProps, 'storeId'>): R
         >
           {i18n._('inventory.see-movements')}
         </DropdownMenuItem>
-        {held.has(STOCK_KEYS.transfer) && item.places !== undefined && (
-          <DialogItem dialog="transfer" labelId="inventory.transfer" onPick={open} />
-        )}
-        {editableFieldsOf(held).size > 0 && <DialogItem dialog="edit" labelId="inventory.edit" onPick={open} />}
-        {held.has(STOCK_KEYS.stopCounting) && (
-          <DialogItem dialog="stop" labelId="inventory.stop" isDestructive onPick={open} />
-        )}
+        {changes.has('transfer') && <DialogItem dialog="transfer" labelId="inventory.transfer" onPick={open} />}
+        {changes.has('edit') && <DialogItem dialog="edit" labelId="inventory.edit" onPick={open} />}
+        {changes.has('stop') && <DialogItem dialog="stop" labelId="inventory.stop" isDestructive onPick={open} />}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -80,10 +73,11 @@ function VariantMenu({ item, actions }: Omit<VariantActionsProps, 'storeId'>): R
 
 export function VariantActions({ item, storeId, actions }: VariantActionsProps): ReactNode {
   const { i18n } = useLingui();
-  if (storeId !== actions.activeStoreId) return <SwitchStore storeId={storeId} {...actions} />;
+  if (changeOfferOf(storeId, item, actions) === 'switch') return <SwitchStore storeId={storeId} {...actions} />;
+  if (storeId !== actions.activeStoreId) return null;
   return (
     <div className="flex items-center justify-end gap-1">
-      {actions.held.has(STOCK_KEYS.adjust) && (
+      {changesOf(actions.held, item).has('adjust') && (
         <TapButton
           variant="outline"
           aria-label={i18n._('inventory.adjust-of', { name: isolateName(item.name) })}

@@ -15,7 +15,6 @@ export function MissingScreen({ scope }: { readonly scope: StoreScope | null }):
   const state = useMissingSearch();
   const held = useHeldPermissions(scope);
   const stores = useStockStores(scope?.storeId, state.search.stores, STOCK_KEYS.viewMissing);
-  const settling = useStockStores(scope?.storeId, state.search.stores, STOCK_KEYS.settleMissing);
   const { storeIds } = stores;
   const page = useMissingUnits(scope, storeIds === null ? null : missingParamsOf(state.search, storeIds));
   return (
@@ -30,11 +29,7 @@ export function MissingScreen({ scope }: { readonly scope: StoreScope | null }):
         held={held}
         page={page}
         actions={{
-          reach: {
-            activeStoreId: scope?.storeId,
-            settlesHere: held.has(STOCK_KEYS.settleMissing),
-            settleStoreIds: new Set(settling.stores.map(({ id }) => id)),
-          },
+          reach: { activeStoreId: scope?.storeId, held, heldElsewhere: stores.heldElsewhere },
           storeNameOf: stores.nameOf,
           onSwitch: stores.switchTo,
         }}

@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
+import type { ItemDialog } from '../model/stock-view';
 import { AdjustDialog } from './adjust-dialog';
-import type { ItemDialog, ItemDialogProps, OpenDialog } from './dialog-props';
+import type { ItemDialogProps, OpenDialog } from './dialog-props';
 import { EditDialog } from './edit-dialog';
 import { StopDialog } from './stop-dialog';
 import { TransferDialog } from './transfer-dialog';
