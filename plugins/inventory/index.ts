@@ -8,6 +8,7 @@ export { STORE_FIRST_LOCATION_SQL } from './infrastructure/locations/store-first
 export { goodsCostSql } from './infrastructure/profit/goods-cost.sql';
 export { lostUnitsSql } from './infrastructure/profit/lost-units.sql';
 export { neverFoundSql } from './infrastructure/profit/never-found.sql';
+export { stockChangesSql } from './infrastructure/profit/stock-changes.sql';
 export { stockLostSql } from './infrastructure/profit/stock-lost.sql';
 export { StockItemLookup } from './infrastructure/stock-item.lookup';
 export {
