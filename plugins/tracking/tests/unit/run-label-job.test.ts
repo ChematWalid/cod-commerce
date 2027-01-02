@@ -15,7 +15,9 @@ function jobOver(parts: {
   carriers?: boolean;
   refused?: number;
   missing?: typeof P.AUTH_FAILED;
+  over?: boolean;
 }) {
+  const counted: string[] = [];
   const moves: string[] = [];
   const files: string[] = [];
   const drawn: unknown[] = [];
@@ -42,7 +44,7 @@ function jobOver(parts: {
       find: () => Promise.resolve(job),
       move: (_scope, _id, { status, errorCode }) => {
         moves.push(errorCode === undefined ? status : `${status} ${errorCode}`);
-        return Promise.resolve();
+        return Promise.resolve(parts.over !== true);
       },
     },
     carrierLabels: {
@@ -65,9 +67,14 @@ function jobOver(parts: {
         return Promise.resolve();
       },
     },
-    signals: { labelling: (_end, work) => work() },
+    signals: {
+      labelling: (work) => work(),
+      printing: (work) => work(),
+      labelsPrinted: () => counted.push('printed'),
+      labelsNotPrinted: (error) => counted.push(error instanceof Error ? error.name : 'unknown'),
+    },
   });
-  return { service, moves, files, drawn, lastRuns };
+  return { service, moves, files, drawn, lastRuns, counted };
 }
 
 describe('the label job', () => {
@@ -147,5 +154,31 @@ describe('the label job', () => {
     await expect(service.run(scope, '1', true)).rejects.toThrow('bucket');
 
     expect(moves).toEqual(['running', 'running', `failed ${C.LABELS_FAILED}`]);
+  });
+
+  it('counts one end for a job it ended, and each run the queue repeats', async () => {
+    const printed = jobOver({});
+    const refused = jobOver({ gone: true });
+    const faulty = jobOver({ fault: new TypeError('bucket') });
+
+    await printed.service.run(scope, '1', false);
+    await refused.service.run(scope, '1', false);
+    await expect(faulty.service.run(scope, '1', false)).rejects.toThrow('bucket');
+    await expect(faulty.service.run(scope, '1', true)).rejects.toThrow('bucket');
+
+    expect([printed.counted, refused.counted]).toEqual([['printed'], ['TrackingRefusalError']]);
+    expect(faulty.counted).toEqual(['TypeError', 'TypeError']);
+  });
+
+  it('counts nothing for a job that was ended while it ran', async () => {
+    const printed = jobOver({ over: true });
+    const refused = jobOver({ over: true, gone: true });
+    const faulty = jobOver({ over: true, fault: new TypeError('bucket') });
+
+    await printed.service.run(scope, '1', false);
+    await refused.service.run(scope, '1', false);
+    await expect(faulty.service.run(scope, '1', true)).rejects.toThrow('bucket');
+
+    expect([printed.counted, refused.counted, faulty.counted]).toEqual([[], [], []]);
   });
 });

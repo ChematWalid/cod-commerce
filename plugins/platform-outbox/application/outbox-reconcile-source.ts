@@ -46,6 +46,7 @@ const cursorOf = (job: DueDeliveryJob): DueDeliveryRow => ({
  */
 export class OutboxReconcileSource {
   readonly name = OUTBOX_RECONCILE_SOURCE;
+  private readonly warnedOf = new Set<string>();
 
   constructor(
     private readonly scan: OutboxDueScanPort,
@@ -54,12 +55,17 @@ export class OutboxReconcileSource {
     private readonly environment: OutboxEnvironment,
   ) {}
 
+  get queues(): readonly QueueName[] {
+    return this.registry.queueNames();
+  }
+
   /**
    * Up to `limit` jobs after `after`. A row naming a consumer unknown here (renamed or removed in a deploy) is skipped
    * but still moved past, so the scan reads on until the batch is full or the table is spent; a short batch therefore
    * means the end, as the reconciler takes it.
    */
   async findDue(now: Date, limit: number, after?: DueDeliveryJob): Promise<readonly DueDeliveryJob[]> {
+    if (after === undefined) this.warnedOf.clear();
     const since = new Date(now.getTime() - OUTBOX_SWEEP_WINDOW_MS);
     const touchedBefore = new Date(now.getTime() - OUTBOX_SWEEP_AFTER_MS);
     const jobs: DueDeliveryJob[] = [];
@@ -82,16 +88,18 @@ export class OutboxReconcileSource {
     await this.perBusiness(jobs, (scope, job) => this.ports.store.markReenqueued(scope, keyOf(job), now));
   }
 
-  async markExhausted(jobs: readonly DueDeliveryJob[], now: Date): Promise<void> {
+  async markExhausted(job: DueDeliveryJob, now: Date): Promise<boolean> {
+    const { outboxId, consumer, businessId } = job.data;
     const outcome = { status: 'failed', lastError: OUTBOX_EXHAUSTED_ERROR } as const;
-    await this.perBusiness(jobs, async (scope, job) => {
-      if (!(await this.ports.store.finishDelivery(scope, keyOf(job), outcome, now))) return;
-      const { outboxId, consumer, businessId } = job.data;
-      this.environment.meter?.delivered(consumer, outcome.status);
-      this.environment.logger.error(
-        `Outbox delivery ${outboxId}:${consumer} of business ${businessId} failed: attempts exhausted`,
-      );
-    });
+    const ended = await this.ports.scopes.plain(toBusinessId(businessId), (scope) =>
+      this.ports.store.finishDelivery(scope, keyOf(job), outcome, now),
+    );
+    if (!ended) return false;
+    this.environment.meter?.delivered(consumer, outcome.status);
+    this.environment.logger.error(
+      `Outbox delivery ${outboxId}:${consumer} of business ${businessId} failed: attempts exhausted`,
+    );
+    return true;
   }
 
   private toJob(row: DueDeliveryRow): DueDeliveryJob | null {
@@ -99,7 +107,7 @@ export class OutboxReconcileSource {
     try {
       queue = this.registry.get(row.consumer).queue;
     } catch {
-      this.environment.logger.warn(`Outbox delivery ${row.outboxId} names consumer ${row.consumer}, unknown here`);
+      this.warnUnknown(row);
       return null;
     }
     return {
@@ -115,6 +123,12 @@ export class OutboxReconcileSource {
       stuckSince: row.stuckSince,
       nextAttemptAt: row.nextAttemptAt,
     };
+  }
+
+  private warnUnknown({ outboxId, consumer }: DueDeliveryRow): void {
+    if (this.warnedOf.has(consumer)) return;
+    this.warnedOf.add(consumer);
+    this.environment.logger.warn(`Outbox delivery ${outboxId} names consumer ${consumer}, unknown here`);
   }
 
   private async perBusiness(

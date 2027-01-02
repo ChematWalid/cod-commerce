@@ -80,4 +80,17 @@ describe('the migration that says when the ends of parcels were told', () => {
     expect(await recordedOf(corrected)).toEqual([TOLD, TOLD_AGAIN]);
     expect(await recordedOf(untold)).toEqual([ROW_MADE]);
   });
+
+  it('goes back only while every time can be read again', async () => {
+    const migration = new ParcelEndRecorded1800300000002();
+    const goBack = () => migration.down(client as unknown as QueryRunner);
+    await client.query('DELETE FROM "parcel_event" WHERE "parcelId" = 1');
+
+    await expect(goBack()).rejects.toThrow('Cannot revert ParcelEndRecorded1800300000002');
+    expect(await recordedOf(1)).toEqual([TOLD]);
+
+    await event(1, TOLD);
+    await goBack();
+    await expect(recordedOf(1)).rejects.toMatchObject({ code: '42703' });
+  });
 });

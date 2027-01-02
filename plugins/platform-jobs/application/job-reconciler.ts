@@ -2,7 +2,13 @@ import { QUEUES, type QueueName } from '@cod/shared';
 import type { PlatformClock } from '../domain/clock.port';
 import { RECONCILE_BATCH_SIZE, RECONCILE_BUDGET_MS, RECONCILE_SLA_MS } from '../domain/constants';
 import type { JobPresencePort } from '../domain/job-presence.port';
-import type { DueJob, ReconcileLogger, ReconcileMeter, ReconcileSource } from '../domain/reconcile-source';
+import type {
+  DueJob,
+  ReconcileLogger,
+  ReconcileMeter,
+  ReconcileOutcome,
+  ReconcileSource,
+} from '../domain/reconcile-source';
 import type { PlatformQueues } from './platform-queues';
 
 /** What the reconciler works through. */
@@ -43,6 +49,7 @@ export class JobReconciler {
   /** Adds a table of durable rows to what each run looks at. */
   registerSource(source: ReconcileSource): void {
     this.sources.push(source);
+    this.deps.meter?.seed(source.name, source.queues);
   }
 
   /**
@@ -93,30 +100,38 @@ export class JobReconciler {
     }
     // Counted only once the source recorded the outcome: a failed record leaves the rows for the next run, which would
     // count the same rows again.
-    if (await this.record(source, 'markEnqueued', readded, now)) this.count(readded, 'requeued');
-    if (await this.record(source, 'markExhausted', exhausted, now)) this.count(exhausted, 'exhausted');
-    return { readded, exhausted };
+    if (await this.recordEnqueued(source, readded, now)) this.count(source, readded, 'requeued');
+    const ended = await this.end(source, exhausted, now);
+    this.count(source, ended, 'exhausted');
+    return { readded, exhausted: ended };
   }
 
-  private count(jobs: readonly DueJob[], outcome: 'requeued' | 'exhausted'): void {
+  private async end(source: ReconcileSource, jobs: readonly DueJob[], now: Date): Promise<DueJob[]> {
+    const ended: DueJob[] = [];
+    for (const job of jobs) {
+      try {
+        if (await source.markExhausted(job, now)) ended.push(job);
+      } catch (error: unknown) {
+        this.logFailure(`Reconciler could not end ${job.data.jobId} of ${source.name}`, error);
+      }
+    }
+    return ended;
+  }
+
+  private count(source: ReconcileSource, jobs: readonly DueJob[], outcome: ReconcileOutcome): void {
     const perQueue = new Map<QueueName, number>();
     for (const { queue } of jobs) perQueue.set(queue, (perQueue.get(queue) ?? 0) + 1);
-    for (const [queue, count] of perQueue) this.deps.meter?.counted(queue, outcome, count);
+    for (const [queue, count] of perQueue) this.deps.meter?.counted(queue, outcome, count, source.name);
   }
 
   /** A source that cannot record an outcome is logged; the next run finds the rows again. True when recorded. */
-  private async record(
-    source: ReconcileSource,
-    method: 'markEnqueued' | 'markExhausted',
-    jobs: readonly DueJob[],
-    now: Date,
-  ): Promise<boolean> {
+  private async recordEnqueued(source: ReconcileSource, jobs: readonly DueJob[], now: Date): Promise<boolean> {
     if (jobs.length === 0) return false;
     try {
-      await source[method](jobs, now);
+      await source.markEnqueued(jobs, now);
       return true;
     } catch (error: unknown) {
-      this.logFailure(`Reconciler could not record ${method} for ${source.name}`, error);
+      this.logFailure(`Reconciler could not record markEnqueued for ${source.name}`, error);
       return false;
     }
   }

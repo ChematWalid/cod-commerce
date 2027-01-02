@@ -71,6 +71,7 @@ export class FakeExportReads implements OrderExportReadsPort<string> {
 export class FakeExportJobs implements OrderExportJobsPort<string> {
   readonly created: NewOrderExportJob[] = [];
   readonly moves: string[] = [];
+  endedMeanwhile = false;
 
   constructor(private readonly rows: readonly OrderExportJob[] = []) {}
 
@@ -89,14 +90,14 @@ export class FakeExportJobs implements OrderExportJobsPort<string> {
     return Promise.resolve();
   }
 
-  finish(ctx: string, id: string, done: { readonly rowCount: number }): Promise<void> {
+  finish(ctx: string, id: string, done: { readonly rowCount: number }): Promise<boolean> {
     this.moves.push(`done:${id}:${String(done.rowCount)}:${ctx}`);
-    return Promise.resolve();
+    return Promise.resolve(!this.endedMeanwhile);
   }
 
-  fail(_ctx: string, id: string, failure: { readonly errorCode: string }): Promise<void> {
+  fail(_ctx: string, id: string, failure: { readonly errorCode: string }): Promise<boolean> {
     this.moves.push(`failed:${id}:${failure.errorCode}`);
-    return Promise.resolve();
+    return Promise.resolve(!this.endedMeanwhile);
   }
 }
 

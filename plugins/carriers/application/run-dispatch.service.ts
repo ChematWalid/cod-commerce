@@ -118,13 +118,14 @@ export class RunDispatchService {
   }
 
   /** Ends a parcel that used all its calls and whose last job never came back (the reconciler's `markExhausted`). */
-  async exhaust(scope: TenantScope, parcelId: string): Promise<void> {
+  async exhaust(scope: TenantScope, parcelId: string): Promise<boolean> {
     const failed = await this.ports.settlement.fail(scope, parcelId, null, ({ callStartedAt }) => ({
       reason: 'carrierUnavailable',
       detail: null,
       callStartedAt,
     }));
     if (failed !== null) await this.reportFailed(scope, failed);
+    return failed !== null;
   }
 
   async endOverdue(scope: TenantScope, parcelId: string): Promise<boolean> {
@@ -204,8 +205,13 @@ export class RunDispatchService {
   }
 
   private async reportFailed(scope: TenantScope, { parcel, reason }: FailedParcel): Promise<void> {
-    const account = await this.ports.accounts.find(scope, parcel.carrierAccountId);
-    this.ports.signals.failed({ ...signalOf(scope, parcel, account?.system), reason });
+    try {
+      const account = await this.ports.accounts.find(scope, parcel.carrierAccountId);
+      this.ports.signals.failed({ ...signalOf(scope, parcel, account?.system), reason });
+    } catch (error: unknown) {
+      const accountError = error instanceof Error ? error.name : 'unknown';
+      this.ports.signals.failed({ ...signalOf(scope, parcel), reason, accountError });
+    }
   }
 }
 

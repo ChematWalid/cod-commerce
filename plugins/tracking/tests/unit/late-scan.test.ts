@@ -48,6 +48,6 @@ describe('the late-parcel scan', () => {
 
     // Act + Assert
     await expect(scanOver([scopeOf('1'), scopeOf('2')]).run(now)).rejects.toThrow(LateScanFailedError);
-    await expect(scanOver([]).run(now)).resolves.toEqual({ businesses: 0, flagged: 0, failed: 0 });
+    await expect(scanOver([]).run(now)).resolves.toEqual({ businesses: 0, flagged: 0 });
   });
 });

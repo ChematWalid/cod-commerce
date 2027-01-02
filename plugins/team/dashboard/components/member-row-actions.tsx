@@ -27,6 +27,7 @@ export interface MemberRowHandlers {
 interface MemberRowActionsProps extends MemberRowHandlers {
   readonly member: TeamMemberDto;
   readonly held: ReadonlySet<string>;
+  readonly canPaySalaries: boolean;
 }
 
 interface RowMenuProps extends MemberRowHandlers {
@@ -71,10 +72,11 @@ function RowMenu({ member, actions, canPay, onAction, onPay }: RowMenuProps): Re
 }
 
 /** The row's "Pay salary" button and its menu, without what the server refuses on oneself; it decides every action again. */
-export function MemberRowActions({ member, held, onAction, onPay }: MemberRowActionsProps): ReactNode {
+export function MemberRowActions(props: MemberRowActionsProps): ReactNode {
+  const { member, held, canPaySalaries, onAction, onPay } = props;
   const { i18n } = useLingui();
   const actorAdministratorId = useAuth().user?.id;
-  const canPay = canPaySalary(member, held, actorAdministratorId);
+  const canPay = canPaySalary(member, canPaySalaries, actorAdministratorId);
   return (
     <span className="flex items-center justify-end gap-1">
       {canPay && (

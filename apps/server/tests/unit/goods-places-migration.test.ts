@@ -79,7 +79,7 @@ describe('the goods places migrations', () => {
 
     await new MissingSettlements1799800000000().down(runner);
 
-    expect(undone[0]).toMatch(/ADD CONSTRAINT "CHK_goods_back_moved" CHECK .* NOT VALID$/u);
+    expect(undone[1]).toMatch(/ADD CONSTRAINT "CHK_goods_back_moved" CHECK .* NOT VALID$/u);
   });
 
   it('indexes the units written off as the entity does', () => {

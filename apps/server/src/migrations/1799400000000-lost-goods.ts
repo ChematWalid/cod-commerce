@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 const REASONS_BEFORE = `'received', 'correction', 'stock_count', 'damaged', 'theft_or_loss', 'promotion_or_gift', 'order_dispatched', 'dispatch_cancelled', 'return_restocked', 'return_damaged', 'return_missing', 'price_change', 'parcel_lost', 'parcel_lost_reversed', 'missing_found', 'missing_damaged', 'missing_written_off'`;
 
@@ -32,6 +33,16 @@ export class LostGoods1799400000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'LostGoods1799400000000',
+      lost: 'how often goods were counted and mended, which goods were lost with a parcel and which returns were reversed',
+      when: [
+        '"inventory_item" WHERE greatest("shelfCounts", "damagedCounts", "mendedSinceCount") > 0',
+        '"goods_out" WHERE "lostEndId" IS NOT NULL OR "journalledLostFromShelf" > 0',
+        '"goods_back" WHERE "reversedAt" IS NOT NULL',
+        '"inventory_movement" WHERE "endId" IS NOT NULL',
+      ],
+    });
     await this.allow(queryRunner, REASONS_BEFORE);
     await queryRunner.query(`ALTER TABLE "inventory_movement" DROP COLUMN "endId"`);
     for (const [table, column] of COUNTERS) {

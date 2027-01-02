@@ -38,6 +38,7 @@ export interface TeamMemberPageDto {
   readonly items: readonly TeamMemberDto[];
   readonly counts: TeamMemberCountsDto;
   readonly total: number;
+  readonly canPaySalaries: boolean;
 }
 
 /** A Business Role the invite and edit dialogs offer. */

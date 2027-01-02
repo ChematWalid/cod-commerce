@@ -12,6 +12,7 @@ export * from './platform/inbound-gateway';
 export * from './platform/partitioned-table-schema';
 export * from './platform/platform-staff';
 export * from './platform/platform-defaults';
+export * from './platform/attempt-each';
 export * from './platform/quietly';
 export * from './storefront';
 export * from './intake';

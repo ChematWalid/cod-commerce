@@ -3,6 +3,7 @@ import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { SNOWFLAKE_ID_GENERATOR, TenancyPlugin } from '@cod/plugin-tenancy';
 import { BUILT_IN_ROLES } from '@cod/shared';
 import { Inject } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { PluginCommonModule, type RuntimeVendureConfig, VendurePlugin } from '@vendure/core';
 import { ActivityLogResolver } from './api/activity-log.resolver';
 import { RBAC_PERMISSION_DEFINITIONS } from './api/permission-definitions';
@@ -12,6 +13,7 @@ import { CatalogResolver } from './api/catalog.resolver';
 import { RbacTranslations } from './api/rbac-translations';
 import { RoleEditsResolver } from './api/role-edits.resolver';
 import { PermissionsController } from './api/permissions.controller';
+import { JsonRequiredFilter, RequireJsonGuard } from './api/require-json.guard';
 import { RoleEditsController } from './api/role-edits.controller';
 import { RolesController } from './api/roles.controller';
 import { RolesResolver } from './api/roles.resolver';
@@ -85,6 +87,8 @@ const systemClock: ClockPort = { now: () => new Date() };
   imports: [PluginCommonModule, TenancyPlugin, RateLimitPlugin, PlatformPartitionsPlugin],
   entities: [BusinessRoleEntity, RoleBindingEntity, MemberRoleAssignmentEntity, ActivityLogEntity],
   providers: [
+    { provide: APP_GUARD, useClass: RequireJsonGuard },
+    { provide: APP_FILTER, useClass: JsonRequiredFilter },
     { provide: ACTIVITY_LOG, useClass: TypeOrmActivityLogRepository },
     { provide: ACTOR_DIRECTORY, useClass: VendureActorDirectory },
     { provide: CLOCK, useValue: systemClock },

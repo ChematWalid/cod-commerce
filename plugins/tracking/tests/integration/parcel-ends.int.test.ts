@@ -168,6 +168,26 @@ describe('a parcel ended by a version without recorded ends', { timeout: TEST_TI
     await expectCorrected(made);
   });
 
+  it('does not stop the others when it cannot be recorded, and is recorded by the next run', async () => {
+    const [broken, fine] = [await endedByOldVersion(), await endedByOldVersion()];
+    const ends = suite.app.get(ParcelEndRepository);
+    const record = ends.record.bind(ends);
+    const failing = vi
+      .spyOn(ends, 'record')
+      .mockImplementation((tx, end) =>
+        end.parcelId === broken.parcelId ? Promise.reject(new Error('synthetic')) : record(tx, end),
+      );
+
+    await expect(backfill()).rejects.toThrow('The ends of 1 parcels could not be recorded');
+    const afterFailure = await endsOf(broken.parcelId);
+    await expectOneEnd(fine);
+    failing.mockRestore();
+    await backfill();
+
+    expect(afterFailure).toEqual([]);
+    await expectOneEnd(broken);
+  });
+
   it('is passed over when its history tells no end, and the next parcel gets its own', async () => {
     const untold = await endedByOldVersion();
     await kit.api().sql('DELETE FROM parcel_event WHERE "parcelId" = $1', [untold.parcelId]);

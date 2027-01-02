@@ -11,6 +11,7 @@ import { asOperationContext } from '../domain/ports/operation-context';
 import { TeamRequestActors } from './actor-of';
 import { type SalaryPaymentDto, type TeamMemberDto, toSalaryPaymentDto, toTeamMemberDto } from './member-dto';
 import { memberIdOf, parseInput } from './request-body';
+import { SalaryPayers } from './salary-payers';
 
 /** The member action use cases an administrator calls (brief step 4). */
 @Injectable()
@@ -33,6 +34,7 @@ export class MemberActions {
     private readonly useCases: MemberActionUseCases,
     private readonly orderManagers: ListOrderManagersService,
     private readonly actors: TeamRequestActors,
+    private readonly payers: SalaryPayers,
   ) {}
 
   async update(ctx: RequestContext, memberId: unknown, input: unknown): Promise<TeamMemberDto> {
@@ -81,6 +83,7 @@ export class MemberActions {
   }
 
   async pay(ctx: RequestContext, memberId: unknown, input: unknown): Promise<SalaryPaymentDto> {
+    await this.payers.requirePayer(ctx);
     const id = memberIdOf(memberId);
     const { idempotencyKey } = parseInput(payMemberSchema, input);
     const actor = await this.actors.actorOf(ctx);

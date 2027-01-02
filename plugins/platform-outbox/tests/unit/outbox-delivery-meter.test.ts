@@ -15,14 +15,15 @@ metrics.setGlobalMeterProvider({
 } as unknown as MeterProvider);
 
 describe('OtelOutboxDeliveryMeter', () => {
-  it('seeds every consumer and result at 0, so the first parked delivery has an increase', () => {
+  it('seeds every consumer, the unknown one too, and result at 0, so the first parked delivery has an increase', () => {
     // Act
     new OtelOutboxDeliveryMeter().seed(['capi', 'projection']);
 
     // Assert
-    expect(added).toHaveLength(8);
+    expect(added).toHaveLength(12);
     expect(added.every(({ value }) => value === 0)).toBe(true);
     expect(added.map(({ labels }) => labels)).toContainEqual({ consumer: 'projection', result: 'parked' });
+    expect(added.map(({ labels }) => labels)).toContainEqual({ consumer: 'unknown', result: 'failed' });
   });
 
   it('records a handled delivery, a written event and a sweep by consumer and topic only', () => {

@@ -3,7 +3,6 @@ import {
   EDIT_MEMBERS_KEY,
   EDIT_SALARIES_KEY,
   INVITE_MEMBERS_KEY,
-  PAY_SALARIES_KEY,
   REMOVE_MEMBERS_KEY,
   VIEW_ROLES_KEY,
   VIEW_SALARIES_KEY,
@@ -159,13 +158,12 @@ export function menuActionsOf(
   return actions.filter((action) => !SELF_REFUSED_ACTIONS.has(action));
 }
 
-/** Pay salary is offered on an active member to a holder of `team.salaries.pay` (D6421), never on oneself (D212). */
 export function canPaySalary(
   member: TeamMemberDto,
-  held: ReadonlySet<string>,
+  canPaySalaries: boolean,
   actorAdministratorId: string | undefined,
 ): boolean {
-  return member.status === 'active' && held.has(PAY_SALARIES_KEY) && !isOwnRow(member, actorAdministratorId);
+  return canPaySalaries && member.status === 'active' && !isOwnRow(member, actorAdministratorId);
 }
 
 /** The member's name, or the address an invitee was invited at until it gives one. */

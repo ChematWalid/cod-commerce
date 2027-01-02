@@ -93,7 +93,7 @@ describe('member view model', () => {
     const actions = menuActionsOf(member(), EVERY_KEY, SELF_ID);
 
     expect(actions).toEqual(['view', 'edit', 'set-limit', 'stop-receiving', 'deactivate', 'remove']);
-    expect(canPaySalary(member(), EVERY_KEY, SELF_ID)).toBe(true);
+    expect(canPaySalary(member(), true, SELF_ID)).toBe(true);
   });
 
   it('offers resume instead of stop for a member not receiving orders', () => {
@@ -107,14 +107,14 @@ describe('member view model', () => {
     const pending = member({ status: 'invited', tab: 'pending', administratorId: null, joinedAt: null });
 
     expect(menuActionsOf(pending, EVERY_KEY, SELF_ID)).toEqual(['view', 'resend', 'revoke']);
-    expect(canPaySalary(pending, EVERY_KEY, SELF_ID)).toBe(false);
+    expect(canPaySalary(pending, true, SELF_ID)).toBe(false);
   });
 
   it('offers an inactive member reactivate and remove, and no pay', () => {
     const inactive = member({ status: 'inactive', tab: 'inactive' });
 
     expect(menuActionsOf(inactive, EVERY_KEY, SELF_ID)).toEqual(['view', 'reactivate', 'remove']);
-    expect(canPaySalary(inactive, EVERY_KEY, SELF_ID)).toBe(false);
+    expect(canPaySalary(inactive, true, SELF_ID)).toBe(false);
   });
 
   it('offers on the caller own row only what the server allows on oneself: no pay, edit, deactivate or remove', () => {
@@ -123,14 +123,14 @@ describe('member view model', () => {
     const actions = menuActionsOf(own, EVERY_KEY, SELF_ID);
 
     expect(actions).toEqual(['view', 'set-limit', 'stop-receiving']);
-    expect(canPaySalary(own, EVERY_KEY, SELF_ID)).toBe(false);
+    expect(canPaySalary(own, true, SELF_ID)).toBe(false);
   });
 
   it('treats no row as the caller own while the session is still loading', () => {
     const own = member({ administratorId: SELF_ID });
 
     expect(menuActionsOf(own, EVERY_KEY, undefined)).toContain('deactivate');
-    expect(canPaySalary(own, EVERY_KEY, undefined)).toBe(true);
+    expect(canPaySalary(own, true, undefined)).toBe(true);
   });
 
   it('offers a viewer nothing but the details', () => {
@@ -138,7 +138,6 @@ describe('member view model', () => {
 
     expect(menuActionsOf(member(), viewer, SELF_ID)).toEqual(['view']);
     expect(menuActionsOf(member({ status: 'invited', tab: 'pending' }), viewer, SELF_ID)).toEqual(['view']);
-    expect(canPaySalary(member(), viewer, SELF_ID)).toBe(false);
   });
 
   it('offers no Edit to an editor who cannot read the roles, since the dialog needs them', () => {
@@ -165,9 +164,9 @@ describe('member view model', () => {
     expect(menuActionsOf(member({ status: 'inactive', tab: 'inactive' }), payroll, SELF_ID)).toEqual(['view']);
   });
 
-  it('offers Pay salary for team.salaries.pay alone, not for seeing, setting or editing', () => {
-    expect(canPaySalary(member(), new Set([VIEW, PAY_SALARIES]), SELF_ID)).toBe(true);
-    expect(canPaySalary(member(), new Set([VIEW, EDIT, VIEW_SALARIES, EDIT_SALARIES]), SELF_ID)).toBe(false);
+  it('offers Pay salary only when the server says that the caller may pay (D6365)', () => {
+    expect(canPaySalary(member(), true, SELF_ID)).toBe(true);
+    expect(canPaySalary(member(), false, SELF_ID)).toBe(false);
   });
 
   it('offers Invite only to an inviter who can read the roles, and resend and revoke without them', () => {

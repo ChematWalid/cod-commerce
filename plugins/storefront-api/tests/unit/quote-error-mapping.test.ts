@@ -1,4 +1,5 @@
-import { StorefrontStoreRefusedError } from '@cod/plugin-tenancy';
+import { JsonRequiredError, StorefrontStoreRefusedError } from '@cod/plugin-tenancy';
+import { REQUEST_ERROR_CODES } from '@cod/shared';
 import { type ArgumentsHost, ForbiddenException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { StorefrontQuoteErrorFilter } from '../../api/quote-error-mapping';
@@ -18,6 +19,7 @@ interface Written {
 
 function hostRecording(): { host: ArgumentsHost; written: Written } {
   const written: Written = { ended: false, headers: {} };
+  const request = { url: '/store/cart-quote', method: 'POST', headers: { 'content-type': 'text/plain' } };
   const response = {
     setHeader: (name: string, value: string) => {
       written.headers[name] = value;
@@ -35,7 +37,10 @@ function hostRecording(): { host: ArgumentsHost; written: Written } {
       };
     },
   };
-  const host = { switchToHttp: () => ({ getResponse: () => response }) } as unknown as ArgumentsHost;
+  const host = {
+    getType: () => 'http',
+    switchToHttp: () => ({ getRequest: () => request, getResponse: () => response }),
+  } as unknown as ArgumentsHost;
   return { host, written };
 }
 
@@ -70,5 +75,16 @@ describe('StorefrontQuoteErrorFilter (D3303)', () => {
 
     // Assert
     expect(written).toEqual({ status, ended: true, headers: NO_STORE });
+  });
+
+  it('answers a write that does not say JSON with 415 and its code (D6363)', () => {
+    // Arrange
+    const { host, written } = hostRecording();
+
+    // Act
+    new StorefrontQuoteErrorFilter().catch(new JsonRequiredError(), host);
+
+    // Assert
+    expect(written).toMatchObject({ status: 415, body: { code: REQUEST_ERROR_CODES.JSON_REQUIRED } });
   });
 });

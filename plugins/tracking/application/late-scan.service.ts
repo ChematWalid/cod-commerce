@@ -1,5 +1,6 @@
-import { LATE_AFTER_HOURS, type TenantScope, type TrackingStatus } from '@cod/shared';
+import { attemptEach, LATE_AFTER_HOURS, type TenantScope, type TrackingStatus } from '@cod/shared';
 import type { LateBusinesses, LateParcels, LateScanSignals } from '../domain/ports/late-scan.port';
+import { everyActiveBusiness } from './active-businesses';
 
 const HOUR_MS = 3_600_000;
 /** Orders flagged in one transaction. */
@@ -14,7 +15,6 @@ export interface LateScanPorts {
 export interface LateScanTotals {
   businesses: number;
   flagged: number;
-  failed: number;
 }
 
 /** Some businesses could not be scanned; each failure is already reported. */
@@ -38,25 +38,18 @@ export class LateScanService {
    * @throws {LateScanFailedError} after the whole walk when any failed, so the run does not count as a success.
    */
   async run(now: Date): Promise<LateScanTotals> {
-    const totals: LateScanTotals = { businesses: 0, flagged: 0, failed: 0 };
-    let after: string | undefined;
-    do {
-      const page = await this.ports.businesses.after(after);
-      for (const scope of page.scopes) await this.counted(scope, now, totals);
-      after = page.nextAfter;
-    } while (after !== undefined);
-    if (totals.failed > 0) throw new LateScanFailedError(totals.failed);
+    const totals: LateScanTotals = { businesses: 0, flagged: 0 };
+    await attemptEach(everyActiveBusiness(this.ports.businesses), {
+      work: async (scope) => {
+        totals.flagged += await this.flagged(scope, now);
+        totals.businesses += 1;
+      },
+      failed: (scope, error) => {
+        this.ports.signals.failed(scope.businessId, error);
+      },
+      error: (failures) => new LateScanFailedError(failures),
+    });
     return totals;
-  }
-
-  private async counted(scope: TenantScope, now: Date, totals: LateScanTotals): Promise<void> {
-    try {
-      totals.flagged += await this.flagged(scope, now);
-      totals.businesses += 1;
-    } catch (error: unknown) {
-      totals.failed += 1;
-      this.ports.signals.failed(scope.businessId, error);
-    }
   }
 
   private async flagged(scope: TenantScope, now: Date): Promise<number> {

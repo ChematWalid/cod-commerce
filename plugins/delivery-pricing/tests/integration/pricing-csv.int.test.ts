@@ -22,8 +22,9 @@ const IMPORT = `mutation ($groupId: String!, $file: Upload!, $dryRun: Boolean) {
     group { id communeRates { codeOns homePrice } rates { provinceCode homePrice overridden } }
   }
 }`;
+const FILE_PRICE = /(?<!\d)9137(?!\d)/;
 /** Text no answer may carry: SQL, entity names, stacks, or a value the file held (D2136). */
-const LEAKS = [/select /i, /QueryFailedError/, /delivery_fee/, /EntityNotFound/, /\bat \//, /9137/];
+const LEAKS = [/select /i, /QueryFailedError/, /delivery_fee/, /EntityNotFound/, /\bat \//, FILE_PRICE];
 
 interface ImportResult {
   readonly dryRun: boolean;
@@ -55,6 +56,13 @@ async function importCsv(groupId: string, bytes: Uint8Array, dryRun?: boolean) {
 }
 
 const algerHome = (group: GroupResult | null) => group?.rates.find((rate) => rate.provinceCode === '16')?.homePrice;
+
+describe("the check for the file's own price in an answer", () => {
+  it('finds the price, and not the same digits inside an id', () => {
+    expect('{"id":"263517743989137408"}').not.toMatch(FILE_PRICE);
+    for (const leak of ['"homePrice":9137', '"9137.5"', 'value 9137,']) expect(leak).toMatch(FILE_PRICE);
+  });
+});
 
 describe('pricing CSV export', () => {
   it('exports a group over GraphQL: the header, one row per wilaya and each stored commune', async () => {

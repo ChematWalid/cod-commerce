@@ -48,6 +48,7 @@ export interface OrderOpsMeter {
     outcome: Exclude<ExportOutcome, 'done'>,
     error: { code: string; errorClass: string },
   ): void;
+  exportGivenUp(lost: Pick<ExportEnd, 'exportId' | 'format'>, errorCode: string): void;
   /** An export row was stored and handed to the worker. */
   exportQueued(exportId: string, format: ImportFormat): void;
   /** One order of a bulk status change was run. */

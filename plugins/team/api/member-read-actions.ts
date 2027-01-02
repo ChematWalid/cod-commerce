@@ -12,6 +12,7 @@ import {
   toTeamMemberPageDto,
 } from './member-dto';
 import { memberIdOf, parseInput } from './request-body';
+import { SalaryPayers } from './salary-payers';
 
 /**
  * One path per member read for both API surfaces: parse the input, identify the caller and what it may see (D207),
@@ -23,13 +24,14 @@ export class MemberReadActions {
     private readonly lister: ListMembersService,
     private readonly getter: GetMemberService,
     private readonly actors: TeamRequestActors,
+    private readonly payers: SalaryPayers,
   ) {}
 
   async list(ctx: RequestContext, input: unknown): Promise<TeamMemberPageDto> {
     const query = parseInput(listMembersQuerySchema, input ?? {});
     const actor = await this.actors.actorOf(ctx);
     const page = await this.lister.list(asOperationContext(ctx), actor, query, this.actors.viewOptionsOf(ctx));
-    return toTeamMemberPageDto(page);
+    return toTeamMemberPageDto(page, await this.payers.mayPay(ctx));
   }
 
   async get(ctx: RequestContext, memberId: unknown): Promise<TeamMemberDetailsDto> {
