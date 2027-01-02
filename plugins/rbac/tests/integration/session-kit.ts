@@ -1,4 +1,4 @@
-import { SESSION_FLUSH_SETTLE_MS } from '../../domain/constants';
+import { SESSION_FLUSH_SETTLE_MS } from '../../infrastructure/role-session-flusher';
 
 /** Resolves after `ms` milliseconds. */
 export const settle = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));

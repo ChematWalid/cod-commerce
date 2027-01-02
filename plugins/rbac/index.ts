@@ -7,7 +7,7 @@ export { requestOrigin, type RequestOrigin } from './api/request-origin';
 export type { ActivityEntryInput } from './domain/activity';
 export { ActivityRecordEvent } from './infrastructure/activity-record.event';
 export { RbacConvergeService, type ConvergeReport } from './application/rbac-converge.service';
-export { SESSION_FLUSH_SETTLE_MS } from './domain/constants';
+export { SESSION_FLUSH_SETTLE_MS } from './infrastructure/role-session-flusher';
 export { RbacConvergeFailedError } from './domain/errors';
 export {
   MemberAccessService,

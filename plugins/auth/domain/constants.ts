@@ -41,9 +41,6 @@ export const CREDENTIAL_TAKEOVER_VOIDED_PURPOSES: readonly AccountTokenPurpose[]
 /** No session has this token, so `endOthers` ends them all. */
 export const NO_SESSION_KEPT = '';
 
-/** How long one session cache delete may take; a cache that hangs must not hold up a logout. */
-export const SESSION_CACHE_DELETE_TIMEOUT_MS = 1000;
-
 const DAY_MS = 86_400_000;
 
 /** Finished tokens stay this long after expiry or consumption, then the purge removes them (D43). */
