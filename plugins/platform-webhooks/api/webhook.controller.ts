@@ -1,4 +1,5 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
+import { AcceptsOtherBody } from '@cod/plugin-rbac/guard';
 import { Controller, Get, HttpCode, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { Allow, Permission } from '@vendure/core';
 import type { Request, Response } from 'express';
@@ -41,6 +42,7 @@ export class WebhookController {
   ) {}
 
   @Post(':provider/:accountKey')
+  @AcceptsOtherBody()
   @Allow(Permission.Public)
   @HttpCode(200)
   async receive(

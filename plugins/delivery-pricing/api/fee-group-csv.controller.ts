@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { AcceptsOtherBody, requirePermission } from '@cod/plugin-rbac/guard';
 import { PRICING_CSV_MAX_BYTES } from '@cod/shared';
 import {
   Controller,
@@ -59,6 +59,7 @@ export class FeeGroupCsvController {
    * (`delivery-pricing.csv-invalid-file`, before the body is read), 413 above the cap.
    */
   @Post(':id/import')
+  @AcceptsOtherBody()
   @HttpCode(HttpStatus.OK)
   @requirePermission(P.edit)
   importCsv(
