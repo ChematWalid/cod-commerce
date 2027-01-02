@@ -46,8 +46,10 @@ const offered = (page) =>
     .getByRole('button');
 
 async function linkScarf(page) {
+  const otherProduct = offered(page).filter({ hasNotText: facts.scarf }).first();
+  await otherProduct.waitFor();
   await field(page, 'inventory.search-product').fill(facts.scarf);
-  await offered(page).filter({ hasNotText: facts.scarf }).first().waitFor({ state: 'detached' });
+  await otherProduct.waitFor({ state: 'detached' });
   await offered(page).filter({ hasText: facts.scarf }).click();
   await dialogOf(page)
     .getByRole('list', { name: t('inventory.packaging-products') })
