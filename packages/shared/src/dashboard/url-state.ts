@@ -23,12 +23,14 @@ export const urlParamsOf = (state: object): Record<string, string> =>
     ),
   );
 
+const PLAIN_TYPES: readonly string[] = ['string', 'number', 'boolean'];
+const isPlain = (value: unknown): value is string | number | boolean => PLAIN_TYPES.includes(typeof value);
+
 /** A page's state as its address holds it, without what its readers do not know. */
 export function readUrlState<S extends object>(readers: UrlReaders<S>, raw: Readonly<Record<string, unknown>>): S {
   const read = Object.entries<(text: string) => unknown>(readers).map(([key, reader]) => {
     const value = raw[key];
-    const isText = typeof value === 'string' || typeof value === 'number';
-    return [key, isText ? reader(String(value)) : undefined] as const;
+    return [key, isPlain(value) ? reader(String(value)) : undefined] as const;
   });
   return urlParamsOf(Object.fromEntries(read)) as S;
 }
