@@ -193,6 +193,11 @@ const productAdminApiSchema = gql`
     featuredAssetId: ID
   }
 
+  input CatalogVariantBecomesInput {
+    variantId: ID!
+    optionValues: [String!]!
+  }
+
   input UpdateCatalogProductInput {
     title: String
     slug: String
@@ -219,6 +224,7 @@ const productAdminApiSchema = gql`
     optionGroups: [CatalogOptionGroupInput!]
     settings: CatalogProductSettingsInput
     variants: [CatalogVariantInput!]
+    becomes: [CatalogVariantBecomesInput!]
   }
 
   "A collection of the active store the product list can filter by (D2324)."

@@ -188,8 +188,16 @@ export const variantPatchSchema = catalogObject({
   featuredAssetId: catalogRefIdSchema.nullish(),
 });
 
+const becomesSchema = catalogObject({
+  variantId: catalogRefIdSchema,
+  optionValues: z
+    .array(catalogTextSchema(OPTION_VALUE_MAX), invalidCatalogInput)
+    .max(MAX_OPTION_GROUPS, invalidCatalogInput),
+});
+
 /**
  * "Edit a product": any field of {@link productInputSchema}, plus edits to existing variants (each at most once);
+ * `becomes` names the new combination an old variant takes, one value per option, with its stock and its orders;
  * an absent field stays unchanged, `null` clears, and `settings` follows {@link productSettingsPatchSchema}.
  */
 export const productPatchSchema = catalogObject(productFields)
@@ -200,6 +208,11 @@ export const productPatchSchema = catalogObject(productFields)
       .array(variantPatchSchema, invalidCatalogInput)
       .max(MAX_VARIANTS, invalidCatalogInput)
       .refine((variants) => hasNoRepeatedId(variants.map(({ id }) => id)), invalidCatalogInput)
+      .optional(),
+    becomes: z
+      .array(becomesSchema, invalidCatalogInput)
+      .max(MAX_VARIANTS, invalidCatalogInput)
+      .refine((becomes) => hasNoRepeatedId(becomes.map(({ variantId }) => variantId)), invalidCatalogInput)
       .optional(),
   });
 

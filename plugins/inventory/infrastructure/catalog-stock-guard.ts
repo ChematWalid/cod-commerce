@@ -44,6 +44,10 @@ export class CatalogStockGuard implements StockGuard, OnApplicationBootstrap {
     return this.stock.unitsInTheWay(storeIn(ctx, store), variantIds, seesUnits);
   }
 
+  keptUnderNewOptions(ctx: CatalogOperationContext, store: CatalogStoreScope, variantIds: readonly string[]): void {
+    this.stock.keptUnderNewOptions(storeIn(ctx, store), variantIds);
+  }
+
   async countNew(ctx: CatalogOperationContext, store: CatalogStoreScope, variantIds: readonly string[]): Promise<void> {
     const { scope, storeId } = storeIn(ctx, store);
     await this.counting.countNew({ scope, storeId, actorId: await this.actors.idIn(scope) }, variantIds);

@@ -7,6 +7,12 @@ export interface UnitsInTheWay {
   readonly count: number | null;
 }
 
+/** What an old option can become, sent as `newOptions` beside the code. `areCounted`: they start at 0 units. */
+export interface NewOptions {
+  readonly combinations: readonly (readonly string[])[];
+  readonly areCounted: boolean;
+}
+
 /** An option that can't be removed yet, sent as `inTheWay` beside the code of the refusal. */
 export interface OptionInTheWay {
   readonly variantId: string;

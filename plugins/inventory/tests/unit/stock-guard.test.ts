@@ -20,7 +20,10 @@ describe('the units that keep an option from being removed', () => {
     guard = new StockGuardService({
       ...world.ports,
       goods: { atCarrierOf: () => Promise.resolve(withCarrier) },
-      signals: { removalBlocked: (_store, variantIds, kinds) => blocked.push([variantIds, [...kinds]]) },
+      signals: {
+        removalBlocked: (_store, variantIds, kinds) => blocked.push([variantIds, [...kinds]]),
+        keptUnderNewOptions: () => undefined,
+      },
     });
   });
 
@@ -87,6 +90,20 @@ describe('a removal that was blocked', () => {
     expect(JSON.parse(logged.mock.calls[0]?.[0] ?? '')).toEqual({
       ...{ event: 'inventory.removal_blocked', businessId: '7', storeId: '5' },
       ...{ variantIds: ['42', '43'], kinds: ['on-shelf', 'held'] },
+    });
+  });
+
+  it('that a rename avoided is counted per option and logged by ids', () => {
+    const added: [string, number][] = [];
+    const createCounter = (name: string) => ({ add: (value: number) => added.push([name, value]) });
+    vi.spyOn(metrics, 'getMeter').mockReturnValue({ createCounter } as unknown as Meter);
+    const logged = vi.spyOn(Logger, 'info').mockImplementation(() => undefined);
+
+    new StockGuardSignals().keptUnderNewOptions(CALLER, ['42', '43']);
+
+    expect(added).toEqual([[INVENTORY_METRICS.optionsRenamed, 2]]);
+    expect(JSON.parse(logged.mock.calls[0]?.[0] ?? '')).toEqual({
+      ...{ event: 'inventory.kept_under_new_options', businessId: '7', storeId: '5', variantIds: ['42', '43'] },
     });
   });
 });

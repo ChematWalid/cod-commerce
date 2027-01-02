@@ -6,6 +6,7 @@ import { ActionBarItem, Button, Page, PageActionBar, PageTitle } from '@vendure/
 import { type ReactNode, useMemo, useState } from 'react';
 import { EditorBlocks, type EditorBlocksProps } from '../components/editor-blocks';
 import { ResetDialog } from '../components/reset-dialog';
+import { BecomeDialog } from '../components/become-dialog';
 import { StockRefusalDialog } from '../components/stock-refusal-dialog';
 import {
   CREATE_PRODUCTS_KEY,
@@ -20,7 +21,7 @@ import { useEditorSave } from '../hooks/use-editor-save';
 import { useStoreScope } from '../hooks/use-store-scope';
 import { type EditorForm, type EditorFormErrors, editorFormOf, emptyEditorForm } from '../model/editor-form';
 import { editorLoadViewOf } from '../model/editor-load';
-import type { StockRefusal } from '../model/in-the-way';
+import { type Becoming, becomeQuestionOf, type StockRefusal } from '../model/in-the-way';
 import { packRefreshOf } from '../model/editor-refresh';
 import { resetsVariants } from '../model/options-draft';
 import { type StoreScope, useHeldPermissions } from '../queries';
@@ -99,9 +100,10 @@ function useEditorController(props: EditorProps) {
       state.setWarnings(answer.warnings);
     },
   });
-  const submit = (): void => {
+  const submit = (becomes: readonly Becoming[] = []): void => {
     state.setConfirming(false);
-    save.mutate(state.form);
+    state.setRefusal(null);
+    save.mutate({ form: state.form, becomes });
   };
   const askFirst = props.productId !== null && resetsVariants(state.saved.options, state.form.options);
   return {
@@ -115,7 +117,9 @@ function useEditorController(props: EditorProps) {
       ? () => {
           state.setConfirming(true);
         }
-      : submit,
+      : () => {
+          submit();
+        },
   };
 }
 
@@ -161,6 +165,21 @@ function blocksPropsOf(
   };
 }
 
+interface SaveRefusalProps {
+  readonly refusal: StockRefusal;
+  readonly productName: string;
+  readonly editor: EditorController;
+}
+
+function SaveRefusal({ refusal, productName, editor }: SaveRefusalProps): ReactNode {
+  const question = becomeQuestionOf(refusal);
+  const onClose = (): void => {
+    editor.state.setRefusal(null);
+  };
+  if (question === null) return <StockRefusalDialog refusal={refusal} productName={productName} onClose={onClose} />;
+  return <BecomeDialog question={question} productName={productName} onAnswer={editor.submit} onClose={onClose} />;
+}
+
 function EditorPage(props: EditorProps): ReactNode {
   const { i18n } = useLingui();
   const editor = useEditorController(props);
@@ -180,19 +199,15 @@ function EditorPage(props: EditorProps): ReactNode {
       <EditorBlocks {...blocksPropsOf(props, editor, previews)} />
       <ResetDialog
         open={state.confirming}
-        onConfirm={editor.submit}
+        onConfirm={() => {
+          editor.submit();
+        }}
         onClose={() => {
           state.setConfirming(false);
         }}
       />
       {state.refusal !== null && (
-        <StockRefusalDialog
-          refusal={state.refusal}
-          productName={state.saved.title}
-          onClose={() => {
-            state.setRefusal(null);
-          }}
-        />
+        <SaveRefusal refusal={state.refusal} productName={state.saved.title} editor={editor} />
       )}
     </Page>
   );

@@ -5,7 +5,7 @@ import { keepsPackBoundary } from '../domain/pack-boundary';
 import type { OperationContext } from '../domain/ports/operation-context';
 import { optionSpecsOf, type ProductRecord, type ProductUpdate, type VariantChange } from '../domain/product';
 import type { StoreScope } from '../domain/store-scope';
-import { type MatrixPlan, planVariantMatrix } from '../domain/variant-matrix';
+import { type BecomingVariant, type MatrixPlan, planVariantMatrix } from '../domain/variant-matrix';
 import type { ProductPorts } from './catalog-ports';
 import { optionsInTheWay } from './options-in-the-way';
 import { fieldsAfterPatch, slugOf } from './product-fields';
@@ -41,6 +41,15 @@ function variantChangesOf(
   });
 }
 
+function becomingIn(record: ProductRecord, { becomes = [] }: ProductPatchCommand): readonly BecomingVariant[] {
+  const live = new Set<string>(record.variants.map(({ id }) => id));
+  return becomes.map(({ variantId, optionValues }) => {
+    const id = parseCoreId(variantId);
+    if (id === undefined || !live.has(id)) throw new ProductNotFoundError();
+    return { id, optionValues };
+  });
+}
+
 /** The featured images edited variants name, checked like product images. */
 const variantAssetIdsOf = (patch: ProductPatchCommand): string[] =>
   (patch.variants ?? []).flatMap((variant) =>
@@ -70,6 +79,7 @@ function updateOf(
     groups,
     existingGroups: record.optionGroups.map((group) => group.name),
     existing: record.variants,
+    becomes: becomingIn(record, patch),
   });
   return {
     fields,
@@ -77,6 +87,12 @@ function updateOf(
     matrix: { groups, plan },
     variants: variantChangesOf(record, plan, patch.variants ?? []),
   };
+}
+
+interface CheckedUpdate {
+  readonly record: ProductRecord;
+  readonly update: ProductUpdate;
+  readonly isCounted: boolean;
 }
 
 /**
@@ -109,11 +125,12 @@ export class UpdateProductService {
       const refs = await this.references.check(tx, scope, references, heldImagesOf(record));
       await this.references.shareImages(tx, references);
       const update = updateOf(record, patch, refs, this.ports);
-      await this.assertNoStockLeaves(tx, scope, record, update);
-      const states = await this.ports.saleStates.of(tx, scope, [id]);
+      const isCounted = (await this.ports.saleStates.of(tx, scope, [id])).get(id)?.countedFromStock === true;
+      await this.assertNoStockLeaves(tx, scope, { record, update, isCounted });
       const saved = await this.save(tx, id, update);
       await saveLinks(this.ports, tx, { scope, productId: id, type: record.type }, { refs, settings: patch.settings });
-      if (states.get(id)?.countedFromStock === true) await this.countNew(tx, scope, record, saved);
+      if (isCounted) await this.countNew(tx, scope, record, saved);
+      this.tellKept(tx, scope, update);
       await this.ports.events.publish(tx, scope, id, 'updated');
       return { product: await viewOf(this.ports, tx, scope, saved), warnings: warningsOf(saved) };
     });
@@ -122,12 +139,25 @@ export class UpdateProductService {
   private async assertNoStockLeaves(
     ctx: OperationContext,
     scope: StoreScope,
-    record: ProductRecord,
-    { matrix }: ProductUpdate,
+    { record, update: { matrix }, isCounted }: CheckedUpdate,
   ): Promise<void> {
-    const leaving = record.variants.filter(({ id }) => matrix?.plan.remove.includes(id) === true);
+    if (matrix === null) return;
+    const { remove, create } = matrix.plan;
+    const leaving = record.variants.filter(({ id }) => remove.includes(id));
     const inTheWay = await optionsInTheWay(this.ports, ctx, scope, leaving);
-    if (inTheWay.length > 0) throw new OptionHasStockError(inTheWay);
+    if (inTheWay.length === 0) return;
+    const combinations = create.map(({ optionValues }) => optionValues);
+    throw new OptionHasStockError(inTheWay, { combinations, areCounted: isCounted });
+  }
+
+  private tellKept(ctx: OperationContext, scope: StoreScope, { matrix }: ProductUpdate): void {
+    const kept = (matrix?.plan.keep ?? []).filter(({ takesNewOptions }) => takesNewOptions === true);
+    if (kept.length > 0)
+      this.ports.stock.current()?.keptUnderNewOptions(
+        ctx,
+        scope,
+        kept.map(({ id }) => id),
+      );
   }
 
   private async countNew(

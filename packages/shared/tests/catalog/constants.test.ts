@@ -83,6 +83,7 @@ describe('catalog constants', () => {
         'catalog.taxonomy-limit',
         'catalog.sold-out-from-stock',
         'catalog.option-has-stock',
+        'catalog.option-taken',
         'catalog.product-has-stock',
       ].sort(),
     );

@@ -1,6 +1,12 @@
 import { CATALOG_ERROR_CODES as C, type OptionInTheWay } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { pagesToOpen, stockRefusalOf, unitsWordsOf } from '../../dashboard/model/in-the-way';
+import {
+  becomeQuestionOf,
+  becomingOf,
+  pagesToOpen,
+  stockRefusalOf,
+  unitsWordsOf,
+} from '../../dashboard/model/in-the-way';
 
 const SHIRT: OptionInTheWay = {
   ...{ variantId: '4', name: 'Shirt - S' },
@@ -39,5 +45,47 @@ describe('a removal refused for stock', () => {
       { labelId: 'catalog.open-missing', to: '/inventory/missing' },
     ]);
     expect(pagesToOpen([UNTOLD], 'Shirt')).toEqual([]);
+  });
+});
+
+describe('what an old option is now', () => {
+  const CAP: OptionInTheWay = { ...SHIRT, variantId: '5', name: 'Cap' };
+  const refusalOf = (inTheWay: readonly OptionInTheWay[], combinations: string[][], areCounted = true) => ({
+    ...{ code: C.OPTION_HAS_STOCK, inTheWay, newOptions: { combinations, areCounted } },
+  });
+
+  it('is asked only when there is a new option for each old one', () => {
+    expect(becomeQuestionOf(refusalOf([SHIRT, CAP], [['S']]))).toBeNull();
+    expect(becomeQuestionOf({ code: C.PRODUCT_HAS_STOCK, inTheWay: [SHIRT] })).toBeNull();
+    expect(becomeQuestionOf(refusalOf([SHIRT], [['S']]))?.combinations).toEqual([['S']]);
+  });
+
+  it('says that the others start at 0 only for a counted product that gets others', () => {
+    const says = [
+      refusalOf([SHIRT], [['S'], ['M']]),
+      refusalOf([SHIRT], [['S']]),
+      refusalOf([SHIRT], [['S'], ['M']], false),
+    ].map((refusal) => becomeQuestionOf(refusal)?.saysNewStartAtZero);
+
+    expect(says).toEqual([true, false, false]);
+  });
+
+  it('is sent once every old option has its answer', () => {
+    const question = becomeQuestionOf(refusalOf([SHIRT, CAP], [['S'], ['M']]));
+    if (question === null) throw new Error('nothing is asked');
+
+    expect(becomingOf(question, new Map([['4', '1']]))).toBeNull();
+    expect(
+      becomingOf(
+        question,
+        new Map([
+          ['4', '1'],
+          ['5', '0'],
+        ]),
+      ),
+    ).toEqual([
+      { variantId: '4', optionValues: ['M'] },
+      { variantId: '5', optionValues: ['S'] },
+    ]);
   });
 });

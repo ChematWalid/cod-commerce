@@ -49,20 +49,36 @@ export class VendureVariantSync {
     groups: readonly OptionGroupRecord[],
     { current, fields }: { readonly current: readonly VariantRecord[]; readonly fields: ProductFields },
   ): Promise<void> {
-    await this.retire(target, plan, current);
+    await this.retire(target, plan);
+    await this.rename(target, plan, groups, current);
     await this.createNew(target, plan, groups, fields);
   }
 
-  /** Soft-deletes the removed combinations and renames the kept ones; no variant is created yet. */
-  async retire(target: OptionTarget, plan: MatrixPlan, current: readonly VariantRecord[]): Promise<void> {
+  async retire(target: OptionTarget, plan: MatrixPlan): Promise<void> {
     if (plan.remove.length > 0) await this.variants.softDelete(target.ctx, [...plan.remove]);
-    const renamed = plan.keep.filter((kept) => current.find((variant) => variant.id === kept.id)?.name !== kept.name);
+  }
+
+  /**
+   * Gives the kept variants their current name, and those that take a new combination its options. Core checks the
+   * options against the product's live groups, so a dropped group must be detached first (`detachStale`).
+   */
+  async rename(
+    target: OptionTarget,
+    plan: MatrixPlan,
+    groups: readonly OptionGroupRecord[],
+    current: readonly VariantRecord[],
+  ): Promise<void> {
+    const nameOf = new Map<string, string>(current.map(({ id, name }) => [id, name]));
+    const renamed = plan.keep.filter(
+      ({ id, name, takesNewOptions }) => takesNewOptions === true || nameOf.get(id) !== name,
+    );
     if (renamed.length === 0) return;
     await this.variants.update(
       target.ctx,
       renamed.map((kept) => ({
         id: engineIdOf(kept.id),
         translations: [{ languageCode: target.language, name: kept.name }],
+        ...(kept.takesNewOptions === true ? { optionIds: optionIdsOf(groups, kept.optionValues) } : {}),
       })),
     );
   }

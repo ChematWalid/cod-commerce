@@ -31,6 +31,10 @@ export class StockGuardService {
     );
   }
 
+  keptUnderNewOptions(store: StoreScope, variantIds: readonly string[]): void {
+    this.ports.signals.keptUnderNewOptions(store, variantIds);
+  }
+
   private async lockedUnitsOf(
     store: StoreScope,
     variantIds: readonly string[],

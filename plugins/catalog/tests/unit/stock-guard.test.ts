@@ -5,7 +5,7 @@ import { CreateProductService } from '../../application/create-product.service';
 import { DeleteProductService } from '../../application/delete-product.service';
 import type { ProductView } from '../../application/product-view';
 import { UpdateProductService } from '../../application/update-product.service';
-import { OptionHasStockError, ProductHasStockError } from '../../domain/errors';
+import { OptionHasStockError, ProductHasStockError, ProductNotFoundError } from '../../domain/errors';
 import { ProductWorld } from '../fakes/product-world';
 import { scopeA } from '../support/builders';
 
@@ -18,16 +18,21 @@ describe('an option or a product with stock', () => {
   let withStock: Map<string, readonly UnitsInTheWay[]>;
   let asked: (readonly string[])[];
   let counted: (readonly string[])[];
+  let kept: (readonly string[])[];
 
   beforeEach(async () => {
     world = new ProductWorld();
     withStock = new Map();
     asked = [];
     counted = [];
+    kept = [];
     world.stockGuard.register({
       unitsInTheWay: (_ctx, _scope, variantIds) => {
         asked.push(variantIds);
         return Promise.resolve(new Map([...withStock].filter(([id]) => variantIds.includes(id))));
+      },
+      keptUnderNewOptions: (_ctx, _scope, variantIds) => {
+        kept.push(variantIds);
       },
       countNew: (_ctx, _scope, variantIds) => {
         counted.push(variantIds);
@@ -63,6 +68,33 @@ describe('an option or a product with stock', () => {
     await expect(saving).rejects.toBeInstanceOf(OptionHasStockError);
     expect(await liveIds()).toEqual(shirt.variants.map(({ id }) => id));
     expect(world.events).toEqual([]);
+  });
+
+  it('can become one of the new options the refusal offers: it stays the same variant with its price and its SKU', async () => {
+    const [small, medium] = [idOf('S'), idOf('M')];
+    withStock.set(small, FORTY);
+    const optionGroups = [{ name: 'Taille', values: ['38', '40', '42'] }];
+
+    await expect(save({ optionGroups })).rejects.toEqual(
+      expect.objectContaining({ newOptions: { combinations: [['38'], ['40'], ['42']], areCounted: false } }),
+    );
+    asked.length = 0;
+    const becomes = [{ variantId: small, optionValues: ['40'] }];
+    const { product } = await save({ optionGroups, becomes });
+
+    const before = shirt.variants.find(({ id }) => id === small);
+    expect(product.variants.find(({ id }) => id === small)).toMatchObject({
+      ...{ name: 'Shirt - 40', optionValues: ['40'], sku: before?.sku, price: 2500 },
+    });
+    expect(product.variants.map(({ optionValues }) => optionValues[0]).sort()).toEqual(['38', '40', '42']);
+    expect(asked).toEqual([[medium]]);
+    expect(kept).toEqual([[small]]);
+  });
+
+  it('becomes nothing when it is not an option of this product', async () => {
+    const becomes = [{ variantId: '999', optionValues: ['S'] }];
+
+    await expect(save({ becomes })).rejects.toBeInstanceOf(ProductNotFoundError);
   });
 
   it('is not deleted with its product', async () => {

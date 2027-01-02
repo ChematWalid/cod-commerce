@@ -493,7 +493,7 @@ msgstr "إعادة بناء كل المتغيرات؟"
 
 #. js-lingui-explicit-id
 msgid "catalog.reset-body"
-msgstr "إضافة خيار أو حذفه أو تغيير ترتيبه يستبدل كل المتغيرات: تعود أسعارها ورموزها وحالة إخفائها إلى قيم المنتج."
+msgstr "إضافة خيار أو حذفه أو تغيير ترتيبه يستبدل كل المتغيرات: تعود أسعارها ورموزها وحالة إخفائها إلى قيم المنتج. إذا بقي لأحدها مخزون نسألك ما هو الآن فيحتفظ بها كلها."
 
 #. js-lingui-explicit-id
 msgid "catalog.reset-confirm"
@@ -706,3 +706,35 @@ msgstr "فتح الشحنات"
 #. js-lingui-explicit-id
 msgid "catalog.open-missing"
 msgstr "فتح الوحدات المفقودة"
+
+#. js-lingui-explicit-id
+msgid "catalog.option-taken"
+msgstr "لا يمكن أن يصبح خياران خيارًا واحدًا. احفظ أولًا، ثم استعمل «نقل إلى خيار آخر» في المخزون."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-heading"
+msgstr "ما هو الآن؟"
+
+#. js-lingui-explicit-id
+msgid "catalog.become-body"
+msgstr "لقد غيّرت الخيارات، ولا يزال لهذه الخيارات القديمة مخزون أو طرود. حدّد ما هو كل منها الآن: يبقى مخزونه وطلباته معه."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-question"
+msgstr "ما هو {name} الآن؟"
+
+#. js-lingui-explicit-id
+msgid "catalog.become-plain"
+msgstr "المنتج بلا خيارات"
+
+#. js-lingui-explicit-id
+msgid "catalog.become-missing"
+msgstr "اختر ما هو كل خيار قديم الآن."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-others-at-zero"
+msgstr "تبدأ الخيارات الجديدة الأخرى من 0 وتظهر نافدة حتى تضيف المخزون."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-advice"
+msgstr "هل أصبح أحدها عدة خيارات؟ اختر واحدًا منها الآن، ثم استعمل «نقل إلى خيار آخر» في المخزون. لإزالة خيار نهائيًا، ألغِ وأخفِه، ثم أزِله عندما لا يبقى منه شيء."

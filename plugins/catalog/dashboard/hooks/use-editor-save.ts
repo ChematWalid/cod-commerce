@@ -8,7 +8,7 @@ import type { CatalogProductSaveDto } from '../dto';
 import { createCatalogProduct, updateCatalogProduct } from '../editor-queries';
 import { type EditorForm, type EditorFormErrors, submitEditor } from '../model/editor-form';
 import { createInputOf, isEmptyPatch, patchOf } from '../model/editor-patch';
-import { type StockRefusal, stockRefusalOf } from '../model/in-the-way';
+import { type Becoming, type StockRefusal, stockRefusalOf } from '../model/in-the-way';
 import { listErrorMessageId } from '../model/list-view';
 import type { StoreScope } from '../queries';
 
@@ -26,11 +26,16 @@ export interface EditorSaveTarget {
   readonly onSaved: (answer: CatalogProductSaveDto) => void;
 }
 
+export interface EditorSave {
+  readonly form: EditorForm;
+  readonly becomes: readonly Becoming[];
+}
+
 /** The server call of a save: a create, an update of what changed, or nothing when nothing changed. */
-function sendOf(target: EditorSaveTarget) {
+function sendOf(target: EditorSaveTarget, becomes: readonly Becoming[]) {
   return async (form: EditorForm): Promise<CatalogProductSaveDto | null> => {
     if (target.productId === null) return createCatalogProduct(target.scope, createInputOf(form));
-    const patch = patchOf(target.saved, form);
+    const patch = patchOf(target.saved, form, becomes);
     return isEmptyPatch(patch) ? null : updateCatalogProduct(target.scope, target.productId, patch);
   };
 }
@@ -53,7 +58,7 @@ export function useEditorSave(target: EditorSaveTarget) {
     else target.onSaved(answer);
   };
   return useMutation({
-    mutationFn: (form: EditorForm) => submitEditor(form, sendOf(target)),
+    mutationFn: ({ form, becomes }: EditorSave) => submitEditor(form, sendOf(target, becomes)),
     onSuccess: async (outcome) => {
       if (outcome.kind === 'invalid') {
         target.onInvalid(outcome.errors);

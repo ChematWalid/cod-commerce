@@ -11,6 +11,7 @@ const LOG_CONTEXT = 'Inventory';
 @Injectable()
 export class StockGuardSignals implements StockGuardTelemetry {
   private blocked: Counter | undefined;
+  private renamed: Counter | undefined;
 
   removalBlocked(
     { scope: { businessId }, storeId }: StoreScope,
@@ -25,5 +26,16 @@ export class StockGuardSignals implements StockGuardTelemetry {
     });
     const facts = { businessId, storeId, variantIds, kinds: [...kinds] };
     Logger.info(JSON.stringify({ event: 'inventory.removal_blocked', ...facts }), LOG_CONTEXT);
+  }
+
+  keptUnderNewOptions({ scope: { businessId }, storeId }: StoreScope, variantIds: readonly string[]): void {
+    quietly(() => {
+      this.renamed ??= metrics.getMeter(INVENTORY_METER_NAME).createCounter(INVENTORY_METRICS.optionsRenamed, {
+        description: 'Options that became another option of their product and kept their stock',
+      });
+      this.renamed.add(variantIds.length);
+    });
+    const facts = { businessId, storeId, variantIds };
+    Logger.info(JSON.stringify({ event: 'inventory.kept_under_new_options', ...facts }), LOG_CONTEXT);
   }
 }

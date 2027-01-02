@@ -1,4 +1,4 @@
-import { CATALOG_ERROR_CODES, DomainError, type OptionInTheWay } from '@cod/shared';
+import { CATALOG_ERROR_CODES, DomainError, type NewOptions, type OptionInTheWay } from '@cod/shared';
 
 /** No product with that id in the active store; a foreign or malformed id answers the same (D2136). */
 export class ProductNotFoundError extends DomainError {
@@ -159,9 +159,19 @@ export class SoldOutFromStockError extends DomainError {
   }
 }
 
+export class OptionTakenError extends DomainError {
+  readonly code = CATALOG_ERROR_CODES.OPTION_TAKEN;
+  constructor() {
+    super('Two options cannot become the same one');
+  }
+}
+
 export class OptionHasStockError extends DomainError {
   readonly code = CATALOG_ERROR_CODES.OPTION_HAS_STOCK;
-  constructor(readonly inTheWay: readonly OptionInTheWay[] = []) {
+  constructor(
+    readonly inTheWay: readonly OptionInTheWay[] = [],
+    readonly newOptions?: NewOptions,
+  ) {
     super('An option with stock is not removed');
   }
 }
@@ -207,5 +217,6 @@ export const CATALOG_ERROR_CLASSES = [
   TaxonomyLimitError,
   SoldOutFromStockError,
   OptionHasStockError,
+  OptionTakenError,
   ProductHasStockError,
 ] as const;
