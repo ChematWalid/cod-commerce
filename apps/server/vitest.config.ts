@@ -37,8 +37,6 @@ export default defineConfig({
           name: 'e2e',
           include: E2E_INCLUDE,
           exclude: ['**/node_modules/**'],
-          // Off until these suites are checked in CI (D2118): they cannot run locally (D218).
-          expect: { ...presetTest.expect, requireAssertions: false },
         },
       },
     ],

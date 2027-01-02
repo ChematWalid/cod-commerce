@@ -4,6 +4,7 @@ const DAY_SECONDS = 86_400;
 
 /** Failures per minute one account (or one account-and-IP pair) may cause before the bucket is empty (D29). */
 export const ACCOUNT_CAPACITY = 10;
+export const RESET_PAIR_CAPACITY = 3;
 /** Requests per minute one client IP may make to an account-facing endpoint; high for shared mobile networks (D29). */
 export const IP_CAPACITY = 60;
 /**

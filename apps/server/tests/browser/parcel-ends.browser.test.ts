@@ -264,5 +264,6 @@ describe('how a parcel ended', () => {
 
     await page.getByText(/has changed meanwhile/).waitFor();
     await correct.waitFor({ state: 'detached' });
+    expect(await correct.count()).toBe(0);
   });
 });

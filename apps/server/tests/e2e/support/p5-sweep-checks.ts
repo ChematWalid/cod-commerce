@@ -27,7 +27,7 @@ export interface P5Sweep<Rows extends Record<keyof Rows, string>> {
     world: { app: ReturnType<IntakeWorldPorts['app']>; ports: IntakeWorldPorts; http: IsolationHttp; sql: Sql },
     business: BusinessWorld,
   ) => Promise<Rows>;
-  readonly ownReads?: (of: { http: IsolationHttp; business: BusinessWorld; own: Rows; theirs: Rows }) => Promise<void>;
+  readonly ownReads: (of: { http: IsolationHttp; business: BusinessWorld; own: Rows; theirs: Rows }) => Promise<void>;
 }
 
 /** The victim's values in an answer that the request did not send. */

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { CARRIER_SILENCE_DAYS } from '../tracking/carrier-silence';
 import { idSchema } from '../ids/id-schema';
 import { ORDER_STATUSES } from '../statuses/order-statuses';
-import { hasBidiControl, hasControlCharacter, hasLoneSurrogate } from '../text/control-characters';
+import { isCleanText } from '../text/control-characters';
 import { ORDER_BULK_MAX } from './order-list';
 import { STATUS_COLORS } from './status-colors';
 
@@ -32,10 +32,6 @@ export const CUSTOM_STATUS_KINDS = ['order', 'label'] as const;
 
 const DAY_MS = 86_400_000;
 
-/** No control, bidi override or lone surrogate character (D2144); line breaks only where `multiLine`. */
-const isCleanText = (value: string, multiLine = false): boolean =>
-  !hasControlCharacter(value, { allowLineBreaks: multiLine }) && !hasBidiControl(value) && !hasLoneSurrogate(value);
-
 /** Trimmed, non-empty text of at most `max` characters, with no control, bidi override or lone surrogate character. */
 export function textSchema(max: number, multiLine = false) {
   return z
@@ -43,7 +39,7 @@ export function textSchema(max: number, multiLine = false) {
     .trim()
     .min(1)
     .max(max)
-    .refine((value) => isCleanText(value, multiLine));
+    .refine((value) => isCleanText(value, { allowLineBreaks: multiLine }));
 }
 
 const isFutureWithinReach = (iso: string): boolean => {

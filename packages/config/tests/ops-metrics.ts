@@ -16,6 +16,7 @@ export type MetricSource =
   | 'order-db-conflict'
   | 'distribution'
   | 'customers'
+  | 'platform-internal-auth'
   | 'platform-webhooks'
   | 'platform-outbox'
   | 'platform-jobs'
@@ -146,7 +147,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'platform-webhooks', name: 'inbound_webhook_ack_seconds', unit: 's', kind: 'histogram' },
   { source: 'platform-webhooks', name: 'inbound_webhook_processing_total', unit: '', kind: 'counter' },
   { source: 'platform-webhooks', name: 'inbound_webhook_processing_seconds', unit: 's', kind: 'histogram' },
-  { source: 'platform-webhooks', name: 'internal_only_rejections_total', unit: '', kind: 'counter' },
+  { source: 'platform-internal-auth', name: 'internal_only_rejections_total', unit: '', kind: 'counter' },
   { source: 'platform-outbox', name: 'outbox_deliveries_total', unit: '', kind: 'counter' },
   { source: 'platform-jobs', name: 'jobs_runs_total', unit: '', kind: 'counter' },
   { source: 'platform-jobs', name: 'job_run_duration_seconds', unit: 's', kind: 'histogram' },

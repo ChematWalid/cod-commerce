@@ -65,7 +65,9 @@ describe('what a buyer kept, around an exchange', () => {
         await page.getByRole('button', { name: texts.no, exact: true }).click();
 
         await page.waitForURL(new RegExp(`/cod-orders/${shop.first.id}\\?ask=kept$`));
-        await acceptanceDialog(page).getByRole('group', { name: texts.kept, exact: true }).waitFor();
+        const question = acceptanceDialog(page).getByRole('group', { name: texts.kept, exact: true });
+        await question.waitFor();
+        expect(await question.isVisible()).toBe(true);
       }
     },
     TIMEOUT,

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CONFIG_LOAD_TIMEOUT_MS, eslintAsCi, lint, lintSource, lintWith, loadConfig, repoRoot } from './lint-fixtures';
+import { eslintAsCi, lint, lintSource, lintWith, loadConfig, repoRoot } from './lint-fixtures';
 
 const RULE = 'cod-carrier/no-own-connection';
 const CARRIER = 'plugins/carrier-__lint_fixture__';
@@ -41,7 +41,7 @@ describe('a carrier adapter opens no connection of its own (D5122)', () => {
   beforeAll(async () => {
     await loadConfig();
     await eslintAsCi.calculateConfigForFile(`${repoRoot}/${ADAPTER}`);
-  }, CONFIG_LOAD_TIMEOUT_MS);
+  });
 
   it('fires exactly as `pnpm lint` runs, in every layer', async () => {
     for (const layer of ['domain', 'application', 'infrastructure', 'api']) {

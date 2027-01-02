@@ -33,12 +33,11 @@ export interface AccountSessionsPort {
 }
 
 /** The per-account attempt limits of D29. */
-export type AccountLimitPolicy = 'reset-account' | 'otp-account' | 'otp-account-daily' | 'current-password-account';
+export type AccountLimitPolicy = 'otp-account' | 'otp-account-daily' | 'current-password-account';
 
 /** Limits the account flows put on one account. */
 export interface AccountThrottlePort {
-  /** @throws a rate-limit error once the email's bucket is empty; known and unknown emails alike. */
-  spendForEmail(policy: AccountLimitPolicy, email: string): Promise<void>;
+  spendResetRequest(ctx: OperationContext, email: string): Promise<void>;
   /** @throws a rate-limit error once the user's bucket is empty. */
   spendForUser(policy: AccountLimitPolicy, userId: number): Promise<void>;
   /** Forgets the login lockout of this email from the caller's address and gives its pair a token back (D29, D605). */

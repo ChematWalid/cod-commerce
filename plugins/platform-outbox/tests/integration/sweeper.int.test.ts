@@ -125,6 +125,39 @@ describe('outbox sweeper', () => {
     expect(bulk[0]?.businessId).toBe(businesses.a.businessId);
   });
 
+  it('holds no row lock while the queue does not answer, so the events stay free for their relay', async () => {
+    const waitingEventId = '7100000000000000005';
+    await insertEvent(waitingEventId, 'pending', T);
+    let answerQueue: () => void = () => undefined;
+    const queueAnswers = new Promise<void>((resolve) => {
+      answerQueue = resolve;
+    });
+    let queueWasAsked: () => void = () => undefined;
+    const asked = new Promise<void>((resolve) => {
+      queueWasAsked = resolve;
+    });
+    const silentQueue = {
+      enqueueRelay: () => {
+        queueWasAsked();
+        return queueAnswers;
+      },
+    } as unknown as OutboxQueuesPort;
+    const scan = server.app.get<OutboxDueScanPort>(OUTBOX_DUE_SCAN);
+    const waiting = new OutboxSweeper(scan, silentQueue, new FakePresence([]), {
+      clock: { now: () => Date.now() },
+      logger: { error: () => undefined, warn: () => undefined },
+    }).sweep(new Date(T.getTime() + 61 * SECOND_MS));
+    await asked;
+
+    const [locked] = await Promise.allSettled([
+      kit.sql(`SELECT "id"::text AS "id" FROM "outbox_event" WHERE "id" = $1 FOR UPDATE NOWAIT`, [waitingEventId]),
+    ]);
+    answerQueue();
+    await waiting;
+
+    expect(locked).toEqual({ status: 'fulfilled', value: [{ id: waitingEventId }] });
+  });
+
   describe('a relay job BullMQ still keeps', () => {
     const KEPT_EVENT_ID = '7100000000000000004';
     const AFTER_MS = 61 * SECOND_MS;

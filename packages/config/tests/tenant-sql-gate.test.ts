@@ -6,7 +6,6 @@ import { findForbiddenSql, scanTenantSql } from '../gates/tenant-sql';
 
 const repoRoot = resolve(__dirname, '../../..');
 const fixtures = join(__dirname, 'fixtures/tenant-sql');
-const REPO_SCAN_TIMEOUT_MS = 30_000;
 const rulesFor = (fixture: string): string[] =>
   findForbiddenSql(fixture, readFileSync(join(fixtures, fixture), 'utf8')).map((violation) => violation.rule);
 
@@ -48,7 +47,7 @@ describe('tenant SQL gate', () => {
   });
 
   // Parses every source file; a cold disk cache takes several seconds.
-  it('finds no session-scoped SQL in plugins or the server', { timeout: REPO_SCAN_TIMEOUT_MS }, () => {
+  it('finds no session-scoped SQL in plugins or the server', () => {
     expect(scanTenantSql(repoRoot)).toEqual([]);
   });
 });

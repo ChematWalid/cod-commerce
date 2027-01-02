@@ -53,6 +53,7 @@ const OWN_PARTS: readonly MatrixPart[] = [
     '@cod/plugin-platform-outbox',
   ]),
   ...suitesOneAtATime('platform-2', [
+    '@cod/plugin-platform-internal-auth',
     '@cod/plugin-platform-secrets',
     '@cod/plugin-platform-webhooks',
     '@cod/plugin-platform-flags',

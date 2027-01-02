@@ -136,7 +136,9 @@ describe('a delivery agent that reports its parcels no more', () => {
     await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click();
 
     // Assert
-    await page.getByText('3 parcels sent with this delivery agent are still on the road').waitFor();
+    const refusal = page.getByText('3 parcels sent with this delivery agent are still on the road');
+    await refusal.waitFor();
+    expect(await refusal.isVisible()).toBe(true);
     await shoot(page, 'delete-en-desktop');
   });
 });

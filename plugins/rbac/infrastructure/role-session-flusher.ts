@@ -1,11 +1,12 @@
+import { SESSION_EVICTION_TIMEOUT_MS, SessionCacheEvictor } from '@cod/plugin-tenancy';
 import { Injectable } from '@nestjs/common';
-import { Administrator, AuthenticatedSession, ConfigService, Logger, TransactionalConnection } from '@vendure/core';
-import { SESSION_CACHE_DELETE_TIMEOUT_MS, SESSION_REDELETE_DELAY_MS } from '../domain/constants';
+import { Administrator, AuthenticatedSession, Logger, TransactionalConnection } from '@vendure/core';
+import { SESSION_REDELETE_DELAY_MS } from '../domain/constants';
 import type { SessionFlusherPort } from '../domain/ports/session-flusher.port';
 
 const LOG_CONTEXT = 'RoleSessionFlusher';
 
-const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : 'unknown error');
+export const SESSION_FLUSH_SETTLE_MS = SESSION_REDELETE_DELAY_MS + SESSION_EVICTION_TIMEOUT_MS;
 
 /**
  * {@link SessionFlusherPort} over Vendure's session table and cache (D55). The delete repeats after a delay to catch a
@@ -15,16 +16,16 @@ const reasonOf = (error: unknown): string => (error instanceof Error ? error.mes
 export class RoleSessionFlusher implements SessionFlusherPort {
   constructor(
     private readonly connection: TransactionalConnection,
-    private readonly config: ConfigService,
+    private readonly sessionCache: SessionCacheEvictor,
   ) {}
 
   async flushAdministrators(administratorIds: readonly number[]): Promise<void> {
     if (administratorIds.length === 0) return;
     const tokens = await this.loadTokens(administratorIds);
     if (tokens.length === 0) return;
-    await this.evictAll(tokens);
+    await this.sessionCache.evict(tokens);
     // Unreferenced: a pending repeat must not keep a process alive at shutdown.
-    setTimeout(() => void this.evictAll(tokens), SESSION_REDELETE_DELAY_MS).unref();
+    setTimeout(() => void this.sessionCache.evict(tokens), SESSION_REDELETE_DELAY_MS).unref();
   }
 
   private async loadTokens(administratorIds: readonly number[]): Promise<readonly string[]> {
@@ -39,33 +40,9 @@ export class RoleSessionFlusher implements SessionFlusherPort {
         .getMany();
       return sessions.map((session) => session.token);
     } catch (error: unknown) {
-      Logger.error(`Could not read sessions to flush, they live until the cache TTL: ${reasonOf(error)}`, LOG_CONTEXT);
+      const errorClass = error instanceof Error ? error.name : typeof error;
+      Logger.error(JSON.stringify({ event: 'rbac.session_flush.read_failed', errorClass }), LOG_CONTEXT);
       return [];
-    }
-  }
-
-  private async evictAll(tokens: readonly string[]): Promise<void> {
-    await Promise.all(tokens.map((token) => this.evict(token)));
-  }
-
-  /** Never throws: the worst case is the cache TTL, which the log makes visible. */
-  private async evict(token: string): Promise<void> {
-    let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        reject(new Error('timed out'));
-      }, SESSION_CACHE_DELETE_TIMEOUT_MS);
-    });
-    try {
-      const { sessionCacheStrategy } = this.config.authOptions;
-      await Promise.race([Promise.resolve(sessionCacheStrategy.delete(token)), timeout]);
-    } catch (error: unknown) {
-      Logger.error(
-        `Session cache delete failed, the session lives until the cache TTL: ${reasonOf(error)}`,
-        LOG_CONTEXT,
-      );
-    } finally {
-      clearTimeout(timer);
     }
   }
 }

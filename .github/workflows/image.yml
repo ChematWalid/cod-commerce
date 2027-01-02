@@ -13,10 +13,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: image-${{ github.event.workflow_run.head_sha || github.sha }}
-  cancel-in-progress: false
-
 jobs:
   image:
     name: image
@@ -30,6 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     # The two memory-heavy builds (storefront, dashboard) run one after the other inside the image build.
     timeout-minutes: 45
+    concurrency:
+      group: image-${{ github.event.workflow_run.head_sha || github.sha }}
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write

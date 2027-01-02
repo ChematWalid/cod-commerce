@@ -13,6 +13,7 @@ export const MAX_SNOWFLAKE = 9223372036854775807n;
 
 const WORKER_BITS = 10n;
 const SEQUENCE_BITS = 12n;
+const MAX_ELAPSED_MS = Number(MAX_SNOWFLAKE >> (WORKER_BITS + SEQUENCE_BITS));
 const MAX_WORKER_ID = (1 << Number(WORKER_BITS)) - 1;
 
 /** The highest worker id a process leases from Valkey (ADR 0003). */
@@ -56,6 +57,15 @@ export class ClockMovedBackwardsError extends DomainError {
   }
 }
 
+/** Thrown when the clock is outside the time a snowflake can hold, from 2025-01-01 on for 41 bits of ms. */
+export class ClockOutOfRangeError extends DomainError {
+  readonly code = 'ids.clock-out-of-range';
+
+  constructor(ms: number) {
+    super(`The clock reads ${String(ms)} ms, which no snowflake id can hold; refusing to generate ids`);
+  }
+}
+
 /** Whether `value` is a valid {@link Snowflake}: a decimal integer from 1 to {@link MAX_SNOWFLAKE}. */
 export function isSnowflake(value: string): value is Snowflake {
   return SNOWFLAKE_FORMAT.test(value) && BigInt(value) <= MAX_SNOWFLAKE;
@@ -81,37 +91,41 @@ export function toSnowflake(value: string): Snowflake {
 export class SnowflakeGenerator {
   private readonly workerId: number;
   private readonly now: () => number;
-  private lastMs = -1;
+  private lastMs: number;
   private sequence = 0;
 
-  constructor(workerId: number, now: () => number = Date.now) {
+  constructor(workerId: number, now: () => number = Date.now, notBeforeMs = -1) {
     this.workerId = workerId;
     this.now = now;
+    this.lastMs = notBeforeMs;
     if (!Number.isInteger(workerId) || workerId < 0 || workerId > MAX_WORKER_ID) {
       throw new InvalidWorkerIdError(workerId);
     }
+  }
+
+  get usedUntilMs(): number {
+    return this.lastMs;
   }
 
   /**
    * Returns the next id, strictly greater than every id this instance returned before.
    *
    * @throws {@link ClockMovedBackwardsError} when the clock is more than 5 ms behind the last id
+   * @throws {@link ClockOutOfRangeError} when the clock is before 2025 or past the 41 bits of time
    */
   next(): Snowflake {
     let ms = this.now();
     if (ms < this.lastMs) {
       ms = this.waitUntil(this.lastMs, this.lastMs - ms);
     }
-    if (ms === this.lastMs) {
-      this.sequence = (this.sequence + 1) & MAX_SEQUENCE;
-      if (this.sequence === 0) {
-        ms = this.waitUntil(this.lastMs + 1, 0);
-      }
-    } else {
-      this.sequence = 0;
+    const sequence = ms === this.lastMs ? (this.sequence + 1) & MAX_SEQUENCE : 0;
+    if (ms === this.lastMs && sequence === 0) {
+      ms = this.waitUntil(this.lastMs + 1, 0);
     }
+    const id = this.compose(ms, sequence);
     this.lastMs = ms;
-    return this.compose(ms);
+    this.sequence = sequence;
+    return id;
   }
 
   private waitUntil(target: number, backwardMs: number): number {
@@ -125,10 +139,14 @@ export class SnowflakeGenerator {
     return ms;
   }
 
-  private compose(ms: number): Snowflake {
-    const elapsed = BigInt(ms - SNOWFLAKE_EPOCH_MS);
+  private compose(ms: number, sequence: number): Snowflake {
+    const elapsed = ms - SNOWFLAKE_EPOCH_MS;
+    const fitsTheLayout = elapsed > 0 && elapsed <= MAX_ELAPSED_MS;
+    if (!fitsTheLayout) {
+      throw new ClockOutOfRangeError(ms);
+    }
     const id =
-      (elapsed << (WORKER_BITS + SEQUENCE_BITS)) | (BigInt(this.workerId) << SEQUENCE_BITS) | BigInt(this.sequence);
+      (BigInt(elapsed) << (WORKER_BITS + SEQUENCE_BITS)) | (BigInt(this.workerId) << SEQUENCE_BITS) | BigInt(sequence);
     return id.toString() as Snowflake;
   }
 }

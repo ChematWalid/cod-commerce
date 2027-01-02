@@ -50,12 +50,11 @@ What it means:
   `outbox_oldest_age_seconds`, the queue gauges) are exported by the worker only (D3518), so they vanish with it. On
   restart the backlog drained in 1 s, before the next 60 s export, so the gauge read 0 before and after and never
   showed the 5 events.
-- The signal for this outage is **`WorkerAbsent`** (`ops/alerts/rules.yml`: no `queue_pool_jobs` from the worker for
-  10 minutes, then 1 minute): about 11 minutes until the page. `OutboxLag` cannot fire while the worker is down for
-  the same reason as the gauge.
-- Choices for later (not decided here): accept `WorkerAbsent` as the only signal (current state), or have the api
-  also export `outbox_pending` so a stopped worker shows as a growing backlog within a minute. The check stays in the
-  script as a FAIL so the gap stays visible.
+- The signals for this outage are **`ReadyzDown`** (the collector asks the worker's `/readyz` every 30 s: a page after
+  2 minutes) and **`WorkerAbsent`** (no `queue_pool_jobs` from the worker for 10 minutes, then 1 minute), both in
+  `ops/alerts/rules.yml`. `OutboxLag` cannot fire while the worker is down for the same reason as the gauge.
+- The api need not export `outbox_pending` as well (issue 315): `ReadyzDown` is faster than a growing backlog. The check
+  stays in the script as a FAIL, since the gauge itself still vanishes with the worker.
 
 ## 3. Every Postgres client connection terminated
 

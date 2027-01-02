@@ -37,9 +37,8 @@ export class OutboxSweeper {
     let enqueued = 0;
     let after: PendingEventRow | null = null;
     while (this.environment.clock.now() < deadline) {
-      const batch = await this.scan.sweepBatch(range, after, OUTBOX_SWEEP_BATCH_SIZE, async (rows) => {
-        enqueued += await this.enqueueAll(rows);
-      });
+      const batch = await this.scan.pendingEvents(range, after, OUTBOX_SWEEP_BATCH_SIZE);
+      enqueued += await this.enqueueUntil(deadline, batch);
       after = batch.at(-1) ?? after;
       if (batch.length < OUTBOX_SWEEP_BATCH_SIZE) break;
     }
@@ -47,9 +46,10 @@ export class OutboxSweeper {
     return { enqueued };
   }
 
-  private async enqueueAll(rows: readonly PendingEventRow[]): Promise<number> {
+  private async enqueueUntil(deadline: number, rows: readonly PendingEventRow[]): Promise<number> {
     let done = 0;
     for (const row of rows) {
+      if (this.environment.clock.now() >= deadline) break;
       try {
         const jobId = durableJobId(DURABLE_JOB_KINDS.outboxRelay, row.id);
         await this.clearSettled(jobId, row.id);

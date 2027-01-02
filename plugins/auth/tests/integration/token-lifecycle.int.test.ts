@@ -175,8 +175,8 @@ describe('a link belongs to one purpose', () => {
   });
 });
 
-describe('a newer link voids the older one', () => {
-  it('forgot password twice leaves only the second link working', async () => {
+describe('asking for a second link', () => {
+  it('keeps the first password reset link working until either one is used', async () => {
     // Arrange
     const { email } = await kit.owner();
     await client.graphql(FORGOT, { email }, { ip: uniqueIp() });
@@ -187,13 +187,13 @@ describe('a newer link voids the older one', () => {
       restOutcome(await client.rest('/auth/reset-password', { token, password: NEW_PASSWORD }));
 
     // Act
-    const old = await reset(first);
-    const current = await reset(second);
+    const earlier = await reset(first);
+    const later = await reset(second);
 
     // Assert
     expect(first).not.toBe(second);
-    expect(old).toBe(AUTH_ERROR_CODES.INVALID_TOKEN);
-    expect(current).toBe(OK);
+    expect(earlier).toBe(OK);
+    expect(later).toBe(AUTH_ERROR_CODES.INVALID_TOKEN);
   });
 
   it('a resend voids the earlier link and code of the same email', async () => {

@@ -1,20 +1,16 @@
+import { SessionCacheEvictor } from '@cod/plugin-tenancy';
 import { Injectable } from '@nestjs/common';
 import {
   API_KEY_AUTH_STRATEGY_NAME,
   AuthenticatedSession,
-  ConfigService,
   EventBus,
-  Logger,
   LogoutEvent,
   type RequestContext,
   TransactionalConnection,
 } from '@vendure/core';
 import { In, Not } from 'typeorm';
-import { SESSION_CACHE_DELETE_TIMEOUT_MS } from '../domain/constants';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { SessionTerminatorPort } from '../domain/ports/session-terminator.port';
-
-const LOG_CONTEXT = 'SessionTerminator';
 
 const requestContextOf = (operation: OperationContext): RequestContext => operation as unknown as RequestContext;
 
@@ -23,7 +19,7 @@ const requestContextOf = (operation: OperationContext): RequestContext => operat
 export class SessionTerminator implements SessionTerminatorPort {
   constructor(
     private readonly connection: TransactionalConnection,
-    private readonly configService: ConfigService,
+    private readonly sessionCache: SessionCacheEvictor,
     private readonly eventBus: EventBus,
   ) {}
 
@@ -58,27 +54,6 @@ export class SessionTerminator implements SessionTerminatorPort {
   }
 
   async flushCache(tokens: readonly string[]): Promise<void> {
-    await Promise.all(tokens.map((token) => this.evict(token)));
-  }
-
-  /** Never throws: the row is already gone, so the worst case is the cache TTL, which the log makes visible. */
-  private async evict(token: string): Promise<void> {
-    const { sessionCacheStrategy } = this.configService.authOptions;
-    let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        reject(new Error('timed out'));
-      }, SESSION_CACHE_DELETE_TIMEOUT_MS);
-    });
-    try {
-      await Promise.race([Promise.resolve(sessionCacheStrategy.delete(token)), timeout]);
-    } catch (error: unknown) {
-      // The class only: a cache error's message may quote the key, which is the session token. The session lives
-      // until the cache TTL.
-      const errorClass = error instanceof Error ? error.name : typeof error;
-      Logger.error(JSON.stringify({ event: 'auth.session.terminate_failed', errorClass }), LOG_CONTEXT);
-    } finally {
-      clearTimeout(timer);
-    }
+    await this.sessionCache.evict(tokens);
   }
 }

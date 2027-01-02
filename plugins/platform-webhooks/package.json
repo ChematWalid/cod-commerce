@@ -2,7 +2,7 @@
   "name": "@cod/plugin-platform-webhooks",
   "version": "0.0.0",
   "private": true,
-  "description": "The internal-only guard (ADR 0008, D111, D112) and the idempotent inbound webhook gateway (ADR 0016, D109).",
+  "description": "The idempotent inbound webhook gateway (ADR 0016, D109).",
   "exports": {
     ".": {
       "@cod/source": "./index.ts",

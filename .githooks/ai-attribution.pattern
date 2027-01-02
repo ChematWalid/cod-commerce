@@ -1,0 +1,4 @@
+^[[:space:]]*[a-z-]+-by:.*(claude|anthropic)
+generated with .*claude
+(generated|authored|assisted|created|written|made) (with|by|using|via) [^[:alnum:]]*claude
+noreply@anthropic\.com

@@ -1,31 +1,17 @@
 import { Logger } from '@vendure/core';
-import type { Redis, RedisOptions } from 'ioredis';
+import type { Redis } from 'ioredis';
 import {
-  HOST_CACHE_COMMAND_TIMEOUT_MS,
   HOST_CACHE_DEFAULT_NAMESPACE,
   HOST_CACHE_LOG_INTERVAL_MS,
   HOST_CACHE_TTL_SECONDS,
   hostCacheKey,
   hostInvalidateChannel,
-  LEGACY_HOST_INVALIDATE_CHANNEL,
-  legacyHostCacheKey,
 } from '../domain/constants';
 import type { HostCachePort } from '../domain/ports/host-cache.port';
 import { isStoreResolution, type StoreResolution } from '../domain/store-resolution';
 import { faultLine } from './error-class';
 
 const LOG_CONTEXT = 'ValkeyHostCache';
-
-/**
- * Fail fast: without the offline queue a command made during an outage is refused at once instead of waiting for
- * a reconnect, and the timeout covers a Valkey that accepts commands but does not answer. Needs an eager
- * connection: with `lazyConnect` the first command would be refused.
- */
-export const HOST_CACHE_REDIS_OPTIONS: RedisOptions = {
-  enableOfflineQueue: false,
-  commandTimeout: HOST_CACHE_COMMAND_TIMEOUT_MS,
-  maxRetriesPerRequest: 1,
-};
 
 /**
  * The tier every process shares. A failed read or write only costs a database read, so both are logged and the
@@ -64,15 +50,12 @@ export class ValkeyHostCache implements HostCachePort {
   }
 
   async delete(hosts: readonly string[]): Promise<void> {
-    // The legacy keys too: a process of the previous release may still write them during the deploy (D309).
-    await this.redis.del(...hosts.flatMap((host) => [this.keyOf(host), legacyHostCacheKey(host)]));
+    await this.redis.del(...hosts.map((host) => this.keyOf(host)));
   }
 
   /** Tells every process to drop `hosts` from memory. */
   async publish(hosts: readonly string[]): Promise<void> {
-    const message = JSON.stringify(hosts);
-    await this.redis.publish(hostInvalidateChannel(this.namespace), message);
-    await this.redis.publish(LEGACY_HOST_INVALIDATE_CHANNEL, message);
+    await this.redis.publish(hostInvalidateChannel(this.namespace), JSON.stringify(hosts));
   }
 
   /** A Valkey outage fails every request's read: one line per interval, not one per request. */

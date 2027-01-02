@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CONFIG_LOAD_TIMEOUT_MS, DASHBOARD_PAGE, lint, lintSource, loadConfig, PLUGIN } from './lint-fixtures';
+import { DASHBOARD_PAGE, lint, lintSource, loadConfig, PLUGIN } from './lint-fixtures';
 
 /** Every shape that reaches a table without `TenantRepository` (CLAUDE.md §3a.9). */
 const RAW_DATA_FIXTURES = [
@@ -110,7 +110,7 @@ const RAW_DATA_ALLOWED_FILES = [
 ] as const;
 
 describe('data access gate (CLAUDE.md §3a.9)', () => {
-  beforeAll(loadConfig, CONFIG_LOAD_TIMEOUT_MS);
+  beforeAll(loadConfig);
 
   it.each(RAW_DATA_FIXTURES)('bans direct data access in infrastructure: %s', async (fixture) => {
     expect(await lint(fixture, `${PLUGIN}/infrastructure/adapter.ts`)).toContain('no-restricted-syntax');

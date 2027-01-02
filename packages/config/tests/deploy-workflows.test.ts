@@ -15,13 +15,14 @@ interface Step {
   run?: string;
   if?: string;
   env?: Record<string, string>;
-  with?: Record<string, string>;
+  with?: Record<string, string | number>;
 }
 interface Job {
   if?: string;
   permissions?: Record<string, string>;
   needs?: string | string[];
   environment?: string | { name?: string };
+  concurrency?: { group?: string; 'cancel-in-progress'?: boolean };
   outputs?: Record<string, string>;
   env?: Record<string, string>;
   steps?: Step[];
@@ -126,8 +127,20 @@ describe('deploy-staging.yml (D3505)', () => {
 
   it('runs the deploy job in the staging environment, one deploy at a time, never cancelled midway', () => {
     expect(job.environment).toEqual({ name: 'staging' });
-    expect(deploy.concurrency).toEqual({ group: 'deploy-staging', 'cancel-in-progress': false });
+    expect(job.concurrency).toEqual({ group: 'deploy-staging', 'cancel-in-progress': false });
     expect(deploy.permissions).toEqual({ contents: 'read' });
+  });
+
+  it('lets a run that ends in the gate take no place in the deploy queue, where it would push out a waiting deploy', () => {
+    expect(deploy.concurrency).toBeUndefined();
+    expect(gate.concurrency).toBeUndefined();
+  });
+
+  it('has the history to tell an older commit, and marks the runs nobody started by hand', () => {
+    const checkouts = stepsOf(job).filter((step) => step.uses?.startsWith('actions/checkout@'));
+
+    expect(checkouts.map((step) => step.with?.['fetch-depth'])).toEqual([0, 0]);
+    expect(deployStep?.env?.['STARTED_BY_AN_IMAGE_RUN']).toBe("${{ github.event_name == 'workflow_run' }}");
   });
 
   it('loads the deploy key into an agent and trusts only the pinned host key', () => {
@@ -194,6 +207,14 @@ describe('scripts/ops/deploy-staging.sh', () => {
 
     expect(order.every((position) => position >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it('looks for an older commit after it knows the running version and before it deploys, in automatic runs only', () => {
+    const check = firstLine('scripts/ops/is-older-commit.sh "$VERSION" "$previous"');
+
+    expect(check).toBeGreaterThan(firstLine('previous=$(running_version)'));
+    expect(check).toBeLessThan(lines.indexOf('deploy_version'));
+    expect(lines[check]).toContain('"${STARTED_BY_AN_IMAGE_RUN:-}" == true');
   });
 
   it('rolls back to the recorded version when the deploy, the smoke or the warm-up fails', () => {

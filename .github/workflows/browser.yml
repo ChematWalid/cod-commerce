@@ -283,6 +283,33 @@ jobs:
             apps/server/test-results/api/*.md
           if-no-files-found: ignore
 
+  report-red-run:
+    name: report a red run on main
+    needs: [build, browser]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.build.result != 'skipped' &&
+      (needs.build.result != 'success' || needs.browser.result != 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue, or comment on the one still open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          LABEL: browser-red
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create "$LABEL" --color B60205 --description "The browser tests are red on main" --force
+          body="The browser tests failed on main at $GITHUB_SHA: $RUN_URL"
+          open=$(gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[].number')
+          if [[ -n "$open" ]]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --label "$LABEL" --title "The browser tests are red on main" --body "$body"
+          fi
+
   # By hand only, never on a pull request or a push, so ADR 0001's ten minutes do not apply: the script builds the image
   # and drives its own compose project (cod-evidence) with demo data. No secrets; .env is the example's placeholders.
   evidence:

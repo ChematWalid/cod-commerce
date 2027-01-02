@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { idempotencyKeySchema } from '../order-edit/edit';
-import { hasControlCharacter } from '../text/control-characters';
+import { isCleanText } from '../text/control-characters';
 import {
   EARLIEST_FINANCE_DAY,
   FINANCE_AMOUNT_MAX,
@@ -17,7 +17,7 @@ export const noteSchema = z
   .trim()
   .min(1)
   .max(FINANCE_NOTE_MAX)
-  .refine((note) => !hasControlCharacter(note, { allowLineBreaks: true }));
+  .refine((note) => isCleanText(note, { allowLineBreaks: true }));
 
 const EARLIEST_FINANCE_MONTH = EARLIEST_FINANCE_DAY.slice(0, 'YYYY-MM'.length);
 

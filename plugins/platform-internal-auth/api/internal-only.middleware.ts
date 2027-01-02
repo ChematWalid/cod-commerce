@@ -1,4 +1,5 @@
 import { quietly } from '@cod/shared';
+import { header, readBody } from '@cod/shared/bounded-body';
 import {
   INTERNAL_AUTH_HEADERS,
   INTERNAL_AUTH_MAX_SKEW_SECONDS,
@@ -7,8 +8,7 @@ import {
 } from '@cod/shared/internal-auth';
 import { type Counter, metrics } from '@opentelemetry/api';
 import type { RequestHandler, Request, Response } from 'express';
-import { header, readBody } from '../application/bounded-body';
-import { STORE_REFUSALS_METRIC, WEBHOOK_METRICS, WEBHOOKS_METER_NAME } from '../domain/constants';
+import { INTERNAL_AUTH_METER_NAME, INTERNAL_REJECTIONS_METRIC, STORE_REFUSALS_METRIC } from '../domain/constants';
 
 /** Who signed an accepted request, and the store, client address and country the signature covered. */
 export interface InternalAuthContext {
@@ -125,7 +125,7 @@ function refusalCounter(): () => void {
   let refusals: Counter | undefined;
   return () => {
     quietly(() => {
-      refusals ??= metrics.getMeter(WEBHOOKS_METER_NAME).createCounter(STORE_REFUSALS_METRIC, {
+      refusals ??= metrics.getMeter(INTERNAL_AUTH_METER_NAME).createCounter(STORE_REFUSALS_METRIC, {
         description: 'Storefront calls refused for want of a signed, active store',
       });
       refusals.add(1, { reason: 'unsigned' });
@@ -138,7 +138,7 @@ function rejectionCounter(): (reason: string) => void {
   let rejections: Counter | undefined;
   return (reason) => {
     quietly(() => {
-      rejections ??= metrics.getMeter(WEBHOOKS_METER_NAME).createCounter(WEBHOOK_METRICS.internalRejections, {
+      rejections ??= metrics.getMeter(INTERNAL_AUTH_METER_NAME).createCounter(INTERNAL_REJECTIONS_METRIC, {
         description: 'Calls the internal-only guard refused, by reason',
       });
       rejections.add(1, { reason });

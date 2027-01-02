@@ -3,7 +3,7 @@ import { ClockMovedBackwardsError, LEASED_WORKER_ID_MAX, type Snowflake, Snowfla
 import type { OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import type { Redis } from 'ioredis';
-import { WORKER_LEASE_RENEW_MS, WORKER_LEASE_TTL_MS, workerLeaseKey } from '../domain/constants';
+import { WORKER_LEASE_RENEW_MS, WORKER_LEASE_TTL_MS, workerLeaseKey, workerUsedUntilKey } from '../domain/constants';
 import { IdGeneratorNotReadyError, NoWorkerIdAvailableError } from '../domain/errors';
 import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
 import type { TenancySignalsPort } from '../domain/ports/tenancy-signals.port';
@@ -15,11 +15,26 @@ const LOG_CONTEXT = 'ValkeySnowflakeGenerator';
 /** The default lease clock: monotonic, so an NTP step of the wall clock cannot move the lease expiry. */
 export const monotonicNow = (): number => performance.now();
 
-/** Renews the key only while this instance still owns it, so a lost lease is never taken back. */
-const RENEW_IF_OWNED = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end`;
+const ACQUIRE_IF_FREE_AND_UNUSED = `
+local usedUntil = redis.call('get', KEYS[2])
+if usedUntil and tonumber(usedUntil) >= tonumber(ARGV[3]) then return 0 end
+if not redis.call('set', KEYS[1], ARGV[1], 'PX', ARGV[2], 'NX') then return 0 end
+redis.call('set', KEYS[2], ARGV[4])
+return 1`;
 
-/** Deletes the key only while this instance still owns it. */
-const RELEASE_IF_OWNED = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end`;
+const RENEW_IF_OWNED = `
+if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end
+local usedUntil = redis.call('get', KEYS[2])
+if not usedUntil or tonumber(usedUntil) < tonumber(ARGV[3]) then redis.call('set', KEYS[2], ARGV[3]) end
+return redis.call('pexpire', KEYS[1], ARGV[2])`;
+
+const RELEASE_IF_OWNED = `
+if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('set', KEYS[2], ARGV[2])
+return redis.call('del', KEYS[1])`;
+
+const KEYS_PER_WORKER = 2;
+const TAKEN = 1;
 
 /** Which worker ids an instance may use. */
 export interface WorkerIdOptions {
@@ -52,6 +67,7 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
   private readonly now: () => number;
   private lease: WorkerLease | undefined;
   private renewal: NodeJS.Timeout | undefined;
+  private acquiring: Promise<void> | undefined;
 
   constructor(
     private readonly redis: Redis,
@@ -102,7 +118,7 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
     const lease = this.lease;
     this.lease = undefined;
     if (lease !== undefined && this.options.pinnedWorkerId === undefined) {
-      await this.release(lease.workerId);
+      await this.release(lease);
     }
     this.redis.disconnect();
   }
@@ -118,14 +134,9 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
     // stretch the local expiry past the real one (TEN-7).
     const sentAt = this.now();
     try {
-      const renewed = await this.redis.eval(
-        RENEW_IF_OWNED,
-        1,
-        workerLeaseKey(lease.workerId),
-        this.instance,
-        WORKER_LEASE_TTL_MS,
-      );
-      if (renewed === 1) {
+      const mayUseUntil = Math.max(Date.now(), lease.generator.usedUntilMs) + WORKER_LEASE_TTL_MS;
+      const renewed = await this.runOnWorker(RENEW_IF_OWNED, lease.workerId, WORKER_LEASE_TTL_MS, mayUseUntil);
+      if (renewed === TAKEN) {
         lease.expiresAt = sentAt + WORKER_LEASE_TTL_MS;
         this.signals.leaseEvent('renewed');
         return;
@@ -143,39 +154,36 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
     }
   }
 
-  /**
-   * Drops the lease without releasing its key: the key is held for one more full TTL, so the re-lease takes another
-   * worker id. Releasing it would hand the same id back, and the new generator would repeat the ids of the ms it
-   * already used once the clock runs over them again.
-   * shortcut: a step back longer than the lease TTL can still meet the old id in another process; NTP slews (ADR 0003).
-   */
   private relinquish(): void {
     const lease = this.lease;
     this.lease = undefined;
     if (lease !== undefined && this.options.pinnedWorkerId === undefined) {
-      void this.holdOneMoreTtl(lease.workerId).then(() => this.acquireLogged());
+      void this.release(lease).then(() => this.acquireLogged());
     }
   }
 
-  private async holdOneMoreTtl(workerId: number): Promise<void> {
+  private async release({ workerId, generator }: WorkerLease): Promise<void> {
     try {
-      await this.redis.eval(RENEW_IF_OWNED, 1, workerLeaseKey(workerId), this.instance, WORKER_LEASE_TTL_MS);
+      await this.runOnWorker(RELEASE_IF_OWNED, workerId, generator.usedUntilMs);
     } catch (error) {
-      // The key still holds what is left of its last renewal.
-      Logger.warn(faultLine('tenancy.snowflake.extend_failed', error, { workerId }), LOG_CONTEXT);
-    }
-  }
-
-  private async release(workerId: number): Promise<void> {
-    try {
-      await this.redis.eval(RELEASE_IF_OWNED, 1, workerLeaseKey(workerId), this.instance);
-    } catch (error) {
-      // It expires by itself within the TTL.
       Logger.warn(faultLine('tenancy.snowflake.release_failed', error, { workerId }), LOG_CONTEXT);
     }
   }
 
-  private async acquireLogged(): Promise<void> {
+  private runOnWorker(script: string, workerId: number, ...values: readonly number[]): Promise<unknown> {
+    const keys = [workerLeaseKey(workerId), workerUsedUntilKey(workerId)];
+    return this.redis.eval(script, KEYS_PER_WORKER, ...keys, this.instance, ...values);
+  }
+
+  private acquireLogged(): Promise<void> {
+    this.acquiring ??= this.acquireOnce().finally(() => {
+      this.acquiring = undefined;
+    });
+    return this.acquiring;
+  }
+
+  private async acquireOnce(): Promise<void> {
+    if (this.lease !== undefined) return;
     try {
       this.lease = await this.acquire();
       this.signals.leaseEvent('leased');
@@ -189,15 +197,22 @@ export class ValkeySnowflakeGenerator implements IdGeneratorPort, OnApplicationB
   private async acquire(): Promise<WorkerLease> {
     for (let workerId = this.firstWorkerId; workerId <= this.lastWorkerId; workerId += 1) {
       const sentAt = this.now();
-      const taken = await this.redis.set(workerLeaseKey(workerId), this.instance, 'PX', WORKER_LEASE_TTL_MS, 'NX');
-      if (taken === 'OK') {
-        return this.leaseOn(workerId, sentAt + WORKER_LEASE_TTL_MS);
+      const startsAt = Date.now();
+      const taken = await this.runOnWorker(
+        ACQUIRE_IF_FREE_AND_UNUSED,
+        workerId,
+        WORKER_LEASE_TTL_MS,
+        startsAt,
+        startsAt + WORKER_LEASE_TTL_MS,
+      );
+      if (taken === TAKEN) {
+        return this.leaseOn(workerId, sentAt + WORKER_LEASE_TTL_MS, startsAt);
       }
     }
     throw new NoWorkerIdAvailableError();
   }
 
-  private leaseOn(workerId: number, expiresAt: number): WorkerLease {
-    return { workerId, generator: new SnowflakeGenerator(workerId), expiresAt };
+  private leaseOn(workerId: number, expiresAt: number, startsAt?: number): WorkerLease {
+    return { workerId, generator: new SnowflakeGenerator(workerId, Date.now, startsAt), expiresAt };
   }
 }

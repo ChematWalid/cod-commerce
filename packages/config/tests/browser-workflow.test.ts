@@ -117,7 +117,7 @@ describe('browser.yml', () => {
   it('has the build job, the browser job and the on-demand evidence job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
     const integration = jobOf(ci, 'integration');
 
-    expect(Object.keys(browser.jobs)).toEqual(['build', 'browser', 'evidence']);
+    expect(Object.keys(browser.jobs)).toEqual(['build', 'browser', 'report-red-run', 'evidence']);
     expect(Object.keys(job.services ?? {}).sort()).toEqual(['mailpit', 'postgres', 'valkey']);
     expect(job.services?.['postgres']?.image).toBe(integration.services?.['postgres']?.image);
     expect(job.services?.['valkey']?.image).toBe(integration.services?.['valkey']?.image);

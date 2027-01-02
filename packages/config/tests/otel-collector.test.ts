@@ -42,7 +42,7 @@ describe('otel/collector.yaml (ADR 0015)', () => {
     expect(pipeline.processors).toContain('transform/scrub');
   });
 
-  it('deletes the query string, headers, client addresses and SQL literals of spans before export', () => {
+  it("deletes the query string (a shopper's search text is in the name of a fetch span too), headers, client addresses and SQL literals of spans before export", () => {
     // Arrange
     const scrub = collector.processors['transform/scrub'] as { trace_statements: { statements: string[] }[] };
     const statements = scrub.trace_statements.flatMap((group) => group.statements);
@@ -51,6 +51,7 @@ describe('otel/collector.yaml (ADR 0015)', () => {
     // Assert
     expect(has('delete_key(span.attributes, "url.query")')).toBe(true);
     expect(has('replace_pattern(span.attributes["url.full"]')).toBe(true);
+    expect(statements).toContain(String.raw`replace_pattern(span.name, "\\?.*$", "")`);
     expect(has('header')).toBe(true);
     expect(has('client\\\\.address')).toBe(true);
     expect(has('replace_pattern(span.attributes["db.statement"]')).toBe(true);

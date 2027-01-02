@@ -103,3 +103,6 @@ const LONE_SURROGATE = /\p{Cs}/u;
 export function hasLoneSurrogate(value: string): boolean {
   return LONE_SURROGATE.test(value);
 }
+
+export const isCleanText = (value: string, options: ControlCharacterOptions = {}): boolean =>
+  !hasControlCharacter(value, options) && !hasBidiControl(value) && !hasLoneSurrogate(value);

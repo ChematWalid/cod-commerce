@@ -192,7 +192,7 @@ begin() { # begin <file> <heading> <intro>
   printf '# %s\n\n%s\n\n' "$2" "$3" >"$1"
 }
 
-store_h1="<h1 data-testid=\"$STORE_NAME_TEST_ID\">[^<]*</h1>"
+store_h1="<a[^>]*data-testid=\"$STORE_NAME_TEST_ID\"[^>]*>[^<]*</a>"
 not_found_main="<main data-testid=\"$NOT_FOUND_TEST_ID\""
 second_internal_path="/_t/$SECOND_STORE_ID/$SECOND_STORE_LOCALE"
 second_encoded_internal_path="/%5Ft/$SECOND_STORE_ID/$SECOND_STORE_LOCALE"

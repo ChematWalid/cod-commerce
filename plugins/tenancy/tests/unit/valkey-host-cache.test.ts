@@ -119,7 +119,7 @@ describe('ValkeyHostCache', () => {
     expect(valkey.values.size).toBe(1);
   });
 
-  it('publishes invalidations on its environment channel, and on the legacy one for the deploy (D309)', async () => {
+  it('publishes invalidations on the channel of its environment only', async () => {
     // Arrange
     const valkey = new MapValkey();
     const cache = new ValkeyHostCache(valkey.asRedis(), 'staging');
@@ -128,115 +128,26 @@ describe('ValkeyHostCache', () => {
     await cache.publish([HOST]);
 
     // Assert
-    expect(valkey.published.map(([channel]) => channel)).toEqual(['host-invalidate:staging', 'host-invalidate']);
+    expect(valkey.published.map(([channel]) => channel)).toEqual(['host-invalidate:staging']);
   });
 
-  it('deletes the namespaced key and the legacy key a previous release may have written', async () => {
+  it('deletes only the key of its own environment', async () => {
     // Arrange
     const valkey = new MapValkey();
     valkey.values.set(`host:staging:${HOST}`, '{}');
-    valkey.values.set(`host:${HOST}`, '{}');
     valkey.values.set(`host:production:${HOST}`, '{}');
+    valkey.values.set(`host:${HOST}`, '{}');
 
     // Act
     await new ValkeyHostCache(valkey.asRedis(), 'staging').delete([HOST]);
 
     // Assert
-    expect([...valkey.values.keys()]).toEqual([`host:production:${HOST}`]);
+    expect([...valkey.values.keys()]).toEqual([`host:production:${HOST}`, `host:${HOST}`]);
   });
 });
 
-/** A subscribed connection whose messages the test delivers by hand. */
-const fakeSubscription = () => {
-  const handlers: ((channel: string, message: string) => void)[] = [];
-  const subscribed: string[] = [];
-  const redis = {
-    on: (_event: string, handler: (channel: string, message: string) => void) => {
-      handlers.push(handler);
-      return redis;
-    },
-    subscribe: (...channels: string[]) => {
-      subscribed.push(...channels);
-      return Promise.resolve(channels.length);
-    },
-  };
-  const deliver = async (channel: string, hosts: string[]): Promise<void> => {
-    for (const handler of handlers) handler(channel, JSON.stringify(hosts));
-    await new Promise((resolve) => setImmediate(resolve));
-  };
-  return { redis: redis as unknown as Redis, subscribed, deliver };
-};
-
 describe('HostInvalidationSubscriber', () => {
-  it('deletes the shared value before dropping memory, so a request in between cannot re-cache it', async () => {
-    // Arrange
-    const order: string[] = [];
-    const { redis, deliver } = fakeSubscription();
-    const local = {
-      get: () => Promise.resolve(null),
-      set: () => Promise.resolve(),
-      delete: () => (order.push('local'), Promise.resolve()),
-    };
-    const shared = { delete: () => (order.push('shared'), Promise.resolve()) };
-    await new HostInvalidationSubscriber(redis, local, 'production', shared).start();
-
-    // Act
-    await deliver('host-invalidate', [HOST]);
-
-    // Assert
-    expect(order).toEqual(['shared', 'local']);
-  });
-
-  it('still drops memory when the shared delete fails', async () => {
-    // Arrange
-    const order: string[] = [];
-    const { redis, deliver } = fakeSubscription();
-    const local = {
-      get: () => Promise.resolve(null),
-      set: () => Promise.resolve(),
-      delete: () => (order.push('local'), Promise.resolve()),
-    };
-    const shared = { delete: () => Promise.reject(new Error('Valkey down')) };
-    await new HostInvalidationSubscriber(redis, local, 'production', shared).start();
-
-    // Act
-    await deliver('host-invalidate', [HOST]);
-
-    // Assert
-    expect(order).toEqual(['local']);
-  });
-
-  it('also deletes the namespaced key when a process of the previous release invalidates (D309)', async () => {
-    // Arrange
-    const valkey = new MapValkey();
-    valkey.values.set(`host:production:${HOST}`, '{}');
-    const { redis, deliver } = fakeSubscription();
-    const shared = new ValkeyHostCache(valkey.asRedis(), 'production');
-    await new HostInvalidationSubscriber(redis, new LruHostCache(), 'production', shared).start();
-
-    // Act
-    await deliver('host-invalidate', [HOST]);
-
-    // Assert
-    expect(valkey.values.has(`host:production:${HOST}`)).toBe(false);
-  });
-
-  it('leaves the shared tier alone for a message on its own channel only', async () => {
-    // Arrange
-    const valkey = new MapValkey();
-    valkey.values.set(`host:production:${HOST}`, '{}');
-    const { redis, deliver } = fakeSubscription();
-    const shared = new ValkeyHostCache(valkey.asRedis(), 'production');
-    await new HostInvalidationSubscriber(redis, new LruHostCache(), 'production', shared).start();
-
-    // Act
-    await deliver('host-invalidate:production', [HOST]);
-
-    // Assert
-    expect(valkey.values.has(`host:production:${HOST}`)).toBe(true);
-  });
-
-  it('listens on its environment channel and the legacy one only', async () => {
+  it('listens on the channel of its environment only', async () => {
     // Arrange
     const subscribed: string[] = [];
     const redis = {
@@ -252,6 +163,6 @@ describe('HostInvalidationSubscriber', () => {
     await subscriber.start();
 
     // Assert
-    expect(subscribed).toEqual(['host-invalidate:production', 'host-invalidate']);
+    expect(subscribed).toEqual(['host-invalidate:production']);
   });
 });

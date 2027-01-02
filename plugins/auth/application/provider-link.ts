@@ -15,7 +15,7 @@ export interface ProviderLinkPorts {
   readonly external: Pick<ExternalIdentityPort, 'hasAny' | 'link' | 'unlinkAll'>;
   readonly passwords: Pick<AccountPasswordsPort, 'voidPassword'>;
   readonly terminator: Pick<SessionTerminatorPort, 'endOthers'>;
-  readonly tokens: Pick<AccountTokenService, 'voidOpen'>;
+  readonly tokens: Pick<AccountTokenService, 'lockAccount' | 'voidOpen'>;
   readonly emails: Pick<AuthEmailService, 'enqueue'>;
 }
 
@@ -49,6 +49,7 @@ export class ProviderLinker {
 
   private async revokeEarlierAccess(ctx: OperationContext, holder: AccountRecord): Promise<string[]> {
     const { identity, external, passwords, terminator, tokens } = this.ports;
+    await tokens.lockAccount(ctx, holder.userId);
     if (holder.providerLinkUnproven) {
       await external.unlinkAll(ctx, holder.userId);
       await identity.setProviderLinkUnproven(ctx, holder.administratorId, false);

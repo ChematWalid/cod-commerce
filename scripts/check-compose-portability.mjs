@@ -15,26 +15,31 @@ const LOOPBACK = /localhost|127\.0\.0\.1|host\.docker\.internal/;
 const BIND_VARIABLES = { api: 'API_BIND_ADDR', storefront: 'STOREFRONT_BIND_ADDR' };
 const DATA_BIND_VARIABLE = 'DATA_BIND_ADDR';
 
+const bindMounts = ({ volumes }) =>
+  (volumes ?? []).filter((volume) => volume.type === 'bind').map((volume) => `bind mount ${volume.source}`);
+
+// healthcheck commands are exempt: only `environment` is inspected.
+const loopbackSettings = ({ environment }) =>
+  Object.entries(environment ?? {})
+    .filter(([, value]) => LOOPBACK.test(String(value)))
+    .map(([key]) => `env ${key} contains loopback`);
+
+const wrongPorts = ({ ports }, variable, expected) =>
+  (ports ?? [])
+    .filter((port) => port.host_ip !== expected)
+    .map((port) => `port ${port.published} binds ${port.host_ip}, expected ${expected} (${variable}=${expected})`);
+
 function check(config, binds) {
   for (const [name, service] of Object.entries(config.services ?? {})) {
-    if (service.network_mode === 'host') problems.push(`${name}: network_mode host`);
-    if (service.extra_hosts) problems.push(`${name}: extra_hosts`);
-    for (const volume of service.volumes ?? []) {
-      if (volume.type === 'bind') problems.push(`${name}: bind mount ${volume.source}`);
-    }
-    // healthcheck commands are exempt: only `environment` is inspected.
-    for (const [key, value] of Object.entries(service.environment ?? {})) {
-      if (LOOPBACK.test(String(value))) problems.push(`${name}: env ${key} contains loopback`);
-    }
     const variable = BIND_VARIABLES[name] ?? DATA_BIND_VARIABLE;
-    const expected = binds[variable];
-    for (const port of service.ports ?? []) {
-      if (port.host_ip !== expected) {
-        problems.push(
-          `${name}: port ${port.published} binds ${port.host_ip}, expected ${expected} (${variable}=${expected})`,
-        );
-      }
-    }
+    const found = [
+      ...(service.network_mode === 'host' ? ['network_mode host'] : []),
+      ...(service.extra_hosts ? ['extra_hosts'] : []),
+      ...bindMounts(service),
+      ...loopbackSettings(service),
+      ...wrongPorts(service, variable, binds[variable]),
+    ];
+    problems.push(...found.map((problem) => `${name}: ${problem}`));
   }
 }
 

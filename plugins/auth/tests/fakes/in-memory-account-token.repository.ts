@@ -20,8 +20,17 @@ export class InMemoryAccountTokenRepository implements AccountTokenRepositoryPor
       }
       this.voidRows(token.userId, [token.purpose], token.createdAt);
     }
-    this.rows.push({ ...token, otpAttempts: 0, otpLockedAt: null, consumedAt: null });
+    this.push(token);
     return Promise.resolve(true);
+  }
+
+  addBesideOpen(_ctx: unknown, token: NewAccountToken): Promise<void> {
+    this.push(token);
+    return Promise.resolve();
+  }
+
+  lockAccount(): Promise<void> {
+    return Promise.resolve();
   }
 
   findOpen(_ctx: unknown, userId: number, purpose: AccountTokenPurpose, now: Date): Promise<AccountToken | undefined> {
@@ -86,6 +95,10 @@ export class InMemoryAccountTokenRepository implements AccountTokenRepositoryPor
       .filter((r) => r.userId === userId && r.purpose === purpose)
       .map((r) => r.createdAt.getTime());
     return Promise.resolve(times.length === 0 ? undefined : new Date(Math.max(...times)));
+  }
+
+  private push(token: NewAccountToken): void {
+    this.rows.push({ ...token, otpAttempts: 0, otpLockedAt: null, consumedAt: null });
   }
 
   private openOtp(userId: number, window: OtpAttemptWindow): AccountToken | undefined {

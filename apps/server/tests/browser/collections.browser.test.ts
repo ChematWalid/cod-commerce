@@ -148,6 +148,7 @@ describe('collections pages', () => {
     await byTestId(page, COLLECTION_SAVE_TEST_ID).click();
 
     await byTestId(page, MODE_SWITCH_CONFIRM_TEST_ID).waitFor();
+    expect(await byTestId(page, MODE_SWITCH_CONFIRM_TEST_ID).isVisible()).toBe(true);
   });
 
   it('manual collection: add three products, reorder, reload keeps the order', async () => {

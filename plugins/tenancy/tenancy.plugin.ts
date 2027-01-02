@@ -63,6 +63,7 @@ import { CustomDomainEntity } from './infrastructure/custom-domain.entity';
 import { PlatformStoreLookup } from './infrastructure/platform-store-lookup';
 import { PlatformStockStrategy } from './infrastructure/platform-stock-strategy';
 import { hostResolutionProviders } from './infrastructure/host-resolution.providers';
+import { SessionCacheEvictor } from './infrastructure/session-cache-evictor';
 import { StoreEntity } from './infrastructure/store.entity';
 import { STORE_USE_CASES } from './infrastructure/store-use-case.providers';
 import { storeReferenceProviders } from './infrastructure/store-reference.providers';
@@ -170,6 +171,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
     StorefrontStoreContexts,
     TenantRepositoryFactory,
     OrderNumberService,
+    SessionCacheEvictor,
     TenantTransaction,
     BusinessTransactions,
     { provide: TRANSACTION, useClass: VendureTransaction },
@@ -239,6 +241,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
     // Catalog reads a store's sold-out behaviour and language (P2.S1, D2106): handlers through the request's
     // business, jobs through the business they were enqueued for.
     RequestStoreSettings,
+    SessionCacheEvictor,
     StoreSettingsReader,
     // The storefront API reads as the signed store (P3.S2, D3201): the guard runs in its module, so its port goes too.
     StorefrontStoreGuard,

@@ -58,6 +58,18 @@ describe('.dockerignore', () => {
       ]),
     );
   });
+
+  it.each([
+    '**/*.tfstate',
+    '**/*.tfstate.*',
+    '**/.terraform',
+    '**/*.tfplan',
+    '**/backend.hcl',
+    '**/*.env',
+    '**/.envrc',
+  ])('keeps %s out too: git ignores such files because they hold secrets or server state', (pattern) => {
+    expect(ignored).toContain(pattern);
+  });
 });
 
 interface ComposeService {

@@ -141,12 +141,14 @@ describe('merchant shell navigation', () => {
       await open(page, '/');
       await page.waitForURL(`**${dashboardPath('/home')}`);
       await byTestId(page, SHELL_SKELETON_TEST_ID).waitFor();
+      expect(await byTestId(page, SHELL_SKELETON_TEST_ID).isVisible()).toBe(true);
     });
 
     it('sends the stock profile to the account profile', async () => {
       await open(page, '/profile');
       await page.waitForURL(`**${dashboardPath('/account/profile')}`);
       await assertNoPageError(page);
+      expect(new URL(page.url()).pathname).toBe(dashboardPath('/account/profile'));
     });
 
     it('/merchant-shell is not found for a merchant', async () => {
@@ -190,6 +192,7 @@ describe('merchant shell navigation', () => {
     it('lands the owner on Home', async () => {
       await loginAsDemoOwner(page, DASHBOARD_URL);
       await page.waitForURL(`**${dashboardPath('/home')}`);
+      expect(new URL(page.url()).pathname).toBe(dashboardPath('/home'));
     });
 
     it('returns a deep link after the login redirect', async () => {
@@ -199,6 +202,7 @@ describe('merchant shell navigation', () => {
       await page.getByRole('textbox', { name: 'Password' }).fill(process.env['DEMO_OWNER_PASSWORD'] ?? '');
       await page.getByRole('button', { name: /sign in|log in/i }).click();
       await page.waitForURL(`**${dashboardPath('/team/roles')}`);
+      expect(new URL(page.url()).pathname).toBe(dashboardPath('/team/roles'));
     });
   });
 
@@ -215,6 +219,7 @@ describe('merchant shell navigation', () => {
     it('shows forbidden on a direct leaf URL', async () => {
       await open(page, '/cod-orders');
       await byTestId(page, SHELL_FORBIDDEN_TEST_ID).waitFor();
+      expect(await byTestId(page, SHELL_FORBIDDEN_TEST_ID).isVisible()).toBe(true);
     });
   });
 

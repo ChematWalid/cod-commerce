@@ -36,9 +36,6 @@ const FLAGS_REDIS_URL = ((): string => {
 })();
 const FLAGS_APP_ENV = 'test-platform-webhooks-flags';
 
-/** A synthetic internal key: the plugin refuses to boot without one, and these tests send no internal calls. */
-const INTERNAL_KEY = { kid: 'k1', secret: 'synthetic-internal-key-000000000000000000' };
-
 /** A synthetic key ring: the gateway plugin imports the secrets plugin, which will not boot without one. */
 const TEST_KEK_RING = parseKekRing(`k1:${'11'.repeat(32)}`, 'k1');
 
@@ -73,7 +70,7 @@ export function createWebhooksTestEnvironment(
       PlatformOutboxPlugin,
       PlatformSecretsPlugin.init({ kekRing: TEST_KEK_RING }),
       PlatformFlagsPlugin.init({ redisUrl: FLAGS_REDIS_URL, appEnv: FLAGS_APP_ENV }),
-      PlatformWebhooksPlugin.init({ internalKeys: [INTERNAL_KEY], demoHandlers: demo }),
+      PlatformWebhooksPlugin.init({ demoHandlers: demo }),
       TestHandlerPlugin,
     ],
     db: loadPluginTestDbConfig(process.env),

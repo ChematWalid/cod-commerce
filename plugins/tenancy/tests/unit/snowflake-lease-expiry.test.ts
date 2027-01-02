@@ -11,11 +11,6 @@ const STARTED_AT = 1_700_000_000_000;
 class SlowValkey {
   constructor(private readonly clock: { now: number }) {}
 
-  set(): Promise<'OK'> {
-    this.clock.now += SLOW_REPLY_MS;
-    return Promise.resolve('OK');
-  }
-
   eval(): Promise<number> {
     this.clock.now += SLOW_REPLY_MS;
     return Promise.resolve(1);

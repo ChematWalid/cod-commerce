@@ -98,6 +98,7 @@ function harness({ alreadyLinked, holder = HOLDER }: Situation): Harness {
     claims: { claim: () => Promise.resolve() },
     tokens: {
       issue: () => Promise.resolve({ token: 'synthetic-ticket' }),
+      lockAccount: record('lockAccount'),
       voidOpen: (_ctx: OperationContext, _userId: number, purposes: readonly string[]) => {
         voided.push(...purposes);
         return Promise.resolve();
@@ -142,6 +143,15 @@ describe('the first provider link to an account with a password', () => {
     expect(calls).toContain('voidPassword');
     expect(calls).toContain('endOthers()');
     expect(calls.indexOf('flushCache(' + ATTACKER_SESSION + ')')).toBeGreaterThan(calls.indexOf('commit'));
+  });
+
+  it('locks the account before it changes the password, as a reset does', async () => {
+    const { service, calls } = harness({ alreadyLinked: false });
+
+    await signIn(service);
+
+    expect(calls).toContain('lockAccount');
+    expect(calls.indexOf('lockAccount')).toBeLessThan(calls.indexOf('voidPassword'));
   });
 
   it('voids the open reset and email change tokens', async () => {

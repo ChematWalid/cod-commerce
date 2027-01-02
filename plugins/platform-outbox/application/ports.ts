@@ -175,15 +175,10 @@ export interface PendingSummary {
 
 /** The platform's view across businesses of what is still open: ids, businesses, statuses and times only. */
 export interface OutboxDueScanPort {
-  /**
-   * Runs `work` on the next batch of `pending` events created in `[from, to)` after `after` (oldest first), holding
-   * their row locks until `work` returns, and skipping rows another sweeper holds. Returns the batch.
-   */
-  sweepBatch(
+  pendingEvents(
     range: { readonly from: Date; readonly to: Date },
     after: PendingEventRow | null,
     limit: number,
-    work: (rows: readonly PendingEventRow[]) => Promise<void>,
   ): Promise<readonly PendingEventRow[]>;
   /**
    * `pending` and `enqueued` deliveries last touched at or before `touchedBefore`, oldest first; with `after`, only

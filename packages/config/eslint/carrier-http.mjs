@@ -33,6 +33,25 @@ const isKey = (key, computed, name) =>
 /** @param {import('estree').Node | null | undefined} node */
 const isGlobalObject = (node) => node?.type === 'Identifier' && GLOBAL_OBJECTS.has(node.name);
 
+/** @param {import('estree').Node | undefined} specifier */
+const opensConnection = (specifier) => CONNECTING_MODULE.test(textOf(specifier) ?? '');
+
+/** @param {import('estree').MemberExpression} node */
+const readsConnection = ({ object, property, computed }) =>
+  (isGlobalObject(object) && isKey(property, computed, 'fetch')) || isKey(property, computed, 'getBuiltinModule');
+
+/** @param {import('estree').VariableDeclarator} node */
+const fetchTakenFromGlobal = ({ id, init }) =>
+  id.type === 'ObjectPattern' && isGlobalObject(init)
+    ? id.properties.find((property) => property.type === 'Property' && isKey(property.key, property.computed, 'fetch'))
+    : undefined;
+
+/** @param {import('eslint').SourceCode} sourceCode */
+const unboundFetches = ({ scopeManager: { globalScope } }) =>
+  [...(globalScope?.through ?? []), ...(globalScope?.set.get('fetch')?.references ?? [])]
+    .filter(({ identifier, resolved }) => identifier.name === 'fetch' && !resolved?.defs.length)
+    .map(({ identifier }) => identifier);
+
 /**
  * An adapter's request carries a merchant's credentials to an address the merchant may have typed, so it goes through
  * `call.http`, the one client that checks where it ends up (D5122).
@@ -55,17 +74,11 @@ const noOwnConnection = {
     };
     /** @param {{ source?: import('estree').Node | null }} node */
     const checkStatic = ({ source }) => {
-      if (source && CONNECTING_MODULE.test(textOf(source) ?? '')) report(source);
+      if (source && opensConnection(source)) report(source);
     };
-    /**
-     * A name only known at run time is refused too: nothing could be said about it.
-     *
-     * @param {import('estree').Node} node
-     * @param {import('estree').Node | undefined} specifier
-     */
+    /** @param {import('estree').Node} node @param {import('estree').Node | undefined} specifier */
     const checkLoaded = (node, specifier) => {
-      const name = textOf(specifier);
-      if (name === undefined || CONNECTING_MODULE.test(name)) report(node);
+      if (textOf(specifier) === undefined || opensConnection(specifier)) report(node);
     };
     return {
       ImportDeclaration: checkStatic,
@@ -82,24 +95,14 @@ const noOwnConnection = {
         checkLoaded(node, node.expression);
       },
       MemberExpression(node) {
-        const { object, property, computed } = node;
-        const isGlobalFetch = isGlobalObject(object) && isKey(property, computed, 'fetch');
-        if (isGlobalFetch || isKey(property, computed, 'getBuiltinModule')) report(node);
+        if (readsConnection(node)) report(node);
       },
       VariableDeclarator(node) {
-        if (node.id.type !== 'ObjectPattern' || !isGlobalObject(node.init)) return;
-        const fetched = node.id.properties.find(
-          (property) => property.type === 'Property' && isKey(property.key, property.computed, 'fetch'),
-        );
+        const fetched = fetchTakenFromGlobal(node);
         if (fetched) report(fetched);
       },
       'Program:exit'() {
-        const { globalScope } = context.sourceCode.scopeManager;
-        // Unknown to the config, or declared by it: either way not a name this file binds.
-        const references = [...(globalScope?.through ?? []), ...(globalScope?.set.get('fetch')?.references ?? [])];
-        for (const { identifier, resolved } of references) {
-          if (identifier.name === 'fetch' && !resolved?.defs.length) report(identifier);
-        }
+        unboundFetches(context.sourceCode).forEach(report);
       },
     };
   },

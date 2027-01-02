@@ -1,3 +1,4 @@
+import { FailFastValkey, type ValkeyLogger } from '@cod/shared/valkey';
 import type { OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import {
   KEY_PREFIX,
@@ -14,34 +15,14 @@ import { countFailOpen } from './fail-open-counter';
 import { InProcessBucket } from './in-process-bucket';
 import type { LimiterRedis } from './limiter-redis';
 
-/** After a failure Valkey is not asked again for this long, so an outage does not add a timeout to every request. */
-export const OUTAGE_RETRY_MS = 2000;
-/** The most often the same outage is logged. */
-export const LOG_INTERVAL_MS = 30_000;
-/** How long boot waits for the first connection before carrying on without one. */
-export const STARTUP_WAIT_MS = 1000;
-/** Command timeouts in a row after which the socket counts as hung and is replaced. */
-export const HUNG_SOCKET_TIMEOUTS = 5;
-/** The message of ioredis' `commandTimeout` rejection. */
-const COMMAND_TIMED_OUT = 'Command timed out';
-
 const LOCK_PREFIX = `${KEY_PREFIX}:lockout`;
-const RESPECT_BREAKER = 'respect';
-const IGNORE_BREAKER = 'ignore';
-/** Whether a Valkey call is skipped inside the outage window, or tried anyway. */
-type BreakerUse = typeof RESPECT_BREAKER | typeof IGNORE_BREAKER;
 const LOCK_LEVEL_PREFIX = `${KEY_PREFIX}:lockout-level`;
 const PTTL_NO_KEY = -2;
 const NO_EXPIRY = -1;
 
-/** Where the limiter reports faults; Vendure's logger in production. */
-export interface RateLimitLogger {
-  error(message: string): void;
-}
-
 /** Options of {@link ValkeyRateLimiter}; all default to the production values. */
 export interface ValkeyRateLimiterOptions {
-  readonly logger: RateLimitLogger;
+  readonly logger: ValkeyLogger;
   readonly now?: () => number;
   /**
    * Tests only: the clock the token-bucket script reads instead of Valkey's `TIME`. Production leaves it unset,
@@ -54,7 +35,7 @@ export interface ValkeyRateLimiterOptions {
 /**
  * Token buckets and lockouts in Valkey, one atomic script per decision. While Valkey is unreachable each policy
  * does what it declares (D31): `in-process` policies keep limiting from memory, `open` ones allow. Every
- * failure is logged (rate-limited), and Valkey is retried every {@link OUTAGE_RETRY_MS}.
+ * failure is logged (rate-limited) and Valkey is retried after a short back-off ({@link FailFastValkey}).
  *
  * Lockouts survive the switch both ways on this process (RL-2). Every lockout Valkey reports is mirrored in
  * memory and honoured from there while Valkey is unreachable. A lockout made in memory during an outage is
@@ -70,50 +51,35 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
   private readonly valkeyLockouts: InProcessBucket;
   /** Keys cleared while Valkey was unreachable, still to delete there. */
   private readonly pendingClears = new Set<string>();
-  private retryValkeyAtMs = 0;
-  private lastLoggedAtMs = Number.NEGATIVE_INFINITY;
-  private suppressedErrors = 0;
-  private consecutiveTimeouts = 0;
+  private readonly valkey: FailFastValkey<LimiterRedis>;
 
   constructor(
-    private readonly redis: LimiterRedis,
+    redis: LimiterRedis,
     private readonly options: ValkeyRateLimiterOptions,
   ) {
     super();
     this.now = options.now ?? Date.now;
     this.fallback = options.fallback ?? new InProcessBucket(this.now);
     this.valkeyLockouts = new InProcessBucket(this.now);
-    redis.on('error', (error: Error) => {
-      this.report(error);
+    this.valkey = new FailFastValkey(redis, {
+      consequence: 'Valkey unavailable, limiting from memory or failing open per policy',
+      logger: options.logger,
+      now: this.now,
     });
   }
 
   async onApplicationBootstrap(): Promise<void> {
     countFailOpen(0);
-    if (this.redis.status === 'ready') {
-      return;
-    }
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, STARTUP_WAIT_MS);
-      this.redis.once('ready', () => {
-        clearTimeout(timer);
-        resolve();
-      });
-    });
+    await this.valkey.waitForStart();
   }
 
   async onApplicationShutdown(): Promise<void> {
-    await this.redis.quit().catch((error: unknown) => {
-      // Said directly: `report` would drop it as a repeat of an outage message, and it is not an outage.
-      const reason = error instanceof Error ? error.message : 'unknown error';
-      this.options.logger.error(`Valkey connection did not close cleanly on shutdown; forcing it closed: ${reason}`);
-      this.redis.disconnect();
-    });
+    await this.valkey.close();
   }
 
   async consumeRule(rule: RateLimitPolicy, key: string): Promise<RateLimitDecision> {
-    const fromValkey = await this.viaValkey(async () => {
-      const [allowed, retryAfterSeconds, exhausted] = await this.redis.rlTokenBucket(...this.bucketArgs(rule, key));
+    const fromValkey = await this.valkey.run(async (redis) => {
+      const [allowed, retryAfterSeconds, exhausted] = await redis.rlTokenBucket(...this.bucketArgs(rule, key));
       return { allowed: allowed === 1, retryAfterSeconds, exhausted: exhausted === 1 };
     });
     if (fromValkey !== undefined) {
@@ -131,7 +97,7 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
    */
   async refund(policy: RateLimitPolicyName, key: string): Promise<void> {
     const rule = RATE_LIMIT_POLICIES[policy];
-    const refunded = await this.viaValkey(() => this.redis.rlRefund(...this.bucketArgs(rule, `${policy}:${key}`)));
+    const refunded = await this.valkey.run((redis) => redis.rlRefund(...this.bucketArgs(rule, `${policy}:${key}`)));
     if (refunded === undefined && rule.outage === 'in-process') {
       this.fallback.refund(policy, key);
     }
@@ -148,8 +114,8 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
   }
 
   async lockout(key: string): Promise<LockoutStatus> {
-    const seconds = await this.viaValkey(() =>
-      this.redis.rlLockout(
+    const seconds = await this.valkey.run((redis) =>
+      redis.rlLockout(
         `${LOCK_PREFIX}:${key}`,
         `${LOCK_LEVEL_PREFIX}:${key}`,
         LOCKOUT_INITIAL_SECONDS,
@@ -169,11 +135,11 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
   /** Extends first, then sets: a hold that ends between the two commands is still replaced. */
   async hold(key: string, seconds: number): Promise<void> {
     const lockKey = `${LOCK_PREFIX}:${key}`;
-    const held = await this.viaValkey(async () => {
-      await this.redis.expire(lockKey, seconds, 'GT');
-      await this.redis.set(lockKey, '1', 'EX', seconds, 'NX');
+    const held = await this.valkey.runDuringBackOff(async (redis) => {
+      await redis.expire(lockKey, seconds, 'GT');
+      await redis.set(lockKey, '1', 'EX', seconds, 'NX');
       return true;
-    }, IGNORE_BREAKER);
+    });
     (held === undefined ? this.fallback : this.valkeyLockouts).holdLockout(key, seconds);
   }
 
@@ -195,7 +161,7 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
    * and a hung one within the command timeout.
    */
   private async lockoutInValkey(key: string): Promise<LockoutStatus | undefined> {
-    const remainingMs = await this.viaValkey(() => this.redis.pttl(`${LOCK_PREFIX}:${key}`), IGNORE_BREAKER);
+    const remainingMs = await this.valkey.runDuringBackOff((redis) => redis.pttl(`${LOCK_PREFIX}:${key}`));
     if (remainingMs === undefined) {
       return undefined;
     }
@@ -219,59 +185,13 @@ export class ValkeyRateLimiter extends RateLimiter implements OnApplicationBoots
   /** Deletes, in Valkey, the lockouts cleared while it was unreachable; stops at the first failure. */
   private async replayPendingClears(): Promise<void> {
     for (const key of this.pendingClears) {
-      const deleted = await this.viaValkey(() =>
-        this.redis.del(`${LOCK_PREFIX}:${key}`, `${LOCK_LEVEL_PREFIX}:${key}`),
+      const deleted = await this.valkey.run((redis) =>
+        redis.del(`${LOCK_PREFIX}:${key}`, `${LOCK_LEVEL_PREFIX}:${key}`),
       );
       if (deleted === undefined) {
         return;
       }
       this.pendingClears.delete(key);
     }
-  }
-
-  /** Runs `command`; `undefined` means Valkey is unavailable and the caller must use its fallback. */
-  private async viaValkey<T>(command: () => Promise<T>, breaker: BreakerUse = RESPECT_BREAKER): Promise<T | undefined> {
-    if (breaker === RESPECT_BREAKER && this.now() < this.retryValkeyAtMs) {
-      return undefined;
-    }
-    try {
-      const result = await command();
-      this.consecutiveTimeouts = 0;
-      return result;
-    } catch (error: unknown) {
-      this.retryValkeyAtMs = this.now() + OUTAGE_RETRY_MS;
-      this.report(error);
-      this.replaceHungSocket(error);
-      return undefined;
-    }
-  }
-
-  /**
-   * A socket that stopped answering still reads as connected, so it is replaced, but only after several timeouts
-   * in a row: a reconnect rejects every in-flight check, and one slow command is not a hung socket (same rule as
-   * platform-jobs' `PlatformValkey`).
-   */
-  private replaceHungSocket(error: unknown): void {
-    if (!(error instanceof Error) || error.message !== COMMAND_TIMED_OUT) return;
-    this.consecutiveTimeouts += 1;
-    if (this.consecutiveTimeouts < HUNG_SOCKET_TIMEOUTS || this.redis.status !== 'ready') return;
-    this.consecutiveTimeouts = 0;
-    this.redis.disconnect(true);
-  }
-
-  private report(error: unknown): void {
-    const nowMs = this.now();
-    if (nowMs - this.lastLoggedAtMs < LOG_INTERVAL_MS) {
-      this.suppressedErrors += 1;
-      return;
-    }
-    const reason = error instanceof Error ? error.message : 'unknown error';
-    const repeated =
-      this.suppressedErrors === 0 ? '' : ` (${String(this.suppressedErrors)} more since the last report)`;
-    this.lastLoggedAtMs = nowMs;
-    this.suppressedErrors = 0;
-    this.options.logger.error(
-      `Valkey unavailable, limiting from memory or failing open per policy: ${reason}${repeated}`,
-    );
   }
 }

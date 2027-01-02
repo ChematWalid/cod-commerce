@@ -75,6 +75,7 @@ describe('a cart with a line that cannot be ordered', () => {
       await page.keyboard.press('Enter');
 
       await page.waitForURL(/\/checkout$/, { timeout: QUOTE_SETTLE_MS });
+      expect(new URL(page.url()).pathname).toBe('/checkout');
     } finally {
       await page.close();
     }

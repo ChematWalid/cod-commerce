@@ -1,4 +1,10 @@
-import { ClientIpResolver, type ClientRequest, RateLimitedError, RateLimiter } from '@cod/plugin-rate-limit';
+import {
+  ClientIpResolver,
+  type ClientRequest,
+  RateLimitedError,
+  RateLimiter,
+  type RateLimitPolicyName,
+} from '@cod/plugin-rate-limit';
 import { normalizeEmail } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
@@ -10,6 +16,11 @@ import type { SecretHasherPort } from '../domain/ports/secret-hasher.port';
 
 const NO_CLIENT: ClientRequest = { ip: undefined, headers: {} };
 
+interface AccountKeys {
+  readonly emailKey: string;
+  readonly pairKey: string;
+}
+
 /** {@link AccountThrottlePort} on the shared limiter. An email only ever appears in a key as its HMAC. */
 @Injectable()
 export class AccountThrottle implements AccountThrottlePort {
@@ -19,8 +30,10 @@ export class AccountThrottle implements AccountThrottlePort {
     @Inject(SECRET_HASHER) private readonly hasher: SecretHasherPort,
   ) {}
 
-  spendForEmail(policy: AccountLimitPolicy, email: string): Promise<void> {
-    return this.spend(policy, loginEmailKey(this.hasher, normalizeEmail(email)));
+  async spendResetRequest(ctx: OperationContext, email: string): Promise<void> {
+    const { emailKey, pairKey } = this.keysOf(ctx, email);
+    await this.spend('reset-pair', pairKey);
+    await this.spend('reset-account', emailKey);
   }
 
   spendForUser(policy: AccountLimitPolicy, userId: number): Promise<void> {
@@ -32,13 +45,18 @@ export class AccountThrottle implements AccountThrottlePort {
    * new password after the lockout is gone; one token back lets the next login reach the check (D605).
    */
   async clearLoginLockout(ctx: OperationContext, email: string): Promise<void> {
-    const ip = this.clientIp.resolve((ctx as unknown as RequestContext).req ?? NO_CLIENT);
-    const pairKey = loginPairKey(loginEmailKey(this.hasher, normalizeEmail(email)), ip);
+    const { pairKey } = this.keysOf(ctx, email);
     await this.limiter.refund('login-pair', pairKey);
     await this.limiter.clearLockout(pairKey);
   }
 
-  private async spend(policy: AccountLimitPolicy, key: string): Promise<void> {
+  private keysOf(ctx: OperationContext, email: string): AccountKeys {
+    const ip = this.clientIp.resolve((ctx as unknown as RequestContext).req ?? NO_CLIENT);
+    const emailKey = loginEmailKey(this.hasher, normalizeEmail(email));
+    return { emailKey, pairKey: loginPairKey(emailKey, ip) };
+  }
+
+  private async spend(policy: RateLimitPolicyName, key: string): Promise<void> {
     const decision = await this.limiter.consume(policy, key);
     if (!decision.allowed) {
       throw new RateLimitedError(decision.retryAfterSeconds);

@@ -43,7 +43,7 @@
 - **Do NOT add `Co-Authored-By: Claude …` or any other Claude/AI trailer to commits.**
 - **Do NOT add "Generated with Claude Code" (or similar) to commit messages, PR titles or PR descriptions.**
 - **Never add Claude (or any bot) as a GitHub collaborator or contributor.**
-- Enforcement (set up in P0.S1): project `.claude/settings.json` turns Claude Code's attribution off; `.githooks/commit-msg` rejects the trailer/line locally (`git config core.hooksPath .githooks`); the CI `attribution-check` job fails any PR whose commits, title or body contain them. Before `git push`, run `git log main..HEAD --format=%B | grep -iE "co-authored-by|generated with"` and expect no output.
+- Enforcement (set up in P0.S1): project `.claude/settings.json` turns Claude Code's attribution off; `.githooks/commit-msg` rejects the trailer/line locally (`git config core.hooksPath .githooks`); the CI `attribution-check` job fails any PR whose commits, author or committer names, title or body contain them. Both read `.githooks/ai-attribution.pattern`. Before `git push`, run `git log main..HEAD --format=%B | grep -iE "co-authored-by|generated with"` and expect no output.
 
 ## Pull requests
 - Every session ends with exactly **one PR** from its branch into `main`, opened with `gh pr create`.
@@ -61,6 +61,8 @@
 
 ## CI
 GitHub Actions on every PR (into `main` or a phase branch) and on every push to `main` and `phase/**`: install → lint → typecheck → unit/integration tests (Postgres service container) → build, plus the `attribution-check` job. The browser tests run on pushes to `main` and `phase/**`, nightly and on demand. Runs on a phase branch are background feedback; only the phase-end PR into `main` waits for them (ADR 0018). Locally, sessions run only lint, typecheck and unit tests of what they changed. From P3.S5b, a merge to `main` also builds the image and deploys staging. E2E (Playwright) is added in P10.S1.
+
+**Browser tests before a merge into `main` (#471).** Nothing on GitHub enforces this, so the one who merges checks it. A phase PR: its last commit has a green `browser` run. Any other PR into `main` that changes a screen, an API a screen calls, or a browser test: run `gh workflow run browser --ref <branch>` and merge only when it is green. A red run on `main` opens an issue with the label `browser-red`; fix it before the next merge, and close the issue once `main` is green. To re-run a red CI run, use "Re-run failed jobs": re-running only the `build-test` gate reads the old results.
 
 ## Issues, milestones, releases
 - One issue per session: title `P{n}.S{m} <Title>`, label `phase-{n}`, milestone `P{n} <phase name>`, body = the session brief link.

@@ -63,6 +63,17 @@ describe('the pgBackRest Postgres image (deploy/postgres/Dockerfile)', () => {
   });
 });
 
+describe('the pinned pgBackRest version', () => {
+  it('can also come from the archive of old versions, so a newer release does not break the image', () => {
+    expect(dockerfile).toMatch(/apt-archive\.postgresql\.org\/pub\/repos\/apt trixie-pgdg-archive main/);
+    expect(dockerfile.indexOf('apt-archive.postgresql.org')).toBeLessThan(dockerfile.lastIndexOf('apt-get update'));
+  });
+
+  it('is accepted from the archive only when the key of the base image signed it', () => {
+    expect(dockerfile).toContain('[signed-by=/usr/local/share/keyrings/postgres.gpg.asc]');
+  });
+});
+
 describe('WAL archiving in the data tier (docker-compose.yml)', () => {
   const postgres = compose.services['postgres'];
   const start = compose.configs?.['postgres_start_sh']?.content ?? '';

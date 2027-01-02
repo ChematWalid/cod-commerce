@@ -9,7 +9,7 @@ function serviceWith(): { service: PasswordResetService; findByEmail: ReturnType
   const queued: string[] = [];
   const ports = {
     identity: { findByEmail },
-    throttle: { spendForEmail: () => Promise.resolve() },
+    throttle: { spendResetRequest: () => Promise.resolve() },
     queue: {
       enqueueResetRequest: (_ctx: OperationContext, sealed: string) => {
         queued.push(sealed);

@@ -8,6 +8,10 @@
       "@cod/source": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./bounded-body": {
+      "@cod/source": "./src/bounded-body/index.ts",
+      "default": "./dist/bounded-body/index.js"
+    },
     "./intake": {
       "@cod/source": "./src/intake/index.ts",
       "default": "./dist/intake/index.js"
@@ -23,6 +27,10 @@
     "./quote-keys": {
       "@cod/source": "./src/quote-keys/index.ts",
       "default": "./dist/quote-keys/index.js"
+    },
+    "./valkey": {
+      "@cod/source": "./src/valkey/index.ts",
+      "default": "./dist/valkey/index.js"
     }
   },
   "scripts": {
@@ -32,6 +40,7 @@
     "i18n:check": "vitest run tests/i18n/i18n-check.test.ts tests/i18n/storefront-catalogue-check.test.ts"
   },
   "dependencies": {
+    "ioredis": "5.11.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

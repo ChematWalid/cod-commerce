@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  CONFIG_LOAD_TIMEOUT_MS,
   DASHBOARD_PAGE,
   eslint,
   eslintAsCi,
@@ -37,7 +36,7 @@ const TEMPLATE_PLUGIN_FILES = [
 ] as const;
 
 describe('root ESLint config', () => {
-  beforeAll(loadConfig, CONFIG_LOAD_TIMEOUT_MS);
+  beforeAll(loadConfig);
 
   it('applies the Next.js rules to the storefront only', async () => {
     // Arrange
@@ -125,7 +124,7 @@ describe('ids stay strings (ADR 0003)', () => {
     'apps/storefront/src/x.ts',
   ] as const;
 
-  beforeAll(loadConfig, CONFIG_LOAD_TIMEOUT_MS);
+  beforeAll(loadConfig);
 
   it.each(ID_NUMBER_CONVERSIONS)('reports %s', async (_name, source) => {
     expect(await lintSource(source, `${PLUGIN}/application/x.service.ts`)).toContain(RULE);

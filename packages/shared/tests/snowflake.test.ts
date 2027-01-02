@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ClockMovedBackwardsError,
+  ClockOutOfRangeError,
   InvalidSnowflakeError,
   InvalidWorkerIdError,
   SNOWFLAKE_EPOCH_MS,
@@ -8,6 +9,7 @@ import {
   toSnowflake,
 } from '../src/index';
 
+const LAST_MS_OF_41_BITS = SNOWFLAKE_EPOCH_MS + 2 ** 41 - 1;
 const FIXED_MS = SNOWFLAKE_EPOCH_MS + 123_456_789;
 
 /** A clock that returns the scripted values, then keeps returning the last one plus one per call. */
@@ -89,6 +91,38 @@ describe('SnowflakeGenerator', () => {
   it('throws when the clock moves back by 6 ms', () => {
     const generator = new SnowflakeGenerator(0, scriptedClock([FIXED_MS, FIXED_MS - 6]));
     generator.next();
+    expect(() => generator.next()).toThrow(ClockMovedBackwardsError);
+  });
+
+  it.each([
+    ['one ms before 2025', SNOWFLAKE_EPOCH_MS - 1],
+    ['at the very start of 2025, where worker 0 would make the id 0', SNOWFLAKE_EPOCH_MS],
+    ['one ms past the 41 bits of time', LAST_MS_OF_41_BITS + 1],
+    ['not a number', Number.NaN],
+  ])('makes no id while the clock is %s', (_when, ms) => {
+    const generator = new SnowflakeGenerator(0, () => ms);
+
+    expect(() => generator.next()).toThrow(ClockOutOfRangeError);
+  });
+
+  it('makes a valid id in the last ms that fits', () => {
+    const generator = new SnowflakeGenerator(1023, () => LAST_MS_OF_41_BITS);
+
+    const id = generator.next();
+
+    expect(toSnowflake(id)).toBe(id);
+  });
+
+  it('makes ids again once a clock that read too far ahead is right', () => {
+    const generator = new SnowflakeGenerator(0, scriptedClock([LAST_MS_OF_41_BITS + 1, FIXED_MS]));
+    expect(() => generator.next()).toThrow(ClockOutOfRangeError);
+
+    expect(toSnowflake(generator.next())).toBeTruthy();
+  });
+
+  it('makes no id before the time it is told to start after', () => {
+    const generator = new SnowflakeGenerator(0, () => FIXED_MS, FIXED_MS + 1000);
+
     expect(() => generator.next()).toThrow(ClockMovedBackwardsError);
   });
 

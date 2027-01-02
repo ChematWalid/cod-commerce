@@ -7,7 +7,7 @@ import { INBOUND_WEBHOOK_SCHEMAS, PlatformWebhooksPlugin } from '@cod/plugin-pla
 import { PARCEL_EVENT_SCHEMA, TrackingPlugin } from '@cod/plugin-tracking';
 import { type CarrierHttpRequest, FLAG_KEYS } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
-import { Logger, PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { Logger } from '@vendure/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit, dispatchSuite } from '../../../carriers/tests/integration/dispatch-kit';
@@ -24,27 +24,8 @@ vi.mock('../../../carriers/infrastructure/guarded-carrier-http', () => ({
   }),
 }));
 
-/** Takes the gateway's internal-only guard away again: these tests place orders behind the stand-in signature. */
-@VendurePlugin({
-  imports: [PluginCommonModule],
-  configuration: (config) => {
-    const { apiOptions } = config;
-    apiOptions.middleware = apiOptions.middleware.filter(
-      ({ route, beforeListen }) => beforeListen !== true || route === '/webhooks',
-    );
-    return config;
-  },
-})
-// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Vendure plugin is a decorated class
-class WithoutInternalGuard {}
-
 const suite = dispatchSuite(1009, {
-  after: [
-    TrackingPlugin,
-    PlatformWebhooksPlugin.init({ internalKeys: [{ kid: 'k1', secret: 'synthetic-internal-key-000000000000000000' }] }),
-    WithoutInternalGuard,
-    CarrierZrPlugin,
-  ],
+  after: [TrackingPlugin, PlatformWebhooksPlugin, CarrierZrPlugin],
   partitionedSchemas: [PARCEL_EVENT_SCHEMA, ...INBOUND_WEBHOOK_SCHEMAS],
 });
 const kit = dispatchKit(suite);

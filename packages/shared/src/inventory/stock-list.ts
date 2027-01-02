@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { commaListOf } from '../text/comma-list';
-import { hasControlCharacter } from '../text/control-characters';
+import { isCleanText } from '../text/control-characters';
 import type { StockItemView } from './api';
 import { STOCK_LIST_PAGE_MAX, STOCK_LIST_PAGE_SIZE, STOCK_SEARCH_MAX, STOCK_STORES_MAX } from './limits';
 
@@ -51,7 +51,7 @@ export const stockListQuerySchema = z
       .trim()
       .min(1)
       .max(STOCK_SEARCH_MAX)
-      .refine((text) => !hasControlCharacter(text))
+      .refine((text) => isCleanText(text))
       .optional(),
     after: coreIdSchema.optional(),
     before: coreIdSchema.optional(),

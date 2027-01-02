@@ -1,9 +1,10 @@
-import { Redis } from 'ioredis';
+import { failFastRedis } from '@cod/shared/valkey';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ResolveHostService } from '../../application/resolve-host.service';
+import { HOST_CACHE_COMMAND_TIMEOUT_MS } from '../../domain/constants';
 import type { HostStoreLookupPort } from '../../domain/ports/host-store-lookup.port';
 import { LruHostCache } from '../../infrastructure/lru';
-import { HOST_CACHE_REDIS_OPTIONS, ValkeyHostCache } from '../../infrastructure/valkey-host-cache';
+import { ValkeyHostCache } from '../../infrastructure/valkey-host-cache';
 import { RecordingTenancySignals } from './recording-signals';
 
 /** Nothing listens on this port, so connections are refused as in a Valkey outage. */
@@ -24,7 +25,7 @@ const lookup = {
 } as unknown as HostStoreLookupPort;
 
 describe('host resolution during a Valkey outage', () => {
-  const redis = new Redis(CLOSED_PORT_URL, HOST_CACHE_REDIS_OPTIONS);
+  const redis = failFastRedis(CLOSED_PORT_URL, { name: 'test', timeoutMs: HOST_CACHE_COMMAND_TIMEOUT_MS });
   redis.on('error', () => undefined);
 
   afterEach(() => {

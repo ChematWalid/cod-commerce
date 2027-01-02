@@ -237,7 +237,9 @@ describe('packs in the dashboard', () => {
 
     await open(page, `/cod-orders/${placed[0]?.id ?? ''}/edit`);
 
-    await page.getByTestId('order-edit-blocked').getByText("This order's payment is settled").waitFor();
+    const blocked = page.getByTestId('order-edit-blocked').getByText("This order's payment is settled");
+    await blocked.waitFor();
+    expect(await blocked.isVisible()).toBe(true);
   });
 
   it('shows the reviewer of a held order what is in its packs', async () => {

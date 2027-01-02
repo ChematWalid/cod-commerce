@@ -1,5 +1,7 @@
 # Evidence for P0.S2b-6 (plugin template)
 
+> Historical: recorded once and kept as it was. The script below no longer runs (superseded by `scripts/evidence/P1.S1.sh`).
+
 Request/response transcripts and screenshots of the real `plugins/_template` ("notes" feature) running inside the
 platform image (CLAUDE.md §3a.14). Produced by `scripts/evidence/P0.S2b-6.sh`; nothing here is hand-written. Data is
 synthetic: two generated businesses (channels `business-a`, `business-b`) and the placeholders from `.env.example`.
@@ -48,7 +50,7 @@ helpers (`apps/server/tests/browser/dashboard-session.ts`) in a desktop-sized co
 - Exactly 4 PNGs, each at most 300 KB.
 - No value of a password, secret, token or key from `.env`, and no session token or cookie value of the runs, appears in this folder.
 
-## Re-run
+## How it was run
 
 ```bash
 cp .env.example .env   # once; the script needs the root .env

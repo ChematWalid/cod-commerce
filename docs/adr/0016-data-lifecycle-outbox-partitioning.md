@@ -172,7 +172,7 @@ Spike D, 2026-11-07, P0.S2a-2. Scratch app outside the repo (`@vendure/create@3.
 
 **PgBouncer rules as applied (§6).**
 - Per-table partition maintenance runs through the pooler, one transaction per table: `SET LOCAL lock_timeout = '5s'` and `pg_advisory_xact_lock(hashtextextended('partition:' || table, 0))` first, so two maintainers never work on a table at once and neither lock outlives the transaction. Detach and drop happen together.
-- The outbox sweeper claims due rows with `FOR UPDATE SKIP LOCKED`; no session-level advisory lock is used outside `migrate`.
+- The outbox sweeper reads due rows without a lock: the job id is the event's and the relay is idempotent, so two sweeps of one row are harmless (issue 395). No session-level advisory lock is used outside `migrate`.
 - Enqueueing after a commit uses an `ofType` subscriber on the transaction's end, never a session feature.
 - `migrate` runs on `DATABASE_URL_DIRECT`, and its session-level advisory lock lives on a connection of its own; the test database setup connects directly too.
 

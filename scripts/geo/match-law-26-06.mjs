@@ -55,28 +55,27 @@ for (const [parent, [parentArt, news]] of Object.entries(PLAN)) {
   const total = lists.reduce((s, [, a]) => s + arts[a].names.length, 0);
   result.report.push(`${parent}: seed ${pool.length}, JO lists ${total}`);
   const used = new Map();
-  for (const [code, art] of lists) {
-    for (const name of arts[art].names) {
-      const n = norm(name);
-      const scored = pool
-        .map((t) => ({
-          t,
-          d: Math.min(lev(n, norm(t.name)), ...t.names.filter((x) => /[A-Z]/i.test(x)).map((x) => lev(n, norm(x)))),
-        }))
-        .sort((a, b) => a.d - b.d);
-      const best = scored[0],
-        second = scored[1];
-      const ok = best.d <= 2 && (!second || second.d > best.d);
-      const flag = ok ? (best.d === 0 ? '' : ` ~d${best.d}`) : ' ??AMBIGUOUS/FAR';
-      if (!ok || best.d > 0)
-        result.report.push(
-          `  [${code}] "${name}" -> ${best.t.codeOns} ${best.t.name} (d${best.d}; next ${second ? second.t.name + ' d' + second.d : '-'})${flag}`,
-        );
-      if (used.has(best.t.codeOns))
-        result.report.push(`  DUPLICATE ${best.t.codeOns} for "${name}" and "${used.get(best.t.codeOns)}"`);
-      used.set(best.t.codeOns, name);
-      if (code !== parent) result.moves[best.t.codeOns] = code;
-    }
+  const named = lists.flatMap(([code, art]) => arts[art].names.map((name) => [code, name]));
+  for (const [code, name] of named) {
+    const n = norm(name);
+    const scored = pool
+      .map((t) => ({
+        t,
+        d: Math.min(lev(n, norm(t.name)), ...t.names.filter((x) => /[A-Z]/i.test(x)).map((x) => lev(n, norm(x)))),
+      }))
+      .sort((a, b) => a.d - b.d);
+    const best = scored[0],
+      second = scored[1];
+    const ok = best.d <= 2 && (!second || second.d > best.d);
+    const flag = ok ? (best.d === 0 ? '' : ` ~d${best.d}`) : ' ??AMBIGUOUS/FAR';
+    if (!ok || best.d > 0)
+      result.report.push(
+        `  [${code}] "${name}" -> ${best.t.codeOns} ${best.t.name} (d${best.d}; next ${second ? second.t.name + ' d' + second.d : '-'})${flag}`,
+      );
+    if (used.has(best.t.codeOns))
+      result.report.push(`  DUPLICATE ${best.t.codeOns} for "${name}" and "${used.get(best.t.codeOns)}"`);
+    used.set(best.t.codeOns, name);
+    if (code !== parent) result.moves[best.t.codeOns] = code;
   }
   const missing = pool.filter((t) => !used.has(t.codeOns));
   if (missing.length)

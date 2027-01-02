@@ -47,13 +47,12 @@ for (const file of readdirSync(directory).filter((name) => name.endsWith('.json'
     continue;
   }
   uids.push(uid);
-  for (const panel of panelsOf((await response.json()).dashboard.panels)) {
-    for (const target of panel.targets ?? []) {
-      const source = target.datasource?.uid ?? panel.datasource?.uid;
-      if (source !== datasource) failures.push(`${file} "${panel.title}": data source ${source}`);
-      await checkQuery(`${file} "${panel.title}"`, target.expr);
-      queries += 1;
-    }
+  const panels = panelsOf((await response.json()).dashboard.panels);
+  for (const [panel, target] of panels.flatMap((each) => (each.targets ?? []).map((target) => [each, target]))) {
+    const source = target.datasource?.uid ?? panel.datasource?.uid;
+    if (source !== datasource) failures.push(`${file} "${panel.title}": data source ${source}`);
+    await checkQuery(`${file} "${panel.title}"`, target.expr);
+    queries += 1;
   }
 }
 
