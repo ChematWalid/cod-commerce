@@ -1,6 +1,6 @@
 import type { ProfitChangeView, ProfitRangeQuery, TenantScope } from '@cod/shared';
 import type { ToldChange } from '../domain/told-change';
-import type { ChangePorts, ChangePosition, ChangeWindow, NamesById, ReportSight } from './report-ports';
+import type { ChangePorts, ChangePosition, ChangeSight, ChangeWindow, NamesById } from './report-ports';
 import { isOver, ownRangeOf } from './report-range';
 
 export interface ListedChanges {
@@ -27,19 +27,14 @@ const viewOf = (told: ToldChange, numbers: NamesById, names: NamesById): ProfitC
 export class ProfitChangesService {
   constructor(private readonly ports: ChangePorts) {}
 
-  list(
-    scope: TenantScope,
-    query: ProfitRangeQuery,
-    window: ChangeWindow,
-    { seesExpenses }: Pick<ReportSight, 'seesExpenses'>,
-  ): Promise<ListedChanges> {
+  list(scope: TenantScope, query: ProfitRangeQuery, window: ChangeWindow, sight: ChangeSight): Promise<ListedChanges> {
     return this.ports.signals.measured('changes', scope, async () => {
       const { changes, orders, expenses, stores } = this.ports;
       const range = await ownRangeOf(stores, scope, query);
       if (!isOver(range)) return { rows: [], next: null };
-      const { rows, next } = await changes.newestFirst(scope, range, window);
+      const { rows, next } = await changes.newestFirst(scope, range, window, sight);
       const numbers = await orders.numbersOf(scope, idsIn(rows, 'codOrderId'));
-      const names = seesExpenses ? await expenses.namesOf(scope, idsIn(rows, 'expenseId')) : NO_NAMES;
+      const names = sight.seesExpenses ? await expenses.namesOf(scope, idsIn(rows, 'expenseId')) : NO_NAMES;
       return { rows: rows.map((row) => viewOf(row, numbers, names)), next };
     });
   }

@@ -31,9 +31,11 @@ function booted() {
       return work(span as unknown as Span);
     },
   } as unknown as Tracer);
-  vi.spyOn(Logger, 'error').mockImplementation((line: string) => {
-    lines.push(JSON.parse(line));
-  });
+  for (const level of ['warn', 'error'] as const) {
+    vi.spyOn(Logger, level).mockImplementation((line: string) => {
+      lines.push(JSON.parse(line));
+    });
+  }
   const signals = new OtelProfitSignals();
   signals.onApplicationBootstrap();
   const seeded = counted.splice(0);
@@ -70,6 +72,21 @@ describe('the signals of the profit report', () => {
     expect(timed).toEqual([['profit_report_duration_seconds', 1.5, { view: 'report' }]]);
     expect(spans).toEqual([['profit.report', { attributes: { view: 'report' } }]]);
     expect(span.end).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [3_000, []],
+    [3_001, [{ event: 'profit.report.slow', view: 'products', businessId: '9', seconds: 3.001 }]],
+  ])('name the business of an answer over 3 s, here after %i ms', async (took, expected) => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    const { signals, lines } = booted();
+
+    await signals.measured('products', SCOPE, () => {
+      vi.advanceTimersByTime(took);
+      return Promise.resolve('the products');
+    });
+
+    expect(lines).toEqual(expected);
   });
 
   it('count a refusal without a line in the log', async () => {

@@ -1,4 +1,4 @@
-import { toBusinessId } from '@cod/shared';
+import { ADS_LISTED_MAX, toBusinessId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { AdProfitsService } from '../../application/ad-profits.service';
 import { ProductProfitsService } from '../../application/product-profits.service';
@@ -105,7 +105,18 @@ describe('the wilayas and the ads of a product', () => {
       breakEven: Math.floor((1_500 + 2_000 + 300 - 500) / 5),
       withoutOrder: { profit: -700, incomplete: true },
     });
-    expect(Object.keys(await service.list(SCOPE, '3', DECEMBER, BLIND))).toEqual(['productName', 'rows']);
+    expect(Object.keys(await service.list(SCOPE, '3', DECEMBER, BLIND))).toEqual([
+      ...['productName', 'unlisted', 'rows'],
+    ]);
+  });
+
+  it('list the ads with the most orders and the orders of none, and count the ads left out', async () => {
+    const many = Array.from({ length: ADS_LISTED_MAX + 2 }, (_, at) => figures(`ad-${String(at)}`, { placed: 2 }));
+    const service = new AdProfitsService(portsOver([...many, figures(null, { placed: 1 })]));
+
+    const { rows: shown, unlisted } = await service.list(SCOPE, '3', DECEMBER, SEES);
+
+    expect([shown.length, shown.at(-1)?.adId, unlisted]).toEqual([ADS_LISTED_MAX + 1, null, 2]);
   });
 
   it('let no order cost less than nothing, and say nothing while none was placed', async () => {

@@ -33,6 +33,7 @@ import { FinanceSettingsRepository } from '../finance-settings.repository';
 import { contextOf } from '../scope-context';
 import { StoresAdapter } from '../stores.adapter';
 import { AdSpendRepository } from './ad-spend.repository';
+import { OtelCorrectionSignals } from './correction.signals';
 import { DueExpenseScan } from './due-expense.scan';
 import { ExchangeRateRepository } from './exchange-rate.repository';
 import { ExpenseEntryRepository } from './expense-entry.repository';
@@ -75,6 +76,7 @@ type Ports = [
   CostPorts['settings'],
   CostPorts['activity'],
   CostPorts['signals'],
+  CostPorts['corrections'],
 ];
 
 const correctionsOf = (token: symbol, Booked: new (...args: never[]) => BookedAmounts): Provider => ({
@@ -93,6 +95,7 @@ export const COST_PROVIDERS: Provider[] = [
   StoreProductsAdapter,
   ProductAdsAdapter,
   OtelExpenseSignals,
+  OtelCorrectionSignals,
   DueExpenseScan,
   { provide: ExpenseNames, useExisting: ExpenseRepository },
   { provide: FixedCosts, useClass: FixedCostsReader },
@@ -118,11 +121,12 @@ export const COST_PROVIDERS: Provider[] = [
         settings,
         activity,
         signals,
+        corrections,
       ]: Ports
     ): CostPorts => ({
       ...{ expenses, entries, salaries, memberNames, adSpends, rates },
       ...{ stores, products, ads, productSearch, productNames },
-      ...{ wallets, ledger, keys, settings, activity, signals },
+      ...{ wallets, ledger, keys, settings, activity, signals, corrections },
     }),
     inject: [
       ExpenseRepository,
@@ -142,6 +146,7 @@ export const COST_PROVIDERS: Provider[] = [
       FinanceSettingsRepository,
       FinanceActivityAdapter,
       OtelExpenseSignals,
+      OtelCorrectionSignals,
     ],
   },
   {

@@ -1,6 +1,6 @@
 import { type StoreScope, storeQuery, useStorePages } from '@cod/plugin-merchant-shell/shell-api';
 import {
-  type AdOfProductView,
+  type AdsOfProductView,
   type CarrierCashSummaryView,
   FINANCE_ROUTES,
   type FinanceSettingsView,
@@ -35,7 +35,7 @@ export const useFinanceSettings = (scope: StoreScope | null) =>
   useQuery(readOf<FinanceSettingsView>(scope, FINANCE_ROUTES.settings));
 
 export const useAdsOfProduct = (scope: StoreScope | null, productId: string) =>
-  useQuery(readOf<readonly AdOfProductView[]>(scope, FINANCE_ROUTES.adsOfProduct, { productId }));
+  useQuery(readOf<AdsOfProductView>(scope, FINANCE_ROUTES.adsOfProduct, { productId }));
 
 export const usePages = <P extends { readonly nextCursor: string | null }>(
   scope: StoreScope | null,

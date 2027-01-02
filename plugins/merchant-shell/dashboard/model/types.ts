@@ -29,6 +29,12 @@ export interface SwitchableStoreView {
   readonly language: string;
 }
 
+export interface NamedStoreView {
+  readonly id: string;
+  readonly name: string;
+  readonly status: string;
+}
+
 /** What the shell hands a page: the store it is scoped to, set only on store-scoped leaves. */
 export interface ShellPageProps {
   readonly store: SwitchableStoreView | undefined;

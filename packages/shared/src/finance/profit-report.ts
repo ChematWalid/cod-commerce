@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import { daysAfter } from '../time/business-day';
-import { pageFields } from './fields';
+import { daySchema, pageFields } from './fields';
 import type { ProfitChangeKind } from './profit-changes';
 import type { ProfitGroup, ProfitLineKey } from './profit-line-rules';
 import type { Rate } from './rates';
@@ -35,10 +35,12 @@ export const reportDaysOf = (range: ReportDays): readonly string[] =>
 export const isReportRange = (range: ReportDays): boolean => {
   const count = dayCountOf(range);
   const dayAfterRange = z.iso.date().safeParse(daysAfter(range.to, 1));
-  return count >= 1 && count <= PROFIT_RANGE_MAX_DAYS && dayAfterRange.success;
+  return (
+    daySchema.safeParse(range.from).success && count >= 1 && count <= PROFIT_RANGE_MAX_DAYS && dayAfterRange.success
+  );
 };
 
-export const rangeFields = { from: z.iso.date(), to: z.iso.date(), storeId: idSchema.optional() };
+export const rangeFields = { from: daySchema, to: daySchema, storeId: idSchema.optional() };
 /** The days a report is asked for, both included, and the store it is limited to. */
 export const profitRangeQuerySchema = z.strictObject(rangeFields).refine(isReportRange);
 export type ProfitRangeQuery = z.output<typeof profitRangeQuerySchema>;
@@ -80,7 +82,7 @@ export interface PnlDay {
 export type PerDelivered =
   { readonly state: 'known'; readonly amount: number } | { readonly state: 'incomplete' } | { readonly state: 'none' };
 
-/** The profit report; while `missingCount` is above 0 the profit is at most what it says. */
+/** The profit report; while `missing` holds something the profit is at most what it says. */
 export interface Pnl {
   readonly days: ReportDays;
   readonly groups: readonly PnlGroup[];
@@ -88,6 +90,8 @@ export interface Pnl {
   readonly netProfit: Figure;
   /** What belongs to no single store and is not in the figures of the one asked for; null for the whole business. */
   readonly sharedElsewhere: number | null;
+  /** What {@link ProfitHealthView} holds of the same days, for the same reader. */
+  readonly missing: readonly ProfitHealthItem[];
   readonly missingCount: number;
   /** How many things changed these days after the last of them ended; null while they run. */
   readonly changedSince: number | null;
@@ -98,7 +102,7 @@ export interface Pnl {
   readonly series: readonly PnlDay[];
 }
 
-/** One thing that changed `day` of a range after it ended; `expenseName` only for who may see costs, of a change that names one. */
+/** One thing that changed `day` of a range after it ended; `expenseName` only for who may see costs, of a change that names one. To others a change of any cost is `some-cost-changed`, without its store or id. */
 export interface ProfitChangeView {
   readonly kind: ProfitChangeKind;
   readonly storeId: string | null;

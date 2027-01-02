@@ -1,5 +1,5 @@
 import { Modal, type StoreScope, SelectField } from '@cod/plugin-merchant-shell/shell-api';
-import { FINANCE_ROUTES, platformLabelOf } from '@cod/shared';
+import { COST_BACKDATE_DAYS_MAX, daysAfter, FINANCE_ROUTES, platformLabelOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { Problem } from '../../components/atoms';
@@ -15,7 +15,7 @@ import {
   type AdSpendForm,
   type AdSpendProblems,
   emptyAdSpendOn,
-  isRateMissing,
+  missingRateOf,
   NO_AD,
   readAdSpend,
 } from '../model/ad-spend-form';
@@ -24,6 +24,7 @@ import { CostForFields } from './cost-for-fields';
 import { CurrencyField } from '../../components/currency-field';
 import { PayingField } from './paying-field';
 import { RateNeeded } from './rate-needed';
+import { RateNotYours } from './rate-not-yours';
 
 interface AdSpendDialogProps {
   readonly scope: StoreScope | null;
@@ -76,6 +77,7 @@ function Spent({ form, problems, today, onChange }: FieldsProps & { readonly tod
       <DayField
         labelId="finance.spent-on"
         value={spentOn}
+        min={daysAfter(today, -COST_BACKDATE_DAYS_MAX)}
         max={today}
         problemId={problems.spentOn}
         onChange={(day) => {
@@ -135,6 +137,7 @@ export function AdSpendDialog(props: AdSpendDialogProps): ReactNode {
   const { scope, access, onClose } = props;
   const { today, form, change, saving, paying, problems, submit } = useAdSpendForm(props);
   const { currency, spentOn } = form;
+  const missingRate = missingRateOf(saving.error, access);
   return (
     <Modal
       testId={DIALOG_TEST_ID}
@@ -154,8 +157,12 @@ export function AdSpendDialog(props: AdSpendDialogProps): ReactNode {
           }}
         />
         <SpentFor scope={scope} form={form} onChange={change} />
-        <Problem error={saving.error} />
-        {isRateMissing(saving.error) && (access.setsRates || access.correctsRates) && (
+        {missingRate?.maySet === false ? (
+          <RateNotYours day={spentOn} neededKey={missingRate.neededKey} />
+        ) : (
+          <Problem error={saving.error} />
+        )}
+        {missingRate?.maySet === true && (
           <RateNeeded scope={scope} currency={currency} day={spentOn} onSet={saving.forgetError} />
         )}
       </div>
