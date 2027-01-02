@@ -17,6 +17,7 @@ export interface ShippingOrder {
   readonly codOrderId: string;
   readonly orderNumber: string | null;
   readonly isAwaitingAnswer: boolean;
+  readonly isBeingSent: boolean;
 }
 
 export interface PlacedMoves {

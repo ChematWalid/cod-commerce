@@ -1,4 +1,5 @@
 import { ACTIVITY_ACTIONS as A, type LocationChange, type LocationDetails } from '@cod/shared';
+import { unfinishedShipment } from '../../domain/errors';
 import {
   LocationAwaitsAnswerError,
   LocationIsSendingError,
@@ -13,6 +14,7 @@ import {
   type StockLocation,
 } from '../../domain/locations/stock-location';
 import type { LocationPorts } from '../../domain/ports/locations.port';
+import type { ShippingOrder } from '../../domain/ports/placed-moves.port';
 import type { StockCaller, StockRequest, StoreScope } from '../../domain/ports/stock-desk.port';
 import { ordersSeenAmong } from '../open-shipments';
 import { claimRequest } from '../repeated-request';
@@ -86,10 +88,15 @@ export class LocationAdminService {
     const shipping = await this.ports.placed.ordersShippingFrom(caller, locationId);
     if (shipping.length === 0) return;
     const awaiting = shipping.filter(({ isAwaitingAnswer }) => isAwaitingAnswer);
-    if (awaiting.length === 0) throw new LocationIsSendingError();
-    const visible = await ordersSeenAmong(this.ports.visibleOrders, caller, awaiting);
-    const named = awaiting.find(({ codOrderId }) => visible.has(codOrderId));
-    throw new LocationAwaitsAnswerError(named?.orderNumber ?? null);
+    if (awaiting.length > 0) throw new LocationAwaitsAnswerError(await this.numberSeenIn(caller, awaiting));
+    const unfinished = shipping.filter(({ isBeingSent }) => !isBeingSent);
+    if (unfinished.length > 0) throw unfinishedShipment(await this.numberSeenIn(caller, unfinished));
+    throw new LocationIsSendingError();
+  }
+
+  private async numberSeenIn(caller: StockCaller, orders: readonly ShippingOrder[]): Promise<string | null> {
+    const visible = await ordersSeenAmong(this.ports.visibleOrders, caller, orders);
+    return orders.find(({ codOrderId }) => visible.has(codOrderId))?.orderNumber ?? null;
   }
 
   private async locked(

@@ -1109,7 +1109,7 @@ msgstr "تغيّر المخزون أثناء العدّ. أدخلوا العدّ
 
 #. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished"
-msgstr "طلب لهذا المنتج له شحنة غير مكتملة. اتصل بالدعم."
+msgstr "يوجد طلب له شحنة غير مكتملة. اتصل بالدعم."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished-named"

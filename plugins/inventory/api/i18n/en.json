@@ -2,6 +2,7 @@
   "order": {
     "named": "Order {number}",
     "unnamed": "An order of this product",
+    "unnamed-any": "An order",
     "page-named": "the page of order {number}",
     "page-unnamed": "the page of its order"
   },

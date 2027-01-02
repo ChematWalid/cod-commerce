@@ -112,6 +112,9 @@ export class ShipmentOpenError extends DomainError {
   }
 }
 
+export const unfinishedShipment = (orderNumber: string | null): ShipmentOpenError =>
+  new ShipmentOpenError({ orderNumber, isBeingSent: false, isWaitingItsTurn: false, isInDoubt: false });
+
 export type CountRefusal = 'unanswered' | 'changed';
 
 const CODE_OF_COUNT: Readonly<Record<CountRefusal, string>> = {

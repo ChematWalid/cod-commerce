@@ -65,6 +65,9 @@ export const messageKeyOf = (code: string): string => `error.${code.replace('.',
 
 type Translate = I18nRequest['t'];
 
+const unnamedOrderKeyOf = (code: string): string =>
+  code === C.SHIPMENT_UNFINISHED ? 'order.unnamed-any' : 'order.unnamed';
+
 const wordsFor = (error: DomainError, t: Translate): Record<string, string | number> => {
   if (error instanceof SheetTooLongError) return { max: STOCK_SHEET_MAX_ROWS };
   if (error instanceof LocationAwaitsAnswerError) {
@@ -74,7 +77,7 @@ const wordsFor = (error: DomainError, t: Translate): Record<string, string | num
   if (!(error instanceof ShipmentOpenError)) return {};
   const { orderNumber: number } = error.shipment;
   return {
-    order: number === null ? t('order.unnamed') : t('order.named', { number }),
+    order: number === null ? t(unnamedOrderKeyOf(error.code)) : t('order.named', { number }),
     minutes: CARRIER_LIMITS.dispatchGiveUpMinutes,
     hours: DISPATCH_WAIT_HOURS,
   };

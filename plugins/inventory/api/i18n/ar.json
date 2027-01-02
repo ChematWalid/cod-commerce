@@ -2,6 +2,7 @@
   "order": {
     "named": "الطلب {number}",
     "unnamed": "طلب لهذا المنتج",
+    "unnamed-any": "يوجد طلب",
     "page-named": "صفحة الطلب {number}",
     "page-unnamed": "صفحة طلبه"
   },

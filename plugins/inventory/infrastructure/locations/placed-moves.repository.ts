@@ -19,6 +19,9 @@ const ORDER_OF_MOVE = `ordered."businessId" = move."businessId" AND ordered.id =
 const AWAITS_ANSWER = `EXISTS (SELECT 1 FROM parcel sent WHERE sent."businessId" = ordered."businessId"
   AND sent."codOrderId" = ordered.id AND sent."fulfilmentId" = fulfilment.id AND ${parcelUnsettledSql('sent')})`;
 
+const IS_BEING_SENT = `EXISTS (SELECT 1 FROM parcel sent WHERE sent."businessId" = ordered."businessId"
+  AND sent."codOrderId" = ordered.id AND sent.state = 'dispatching')`;
+
 @Injectable()
 export class PlacedMovesRepository implements PlacedMoves {
   private readonly moves: TenantRepository<GoodsMoveEntity>;
@@ -72,6 +75,7 @@ export class PlacedMovesRepository implements PlacedMoves {
       .select('ordered.id::text', 'codOrderId')
       .addSelect('ordered."orderNumber"', 'orderNumber')
       .addSelect(AWAITS_ANSWER, 'isAwaitingAnswer')
+      .addSelect(IS_BEING_SENT, 'isBeingSent')
       .groupBy('place.movementId')
       .addGroupBy('ordered.id')
       .addGroupBy('fulfilment.id')
