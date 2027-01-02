@@ -340,6 +340,10 @@ msgid "customers.kpi-spent-note"
 msgstr "Cash collected"
 
 #. js-lingui-explicit-id
+msgid "customers.kpi-spent-found"
+msgstr "{count, plural, one {Includes {amount} from a found parcel} other {Includes {amount} from # found parcels}}"
+
+#. js-lingui-explicit-id
 msgid "customers.in-progress"
 msgstr "In progress"
 

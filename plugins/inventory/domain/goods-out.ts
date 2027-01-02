@@ -10,7 +10,7 @@ import {
   negated,
   unitsIn,
 } from './locations/placed-units';
-import { isCountedAfter, isLastCountedBetween, type LastShelfCounts } from './locations/shelf-counts';
+import { isCountedAfter, type LastShelfCounts } from './locations/shelf-counts';
 
 export interface GoodsMove {
   readonly movementId: string;
@@ -85,25 +85,19 @@ export function putBackBy(cancellations: readonly GoodsMove[], counts: LastShelf
   return { onShelf: negated(onShelf), recountedQty: unitsIn(onShelf) - unitsIn(cancellations) };
 }
 
-function unitsToTell(moves: readonly GoodsMove[], counts: LastShelfCounts): readonly UnitsFor[] {
+function unitsToTell(moves: readonly GoodsMove[], restartedAt: number): readonly UnitsFor[] {
   const untold = untoldOf(moves).filter(({ isCounted }) => isCounted);
-  const isBackAfterACount = ({ fulfilmentId, shelfCounts: left }: GoodsMove, locationId: string | null): boolean =>
-    untold.some(
-      (move) =>
-        move.units < 0 &&
-        move.fulfilmentId === fulfilmentId &&
-        isLastCountedBetween(counts, locationId, { left, back: move.shelfCounts }),
-    );
-  return untold.flatMap((move) =>
-    placesOf(move).filter(({ locationId }) => move.units < 0 || !isBackAfterACount(move, locationId)),
-  );
+  const isBackAfterARestart = ({ fulfilmentId, shelfCounts: left }: GoodsMove): boolean =>
+    left < restartedAt &&
+    untold.some((move) => move.units < 0 && move.fulfilmentId === fulfilmentId && move.shelfCounts >= restartedAt);
+  return untold.filter((move) => move.units < 0 || !isBackAfterARestart(move)).flatMap(placesOf);
 }
 
-export const unplacedUnitsToTell = (moves: readonly GoodsMove[], counts: LastShelfCounts): number =>
-  unitsIn(unitsToTell(moves, counts).filter((row) => !isPlaced(row)));
+export const unplacedUnitsToTell = (moves: readonly GoodsMove[], restartedAt: number): number =>
+  unitsIn(unitsToTell(moves, restartedAt).filter((row) => !isPlaced(row)));
 
-export const placedUnitsToTell = (moves: readonly GoodsMove[], counts: LastShelfCounts): PlaceUnits =>
-  netPerPlace(unitsToTell(moves, counts).filter(isPlaced));
+export const placedUnitsToTell = (moves: readonly GoodsMove[], restartedAt: number): PlaceUnits =>
+  netPerPlace(unitsToTell(moves, restartedAt).filter(isPlaced));
 
 export const leftFrom = (moves: readonly GoodsMove[]): readonly UnitsAtPlace[] =>
   rowsOf(

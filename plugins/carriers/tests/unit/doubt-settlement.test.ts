@@ -30,7 +30,7 @@ describe('the carrier has a parcel it never confirmed', () => {
     const adoption = await doubts.carrierHasIt(SCOPE, '5', byCarrier);
 
     expect(adoption).toEqual({ kind: 'adopted', outdated: false, heldIn: null, countedOutVariantIds: [] });
-    expect(steps).toEqual(['lock', 'as sent 70', 'ship 70', 'announce']);
+    expect(steps).toEqual(['lock exchanged by 1001', 'lock', 'as sent 70', 'ship 70', 'announce']);
     expect(rows.get('5')).toMatchObject({ state: 'dispatched', trackingNumber: 'T-1', callStartedAt: null });
   });
 

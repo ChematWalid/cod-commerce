@@ -1,6 +1,6 @@
 # GET /inventory, a product with a unit in doubt
 
-`inDoubt` names the units off the shelf that the carrier may have, so that nobody counts them.
+`inDoubt` names the units off the shelf that the carrier may have. Whoever finds them counts them too.
 
 ### One unit, and its order
 

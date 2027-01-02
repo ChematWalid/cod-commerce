@@ -78,7 +78,7 @@ describe('stock.movement_recorded (D6123)', () => {
 
   it('knows the reasons of members and of events', () => {
     expect(STOCK_REASONS).toEqual([...MANUAL_STOCK_REASONS, ...EVENT_STOCK_REASONS]);
-    expect(new Set(STOCK_REASONS).size).toBe(20);
-    expect(STOCK_REASONS).toContain('found_after_count');
+    expect(new Set(STOCK_REASONS).size).toBe(21);
+    expect(STOCK_REASONS).toEqual(expect.arrayContaining(['found_after_count', 'never_sent_after_count']));
   });
 });

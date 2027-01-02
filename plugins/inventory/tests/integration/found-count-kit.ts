@@ -30,8 +30,11 @@ interface FoundCountKit {
   readonly givenBack: (title: string, counted: number | null) => Promise<LostParcel>;
   readonly madeFor: (lost: LostParcel) => ReturnType<OrderKit['foundByTheCarrier']>;
   readonly reasonsOf: (order: ConfirmedOrder) => Promise<HistoryRow[keyof HistoryRow][][]>;
-  readonly sentOnce: (order: ConfirmedOrder) => Promise<string>;
+  readonly sentOnce: (order: ConfirmedOrder, choices?: object) => Promise<string>;
   readonly sentAgain: (title: string) => Promise<LostParcel & { readonly second: string }>;
+  readonly neverSent: (lost: LostParcel) => Promise<void>;
+  readonly provenNone: (lost: LostParcel) => Promise<void>;
+  readonly expectShelf: (lost: LostParcel, units: number) => Promise<void>;
 }
 
 export function foundCountKit(
@@ -71,9 +74,9 @@ export function foundCountKit(
   };
   const reasonsOf = async (order: ConfirmedOrder) =>
     (await kit.historyOf(order)).map(({ reason, direction, quantity }) => [reason, direction, quantity]).sort();
-  const sentOnce = async ({ codOrderId }: ConfirmedOrder): Promise<string> => {
+  const sentOnce = async ({ codOrderId }: ConfirmedOrder, choices: object = {}): Promise<string> => {
     const agentId = await dispatching.account('finds');
-    await dispatching.dispatch({ ids: [codOrderId], agentId, retryUnanswered: true });
+    await dispatching.dispatch({ ids: [codOrderId], agentId, retryUnanswered: true, ...choices });
     const parcelId = dispatching.jobs[0]?.parcelId ?? '';
     await dispatching.run(parcelId);
     expect(await dispatching.rowOf(parcelId)).toMatchObject({ state: 'dispatched' });
@@ -86,9 +89,24 @@ export function foundCountKit(
     expect(await onShelf(lost.variantId)).toBe(8);
     return { ...lost, second };
   };
+  const neverSent = async ({ order, parcelId }: LostParcel): Promise<void> => {
+    expect((await doubts.settle(order, { parcelId, answer: 'neverSent' })).status).toBe(200);
+  };
+  const provenNone = async ({ parcelId }: LostParcel): Promise<void> => {
+    await kit.sql(`UPDATE parcel SET "callStartedAt" = "callStartedAt" - interval '2 hours' WHERE id = $1`, [parcelId]);
+    await doubts.nextCheck(parcelId);
+    expect(await dispatching.rowOf(parcelId)).toMatchObject({ neverSentBy: 'carrier' });
+  };
+  const expectShelf = async ({ order, variantId }: LostParcel, units: number): Promise<void> => {
+    await kit.consume(order);
+    await kit.consume(order);
+    expect(await onShelf(variantId)).toBe(units);
+    await kit.expectBooksToAgree(variantId);
+  };
 
   return {
     ...{ kit, doubts, found, stock, unconfirmed },
     ...{ onShelf, count, tenOnTheShelf, givenBack, madeFor, reasonsOf, sentOnce, sentAgain },
+    ...{ neverSent, provenNone, expectShelf },
   };
 }

@@ -1,3 +1,4 @@
+import { CodOrderReturnsWriter } from '@cod/plugin-order-intake';
 import type { Provider } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { OpenReturnService } from '../application/open-return.service';
@@ -28,8 +29,9 @@ export const OPEN_RETURN_PROVIDERS: Provider[] = [
   ReturnsSignals,
   {
     provide: ReturnSettlement,
-    useFactory: (...deps: OpenDeps) => new ReturnSettlement(portsOf(...deps)),
-    inject: OPEN_DEPS,
+    useFactory: (links: CodOrderReturnsWriter, ...deps: OpenDeps) =>
+      new ReturnSettlement({ ...portsOf(...deps), links }),
+    inject: [CodOrderReturnsWriter, ...OPEN_DEPS],
   },
   {
     provide: OpenReturnService,

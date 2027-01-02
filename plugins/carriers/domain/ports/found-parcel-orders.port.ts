@@ -12,6 +12,7 @@ export interface MadeOrder {
 }
 
 export interface FoundParcelOrders {
+  lockExchanged(scope: TenantScope, order: OrderOfParcel): Promise<void>;
   sentWith(scope: TenantScope, order: OpenedOrder): Promise<SentOrder | null>;
   canMake(scope: TenantScope, storeId: string, sent: SentOrder): Promise<boolean>;
   make(

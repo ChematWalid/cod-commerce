@@ -7,7 +7,7 @@ import {
   kpisOf,
 } from '@cod/shared';
 import { type CustomerRecord, type CustomerSight, phoneFor } from './customer-record';
-import type { BuyerOrder, BuyerOrderPage } from './customer-row';
+import type { BuyerOrder, BuyerOrderPage, PaidFoundParcel } from './customer-row';
 
 /** The detail's parts read from orders: the tables and addresses within the viewer's order reach, the block counts. */
 export interface CustomerOrderParts {
@@ -15,6 +15,7 @@ export interface CustomerOrderParts {
   readonly orders: CustomerDetailView['orders'];
   readonly addresses: readonly CustomerAddressView[];
   readonly block: CustomerDetailView['block'];
+  readonly foundParcels: CustomerDetailView['foundParcels'];
 }
 
 const iso = (at: Date | null): string | null => at?.toISOString() ?? null;
@@ -31,6 +32,20 @@ export const orderPageOf = (page: BuyerOrderPage): CustomerOrderPage => ({
   items: page.items.map(orderViewOf),
   total: page.total,
 });
+
+export function foundParcelsOf(
+  paid: readonly PaidFoundParcel[],
+  reachedStores: readonly string[],
+): CustomerDetailView['foundParcels'] {
+  if (paid.length === 0) return null;
+  return {
+    amount: paid.reduce((sum, { collected }) => sum + collected, 0),
+    count: paid.length,
+    orders: paid
+      .filter(({ storeId }) => reachedStores.includes(storeId))
+      .map(({ id, orderNumber }) => ({ id, orderNumber })),
+  };
+}
 
 /** The ban columns of `record` as the API answers them. */
 const standingOf = (record: CustomerRecord) => ({
