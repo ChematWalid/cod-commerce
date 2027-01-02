@@ -1,4 +1,4 @@
-import { MemberThrottle } from '@cod/plugin-rate-limit';
+import { MemberThrottle, RateLimitedFilter } from '@cod/plugin-rate-limit';
 import { requireAnyPermission, RequireJson } from '@cod/plugin-rbac/guard';
 import {
   coreIdSchema,
@@ -30,7 +30,7 @@ const nextCursorOf = ({ next }: FoundProducts): string | null =>
 
 @Controller()
 @RequireJson()
-@UseFilters(FinanceRestErrorFilter)
+@UseFilters(FinanceRestErrorFilter, RateLimitedFilter)
 export class CostProductsController {
   constructor(
     private readonly gate: FinanceGate,

@@ -17,6 +17,7 @@ export * from './limits';
 export * from './members';
 export * from './money-map';
 export * from './outlook';
+export * from './outlook-window';
 export * from './pages';
 export * from './permission-keys';
 export * from './product-not-found';
