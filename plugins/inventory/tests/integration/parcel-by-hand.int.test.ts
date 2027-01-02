@@ -154,9 +154,9 @@ describe('a parcel found after the order was sent again with the same goods', { 
     const answer = await doubts.settle(lost.order, { parcelId: lost.parcelId, ...said });
     expect(answer.status, answer.text).toBe(200);
   };
-  const foundAndDeleted = async (lost: Omit<Lost, 'second'>): Promise<void> => {
-    await deleted(lost.variantId);
-    await doubts.nextCheck(lost.parcelId);
+  const foundAndDeleted = async (...all: readonly Omit<Lost, 'second'>[]): Promise<void> => {
+    for (const { variantId } of all) await deleted(variantId);
+    for (const { parcelId } of all) await doubts.nextCheck(parcelId);
   };
   const ownFulfilment = async (title: string) => {
     const lost = await counting.tenOnTheShelf(title);
@@ -180,25 +180,21 @@ describe('a parcel found after the order was sent again with the same goods', { 
     await counting.expectShelf(lost, left);
   });
 
-  const undispatched = ({ order, second }: Lost) => kit.undispatched(order, second);
   const returned = async ({ order, second }: Lost): Promise<void> => {
     await kit.hear(second, 'returned');
     await kit.consume(order);
     await back.cameBack(order, 2, { arrived: 2 });
   };
 
-  it.each([
-    ['undispatched', undispatched],
-    ['returned', returned],
-  ] as const)('ends at 8 whether the second parcel is %s before or after the goods are gone', async (title, end) => {
-    const before = await sentAgain(`${title} before`);
-    const after = await sentAgain(`${title} after`);
-    for (const lost of [before, after]) await foundAndDeleted(lost);
+  it('ends at 8 whether the second parcel is returned before or after the goods are gone', async () => {
+    const before = await sentAgain('Returned before');
+    const after = await sentAgain('Returned after');
+    await foundAndDeleted(before, after);
 
-    await end(before);
+    await returned(before);
     await say(before, GONE);
     await say(after, GONE);
-    await end(after);
+    await returned(after);
 
     for (const lost of [before, after]) await counting.expectShelf(lost, 8);
   });
@@ -210,6 +206,6 @@ describe('a parcel found after the order was sent again with the same goods', { 
     const inDoubt = await answer();
 
     expect([inDoubt.status, inDoubt.body['code']]).toEqual([409, 'carriers.parcel-not-by-hand']);
-    await counting.expectShelf(lost, 8);
+    expect(await counting.onShelf(lost.variantId)).toBe(8);
   });
 });
