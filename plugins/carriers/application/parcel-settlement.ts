@@ -46,7 +46,7 @@ export class ParcelSettlement {
         const reason = reasonForMerchant({ reason: opening.reason, callStartedAt: parcel.callStartedAt });
         const ended = { ...NO_LONGER_ATTEMPTED, state: 'failed', stateAt: now, reason } as const;
         await this.steps.ports.parcels.update(tx, parcelId, ended);
-        await this.steps.releaseNeverSent(tx, parcel);
+        await this.steps.releaseUnlessHeld(tx, parcel);
         return { kind: 'refused', parcel, reason };
       }
       const lease = new Date(now.getTime() + DISPATCH_LEASE_MS);
@@ -86,7 +86,7 @@ export class ParcelSettlement {
       const stateAt = this.steps.ports.now();
       const patch = { ...NO_LONGER_ATTEMPTED, state: 'failed', stateAt, reason, reasonDetail, callStartedAt } as const;
       await this.steps.ports.parcels.update(tx, parcelId, patch);
-      await this.steps.releaseNeverSent(tx, parcel);
+      await this.steps.releaseUnlessHeld(tx, parcel);
       return { parcel, reason };
     });
   }

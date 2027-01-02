@@ -6,7 +6,7 @@ import {
   type StockSheetProblem,
   type Words,
 } from '@cod/shared';
-import { beingSentWords, inDoubtWords, packWords, unfinishedWords, waitingWords } from './errors';
+import { beingSentWords, inDoubtWords, packWords, unconfirmedWords, unfinishedWords, waitingWords } from './errors';
 
 type WordsOf = (problem: StockSheetProblem, language: string) => Words;
 
@@ -31,6 +31,7 @@ const WORDS_OF_PROBLEM: Readonly<Record<StockSheetProblem['problem'], WordsOf>> 
   'order-being-sent': ({ orderNumber = null }) => beingSentWords(orderNumber),
   'order-waiting': ({ orderNumber = null }) => waitingWords(orderNumber),
   'order-in-doubt': ({ orderNumber = null }) => inDoubtWords(orderNumber),
+  'order-unconfirmed': ({ orderNumber = null }) => unconfirmedWords(orderNumber),
   'shipment-unfinished': ({ orderNumber = null }) => unfinishedWords(orderNumber),
   'stock-moved': () => ({ id: 'inventory.row-stock-moved' }),
   'held-elsewhere': () => ({ id: 'inventory.row-held-elsewhere' }),

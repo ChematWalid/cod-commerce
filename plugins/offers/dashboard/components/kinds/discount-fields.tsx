@@ -1,7 +1,7 @@
+import { ChoiceGroup } from '@cod/plugin-merchant-shell/shell-api';
 import type { DiscountValueType } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
-import { ChoiceGroup } from '../choice-group';
 import { NumberField } from '../number-field';
 
 /** The percent-or-fixed discount with an optional cap, as product and order discounts store it. */

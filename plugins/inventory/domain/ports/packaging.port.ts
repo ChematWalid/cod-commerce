@@ -5,7 +5,7 @@ import type { MovementDraft } from './movement-recorder.port';
 import type { StockedOrder } from './order-stock.port';
 import type { StockCaller, StoreScope } from './stock-desk.port';
 
-export type PackagingMovement = Omit<MovementDraft, 'item'>;
+export type PackagingMovement = Omit<MovementDraft, 'item' | 'countedShipments'>;
 
 export interface Packagings {
   ofStore(store: StoreScope): Promise<readonly Packaging[]>;

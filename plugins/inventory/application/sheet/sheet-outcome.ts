@@ -9,7 +9,7 @@ import type { ShipmentOpenError } from '../../domain/errors';
 import type { StockLocation } from '../../domain/locations/stock-location';
 import type { StockVariant } from '../../domain/ports/stock-desk.port';
 import type { SheetRow } from '../../domain/sheet-rows';
-import type { SheetVerdict } from '../../domain/sheet-verdict';
+import type { SheetChange, SheetVerdict, StockNow } from '../../domain/sheet-verdict';
 
 export interface NamedRow {
   readonly row: SheetRow;
@@ -61,8 +61,28 @@ const SHIPMENT_PROBLEMS: Readonly<Record<string, StockRowProblem>> = {
   [INVENTORY_ERROR_CODES.ORDER_IN_DOUBT]: 'order-in-doubt',
 };
 
-export function heldUp({ row, variant, location }: NamedRow, { code, shipment }: ShipmentOpenError): RefusedRow {
-  const problem = SHIPMENT_PROBLEMS[code] ?? 'shipment-unfinished';
+export interface CountInRow {
+  readonly isStart: boolean;
+  readonly countsUnits: boolean;
+}
+
+export const countInRow = ({ isCounted }: Pick<StockNow, 'isCounted'>, { quantity }: SheetChange): CountInRow => ({
+  isStart: !isCounted,
+  countsUnits: !isCounted || quantity !== undefined,
+});
+
+const problemOfStart = (code: string): StockRowProblem => SHIPMENT_PROBLEMS[code] ?? 'shipment-unfinished';
+const problemOfCount = (code: string): StockRowProblem =>
+  code in SHIPMENT_PROBLEMS ? 'order-unconfirmed' : 'shipment-unfinished';
+
+export function heldUp(
+  { row, variant, location }: NamedRow,
+  refusal: ShipmentOpenError | undefined,
+  { isStart, countsUnits }: CountInRow,
+): RefusedRow | undefined {
+  if (refusal === undefined || !countsUnits) return undefined;
+  const { code, shipment } = refusal;
+  const problem = isStart ? problemOfStart(code) : problemOfCount(code);
   const { orderNumber } = shipment;
   return { kind: 'refused', problem: { ...namedRowOf(row, variant, location), problem, orderNumber } };
 }

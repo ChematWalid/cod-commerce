@@ -1,5 +1,7 @@
 import type { Provider } from '@nestjs/common';
 import { AdjustStockService } from '../application/adjust-stock.service';
+import { CountBasis } from '../application/count-basis.service';
+import { CountQuestions } from '../application/count-questions.service';
 import { CountStockService } from '../application/count-stock.service';
 import { DoubtedUnits } from '../application/doubted-units';
 import { FillOrderCostsService } from '../application/fill-order-costs.service';
@@ -9,9 +11,11 @@ import { MovementRecorder } from '../application/movement-recorder.service';
 import { StockItemViews } from '../application/stock-item-views';
 import { StockItemWriter } from '../application/stock-item-writer';
 import type { StockDeskPorts } from '../domain/ports/stock-desk.port';
+import { AwaitingPickupQuery } from './awaiting-pickup.query';
 import { CatalogStockProducts } from './catalog-stock-products';
 import { CatalogStorefrontNews } from './catalog-storefront-news';
 import { InventoryItemRepository } from './inventory-item.repository';
+import { StoreLocationsRepository } from './locations/store-locations.repository';
 import { FillableGoods, FillablePackaging } from './missing-costs/fillable-costs';
 import { MissingCostsRepository } from './missing-costs.repository';
 import { OpenShipmentsQuery } from './open-shipments.query';
@@ -38,9 +42,8 @@ type PortDependencies = [
 export const STOCK_DESK_PROVIDERS: Provider[] = [
   CatalogStockProducts,
   StockActivityAdapter,
-  OpenShipmentsQuery,
+  AwaitingPickupQuery,
   StockRequestKeyRepository,
-  VisibleOrdersAdapter,
   MissingCostsRepository,
   PackagingCostsRepository,
   FillableGoods,
@@ -86,6 +89,16 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
     provide: AdjustStockService,
     useFactory: (ports: StockDeskPorts, writer: StockItemWriter) => new AdjustStockService(ports, writer),
     inject: [STOCK_DESK_PORTS, StockItemWriter],
+  },
+  {
+    provide: CountQuestions,
+    useFactory: (
+      { items, places, visibleOrders }: StockDeskPorts,
+      basis: CountBasis,
+      locations: StoreLocationsRepository,
+      awaiting: AwaitingPickupQuery,
+    ) => new CountQuestions({ items, places, visibleOrders, basis, locations, awaiting }),
+    inject: [STOCK_DESK_PORTS, CountBasis, StoreLocationsRepository, AwaitingPickupQuery],
   },
   {
     provide: StockItemViews,

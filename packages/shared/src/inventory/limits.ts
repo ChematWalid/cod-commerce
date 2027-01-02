@@ -14,5 +14,6 @@ export const STOCK_SHEET_PART_MAX = 100;
 export const STOCK_EXPORT_MAX = 10_000;
 export const STOCK_BATCH_MAX = 100;
 export const STOCK_NOTE_MAX = 500;
+export const STOCK_COUNT_ANSWERS_MAX = 1_000;
 export const STOCK_QUANTITY_MAX = 1_000_000;
 export const STOCK_TOTAL_MAX = 2_147_483_647;

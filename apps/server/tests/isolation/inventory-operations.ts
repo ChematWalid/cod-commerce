@@ -49,8 +49,9 @@ const NOT_A_FIELD: Refusal = { status: 422, code: C.INVALID_INPUT };
 
 export const keyed = () => ({ headers: { [IDEMPOTENCY_KEY_HEADER]: randomUUID() } });
 
-const naming = (method: Route['method'], route: string, body: Readonly<Record<string, unknown>>): Route => {
-  const call = ({ itemId }: InventoryRows) => ({ path: route.replace(':id', itemId), body, ...keyed() });
+const naming = (method: Route['method'], route: string, body?: Readonly<Record<string, unknown>>): Route => {
+  const sent = body === undefined ? {} : { body, ...keyed() };
+  const call = ({ itemId }: InventoryRows) => ({ path: route.replace(':id', itemId), ...sent });
   return {
     method,
     route,
@@ -271,6 +272,7 @@ export const INVENTORY_SWEEP: readonly Route[] = [
   },
   naming('POST', R.add, { quantity: 1 }),
   naming('POST', R.adjust, { delta: 1, reason: 'correction' }),
+  naming('GET', R.count),
   naming('PATCH', R.one, { price: 7, lowQuantity: 7 }),
   naming('POST', R.stopCounting, {}),
   ...LOCATION_SWEEP,

@@ -159,12 +159,12 @@ export const RAW_DATA_ACCESS_FILES = [
   // Vendure's variant and stock level rows of variants found in the caller's store or item table first, and what the
   // unfinished orders of the scope's business hold of one, when its count begins (D6169).
   '**/plugins/inventory/infrastructure/vendure-shelf.ts',
-  // One read, for variants locked for counting: their orders with a `Pending` fulfilment. The order's row is joined on the
-  // scope's business and store, its parcel on that order; ids, order numbers and a yes or no only (D6104).
+  // One read, for variants being counted or shown on a stock page: their units in a `Pending` fulfilment. The order's row
+  // is joined on the scope's business and stores, its parcel, account and origin on that order (D6104, D6145, 6d-1).
   '**/plugins/inventory/infrastructure/open-shipments.query.ts',
-  // One read, for the variants of a stock page or answer: their units in the `Pending` fulfilment of an order whose parcel
-  // is in doubt. The order's row is joined on the scope's business and stores; ids, order numbers and units only (D6145).
-  '**/plugins/inventory/infrastructure/units-in-doubt.query.ts',
+  // One read, for the variant being counted: its units in confirmed parcels awaiting pickup, from the scope's business and
+  // store; location ids and units only (6d-1).
+  '**/plugins/inventory/infrastructure/awaiting-pickup.query.ts',
   // In the sale's own transaction, from Vendure's stock ledger rows just written: one insert whose business and store
   // come from the order's own row, never from the caller, and one read of that order's rows (D6102).
   '**/plugins/inventory/infrastructure/sale.recorder.ts',
