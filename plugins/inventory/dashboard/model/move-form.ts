@@ -1,4 +1,10 @@
-import { type LocationView, type MoveToOptionBody, moveToOptionBodySchema, type StockVariantView } from '@cod/shared';
+import {
+  type LocationView,
+  type MoveToOptionBody,
+  moveToOptionBodySchema,
+  type StockVariantView,
+  type Words,
+} from '@cod/shared';
 import { atLocation } from './locations';
 import { typedNumberOf } from './numbers';
 
@@ -14,6 +20,9 @@ export const optionsToFill = (
   options: readonly StockVariantView[],
   { variantId }: Pick<StockVariantView, 'variantId'>,
 ): readonly StockVariantView[] => options.filter((option) => option.variantId !== variantId && !option.isRemoved);
+
+export const heldWordsOf = ({ allocated = 0 }: Pick<StockVariantView, 'allocated'>): Words | null =>
+  allocated > 0 ? { id: 'inventory.move-held', values: { count: allocated } } : null;
 
 const unitsIn = (text: string): number | null | undefined => (text.trim() === '' ? 0 : typedNumberOf(text));
 

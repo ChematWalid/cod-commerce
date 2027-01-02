@@ -6,7 +6,7 @@ import { routeOf } from '../api';
 import { DIALOG_TEST_ID } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
 import { useLocationPick } from '../hooks/use-locations';
-import { FIRST_MOVE_FORM, type MoveForm, moveBodyOf, optionsToFill } from '../model/move-form';
+import { FIRST_MOVE_FORM, heldWordsOf, type MoveForm, moveBodyOf, optionsToFill } from '../model/move-form';
 import { useStockList } from '../queries';
 import { Problem } from './atoms';
 import type { ItemDialogProps } from './dialog-props';
@@ -37,6 +37,12 @@ function UnitsField({ labelId, count, value, onChange }: UnitsFieldProps): React
   );
 }
 
+function HeldUnits({ item }: Pick<MoveFieldsProps, 'item'>): ReactNode {
+  const { i18n } = useLingui();
+  const words = heldWordsOf(item);
+  return words !== null && <p className="text-muted-foreground text-sm">{i18n._(words.id, words.values)}</p>;
+}
+
 interface MoveFieldsProps {
   readonly item: StockVariantView;
   readonly options: readonly StockVariantView[];
@@ -64,6 +70,7 @@ function MoveFields({ item, options, form, onChange }: MoveFieldsProps): ReactNo
           onChange({ units });
         }}
       />
+      <HeldUnits item={item} />
       {(item.damaged ?? 0) > 0 && (
         <UnitsField
           labelId="inventory.move-damaged"

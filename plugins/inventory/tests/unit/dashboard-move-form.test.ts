@@ -2,7 +2,7 @@ import { INVENTORY_ERROR_CODES as C, type LocationView, type StockVariantView } 
 import { describe, expect, it } from 'vitest';
 import { otherOptionIdOf } from '../../dashboard/model/entry-view';
 import { detailsOf, errorWordsOf, InventoryApiError } from '../../dashboard/model/errors';
-import { FIRST_MOVE_FORM, moveBodyOf, optionsToFill } from '../../dashboard/model/move-form';
+import { FIRST_MOVE_FORM, heldWordsOf, moveBodyOf, optionsToFill } from '../../dashboard/model/move-form';
 
 const option = (variantId: string, isRemoved = false) => ({ variantId, isRemoved }) as StockVariantView;
 
@@ -11,6 +11,14 @@ describe('the form that moves units to another option', () => {
     const options = [option('1'), option('2'), option('3', true)];
 
     expect(optionsToFill(options, option('1')).map(({ variantId }) => variantId)).toEqual(['2']);
+  });
+
+  it('says how many units orders hold, and nothing when none is or to who may not see the stock', () => {
+    expect([8, 0, undefined].map((allocated) => heldWordsOf(allocated === undefined ? {} : { allocated }))).toEqual([
+      { id: 'inventory.move-held', values: { count: 8 } },
+      null,
+      null,
+    ]);
   });
 
   it('sends the units typed, damaged ones apart, from the location picked', () => {

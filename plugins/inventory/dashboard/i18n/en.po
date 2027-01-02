@@ -1712,6 +1712,10 @@ msgid "inventory.move-units"
 msgstr "{count, plural, one {Units (# on the shelf)} other {Units (# on the shelf)}}"
 
 #. js-lingui-explicit-id
+msgid "inventory.move-held"
+msgstr "{count, plural, one {Open orders hold # unit of this option, and still need it after the move.} other {Open orders hold # units of this option, and still need them after the move.}}"
+
+#. js-lingui-explicit-id
 msgid "inventory.move-damaged"
 msgstr "{count, plural, one {Damaged units (# in all)} other {Damaged units (# in all)}}"
 
