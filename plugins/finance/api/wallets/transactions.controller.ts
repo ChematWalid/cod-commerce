@@ -8,6 +8,7 @@ import {
 } from '@cod/shared';
 import { Body, Controller, Get, Post, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
+import { NamedMembers } from '../../application/named-members.service';
 import type { Operation } from '../../application/once';
 import { LedgerListService } from '../../application/wallets/ledger-list.service';
 import { MoveMoneyService } from '../../application/wallets/move-money.service';
@@ -33,6 +34,7 @@ export class TransactionsController {
     private readonly transfers: MoveMoneyService,
     private readonly overdrafts: OverdraftCheck,
     private readonly ledger: LedgerListService,
+    private readonly members: NamedMembers,
   ) {}
 
   @Post(R.movements)
@@ -60,8 +62,13 @@ export class TransactionsController {
     await this.gate.require(ctx, ...SEES_BALANCES);
     const { holds } = await this.gate.requireAny(ctx, [...SEES_BALANCES, K.viewSalaries]);
     const { filter, window } = ledgerQueryOf(query);
-    const { next, ...page } = await this.ledger.page(scopeOf(ctx), filter, window, holds(K.viewSalaries));
-    return { ...page, nextCursor: nextCursorOf(next) };
+    const scope = scopeOf(ctx);
+    const { next, ...page } = await this.ledger.page(scope, filter, window, holds(K.viewSalaries));
+    const members = await this.members.of(
+      scope,
+      page.rows.map(({ actorId }) => actorId),
+    );
+    return { ...page, nextCursor: nextCursorOf(next), members };
   }
 
   private async posted(

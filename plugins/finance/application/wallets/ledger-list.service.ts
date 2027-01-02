@@ -19,7 +19,7 @@ import {
 import { type CurrencyTotal, perWallet, totalsByCurrency, type WalletFlow } from '../../domain/wallets/totals';
 import type { WalletDeskPorts } from './wallet-desk-ports';
 
-export type LedgerPage = Omit<LedgerPageView, 'nextCursor'> & { readonly next: PagePosition | null };
+export type LedgerPage = Omit<LedgerPageView, 'nextCursor' | 'members'> & { readonly next: PagePosition | null };
 
 interface FoundEntries {
   readonly found: readonly LedgerRow[];

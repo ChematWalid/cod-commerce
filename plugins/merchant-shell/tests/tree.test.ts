@@ -15,6 +15,25 @@ const STOCK_ROUTES = [
   '/settings-store',
 ];
 
+const WALLETS_PAGE_KEYS = [
+  'finance.carrier-cash.view',
+  'finance.wallets.view',
+  'finance.wallets.manage',
+  'finance.wallets.correct',
+  'finance.entries.record',
+  'finance.transfers.record',
+  'finance.collections.record',
+  'finance.carrier-charges.pay',
+  'finance.collections.undo',
+  'finance.carrier-balance.correct',
+  'finance.settings.edit',
+  'finance.refunds.view',
+  'finance.refunds.record',
+  'finance.refunds.correct',
+  'finance.compensations.record',
+  'finance.compensations.correct',
+];
+
 /** The tree of the plan's Task 3 table: id, URL, permissions, owner. `*` leaves are store-scoped. */
 const EXPECTED: ReadonlyArray<readonly [string, string, readonly string[], string]> = [
   ['home', '/home', [], 'P7.S2'],
@@ -40,7 +59,7 @@ const EXPECTED: ReadonlyArray<readonly [string, string, readonly string[], strin
   ['finance.products', '/finance/products', ['finance.profit.view'], 'P6.S4'],
   ['finance.wilayas', '/finance/wilayas', ['finance.profit.view'], 'P6.S4'],
   ['finance.ads', '/finance/ads', ['finance.profit.view'], 'P6.S4'],
-  ['finance.wallets', '/finance/wallets', ['finance.wallets.view'], 'P6.S3'],
+  ['finance.wallets', '/finance/wallets', WALLETS_PAGE_KEYS, 'P6.S3'],
   ['finance.study', '/finance/study', ['finance.study.view'], 'P6.S5'],
   ['team.members', '/team', ['team.members.view'], 'P1.S4'],
   ['team.distribution', '/team/distribution', ['team.members.view'], 'P4.S4'],

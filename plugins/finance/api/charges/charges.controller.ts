@@ -15,6 +15,7 @@ import type { CarrierEntryRef } from '../../application/charges/charge-ports';
 import { CorrectChargeService } from '../../application/charges/correct-charge.service';
 import { PayChargesService } from '../../application/charges/pay-charges.service';
 import { UndoPaymentService } from '../../application/charges/undo-payment.service';
+import { NamedMembers } from '../../application/named-members.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
@@ -45,6 +46,7 @@ export class ChargesController {
     private readonly corrections: CorrectChargeService,
     private readonly undos: UndoPaymentService,
     private readonly overdrafts: OverdraftCheck,
+    private readonly members: NamedMembers,
   ) {}
 
   @Get(R.charges)
@@ -58,7 +60,11 @@ export class ChargesController {
     const carrierAccountId = carrierIdOf(agentId);
     const window = windowOf(parsed(chargesQuerySchema, query));
     const { rows, next, open } = await this.charges.page(scopeOf(ctx), carrierAccountId, window);
-    return { rows: rows.map(chargeView), nextCursor: nextCursorOf(next), open };
+    const members = await this.members.of(
+      scopeOf(ctx),
+      rows.map(({ actorId }) => actorId),
+    );
+    return { rows: rows.map(chargeView), nextCursor: nextCursorOf(next), open, members };
   }
 
   @Post(R.chargePayments)

@@ -1,13 +1,11 @@
-import { Modal, SelectField, TextField } from '@cod/plugin-merchant-shell/shell-api';
-import { INVENTORY_ROUTES, isolateName, MANUAL_STOCK_REASONS, STOCK_NOTE_MAX } from '@cod/shared';
+import { Modal, SelectField, TextField, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
+import { INVENTORY_ROUTES, isolateName, MANUAL_STOCK_REASONS } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { Label, Textarea } from '@vendure/dashboard';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { routeOf } from '../api';
 import { DIALOG_TEST_ID } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
 import { useLocationPick } from '../hooks/use-locations';
-import { useRequestKey } from '../hooks/use-request-key';
 import {
   adjustBodyOf,
   type AdjustForm,
@@ -25,6 +23,7 @@ import type { Direction } from '../model/movements-search';
 import { Problem, Units } from './atoms';
 import type { ItemDialogProps } from './dialog-props';
 import { LocationPickField } from './location-pick';
+import { NoteField } from './note-field';
 import { WalletSwitch } from './wallet-switch';
 
 const REASON_HINT_IDS: Readonly<Record<ManualReason, string>> = {
@@ -72,24 +71,6 @@ function ReasonFields({ form, onChange }: FieldsProps): ReactNode {
       </div>
       <p className="text-muted-foreground text-sm">{i18n._(REASON_HINT_IDS[form.reason])}</p>
     </>
-  );
-}
-
-function NoteField({ form, onChange }: FieldsProps): ReactNode {
-  const { i18n } = useLingui();
-  const id = useId();
-  return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id}>{i18n._('inventory.note')}</Label>
-      <Textarea
-        id={id}
-        maxLength={STOCK_NOTE_MAX}
-        value={form.note}
-        onChange={(event) => {
-          onChange({ ...form, note: event.target.value });
-        }}
-      />
-    </div>
   );
 }
 
@@ -172,7 +153,12 @@ export function AdjustDialog(props: ItemDialogProps): ReactNode {
             }}
           />
         )}
-        <NoteField {...fields} />
+        <NoteField
+          note={form.note}
+          onChange={(note) => {
+            setForm({ ...form, note });
+          }}
+        />
         <Problem error={error} />
       </div>
     </Modal>

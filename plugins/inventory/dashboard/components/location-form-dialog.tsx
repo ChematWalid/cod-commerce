@@ -1,11 +1,10 @@
-import { Modal, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, type StoreScope, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateName, LOCATION_ROUTES, type LocationView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { routeOf } from '../api';
 import { DIALOG_TEST_ID } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
-import { useRequestKey } from '../hooks/use-request-key';
 import { emptyForm, formOf, locationBodyOf, locationChangeOf, locationProblemsOf } from '../model/locations';
 import { Problem } from './atoms';
 import { LocationFields } from './location-fields';

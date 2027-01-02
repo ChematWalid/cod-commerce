@@ -1,5 +1,5 @@
 import { type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
-import { COD_ORDER_ROUTES } from '@cod/shared';
+import { COD_ORDER_ROUTES, TO_GIVE_BACK_LINK } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import { buttonVariants, cn } from '@vendure/dashboard';
@@ -8,6 +8,7 @@ import {
   EXCHANGE_CARD_TEST_ID,
   EXCHANGE_CONFLICT_TEST_ID,
   RETURNS_PAGE_PATH,
+  SEE_REFUNDS_PERMISSION_KEY,
   SEE_RETURNS_PERMISSION_KEY,
 } from '../constants';
 import type { OrderDetailDto } from '../dto';
@@ -58,6 +59,17 @@ function ProcessLink({ order, scope }: ExchangeCardProps): ReactNode {
   );
 }
 
+function RefundsLink({ order, scope }: ExchangeCardProps): ReactNode {
+  const { i18n } = useLingui();
+  const held = useHeldPermissions(scope);
+  if (order.exchange?.money?.state !== 'due' || !held.has(SEE_REFUNDS_PERMISSION_KEY)) return null;
+  return (
+    <Link {...TO_GIVE_BACK_LINK} className={LINK}>
+      {i18n._('order-ops.exchange-see-refunds')}
+    </Link>
+  );
+}
+
 interface ExchangeCardProps {
   readonly order: OrderDetailDto;
   readonly scope: StoreScope | null;
@@ -85,6 +97,7 @@ export function ExchangeCard({ order, scope }: ExchangeCardProps): ReactNode {
         </>
       )}
       <ProcessLink order={order} scope={scope} />
+      <RefundsLink order={order} scope={scope} />
     </div>
   );
 }

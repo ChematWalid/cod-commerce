@@ -7,6 +7,7 @@ import {
 } from '@cod/plugin-order-intake';
 import type { PayoutState, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
+import type { HeldOrder } from '../../domain/collections/coverage';
 import type {
   CarrierHeld,
   HeldCash,
@@ -33,6 +34,10 @@ export class HeldCashAdapter implements HeldCash {
 
   heldBy(scope: TenantScope, carrierAccountId: string, endedBefore?: Date): Promise<HeldTotals> {
     return this.totalsOf(scope, carrierAccountId, { endedBefore });
+  }
+
+  allHeld(scope: TenantScope, carrierAccountId: string): Promise<readonly HeldOrder[]> {
+    return this.reader.allHeld(scope, carrierAccountId);
   }
 
   async heldOrders(scope: TenantScope, carrierAccountId: string, window: HeldWindow): Promise<HeldPage> {

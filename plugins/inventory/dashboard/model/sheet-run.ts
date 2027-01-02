@@ -4,8 +4,8 @@ import {
   type StockSheetPreview,
   type StockSheetProblem,
   type StockSheetResult,
+  type Words,
 } from '@cod/shared';
-import type { Words } from './words';
 
 export interface SheetRun {
   readonly after: number;

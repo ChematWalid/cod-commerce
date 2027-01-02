@@ -36,6 +36,7 @@ export type OrderWithoutEnd = Pick<HeldOrder, 'id' | 'orderNumber' | 'endedAt'>;
 export interface HeldCash {
   heldByCarrier(scope: TenantScope): Promise<readonly CarrierHeld[]>;
   heldBy(scope: TenantScope, carrierAccountId: string, endedBefore?: Date): Promise<HeldTotals>;
+  allHeld(scope: TenantScope, carrierAccountId: string): Promise<readonly HeldOrder[]>;
   heldOrders(scope: TenantScope, carrierAccountId: string, window: HeldWindow): Promise<HeldPage>;
   heldWithoutEnd(scope: TenantScope, carrierAccountId: string): Promise<readonly OrderWithoutEnd[]>;
   onTheRoad(scope: TenantScope): Promise<RoadCash>;

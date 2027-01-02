@@ -4,6 +4,7 @@ import { commaListOf } from '../text/comma-list';
 import type { WalletCurrency } from './currencies';
 import { pageFields } from './fields';
 import { LEDGER_FILTER_MAX_VALUES } from './limits';
+import type { MemberNamesView } from './members';
 
 export const LEDGER_TYPES = [
   'stock-purchase',
@@ -76,4 +77,5 @@ export interface LedgerPageView {
   readonly rows: readonly LedgerRowView[];
   readonly nextCursor: string | null;
   readonly totals: readonly LedgerTotalView[];
+  readonly members: MemberNamesView;
 }

@@ -1,11 +1,10 @@
-import { type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TapButton, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
 import { INVENTORY_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { STOCK_KEYS } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
 import { useLocationPick } from '../hooks/use-locations';
-import { useRequestKey } from '../hooks/use-request-key';
 import {
   addBodyOf,
   type AddErrors,
