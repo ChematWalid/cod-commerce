@@ -63,6 +63,14 @@ export class ProductParcelFactsReader {
     return facts;
   }
 
+  /** Whether `storeId` has the product today, hidden or a draft too; a deleted one it has not. */
+  async hasLive(scope: TenantScope, storeId: string, productId: string): Promise<boolean> {
+    const id = parseCoreId(productId);
+    if (id === undefined) return false;
+    const onStore = await this.contextOn(scope, storeId);
+    return onStore !== undefined && (await this.products.weights(onStore, [id])).length > 0;
+  }
+
   /** `scope`'s context on the store's channel, in the same transaction; undefined when the business has no such store. */
   private async contextOn(scope: TenantScope, storeId: string): Promise<RequestContext | undefined> {
     const ctx = requestContextOf(scope);
