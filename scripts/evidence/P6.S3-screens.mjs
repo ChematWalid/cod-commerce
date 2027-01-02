@@ -140,7 +140,7 @@ async function refundGivenElsewhere(page) {
 
 async function openingBalance(page) {
   const dialog = await carrierDialog(page, 'finance.opening-balance');
-  await shown(dialog, 'finance.charges-before-day');
+  await shown(dialog, 'finance.code-opening-balance-after-money');
   await snap(page, 'opening-balance');
 }
 

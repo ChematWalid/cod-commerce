@@ -8,7 +8,7 @@ import { openingAmounts, payoutAmounts } from '../../domain/collections/amounts'
 import { cashOf } from '../../domain/collections/coverage';
 import { writeOffNeedsOf } from '../../domain/collections/write-off';
 import { type CollectionPorts, readHeldAsRead } from './collection-ports';
-import { type OpeningBalance, requireDayReached } from './opening-balance.service';
+import { type OpeningBalance, requireDayReached, requireNoMoneyYet } from './opening-balance.service';
 import type { Payout, PayoutRecorder } from './record-collection.service';
 
 export interface PayoutDraft extends Omit<Payout, 'walletId' | 'note' | 'occurredAt' | 'differences'> {
@@ -18,7 +18,7 @@ export interface PayoutDraft extends Omit<Payout, 'walletId' | 'note' | 'occurre
 }
 
 export class PreviewCollectionService {
-  constructor(private readonly ports: Pick<CollectionPorts, 'carriers' | 'cash' | 'charges'>) {}
+  constructor(private readonly ports: Pick<CollectionPorts, 'carriers' | 'cash' | 'charges' | 'collections'>) {}
 
   async payout(
     { scope, mayWriteOff }: Pick<PayoutRecorder, 'scope' | 'mayWriteOff'>,
@@ -41,6 +41,7 @@ export class PreviewCollectionService {
     const { carrierAccountId, endedBefore } = draft;
     requireDayReached(endedBefore);
     const { orders, open } = await readHeldAsRead(this.ports, scope, draft);
+    await requireNoMoneyYet(this.ports, scope, carrierAccountId);
     const onDay = await this.ports.charges.onDay(scope, carrierAccountId, endedBefore);
     const amounts = openingAmounts(orders, open, onDay);
     return { ...amounts, orderCount: orders.length, unpaidAmount: 0, unexplained: 0, needsNote: true, isAllowed: true };

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { WALLET_TEST_ID } from '../constants';
 import type { Access } from '../model/access';
 import type { EntrySpec } from '../model/entry';
-import { archiveOf, bringBackOf, renameOf, setBalanceOf } from '../model/wallet-entries';
+import { archiveOf, bringBackOf, renameOf } from '../model/wallet-entries';
 import { WALLET_BALANCE } from './atoms';
 import { type RowAction, RowActions } from './row-actions';
 import { WalletName } from './wallet-name';
@@ -14,9 +14,10 @@ interface CardProps {
   readonly wallet: WalletView;
   readonly access: Access;
   readonly onOpen: (spec: EntrySpec) => void;
+  readonly onCount: (wallet: WalletView) => void;
 }
 
-function actionsOf({ wallet, access, onOpen }: CardProps, name: string): readonly RowAction[] {
+function actionsOf({ wallet, access, onOpen, onCount }: CardProps, name: string): readonly RowAction[] {
   const open = (specOf: (wallet: WalletView, name: string) => EntrySpec) => () => {
     onOpen(specOf(wallet, name));
   };
@@ -24,7 +25,13 @@ function actionsOf({ wallet, access, onOpen }: CardProps, name: string): readonl
     return [{ isOpen: access.archivesWallets, labelId: 'finance.bring-back', onPress: open(bringBackOf) }];
   }
   return [
-    { isOpen: access.setsBalances, labelId: 'finance.set-balance', onPress: open(setBalanceOf) },
+    {
+      isOpen: access.setsBalances,
+      labelId: 'finance.set-balance',
+      onPress: () => {
+        onCount(wallet);
+      },
+    },
     { isOpen: access.managesWallets, labelId: 'finance.rename', onPress: open(renameOf) },
     { isOpen: access.archivesWallets && !wallet.isDefault, labelId: 'finance.archive', onPress: open(archiveOf) },
   ];
@@ -62,7 +69,7 @@ const Grid = ({ wallets, ...props }: WalletCardsProps): ReactNode => (
   </ul>
 );
 
-interface WalletCardsProps extends Omit<CardProps, 'wallet'> {
+export interface WalletCardsProps extends Omit<CardProps, 'wallet'> {
   readonly wallets: readonly WalletView[];
 }
 

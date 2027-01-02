@@ -132,6 +132,9 @@ export function collectionWorld() {
     );
   };
 
+  const standingOf = (carrierId: string) =>
+    [...saved.values()].filter(({ carrierAccountId, undoneAt }) => carrierAccountId === carrierId && undoneAt === null);
+
   const collections: CollectionPorts['collections'] = {
     insert: (_tx, collection) => {
       const id = nextId();
@@ -158,19 +161,15 @@ export function collectionWorld() {
     recapByCarrier: (_scope, since) =>
       Promise.resolve(
         [...new Set([...saved.values()].map(({ carrierAccountId }) => carrierAccountId))].map((carrierAccountId) => {
-          const real = [...saved.values()].filter(
-            (one) => one.carrierAccountId === carrierAccountId && one.undoneAt === null && !one.isOpeningBalance,
-          );
+          const real = standingOf(carrierAccountId).filter(({ isOpeningBalance }) => !isOpeningBalance);
           const receivedSince = real
             .filter(({ occurredAt }) => occurredAt >= since)
             .reduce((sum, { receivedAmount }) => sum + receivedAmount, 0);
           return { carrierAccountId, receivedSince, latest: real.sort(byNewest)[0] ?? null };
         }),
       ),
-    hasOpeningBalance: (_scope, id) =>
-      Promise.resolve(
-        [...saved.values()].some((one) => one.carrierAccountId === id && one.isOpeningBalance && one.undoneAt === null),
-      ),
+    hasOpeningBalance: (_scope, id) => Promise.resolve(standingOf(id).some(({ isOpeningBalance }) => isOpeningBalance)),
+    hasPayout: (_scope, id) => Promise.resolve(standingOf(id).some(({ isOpeningBalance }) => !isOpeningBalance)),
     standingOrderIds: (_scope, id) => Promise.resolve(standing(id).map(({ codOrderId }) => codOrderId)),
     standingCoverageOf: (_scope, { codOrderId, endId }) =>
       Promise.resolve(

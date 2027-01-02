@@ -107,10 +107,10 @@ describe('recording what a wallet really holds', () => {
     const walletId = world.add();
     world.has(walletId, 9_500);
     const service = new SetBalanceService(world.ports);
-    const count = { walletId, actual: 12_000, note: 'counted' };
+    const count = { walletId, actual: 12_000, seen: '9500', note: 'counted' };
 
     const first = await service.set(CALLER, count, newRequest());
-    const again = await service.set(CALLER, count, newRequest());
+    const again = await service.set(CALLER, { ...count, seen: '12000' }, newRequest());
 
     expect(world.entries.slice(1)).toMatchObject([{ id: first?.id, type: 'balance-correction', amount: 2_500 }]);
     expect(again).toBeNull();
@@ -121,12 +121,25 @@ describe('recording what a wallet really holds', () => {
     expect(world.activity).toEqual([['balance-correction', first?.id]]);
   });
 
+  it('posts nothing when the balance is not the one staff saw, and tells the balance of now', async () => {
+    const world = walletWorld();
+    const walletId = world.add();
+    world.has(walletId, 8_000);
+    const count = { walletId, actual: 9_500, seen: '10000', note: 'counted' };
+
+    await expect(new SetBalanceService(world.ports).set(CALLER, count, newRequest())).rejects.toMatchObject({
+      ...{ code: C.BALANCE_CHANGED, details: { wallet: { id: walletId, balance: '8000' } } },
+    });
+
+    expect(world.balanceOf(walletId)).toBe(8_000n);
+  });
+
   it('corrects by more than one typed amount may be', async () => {
     const world = walletWorld();
     const walletId = world.add();
     world.has(walletId, -FINANCE_AMOUNT_MAX);
 
-    const count = { walletId, actual: FINANCE_AMOUNT_MAX, note: 'counted' };
+    const count = { walletId, actual: FINANCE_AMOUNT_MAX, seen: String(-FINANCE_AMOUNT_MAX), note: 'counted' };
     await new SetBalanceService(world.ports).set(CALLER, count, newRequest());
 
     expect(world.balanceOf(walletId)).toBe(BigInt(FINANCE_AMOUNT_MAX));
@@ -137,7 +150,11 @@ describe('recording what a wallet really holds', () => {
     const walletId = world.add();
     world.has(walletId, -40);
 
-    await new SetBalanceService(world.ports).set(CALLER, { walletId, actual: 0, note: 'empty' }, newRequest());
+    await new SetBalanceService(world.ports).set(
+      CALLER,
+      { walletId, actual: 0, seen: '-40', note: 'empty' },
+      newRequest(),
+    );
 
     expect(world.balanceOf(walletId)).toBe(0n);
   });

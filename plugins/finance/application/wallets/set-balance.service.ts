@@ -1,3 +1,4 @@
+import { BalanceChangedError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import { onceOrNothing, type Operation, type OperationRequest } from '../once';
 import { balanceOf, lockWallet, type WalletDeskPorts } from './wallet-desk-ports';
@@ -5,6 +6,7 @@ import { balanceOf, lockWallet, type WalletDeskPorts } from './wallet-desk-ports
 export interface CountedBalance {
   readonly walletId: string;
   readonly actual: number;
+  readonly seen: string;
   readonly note: string;
 }
 
@@ -13,14 +15,16 @@ export class SetBalanceService {
 
   set(
     caller: FinanceCaller,
-    { walletId, actual, note }: CountedBalance,
+    { walletId, actual, seen, note }: CountedBalance,
     request: OperationRequest,
   ): Promise<Operation | null> {
     const { wallets, ledger, keys, activity } = this.ports;
     const { scope, actorId } = caller;
     return onceOrNothing(keys, scope, request, async () => {
       const { currency } = await lockWallet(wallets, scope, walletId, 'update');
-      const amount = Number(BigInt(actual) - (await balanceOf(ledger, scope, walletId)));
+      const balance = await balanceOf(ledger, scope, walletId);
+      if (BigInt(seen) !== balance) throw new BalanceChangedError({ id: walletId, balance: String(balance) });
+      const amount = Number(BigInt(actual) - balance);
       if (amount === 0) return null;
       const id = await ledger.postToOpenWallet(scope, {
         walletId,

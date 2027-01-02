@@ -9,10 +9,10 @@ import {
 import { describe, expect, it } from 'vitest';
 import { CarrierChargeEntryEntity } from '../../infrastructure/charges/carrier-charge-entry.entity';
 import { OPENING_CHARGE_CASES } from '../fakes/opening-charge-cases';
-import { collectionsKit, refusalOf } from './collections-kit';
+import { collectionsKit, OPENING_DAY as DAY, refusalOf } from './collections-kit';
 import { lostParcelsKit } from './compensations-kit';
 import { aCoverage } from './coverage-seed';
-import { DELIVERED, RETURNED } from './held-orders-kit';
+import { DELIVERED_BEFORE_DAY as OLD, RETURNED } from './held-orders-kit';
 
 const kit = collectionsKit(954);
 const {
@@ -27,6 +27,7 @@ const {
   keyOf,
   made,
   newCarrier,
+  opened,
   order,
   ordersOf,
   payouts,
@@ -107,9 +108,8 @@ describe('undoing a payout', () => {
 describe('the opening balance of a carrier', () => {
   it('settles what ended before the day, once, without a ledger row', async () => {
     const carrier = await newCarrier();
-    const old = DELIVERED.replace('2026-12-10', '2026-11-20');
     const ids = [
-      await order(a(), carrier, 2_000, old),
+      await order(a(), carrier, 2_000, OLD),
       await order(
         a(),
         carrier,
@@ -139,18 +139,11 @@ describe('the opening balance of a carrier', () => {
 });
 
 describe('what an opening balance settles', () => {
-  const DAY = { deliveredBefore: '2026-12-01' };
-  const opened = async (carrier: string, change: object = {}) => {
-    const { heldKey, charges } = await ordersOf(carrier, DAY);
-    const body = { deliveryAgentId: carrier, ...DAY, heldKey, note: 'before we began', ...change };
-    return { shown: Number(charges), answer: await kit.openBalance(body) };
-  };
   const chargesSettled = async (carrier: string) => {
     const { shown, answer } = await opened(carrier);
     expect(answer.status, answer.text).toBe(201);
     return [shown, (answer.body as CollectionView).charges];
   };
-  const OLD = DELIVERED.replace('2026-12-10', '2026-11-20');
 
   it.each(OPENING_CHARGE_CASES)('is, and is shown as, its part of %s', async (_case, entries, settled) => {
     const carrier = await newCarrier();
@@ -178,17 +171,6 @@ describe('what an opening balance settles', () => {
     }
 
     expect(await chargesSettled(carrier)).toEqual([settled, settled]);
-  });
-
-  it('leaves a later fee alone when the earlier one was already settled by a payout', async () => {
-    const carrier = await newCarrier();
-    await fee(a(), carrier, 500, '2026-11-10T10:00:00Z');
-    await order(a(), carrier, 500);
-    await collected(carrier);
-    await order(a(), carrier, 2_000, OLD);
-    await fee(a(), carrier, 300, '2026-12-12T10:00:00Z');
-
-    expect(await chargesSettled(carrier)).toEqual([0, 0]);
   });
 
   it('takes an earlier fee whose payment in cash was undone since', async () => {

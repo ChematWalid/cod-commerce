@@ -121,7 +121,7 @@ export const FINANCE_SWEEP: readonly Route[] = [
     secondStoreMember: NEEDS_EVERY_STORE,
   },
   byWallet('PATCH', R.wallet, { name: 'Taken over', archived: true }),
-  byWallet('POST', R.balance, { actual: 1, note: 'counted' }),
+  byWallet('POST', R.balance, { actual: 1, seen: '0', note: 'counted' }),
   naming('POST', R.movements, ({ walletId }) => ({
     path: R.movements,
     body: once({ kind: 'spend', walletId, amount: 1 }),

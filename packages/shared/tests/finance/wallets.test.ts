@@ -71,12 +71,14 @@ describe('the bodies about wallets', () => {
   });
 
   it.each([
-    [true, { actual: 0, note: 'counted' }],
-    [true, { actual: FINANCE_AMOUNT_MAX, note: 'counted' }],
-    [false, { actual: FINANCE_AMOUNT_MAX + 1, note: 'counted' }],
-    [false, { actual: -1, note: 'counted' }],
-    [false, { actual: 5 }],
-    [false, { actual: 5, note: ' ' }],
+    [true, { actual: 0, seen: '-40', note: 'counted' }],
+    [true, { actual: FINANCE_AMOUNT_MAX, seen: '90071992547409910', note: 'counted' }],
+    [false, { actual: FINANCE_AMOUNT_MAX + 1, seen: '0', note: 'counted' }],
+    [false, { actual: -1, seen: '0', note: 'counted' }],
+    [false, { actual: 5, seen: '0' }],
+    [false, { actual: 5, seen: '0', note: ' ' }],
+    [false, { actual: 5, note: 'counted' }],
+    [false, { actual: 5, seen: '1.5', note: 'counted' }],
   ])('what a wallet really holds: %s for %o', (isTaken, body) => {
     expect(takes(setBalanceBodySchema, { ...body, idempotencyKey })).toBe(isTaken);
   });

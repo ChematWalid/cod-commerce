@@ -107,10 +107,10 @@ wallets_api() {
   shown transfers 'To the same wallet: 422' POST /finance/transfers "$(once_body "fromWalletId:'$cash_wallet',toWalletId:'$cash_wallet',amount:1")" 422 \
     'b.code==="finance.same-wallet"'
   probe transfers POST /finance/transfers "$body" finance.wallet-not-found
-  body=$(once_body "actual:46500,note:'The bank statement says so'")
+  body=$(once_body "actual:46500,seen:'47000',note:'The bank statement says so'")
   shown wallet-balance 'The bank holds 500 less than the entries say' POST "/finance/wallets/$bank_wallet/balance" "$body" 200 'b.id!==null'
   shown wallet-balance 'Counted again, and right: nothing is written' POST "/finance/wallets/$bank_wallet/balance" \
-    "$(once_body "actual:46500,note:'Counted again'")" 200 'b.id===null'
+    "$(once_body "actual:46500,seen:'46500',note:'Counted again'")" 200 'b.id===null'
   probe wallet-balance POST "/finance/wallets/$bank_wallet/balance" "$body" finance.wallet-not-found
   shown transactions 'Everything that happened in the bank wallet' GET "/finance/transactions?walletIds=$bank_wallet" - 200 \
     'b.rows.length===3&&b.totals.length===1&&b.totals[0].net==="46500"&&Object.keys(b.members).length===1'

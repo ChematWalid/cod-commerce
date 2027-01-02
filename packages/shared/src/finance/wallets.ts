@@ -22,8 +22,12 @@ export const updateWalletBodySchema = z
   .strictObject({ name: nameSchema.optional(), archived: z.boolean().optional(), ...once })
   .refine(({ name, archived }) => name !== undefined || archived !== undefined);
 
+const balanceSchema = z.string().regex(/^-?\d{1,30}$/);
+
 export const setBalanceBodySchema = z.strictObject({
   actual: amountOrNoneSchema,
+  /** The balance staff saw, as the wallet's view gave it. */
+  seen: balanceSchema,
   note: noteSchema,
   ...once,
 });

@@ -5,6 +5,7 @@ import type { FinanceKit } from './finance-kit';
 
 const DELIVERED_ON = '2026-12-10T10:00:00Z';
 export const DELIVERED = `status = 'Delivered', "deliveredAt" = '${DELIVERED_ON}', "endId" = 1`;
+export const DELIVERED_BEFORE_DAY = DELIVERED.replace('2026-12-10', '2026-11-20');
 export const RETURNED = `status = 'Returned', "returnedAt" = '${DELIVERED_ON}', "endId" = 1`;
 export const LOST = `status = 'Returned', "lostAt" = '${DELIVERED_ON}', "endId" = 1`;
 

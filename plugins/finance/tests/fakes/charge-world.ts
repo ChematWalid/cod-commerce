@@ -1,8 +1,7 @@
 import { FINANCE_DEFAULTS } from '@cod/shared';
 import type { ChargePorts } from '../../application/charges/charge-ports';
-import { type ChargeEntry, type NewCharge, type OpenCharges, PAYING_CHARGE_KINDS } from '../../domain/charges/charge';
+import { type ChargeEntry, type NewCharge, type OpenCharges } from '../../domain/charges/charge';
 import type { CorrectedChargeFacts } from '../../domain/ports/charge-signals.port';
-import type { ChargesOnDay } from '../../domain/collections/settled-charges';
 import { walletWorld } from './wallet-world';
 
 export interface FakeCarrier {
@@ -42,18 +41,14 @@ export function chargeWorld() {
   const chargesOf = (carrierAccountId: string): OpenCharges => ({
     ...{ amount: openOf(carrierAccountId), entryCount: amountsOf(carrierAccountId).length },
   });
-  const onDay = (carrierAccountId: string, day: Date): ChargesOnDay => {
-    const sums = { position: 0, paidDownSince: 0, paidUpSince: 0 };
-    for (const entry of entries.filter((one) => one.carrierAccountId === carrierAccountId)) {
-      const undone = entry.kind === 'undo' ? entries.find(({ id }) => id === entry.aboutEntryId) : undefined;
-      const made = undone ?? entry;
-      if (made.occurredAt < day) sums.position += entry.amount;
-      else if (PAYING_CHARGE_KINDS.includes(made.kind)) {
-        sums[made.amount < 0 ? 'paidDownSince' : 'paidUpSince'] += entry.amount;
-      }
-    }
-    return sums;
-  };
+  const madeAt = ({ kind, aboutEntryId, occurredAt }: ChargeEntry): Date =>
+    (kind === 'undo' ? entries.find(({ id }) => id === aboutEntryId)?.occurredAt : undefined) ?? occurredAt;
+  const onDay = (carrierAccountId: string, day: Date): number =>
+    entries
+      .filter((entry) => entry.carrierAccountId === carrierAccountId && madeAt(entry) < day)
+      .reduce((sum, { amount }) => sum + amount, 0);
+  const isUndone = (entryId: string): boolean =>
+    entries.some(({ kind, aboutEntryId }) => kind === 'undo' && aboutEntryId === entryId);
 
   const ports: ChargePorts = {
     keys: wallets.ports.keys,
@@ -77,6 +72,13 @@ export function chargeWorld() {
       append: (_tx, charge) => Promise.resolve(append(charge)),
       open: (_scope, id) => Promise.resolve(chargesOf(id)),
       onDay: (_scope, id, day) => Promise.resolve(onDay(id, day)),
+      hasPaidInCash: (_scope, carrierId) =>
+        Promise.resolve(
+          entries.some(
+            ({ kind, carrierAccountId, id }) =>
+              kind === 'paid-in-cash' && carrierAccountId === carrierId && !isUndone(id),
+          ),
+        ),
       openByCarrier: () => Promise.resolve(new Map([...carriers.keys()].map((id) => [id, chargesOf(id)]))),
       ofCollection: () => Promise.reject(new Error('the world of the collections knows their charges')),
       find: (_scope, carrierAccountId, id) =>

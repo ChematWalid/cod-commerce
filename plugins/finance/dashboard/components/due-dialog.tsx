@@ -7,7 +7,7 @@ interface DueDialogProps<D extends object> {
   readonly scope: StoreScope | null;
   readonly due: D;
   readonly specOf: (due: D) => EntrySpec;
-  readonly nowOf: (error: unknown) => D | undefined;
+  readonly nowOf: (error: unknown) => Partial<D> | undefined;
   readonly onClose: () => void;
   readonly children?: (due: D) => ReactNode;
 }

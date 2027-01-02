@@ -80,12 +80,13 @@ let rowsOfB: Rows;
 async function seeded(business: BusinessFixture): Promise<Rows> {
   await store().asOwner(business);
   const [carrier, wallet] = [await kit.makeCarrier(business.businessId), await kit.made()];
-  const keyNow = async () => ((await heldOrders(carrier)).body as HeldOrdersView).heldKey;
-  await order(business, carrier, 1_000);
-  const paid = await collect({ deliveryAgentId: carrier, walletId: wallet, heldKey: await keyNow() });
+  const paidCarrier = await kit.makeCarrier(business.businessId);
+  const keyOf = async (id: string) => ((await heldOrders(id)).body as HeldOrdersView).heldKey;
+  await order(business, paidCarrier, 1_000);
+  const paid = await collect({ deliveryAgentId: paidCarrier, walletId: wallet, heldKey: await keyOf(paidCarrier) });
   expect(paid.status, paid.text).toBe(201);
   await order(business, carrier, 2_000);
-  return { carrier, wallet, collection: (paid.body as CollectionView).id, heldKey: await keyNow() };
+  return { carrier, wallet, collection: (paid.body as CollectionView).id, heldKey: await keyOf(carrier) };
 }
 
 beforeAll(async () => {

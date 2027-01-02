@@ -2,7 +2,9 @@ import { FINANCE_ERROR_CODES as C, type TenantScope } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { TransactionalConnection } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { PayChargesService } from '../../application/charges/pay-charges.service';
 import { HeldCashService } from '../../application/collections/held-cash.service';
+import { OpeningBalanceService } from '../../application/collections/opening-balance.service';
 import { type Payout, RecordCollectionService } from '../../application/collections/record-collection.service';
 import { UndoCollectionService } from '../../application/collections/undo-collection.service';
 import type { OperationRequest } from '../../application/once';
@@ -37,6 +39,16 @@ async function holding(...totals: readonly number[]) {
       app()
         .get(RecordCollectionService)
         .record(callerOf(tx), { carrierAccountId, walletId, heldKey, ...change }, request);
+  const open = (heldKey: string) => (tx: TenantScope) =>
+    app()
+      .get(OpeningBalanceService)
+      .record(
+        callerOf(tx),
+        { carrierAccountId, heldKey, endedBefore: new Date('2026-12-31T23:00:00Z'), note: 'before we began' },
+        requestOf(),
+      );
+  const payInCash = (amount: number) => (tx: TenantScope) =>
+    app().get(PayChargesService).pay(callerOf(tx), { carrierAccountId, walletId, amount }, requestOf());
   const undo = (collectionId: string) => (tx: TenantScope) =>
     app().get(UndoCollectionService).undo(callerOf(tx), { collectionId, note: 'counted twice' }, requestOf());
   const state = async () => {
@@ -47,7 +59,7 @@ async function holding(...totals: readonly number[]) {
   };
   const standing = () =>
     sql(`SELECT 1 FROM carrier_collection_order WHERE "codOrderId" = ANY($1::bigint[]) AND "undoneAt" IS NULL`, [ids]);
-  return { carrierAccountId, ids, shown, collect, undo, state, standing };
+  return { carrierAccountId, ids, shown, collect, open, payInCash, undo, state, standing };
 }
 
 describe('two payouts of one carrier at once', () => {
@@ -119,6 +131,74 @@ describe('two payouts of one carrier at once', () => {
 
     expect(await second).toEqual({ id: first.result.id, isNew: false });
     expect((await state()).wallet).toBe('2000');
+  });
+});
+
+describe('an opening balance and real money of one carrier at once (issue 847)', () => {
+  const openings = (carrierAccountId: string) =>
+    sql<{ isOpeningBalance: boolean }>(
+      'SELECT "isOpeningBalance" FROM carrier_collection WHERE "carrierAccountId" = $1 AND "undoneAt" IS NULL',
+      [carrierAccountId],
+    );
+
+  it('the opening balance waits for the payout, then is refused, also with the figures of after it', async () => {
+    const { ids, shown, collect, open, carrierAccountId } = await holding(2_000, 3_000);
+    const { heldKey } = await shown();
+    const paying = await heldTransaction(kit, a.businessId, collect(heldKey, { leaveOutOrderIds: ids.slice(1) }));
+    const refused = expect(inTransaction(a.businessId, open(heldKey))).rejects.toMatchObject({ code: C.HELD_CHANGED });
+    await untilWaiting(kit);
+    await paying.commit();
+    await refused;
+
+    await expect(inTransaction(a.businessId, open((await shown()).heldKey))).rejects.toMatchObject({
+      code: C.OPENING_BALANCE_AFTER_MONEY,
+    });
+    expect(await openings(carrierAccountId)).toEqual([{ isOpeningBalance: false }]);
+  });
+
+  it('the opening balance sees a payout that changed none of the figures it read', async () => {
+    const { shown, collect, open, carrierAccountId, ids } = await holding(2_000);
+    const { heldKey } = await shown();
+    const gift = { leaveOutOrderIds: ids, amount: 50, differences: [{ category: 'other', amount: 50 }], note: 'extra' };
+    const paying = await heldTransaction(kit, a.businessId, collect(heldKey, gift as Partial<Payout>));
+    const refused = expect(inTransaction(a.businessId, open(heldKey))).rejects.toMatchObject({
+      code: C.OPENING_BALANCE_AFTER_MONEY,
+    });
+    await untilWaiting(kit);
+    await paying.commit();
+
+    await refused;
+    expect(await openings(carrierAccountId)).toEqual([{ isOpeningBalance: false }]);
+  });
+
+  it('the opening balance waits for a charge being paid in cash, then is refused', async () => {
+    const { shown, open, payInCash, carrierAccountId } = await holding(2_000);
+    await fee(a, carrierAccountId, 200);
+    const { heldKey } = await shown();
+    const paying = await heldTransaction(kit, a.businessId, payInCash(200));
+    const refused = expect(inTransaction(a.businessId, open(heldKey))).rejects.toMatchObject({ code: C.HELD_CHANGED });
+    await untilWaiting(kit);
+    await paying.commit();
+    await refused;
+
+    await expect(inTransaction(a.businessId, open((await shown()).heldKey))).rejects.toMatchObject({
+      code: C.OPENING_BALANCE_AFTER_MONEY,
+    });
+    expect(await openings(carrierAccountId)).toEqual([]);
+  });
+
+  it('the payout waits for the opening balance, then is refused with what is left', async () => {
+    const { shown, collect, open, carrierAccountId } = await holding(2_000);
+    const { heldKey } = await shown();
+    const opening = await heldTransaction(kit, a.businessId, open(heldKey));
+    const refused = expect(inTransaction(a.businessId, collect(heldKey))).rejects.toMatchObject({
+      code: C.HELD_CHANGED,
+    });
+    await untilWaiting(kit);
+    await opening.commit();
+
+    await refused;
+    expect(await openings(carrierAccountId)).toEqual([{ isOpeningBalance: true }]);
   });
 });
 

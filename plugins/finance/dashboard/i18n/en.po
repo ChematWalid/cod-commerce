@@ -328,6 +328,10 @@ msgid "finance.set-balance-of"
 msgstr "What do you actually have in {name}?"
 
 #. js-lingui-explicit-id
+msgid "finance.balance-in-app"
+msgstr "Balance in the app"
+
+#. js-lingui-explicit-id
 msgid "finance.set-balance-body"
 msgstr "Count the money and enter it. The difference is added as one correction, and past entries stay as they are."
 
@@ -1308,6 +1312,10 @@ msgid "finance.code-wallet-in-use"
 msgstr "An unfinished cost still uses this wallet. Change its wallet or finish it, then archive this one."
 
 #. js-lingui-explicit-id
+msgid "finance.code-balance-changed"
+msgstr "The balance of this wallet changed since you opened this. Nothing was saved. Check your count against the new balance, then save again."
+
+#. js-lingui-explicit-id
 msgid "finance.code-wallet-limit-reached"
 msgstr "You have as many wallets as you can have, archived ones included. Bring an archived wallet back and rename it instead."
 
@@ -1374,6 +1382,10 @@ msgstr "The owner, or a member who may correct what delivery companies owe, has 
 #. js-lingui-explicit-id
 msgid "finance.code-nothing-to-collect"
 msgstr "There is nothing to record: no order, no charge and no money."
+
+#. js-lingui-explicit-id
+msgid "finance.code-opening-balance-after-money"
+msgstr "You already recorded money with this delivery company: a payout, or a charge you paid in cash. Undo it, record the opening balance, then record it again. For a payout, choose the day you really received it."
 
 #. js-lingui-explicit-id
 msgid "finance.code-opening-balance-recorded"

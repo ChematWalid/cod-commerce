@@ -39,7 +39,12 @@ describe('the opening balance of a carrier', () => {
     const { ports, carrierAccountId, open, collected, state } = desk();
     const charge = { carrierAccountId, occurredAt: OLD.endedAt } as const;
     await ports.charges.append(CALLER.scope, { ...charge, kind: 'return-fee', amount: 300 });
-    await ports.charges.append(CALLER.scope, { ...charge, kind: 'paid-in-cash', amount: -100, occurredAt: new Date() });
+    await ports.charges.append(CALLER.scope, {
+      ...charge,
+      kind: 'fee-correction',
+      amount: -100,
+      occurredAt: new Date(),
+    });
 
     const { id } = await open();
 
@@ -121,6 +126,33 @@ describe('the opening balance of a carrier', () => {
 
     await expect(open()).rejects.toMatchObject({ code: C.OPENING_BALANCE_RECORDED });
     await undo(id);
+    await expect(open()).resolves.toMatchObject({ isNew: true });
+  });
+
+  it('is refused, and not worked out, while a payout of its carrier stands (issue 847)', async () => {
+    const { deliver, record, open, previewOpening, undo, saved } = desk();
+    deliver(3_500);
+    const { id } = await record();
+    deliver(2_000, OLD);
+
+    await expect(open()).rejects.toMatchObject({ code: C.OPENING_BALANCE_AFTER_MONEY });
+    await expect(previewOpening()).rejects.toMatchObject({ code: C.OPENING_BALANCE_AFTER_MONEY });
+    expect(saved.size).toBe(1);
+
+    await undo(id);
+    await expect(open()).resolves.toMatchObject({ isNew: true });
+  });
+
+  it('is refused while a charge paid in cash stands, and taken once it was undone', async () => {
+    const { deliver, open, ports, carrierAccountId } = desk();
+    deliver(2_000, OLD);
+    const charge = { carrierAccountId, occurredAt: OLD.endedAt } as const;
+    await ports.charges.append(CALLER.scope, { ...charge, kind: 'return-fee', amount: 200 });
+    const aboutEntryId = await ports.charges.append(CALLER.scope, { ...charge, kind: 'paid-in-cash', amount: -200 });
+
+    await expect(open()).rejects.toMatchObject({ code: C.OPENING_BALANCE_AFTER_MONEY });
+
+    await ports.charges.append(CALLER.scope, { ...charge, kind: 'undo', amount: 200, aboutEntryId });
     await expect(open()).resolves.toMatchObject({ isNew: true });
   });
 

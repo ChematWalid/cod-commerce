@@ -328,6 +328,10 @@ msgid "finance.set-balance-of"
 msgstr "كم لديك فعلًا في {name}؟"
 
 #. js-lingui-explicit-id
+msgid "finance.balance-in-app"
+msgstr "الرصيد في التطبيق"
+
+#. js-lingui-explicit-id
 msgid "finance.set-balance-body"
 msgstr "عُدّ المال وأدخل المبلغ. يُضاف الفرق كتصحيح واحد، وتبقى الحركات السابقة كما هي."
 
@@ -1308,6 +1312,10 @@ msgid "finance.code-wallet-in-use"
 msgstr "ما زال مصروف غير مكتمل يستعمل هذه المحفظة. غيّر محفظته أو أكمله، ثم أرشفها."
 
 #. js-lingui-explicit-id
+msgid "finance.code-balance-changed"
+msgstr "تغيّر رصيد هذه المحفظة منذ فتحت هذه النافذة، ولم يُحفظ شيء. قارن ما عددته بالرصيد الجديد ثم احفظ من جديد."
+
+#. js-lingui-explicit-id
 msgid "finance.code-wallet-limit-reached"
 msgstr "بلغت أكبر عدد ممكن من المحافظ، بما فيها المؤرشفة. أعد محفظة مؤرشفة وغيّر اسمها بدل إنشاء محفظة جديدة."
 
@@ -1374,6 +1382,10 @@ msgstr "يجب أن يسجّل هذا التحصيل المالك أو عضو ي
 #. js-lingui-explicit-id
 msgid "finance.code-nothing-to-collect"
 msgstr "لا يوجد ما يُسجَّل: لا طلبات ولا رسوم ولا مال."
+
+#. js-lingui-explicit-id
+msgid "finance.code-opening-balance-after-money"
+msgstr "سبق أن سجّلت مالًا مع شركة التوصيل هذه: تحصيلًا أو رسومًا دفعتها نقدًا. تراجع عنه، ثم سجّل الرصيد الافتتاحي، ثم سجّله من جديد. وللتحصيل اختر اليوم الذي استلمته فيه فعلًا."
 
 #. js-lingui-explicit-id
 msgid "finance.code-opening-balance-recorded"

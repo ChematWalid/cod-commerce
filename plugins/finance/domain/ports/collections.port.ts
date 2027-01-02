@@ -35,6 +35,7 @@ export interface Collections {
   newestFirst(scope: TenantScope, window: PageWindow): Promise<readonly Collection[]>;
   recapByCarrier(scope: TenantScope, since: Date): Promise<readonly CarrierRecap[]>;
   hasOpeningBalance(scope: TenantScope, carrierAccountId: string): Promise<boolean>;
+  hasPayout(scope: TenantScope, carrierAccountId: string): Promise<boolean>;
   standingOrderIds(scope: TenantScope, collectionId: string): Promise<readonly string[]>;
   standingCoverageOf(scope: TenantScope, delivery: EndedDelivery): Promise<StandingCoverage | null>;
   release(tx: TenantScope, coverageId: string, at: Date): Promise<void>;
