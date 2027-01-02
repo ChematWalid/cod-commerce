@@ -161,7 +161,7 @@ export function describeP5Sweep<Rows extends Record<keyof Rows, string>>(title: 
         for (const swept of sweep.filter(({ method }) => method === 'GET')) {
           await asOwner(http, world[label], 'GET', swept.call(own));
         }
-        await ownReads?.({ http, business: world[label], own, theirs: rows[theOther(label)] });
+        await ownReads({ http, business: world[label], own, theirs: rows[theOther(label)] });
       }
     });
 

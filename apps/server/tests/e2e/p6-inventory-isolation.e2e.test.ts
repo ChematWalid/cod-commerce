@@ -1,3 +1,6 @@
+import { INVENTORY_ROUTES, LOCATION_ROUTES, PACKAGING_ROUTES } from '@cod/shared';
+import { expect } from 'vitest';
+import { asOwner } from '../isolation/carriers-world';
 import { seedInventory } from '../isolation/cases/inventory';
 import { INVENTORY_SWEEP } from '../isolation/inventory-operations';
 import { type InventoryRows, UNKNOWN_INVENTORY_ROWS } from '../isolation/inventory-rows';
@@ -52,4 +55,17 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
       WHERE item."businessId" = ANY($1::bigint[]) ORDER BY level.id`,
   },
   seed: seedInventory,
+  ownReads: async ({ http, business, own }) => {
+    const shows = async (path: string, list: string, id: string): Promise<void> => {
+      const answer = await asOwner(http, business, 'GET', { path });
+      expect(answer[list]).toEqual(expect.arrayContaining([expect.objectContaining({ id })]));
+    };
+    const products = await asOwner(http, business, 'GET', {
+      path: `${INVENTORY_ROUTES.list}?productId=${own.productId}`,
+    });
+    expect(products['items']).toMatchObject([{ variants: [{ id: own.itemId }] }]);
+    await shows(LOCATION_ROUTES.all, 'locations', own.locationId);
+    await shows(PACKAGING_ROUTES.all, 'packages', own.packagingId);
+    await shows(INVENTORY_ROUTES.missing, 'items', own.missingId);
+  },
 });
