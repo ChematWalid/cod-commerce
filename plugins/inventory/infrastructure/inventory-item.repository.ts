@@ -92,9 +92,8 @@ export class InventoryItemRepository implements StockItems, StockItemBook {
   async startCounting({ scope, storeId }: StockCaller, { variantId }: StockVariant): Promise<StockItem> {
     const countedBefore = await this.items.findOne(scope, { storeId, variantId });
     if (countedBefore !== null) {
-      const restartedAt = countedBefore.shelfCounts + 1;
-      await this.items.update(scope, { id: countedBefore.id }, { restartedAt });
-      return { ...countedBefore, restartedAt };
+      await this.items.update(scope, { id: countedBefore.id }, { restartedAt: countedBefore.shelfCounts + 1 });
+      return countedBefore;
     }
     const item = { id: this.ids.next(), variantId, damagedQty: 0, shelfCounts: 0, lowQuantity: null, unitCost: null };
     await this.items.insert(scope, { ...item, storeId });
