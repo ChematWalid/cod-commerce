@@ -45,7 +45,6 @@ export async function saveCollection(ports: CollectionPorts, caller: FinanceCall
   );
   await settleCharges(ports, caller, id, saved);
   await payIntoWallet(ports, caller, id, saved);
-  await ports.events.recorded(scope, id, saved);
   await ports.activity.record(caller, isOpeningBalance ? 'opening-balance-recorded' : 'collection-recorded', id);
   await ports.signals.done(scope, isOpeningBalance ? 'opening-balance' : 'recorded', {
     ...{ collectionId: id, carrierAccountId, walletId, orderCount: orders.length, receivedAmount, difference },

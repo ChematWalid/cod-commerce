@@ -28,7 +28,6 @@ export function collectionWorld() {
   const orders = new Map<string, FakeHeld>();
   const saved = new Map<string, Collection>();
   const covered = new Map<string, NewCollection>();
-  const events: [string, NewCollection][] = [];
   const outcomes: (CollectionOutcome | VoidedEndEffect | 'held-changed')[] = [];
   const steps: string[] = [];
   const road: number[] = [];
@@ -200,7 +199,6 @@ export function collectionWorld() {
         return Promise.resolve();
       },
     },
-    events: { recorded: (_tx, id, collection) => Promise.resolve(void events.push([id, collection])) },
     signals: {
       corrected: () => Promise.resolve(),
       traced: (_tx, _step, work) => work(),
@@ -222,7 +220,6 @@ export function collectionWorld() {
     covered,
     coverageOf,
     released,
-    events,
     outcomes,
     steps,
     road,
