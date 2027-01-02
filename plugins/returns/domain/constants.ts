@@ -1,7 +1,8 @@
 import type { ReturnState, ReturnView } from '@cod/shared';
 
-/** The states that hold an order's goods for a return not finished yet: one such return per order (D5301). */
 export const STORE_HAS_OPEN_RETURNS_CODE = 'returns.store-has-open-returns';
+
+/** The states that hold an order's goods for a return not finished yet: one such return per order (D5301). */
 export const RETURNS_IN_PROGRESS: readonly ReturnState[] = ['planned', 'open'];
 
 export const RETURNS_WITHOUT_UNITS: readonly ReturnState[] = ['void', 'reversed'];
