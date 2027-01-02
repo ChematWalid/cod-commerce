@@ -42,6 +42,8 @@ for tag in ar-desktop ar-mobile en-desktop en-mobile; do
     "$work/shots" "$work/facts.json" "$tag" >>"$work/shots.txt" 2> >(command tee -a "$work/screens.log" >&2) || echo "evidence: $tag had failures" >&2
   command cp -f "$work"/shots/*.png "$out/screens/" || echo "evidence: no picture yet after $tag" >&2
 done
+every_wallet
+remember_keys
 
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 transcripts=$(command ls "$out"/api/*.md | command wc -l)

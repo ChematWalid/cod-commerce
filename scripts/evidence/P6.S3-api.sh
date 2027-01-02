@@ -233,11 +233,11 @@ limits_api() {
     "$(vars "{deliveryAgentId:'$courier',heldKey:'$HELD_KEY'}")" 200
   over_the_limit collection-record 'One wrong request again and again: 429' "$path" \
     "$(once_body "deliveryAgentId:'$courier',walletId:'$cash_wallet',heldKey:'older-figures'")" 409
-  every_wallet
 }
 
 every_wallet() {
   local made
+  reset_limits
   as_other_business
   for ((made = 0; made <= WALLETS_MOST; made++)); do
     rest POST /finance/wallets "$(once_body "name:'Drawer $made',currency:'DZD'")" "$second_owner" "$second"
@@ -275,7 +275,6 @@ finance_api() {
   overview_api
   refused_everywhere
   limits_api
-  remember_keys
 }
 
 finance_facts() {
