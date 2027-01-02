@@ -85,6 +85,7 @@ export { useSaveEnds } from './hooks/use-save-ends';
 export { useSettled } from './hooks/use-settled';
 export { type ChangeUrl, type UrlState, useUrlState } from './hooks/use-url-state';
 export { TabBar } from './components/tab-bar';
+export { ActionButton } from './components/action-button';
 export { TapButton } from './components/tap-button';
 export { Fact } from './components/fact';
 export { LoadError, LoadingRows, Pager } from './components/list-states';

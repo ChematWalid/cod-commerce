@@ -38,3 +38,7 @@ msgstr "Vérification…"
 #. js-lingui-explicit-id
 msgid "subdomain.check-failed"
 msgstr "Impossible de vérifier cette adresse. Réessayez."
+
+#. js-lingui-explicit-id
+msgid "shell.action-on"
+msgstr "{action}: {name}"

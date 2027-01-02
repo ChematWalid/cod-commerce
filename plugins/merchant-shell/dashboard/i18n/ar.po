@@ -518,3 +518,7 @@ msgstr "الطلب {number}"
 #. js-lingui-explicit-id
 msgid "shell.order-link-unnumbered"
 msgstr "فتح الطلب"
+
+#. js-lingui-explicit-id
+msgid "shell.action-on"
+msgstr "{action}: {name}"

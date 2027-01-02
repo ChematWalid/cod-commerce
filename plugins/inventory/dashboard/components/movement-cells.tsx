@@ -1,4 +1,4 @@
-import { OrderLink, TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { ActionButton, OrderLink } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateName, type StockEntryView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
@@ -85,20 +85,15 @@ function EntryLocation({ entry }: EntryProps): ReactNode {
 }
 
 function CorrectAction({ entry, correcting }: EntryProps & { readonly correcting: Correcting }): ReactNode {
-  const { i18n } = useLingui();
   if (!isCorrectable(entry, correcting)) return null;
-  const action = i18n._('inventory.correct-units');
   return (
-    <TapButton
-      variant="outline"
-      className="h-auto max-w-full whitespace-normal"
-      aria-label={i18n._('inventory.action-on', { action, name: isolateName(entry.itemName) })}
-      onClick={() => {
+    <ActionButton
+      labelId="inventory.correct-units"
+      of={entry.itemName}
+      onPress={() => {
         correcting.onCorrect(entry);
       }}
-    >
-      {action}
-    </TapButton>
+    />
   );
 }
 

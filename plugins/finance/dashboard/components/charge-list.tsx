@@ -1,4 +1,4 @@
-import { type StoreScope, NameText } from '@cod/plugin-merchant-shell/shell-api';
+import { ActionButton, type StoreScope, NameText } from '@cod/plugin-merchant-shell/shell-api';
 import {
   type CarrierCashView,
   type CarrierChargesView,
@@ -23,7 +23,6 @@ import {
 } from '../model/charge-entries';
 import type { EntrySpec } from '../model/entry';
 import { usePages } from '../queries';
-import { ActionButton } from './action-button';
 import { Day, OrderLink, SignedMoney } from './atoms';
 import { Footnote } from './footnote';
 import { NothingHere, Section } from './list-states';

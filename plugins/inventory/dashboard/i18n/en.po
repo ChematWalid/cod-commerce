@@ -860,10 +860,6 @@ msgid "inventory.correct-units"
 msgstr "Correct the units"
 
 #. js-lingui-explicit-id
-msgid "inventory.action-on"
-msgstr "{action}: {name}"
-
-#. js-lingui-explicit-id
 msgid "inventory.correct-units-of"
 msgstr "Correct the units of {name}"
 

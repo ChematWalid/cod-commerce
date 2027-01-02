@@ -1,8 +1,8 @@
+import { ActionButton } from '@cod/plugin-merchant-shell/shell-api';
 import type { DueEntryKind, DueEntryView, MemberNamesView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { useWords } from '../hooks/use-words';
-import { ActionButton } from './action-button';
 import { Day, Money } from './atoms';
 import { METHOD_IDS } from './entry-fields';
 import { Footnote } from './footnote';
