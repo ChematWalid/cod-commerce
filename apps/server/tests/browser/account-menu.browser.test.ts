@@ -120,6 +120,7 @@ describe('top bar and account menu', () => {
 
       await page.waitForURL((url) => url.pathname === dashboardPath(path));
       await assertNoPageError(page);
+      expect(new URL(page.url()).pathname).toBe(dashboardPath(path));
     });
 
     it('offers only English and Arabic, and three themes', async () => {

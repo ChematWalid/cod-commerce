@@ -125,6 +125,7 @@ describe('what a buyer kept, when the network fails', () => {
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 
     await acceptanceCard(page).waitFor();
+    expect(await acceptanceCard(page).isVisible()).toBe(true);
   });
 
   it("never saves over a colleague's change after a reconnect", async () => {

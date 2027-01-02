@@ -85,7 +85,9 @@ describe('the profit of a product', () => {
 
     await page.getByRole('link', { name: PRODUCT, exact: true }).click();
 
-    await page.getByTestId(PROFIT_WILAYAS_PAGE.testId).getByRole('heading', { name: PRODUCT }).waitFor();
+    const chosen = page.getByTestId(PROFIT_WILAYAS_PAGE.testId).getByRole('heading', { name: PRODUCT });
+    await chosen.waitFor();
+    expect(await chosen.isVisible()).toBe(true);
   });
 
   it('shows no profit to a member who may not see buy prices, and says which permission does', async () => {

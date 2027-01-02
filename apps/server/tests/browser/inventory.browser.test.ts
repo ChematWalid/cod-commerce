@@ -221,6 +221,7 @@ describe('the stock pages', () => {
     await failed.getByRole('button', { name: 'Try again' }).click();
 
     await shown(page, 'inventory-product').first().waitFor();
+    expect(await shown(page, 'inventory-product').first().isVisible()).toBe(true);
   });
 
   it.each(['/inventory', '/inventory/movements'])('refuses %s to a member who may not see stock', async (path) => {

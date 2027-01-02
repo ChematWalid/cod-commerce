@@ -110,7 +110,9 @@ describe('roles page', () => {
       await dialog.getByRole('combobox').click();
       await page.getByRole('option', { name: orderTracker.label.en, exact: true }).click();
 
-      await dialog.getByText(`${String(orderTracker.permissions.length)} / ${String(TOTAL)}`).waitFor();
+      const count = dialog.getByText(`${String(orderTracker.permissions.length)} / ${String(TOTAL)}`);
+      await count.waitFor();
+      expect(await count.isVisible()).toBe(true);
     });
 
     it('adds (copy) when a role is duplicated', async () => {
@@ -124,6 +126,7 @@ describe('roles page', () => {
       await page.getByRole('menuitem', { name: 'Duplicate', exact: true }).click();
 
       await rowOf(page, `${name} (copy)`).waitFor();
+      expect(await rowOf(page, `${name} (copy)`).isVisible()).toBe(true);
 
       // The copy first: a row's filter matches on a substring, so the original's would match both while the copy exists.
       await deleteRole(page, `${name} (copy)`);
@@ -153,5 +156,6 @@ describe('roles page', () => {
     await page.goto(`${DASHBOARD_URL}/login`);
 
     await page.locator(LICENCE_FOOTER).waitFor();
+    expect(await page.locator(LICENCE_FOOTER).isVisible()).toBe(true);
   });
 });

@@ -183,7 +183,9 @@ describe('what a buyer kept, when it cannot be saved', () => {
     await filled();
     await save().click();
 
-    await dialog.getByRole('alert').getByText('in a carrier collection').waitFor();
+    const block = dialog.getByRole('alert').getByText('in a carrier collection');
+    await block.waitFor();
+    expect(await block.isVisible()).toBe(true);
   });
 
   it('says who may, from the question and from a link, without the permission', async () => {
@@ -231,6 +233,7 @@ describe('what a buyer kept, when it cannot be saved', () => {
     await page.unroute(formRoute());
     await dialog.getByRole('button', { name: 'Try again' }).click();
     await dialog.getByLabel(EN.cash).waitFor();
+    expect(await dialog.getByLabel(EN.cash).isVisible()).toBe(true);
   });
 
   it('records with the keyboard alone', async () => {

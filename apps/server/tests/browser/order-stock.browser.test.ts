@@ -137,7 +137,9 @@ describe('an order that is short on stock', () => {
     await page.getByTestId('order-ops-orders-list').first().waitFor();
     release();
 
-    await page.getByText('is not confirmed yet').first().waitFor();
+    const notice = page.getByText('is not confirmed yet').first();
+    await notice.waitFor();
+    expect(await notice.isVisible()).toBe(true);
   });
 
   it('says the stock could not be read, and reads it again when asked', async () => {
@@ -152,5 +154,6 @@ describe('an order that is short on stock', () => {
     await failed.getByRole('button', { name: WORDS.en.retry }).click();
 
     await failed.waitFor({ state: 'detached' });
+    expect(await failed.count()).toBe(0);
   });
 });
