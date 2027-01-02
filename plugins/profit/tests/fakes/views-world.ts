@@ -61,23 +61,37 @@ function returnOf(upTo: UpTo, order: ViewOrder, exchangedFor?: string): ViewRetu
   };
 }
 
-function ordersOf(upTo: UpTo): ViewOrder[] {
+interface MadeFor {
+  readonly exchangeOf?: string;
+  readonly foundFor?: string;
+  readonly storeId: string;
+}
+
+function madeForOf(upTo: UpTo, orders: readonly ViewOrder[]): MadeFor {
+  const ownStore = oneOf(upTo, [STORE, STORE, OTHER_STORE]);
+  const at = upTo(orders.length);
+  const earlier = orders[at];
+  const why = upTo(8);
+  if (earlier === undefined || why > 3) return { storeId: ownStore };
+  const made = { storeId: earlier.storeId ?? STORE };
+  return why === 3 ? { ...made, foundFor: String(at + 1) } : { ...made, exchangeOf: String(at + 1) };
+}
+
+function orderOf(upTo: UpTo, orders: readonly ViewOrder[]): ViewOrder {
+  const made = madeForOf(upTo, orders);
+  const credit = made.exchangeOf === undefined ? {} : { exchangeCredit: upTo(4) * 700 };
+  return {
+    ...made,
+    ...{ end: oneOf(upTo, ENDS), wilaya: oneOf(upTo, WILAYAS), adId: oneOf(upTo, ADS), isSpam: upTo(9) === 0 },
+    costs: { '7': upTo(5) === 0 ? null : 700, '8': 300 },
+    lines: Array.from({ length: 1 + upTo(2) }, () => lineOf(upTo, made.storeId)),
+    cash: { returnedCash: upTo(1) * 400, ...credit },
+  };
+}
+
+function ordersOf(upTo: UpTo): readonly ViewOrder[] {
   const orders: ViewOrder[] = [];
-  for (let index = 0; index < ORDERS; index += 1) {
-    const earlier = orders[upTo(index)];
-    const earlierId = earlier === undefined ? undefined : String(orders.indexOf(earlier) + 1);
-    const isExchange = earlier !== undefined && upTo(2) === 0;
-    const isFound = earlier !== undefined && !isExchange && upTo(7) === 0;
-    const storeId = isExchange || isFound ? (earlier.storeId ?? STORE) : oneOf(upTo, [STORE, STORE, OTHER_STORE]);
-    const costs = { '7': upTo(5) === 0 ? null : 700, '8': 300 };
-    orders.push({
-      ...{ storeId, costs, end: oneOf(upTo, ENDS), wilaya: oneOf(upTo, WILAYAS), adId: oneOf(upTo, ADS) },
-      lines: Array.from({ length: 1 + upTo(2) }, () => lineOf(upTo, storeId)),
-      ...{ exchangeOf: isExchange ? earlierId : undefined, foundFor: isFound ? earlierId : undefined },
-      cash: { returnedCash: upTo(1) * 400, ...(isExchange ? { exchangeCredit: upTo(4) * 700 } : {}) },
-      isSpam: upTo(9) === 0,
-    });
-  }
+  for (let index = 0; index < ORDERS; index += 1) orders.push(orderOf(upTo, orders));
   return orders;
 }
 
@@ -90,29 +104,36 @@ const withReturns = (upTo: UpTo, orders: readonly ViewOrder[]): ViewOrder[] =>
     return { ...order, returns: [...exchanges.map((id) => returnOf(upTo, order, id)), ...own] };
   });
 
+const paidAndCorrected = (amount: number): GivenDue['entries'] => [
+  { kind: 'payment', amount },
+  { kind: 'correction', amount: 60, corrects: 0 },
+];
+
+const coverageOf = (upTo: UpTo, order: ViewOrder, id: string): GivenCoverage[] =>
+  reached(order) ? [{ order: id, amount: 900, store: order.storeId, isUnpaid: upTo(3) === 0 }] : [];
+
+const returnFeesOf = (upTo: UpTo, { end }: ViewOrder, id: string): GivenCharge[] =>
+  end === 'returned' ? [{ kind: 'return-fee', amount: 200 + upTo(99), order: id }] : [];
+
+function duesOf(upTo: UpTo, order: ViewOrder, id: string): GivenDue[] {
+  if (order.end === 'lost') return [{ kind: 'carrier-compensation', order: id, entries: paidAndCorrected(1_501) }];
+  const refundOf = (returnId?: string): GivenDue => ({
+    ...{ kind: 'buyer-refund', order: id, returnId, entries: paidAndCorrected(700 + upTo(99)) },
+  });
+  const ofReturns = (order.returns ?? []).flatMap(({ kind, state }, index) =>
+    kind === 'after-delivery' && (state === 'processed' || state === 'reversed')
+      ? [refundOf(returnIdOf(id, index))]
+      : [],
+  );
+  return order.exchangeOf !== undefined && reached(order) ? [refundOf(), ...ofReturns] : ofReturns;
+}
+
 function moneyOf(upTo: UpTo, orders: readonly ViewOrder[]): GivenRows {
-  const covered: GivenCoverage[] = [];
-  const [charges, dues]: [GivenCharge[], GivenDue[]] = [[], []];
-  const paid = (amount: number): GivenDue['entries'] => [
-    { kind: 'payment', amount },
-    { kind: 'correction', amount: 60, corrects: 0 },
-  ];
-  for (const [index, order] of orders.entries()) {
-    const id = String(index + 1);
-    if (reached(order)) covered.push({ order: id, amount: 900, store: order.storeId, isUnpaid: upTo(3) === 0 });
-    if (order.end === 'returned') charges.push({ kind: 'return-fee', amount: 200 + upTo(99), order: id });
-    if (order.end === 'lost') dues.push({ kind: 'carrier-compensation', order: id, entries: paid(1_501) });
-    if (order.exchangeOf !== undefined && reached(order)) {
-      dues.push({ kind: 'buyer-refund', order: id, entries: paid(700 + upTo(99)) });
-    }
-    for (const [at, { kind, state }] of (order.returns ?? []).entries()) {
-      if (kind === 'exchange' || (state !== 'processed' && state !== 'reversed')) continue;
-      dues.push({ kind: 'buyer-refund', order: id, returnId: returnIdOf(id, at), entries: paid(800 + upTo(99)) });
-    }
-  }
+  const ofEach = <T>(rowsOf: (upTo: UpTo, order: ViewOrder, id: string) => T[]): T[] =>
+    orders.flatMap((order, index) => rowsOf(upTo, order, String(index + 1)));
   return moneyRows({
-    collections: [{ differences: { 'delivery-fees': -1_001, other: -40 }, covered }],
-    ...{ charges, dues },
+    collections: [{ differences: { 'delivery-fees': -1_001, other: -40 }, covered: ofEach(coverageOf) }],
+    ...{ charges: ofEach(returnFeesOf), dues: ofEach(duesOf) },
   });
 }
 

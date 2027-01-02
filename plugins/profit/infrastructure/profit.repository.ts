@@ -65,7 +65,6 @@ export class ProfitRepository implements ProfitReads, ChangeReads, ViewReads {
     return this.figures(AD_FIGURES_SQL, scope, range, productId);
   }
 
-  // eslint-disable-next-line max-params -- a statement, whose it is, its days and its one own parameter
   private async figures(
     statement: string,
     scope: TenantScope,
