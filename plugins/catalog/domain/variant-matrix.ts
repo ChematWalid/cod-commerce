@@ -193,8 +193,7 @@ function newSkus(input: MatrixInput, groupCount: number, count: number): readonl
  *
  * A variant is matched by its whole ordered combination of group names and values, so adding, removing, renaming or
  * reordering an option group replaces every variant: none keeps its price, SKU or flags (Task 9 deviation, D2124).
- * The editor warns before such a save. `becomes` gives an old variant one of the new combinations instead: it stays
- * the same variant, so its stock and its orders stay with it.
+ * The editor warns before such a save.
  *
  * @throws {MatrixTooLargeError} over 3 groups, 20 values per group or 100 variants.
  * @throws {DuplicateOptionNameError} / {DuplicateOptionValueError} on a repeat, ignoring case and Unicode form.

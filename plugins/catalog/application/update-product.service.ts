@@ -27,8 +27,7 @@ import { type ProductSaveResult, saveLinks, viewOf, warningsOf } from './product
 
 /**
  * The variant edits of a patch, each naming a live variant of `record`; any other id answers not found (D2135). An
- * edit of a variant whose combination the same save removes is dropped: the variant is gone once the save applies. So
- * is one of a variant that becomes the product without options, which takes the product's own fields.
+ * edit of a variant whose combination the same save removes is dropped: the variant is gone once the save applies.
  */
 function variantChangesOf(
   record: ProductRecord,

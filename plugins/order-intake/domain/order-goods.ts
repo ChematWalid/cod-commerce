@@ -107,7 +107,6 @@ type StoredComponent = Pick<CodOrderItemComponentRow, 'variantId' | 'productId' 
 
 type Accepted = Pick<PaidItem, 'acceptedQuantity'>;
 
-/** The name of the variant when the line was written; absent on a line from before names were kept. */
 export interface Named {
   readonly variantName?: string | null;
 }
