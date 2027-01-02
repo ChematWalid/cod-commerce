@@ -1,5 +1,6 @@
 export interface FinanceRows {
   readonly businessId: string;
+  readonly storeId: string;
   readonly walletId: string;
   readonly walletName: string;
   readonly otherWalletId: string;
@@ -13,6 +14,7 @@ export interface FinanceRows {
 
 export const UNKNOWN_FINANCE_ROWS: FinanceRows = {
   businessId: '9007199254740901',
+  storeId: '9007199254740919',
   walletId: '9007199254740903',
   walletName: 'no such wallet',
   otherWalletId: '9007199254740905',
