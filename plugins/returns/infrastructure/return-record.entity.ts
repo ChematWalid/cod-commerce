@@ -46,6 +46,7 @@ import { oneOf, STORE_REQUIRED_CHECK } from './checks';
 @Index('return_record_order_scope', ['businessId', 'storeId', 'codOrderId', 'id'], { unique: true })
 @Index('return_record_list', ['businessId', 'state', 'openedAt', 'id'])
 @Index('return_record_order', ['businessId', 'codOrderId'])
+@Index('return_record_of_exchange', ['businessId', 'exchangeOrderId'])
 export class ReturnRecordEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
