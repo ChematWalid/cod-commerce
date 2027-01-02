@@ -42,6 +42,7 @@ export const FINANCE_ERROR_CODES = {
   MORE_THAN_TO_ANSWER: 'finance.more-than-to-answer',
   COMPENSATION_ANSWERED: 'finance.compensation-answered',
   CORRECTION_ABOVE_ENTRY: 'finance.correction-above-entry',
+  STORE_NOT_FOUND: 'finance.store-not-found',
   IDEMPOTENCY_KEY_REUSED: 'finance.idempotency-key-reused',
   CONFLICT: 'finance.conflict',
 } as const;

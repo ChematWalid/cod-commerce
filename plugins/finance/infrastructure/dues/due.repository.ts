@@ -14,6 +14,7 @@ import { CompensationParcelMissingError, DueMissingError } from '../../domain/du
 import { FinanceTransactionRequiredError } from '../../domain/errors';
 import type { PageWindow } from '../../domain/page';
 import type { CompensationsFound, Dues, OpenedCompensation, RefundsFound } from '../../domain/ports/dues.port';
+import type { DueWindow, OwedRefunds } from '../../domain/ports/owed-refunds.port';
 import { COMPENSATION_STANDINGS_SQL, COMPENSATION_STATE_SQL } from './compensation-standings.sql';
 import { type DueFacts, DueSignals } from './due.signals';
 import { FinanceDueEntryEntity } from './finance-due-entry.entity';
@@ -66,7 +67,7 @@ async function leftOf(listed: SelectQueryBuilder<FinanceDueEntity>): Promise<big
 }
 
 @Injectable()
-export class DueRepository implements Dues {
+export class DueRepository implements Dues, OwedRefunds {
   private readonly dues: TenantRepository<FinanceDueEntity>;
   private readonly entries: TenantRepository<FinanceDueEntryEntity>;
 
@@ -135,6 +136,12 @@ export class DueRepository implements Dues {
 
   leftIn(scope: TenantScope, state: RefundState): Promise<bigint> {
     return leftOf(this.listed(scope, state));
+  }
+
+  owedCount(scope: TenantScope, { from, before, storeId }: DueWindow): Promise<number> {
+    const owed = this.listed(scope, 'owed').andWhere('due.dueAt >= :from AND due.dueAt < :before', { from, before });
+    if (storeId !== undefined) owed.andWhere('due.storeId = :storeId', { storeId });
+    return owed.getCount();
   }
 
   async openCompensation(tx: TenantScope, lost: LostParcel): Promise<OpenedCompensation> {

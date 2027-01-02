@@ -7,6 +7,10 @@
     ".": {
       "@cod/source": "./index.ts",
       "default": "./dist/index.js"
+    },
+    "./desk": {
+      "@cod/source": "./desk.ts",
+      "default": "./dist/desk.js"
     }
   },
   "scripts": {

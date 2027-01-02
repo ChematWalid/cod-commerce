@@ -43,6 +43,7 @@
     "finance-more-than-to-answer": "This is more than what is left of the money you received for this parcel. Reload the page to see the amount.",
     "finance-compensation-answered": "Part of this payment was already given back or kept. Correct that entry first.",
     "finance-correction-above-entry": "You can't take off more than this entry still holds.",
+    "finance-store-not-found": "This store was not found.",
     "finance-idempotency-key-reused": "This form was already used for something else. Reload the page and try again.",
     "finance-conflict": "Someone else is changing this right now. Try again."
   }

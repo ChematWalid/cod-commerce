@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import type { Stores } from '../domain/ports/stores.port';
 import { contextOf } from './scope-context';
 
+/** Whether a store, archived or not, is the business's own. */
 @Injectable()
 export class StoresAdapter implements Stores {
   constructor(private readonly directory: BusinessStoreDirectory) {}

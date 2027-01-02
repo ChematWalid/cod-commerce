@@ -1,5 +1,7 @@
 export { FinancePlugin } from './finance.plugin';
+export { OwedRefunds } from './domain/ports/owed-refunds.port';
 export { FinanceSettingsRepository } from './infrastructure/finance-settings.repository';
+export { StoresAdapter } from './infrastructure/stores.adapter';
 export { CARRIER_CHARGE_GUARDS_SQL } from './infrastructure/charges/carrier-charge-guards';
 export { FINANCE_DUE_GUARDS_SQL } from './infrastructure/dues/finance-due-guards';
 export {

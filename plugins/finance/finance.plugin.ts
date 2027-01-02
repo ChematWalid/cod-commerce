@@ -23,6 +23,7 @@ import { TransactionsController } from './api/wallets/transactions.controller';
 import { WalletsController } from './api/wallets/wallets.controller';
 import { FINANCE_KEYS } from './domain/ports/keys.port';
 import { LEDGER } from './domain/ports/ledger.port';
+import { OwedRefunds } from './domain/ports/owed-refunds.port';
 import { WALLETS } from './domain/ports/wallets.port';
 import { CarrierChargeEntryEntity } from './infrastructure/charges/carrier-charge-entry.entity';
 import { CHARGE_PROVIDERS } from './infrastructure/charges/charge.providers';
@@ -40,6 +41,7 @@ import { FinanceSettingsRepository } from './infrastructure/finance-settings.rep
 import { FinanceSignals } from './infrastructure/finance.signals';
 import { OUTLOOK_PROVIDERS } from './infrastructure/outlook/outlook.providers';
 import { FinancePartitions } from './infrastructure/partitions-bootstrap';
+import { StoresAdapter } from './infrastructure/stores.adapter';
 import { LedgerRepository } from './infrastructure/wallets/ledger.repository';
 import { STOCK_PURCHASE_PROVIDERS } from './infrastructure/wallets/stock-purchase.providers';
 import { WALLET_DESK_PROVIDERS } from './infrastructure/wallets/wallet-desk.providers';
@@ -100,7 +102,7 @@ const CONTROLLERS = [
     ...OUTLOOK_PROVIDERS,
   ],
   controllers: CONTROLLERS,
-  exports: [FinanceSettingsRepository],
+  exports: [FinanceSettingsRepository, FinanceGate, FinanceDesk, OwedRefunds, StoresAdapter],
   compatibility: '^3.8.0',
 })
 export class FinancePlugin implements NestModule {

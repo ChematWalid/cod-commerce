@@ -28,6 +28,11 @@ export class FinanceDesk {
     }
   }
 
+  read<T>(ctx: RequestContext, work: (scope: TenantScope) => Promise<T>): Promise<T> {
+    const { businessId } = tenantOf(ctx);
+    return this.transactions.snapshot(ctx, { businessId }, (txCtx) => work(new RequestTenantScope(txCtx, businessId)));
+  }
+
   private async actorIdOf(ctx: RequestContext): Promise<number | undefined> {
     if (ctx.activeUserId === undefined) return undefined;
     const administrator = await this.administrators.findOneByUserId(ctx, ctx.activeUserId, NO_RELATIONS);
