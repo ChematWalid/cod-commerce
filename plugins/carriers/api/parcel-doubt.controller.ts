@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type ParcelDoubtView,
   DISPATCH_ROUTES as R,
@@ -13,7 +13,6 @@ import { CARRIERS_PERMISSIONS as P } from './permissions';
 import { parseBody } from './request-body';
 
 @Controller()
-@RequireJson()
 @UseFilters(CarriersRestErrorFilter)
 export class ParcelDoubtController {
   constructor(private readonly doubts: SettleDoubtService<RequestContext>) {}

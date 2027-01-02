@@ -1,5 +1,5 @@
 import { MemberThrottle, RateLimitedFilter } from '@cod/plugin-rate-limit';
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type CarrierCashSummaryView,
   collectionBodySchema,
@@ -31,7 +31,6 @@ import { FINANCE_KEYS_OF as K } from '../permissions';
 import { collectionView } from './collection-view';
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter, RateLimitedFilter)
 export class CollectionsController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator

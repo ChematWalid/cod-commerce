@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type CarrierTrackingStatus,
   correctParcelEndBodySchema,
@@ -26,7 +26,6 @@ import { TrackingQueries } from './tracking-queries';
  * own store and, without `tracking.view-all`, to be assigned to the caller.
  */
 @Controller()
-@RequireJson()
 @UseFilters(TrackingRestErrorFilter)
 export class TrackingController {
   constructor(

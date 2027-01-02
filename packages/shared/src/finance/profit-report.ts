@@ -102,7 +102,7 @@ export interface Pnl {
   readonly series: readonly PnlDay[];
 }
 
-/** One thing that changed `day` of a range after it ended; `expenseName` only for who may see costs, of a change that names one. To others a change of any cost is `some-cost-changed`, without its store or id. */
+/** One thing that changed `day` of a range after it ended; `expenseName` only for who may see costs, of a change that names one. To others a change of any cost is `some-cost-changed`, without saying which. */
 export interface ProfitChangeView {
   readonly kind: ProfitChangeKind;
   readonly storeId: string | null;

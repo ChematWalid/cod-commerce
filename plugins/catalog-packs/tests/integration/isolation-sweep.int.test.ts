@@ -1,5 +1,5 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { PLUGIN_TEST_DEFAULT_CHANNEL_TOKEN, rawTestId } from '@cod/testing';
+import { PLUGIN_TEST_DEFAULT_CHANNEL_TOKEN, rawTestId, withoutGenerated } from '@cod/testing';
 import gql from 'graphql-tag';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -44,7 +44,7 @@ async function callOperation(entry: OperationEntry, ids: TargetIds): Promise<Out
 function expectForeign(entry: { foreign?: string; notFound: string }, outcome: Outcome): void {
   if (entry.foreign === 'null') expect(outcome).toMatchObject({ code: undefined, data: null });
   else expect(outcome.code).toBe(entry.notFound);
-  for (const leak of LEAKS) expect(outcome.text).not.toMatch(leak);
+  for (const leak of LEAKS) expect(withoutGenerated(outcome.text)).not.toMatch(leak);
 }
 
 /** B's pack (components 4 000 and 1 000 at 4 321 fixed) and its ids, GraphQL and REST spellings. */
@@ -134,7 +134,7 @@ describe('pack isolation sweep (two businesses)', () => {
 
     // Assert
     expect(answer.status).toBe(404);
-    for (const leak of LEAKS) expect(answer.text).not.toMatch(leak);
+    for (const leak of LEAKS) expect(withoutGenerated(answer.text)).not.toMatch(leak);
   });
 
   it.each([

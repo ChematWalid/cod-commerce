@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderStockView } from '@cod/shared';
 import { Controller, Get, Param, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -7,7 +7,6 @@ import { ORDER_OPS_PERMISSIONS as P } from '../permissions';
 import { OrderStocks } from './order-stocks';
 
 @Controller('orders')
-@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderStockController {
   constructor(private readonly stocks: OrderStocks) {}

@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { IDEMPOTENCY_KEY_HEADER, INVENTORY_ROUTES as R, moveToOptionBodySchema } from '@cod/shared';
 import { Body, Controller, Headers, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -12,7 +12,6 @@ import { StockDesk } from './stock-desk';
 import { stockRequestOf } from './stock-request';
 
 @Controller()
-@RequireJson()
 @UseFilters(InventoryRestErrorFilter)
 export class OptionMovesController {
   constructor(

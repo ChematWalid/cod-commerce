@@ -1,4 +1,4 @@
-import { requireAnyPermission, RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type AcceptanceForm,
   type AcceptanceQuote,
@@ -29,7 +29,6 @@ function parsed<Body>(schema: BodySchema<Body>, body: unknown): Body {
 }
 
 @Controller()
-@RequireJson()
 @UseFilters(ReturnsRestErrorFilter)
 export class AcceptanceController {
   constructor(

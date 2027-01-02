@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type CarrierChargesView,
   chargeCorrectionBodySchema,
@@ -34,7 +34,6 @@ const targetOf = (action: string, { carrierAccountId, entryId }: CarrierEntryRef
   `charge-${action}:${carrierAccountId}:${entryId}`;
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter)
 export class ChargesController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator

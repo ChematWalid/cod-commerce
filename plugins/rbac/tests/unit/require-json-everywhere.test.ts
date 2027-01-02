@@ -17,11 +17,10 @@ import {
 import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
 import { Logger } from '@vendure/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AcceptsOtherBody, RequireJson } from '../../guard';
+import { AcceptsOtherBody } from '../../guard';
 import { RbacPlugin } from '../../rbac.plugin';
 
 const handled: string[] = [];
-const warnings: unknown[] = [];
 
 @Catch()
 class FaultFilter implements ExceptionFilter {
@@ -50,15 +49,6 @@ class PlainController {
   }
 }
 
-@Controller('decorated')
-@RequireJson()
-class DecoratedController {
-  @Post()
-  create(): void {
-    handled.push('decorated');
-  }
-}
-
 const moduleOf = (metadata: ModuleMetadata): Type => {
   // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Nest module is its metadata alone
   class TestModule {}
@@ -73,7 +63,7 @@ const globalsOfRbac = (Reflect.getMetadata('providers', RbacPlugin) as (Provider
 const engineFirst = moduleOf({
   imports: [
     moduleOf({ providers: [{ provide: APP_FILTER, useClass: FaultFilter }] }),
-    moduleOf({ providers: globalsOfRbac, controllers: [PlainController, DecoratedController] }),
+    moduleOf({ providers: globalsOfRbac, controllers: [PlainController] }),
   ],
 });
 
@@ -81,7 +71,7 @@ let app: INestApplication;
 let port: number;
 
 beforeAll(async () => {
-  vi.spyOn(Logger, 'warn').mockImplementation((line) => void warnings.push(JSON.parse(line)));
+  vi.spyOn(Logger, 'warn').mockReturnValue(undefined);
   app = await NestFactory.create(engineFirst, { logger: false });
   await app.listen(0, '127.0.0.1');
   port = ((app.getHttpServer() as Server).address() as AddressInfo).port;
@@ -94,7 +84,6 @@ afterAll(async () => {
 
 beforeEach(() => {
   handled.length = 0;
-  warnings.length = 0;
 });
 
 function statusOf(method: string, path: string, rawHeaders: string[], body = ''): Promise<number | undefined> {
@@ -142,12 +131,5 @@ describe('the JSON guard of a server with RbacPlugin (D6363)', () => {
 
     expect(status).toBe(201);
     expect(handled).toEqual(['signed']);
-  });
-
-  it('answers and logs a refusal on a controller that still has its own guard', async () => {
-    const status = await statusOf('POST', '/decorated', ['Content-Type', 'text/plain']);
-
-    expect(status).toBe(415);
-    expect(warnings).toEqual([expect.objectContaining({ route: '/decorated', contentType: 'text' })]);
   });
 });

@@ -98,7 +98,6 @@ export class OrderExportJobStore implements OrderExportJobsPort<Ctx> {
     return this.markFailed(scopeOf(ctx), id, failure);
   }
 
-  /** Ends the scope's open row `id` as failed with `failure.errorCode`; false when there was none to end. */
   async markFailed(
     scope: TenantScope,
     id: string,

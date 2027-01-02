@@ -1,3 +1,4 @@
+import { withoutGenerated } from '@cod/testing';
 import {
   type ExpenseEntriesView,
   FINANCE_ERROR_CODES as C,
@@ -135,7 +136,7 @@ describe('who may see and correct salary payments', () => {
 
     const answer = await refusedWithoutAWrite(() => correctSalary(payment.id, WRONG), 403);
 
-    expect(answer.text).not.toMatch(/31337/);
+    expect(withoutGenerated(answer.text)).not.toMatch(/31337/);
   });
 
   it('refuses a member with every key on one store of two', async () => {

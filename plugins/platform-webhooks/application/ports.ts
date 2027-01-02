@@ -63,7 +63,6 @@ export interface InboundStorePort {
   lock(scope: TenantScope, key: InboundWebhookKey): Promise<InboundWebhookRow | null>;
   /** Adds one to `attempts` of a `received` row and returns the new count, or null when the row is over. */
   recordAttempt(scope: TenantScope, key: InboundWebhookKey, at: Date): Promise<number | null>;
-  /** Ends a `received` row; false when it had ended already. `lastError` is already truncated and free of the body. */
   finish(
     scope: TenantScope,
     key: InboundWebhookKey,

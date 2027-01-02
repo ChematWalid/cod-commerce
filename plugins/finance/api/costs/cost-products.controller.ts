@@ -1,5 +1,5 @@
 import { MemberThrottle, RateLimitedFilter } from '@cod/plugin-rate-limit';
-import { requireAnyPermission, RequireJson } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission } from '@cod/plugin-rbac/guard';
 import {
   coreIdSchema,
   costProductsQuerySchema,
@@ -29,7 +29,6 @@ const nextCursorOf = ({ next }: FoundProducts): string | null =>
   next === null ? null : cursorOfParts([next.id, next.storeId]);
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter, RateLimitedFilter)
 export class CostProductsController {
   constructor(

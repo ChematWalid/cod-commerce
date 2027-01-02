@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
   BUSINESS_TIME_ZONE,
@@ -23,7 +23,6 @@ import { stockRequestOf } from './stock-request';
 const PRICE_KEYS = { view: K.viewPrices, change: K.editPrices };
 
 @Controller()
-@RequireJson()
 @UseFilters(InventoryRestErrorFilter)
 export class OrderCostsController {
   constructor(

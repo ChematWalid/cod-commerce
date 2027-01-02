@@ -1,5 +1,5 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   confirmStockSheetBodySchema,
   CUSTOMERS_EXPORT_TRUNCATED_HEADER as EXPORT_TRUNCATED_HEADER,
@@ -38,7 +38,6 @@ interface HeaderResponse {
 }
 
 @Controller()
-@RequireJson()
 @UseFilters(InventoryRestErrorFilter)
 export class StockSheetsController {
   constructor(

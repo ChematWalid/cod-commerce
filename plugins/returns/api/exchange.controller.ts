@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type ExchangeAmounts,
   exchangeOrderBodySchema,
@@ -27,7 +27,6 @@ import { idOf } from './return-id';
  * found. `id` is an order's public id.
  */
 @Controller()
-@RequireJson()
 @UseFilters(ReturnsRestErrorFilter)
 export class ExchangeController {
   constructor(

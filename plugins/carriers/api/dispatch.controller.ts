@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type DispatchAgentView,
   type DispatchBatchResult,
@@ -24,7 +24,6 @@ import { parseBody } from './request-body';
  * found, like another business's.
  */
 @Controller()
-@RequireJson()
 @UseFilters(CarriersRestErrorFilter)
 export class DispatchController {
   constructor(

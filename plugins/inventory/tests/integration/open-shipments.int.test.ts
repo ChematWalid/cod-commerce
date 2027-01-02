@@ -1,3 +1,4 @@
+import { withoutGenerated } from '@cod/testing';
 import { ParcelTakeoverService } from '@cod/plugin-carriers';
 import { CarrierNoAnswerError } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
@@ -157,6 +158,6 @@ describe('counting while a shipment is unanswered', { timeout: TEST_TIMEOUT_MS }
     expect(codeOf(refused)).toEqual(UNFINISHED);
     expect(refused.body['message']).toBe('An order has an unfinished shipment. Contact support.');
     expect(refused.body['orderNumber']).toBeNull();
-    expect(refused.text).not.toContain(await numberOf(order));
+    expect(withoutGenerated(refused.text)).not.toContain(await numberOf(order));
   });
 });

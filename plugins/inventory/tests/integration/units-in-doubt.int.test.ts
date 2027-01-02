@@ -1,3 +1,4 @@
+import { withoutGenerated } from '@cod/testing';
 import type { PermissionKey, StockVariantView } from '@cod/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
@@ -68,7 +69,7 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     const seen = await listed(variantId);
 
     expect(seen?.inDoubt).toEqual([{ units: 2, orderNumber: null }]);
-    expect(answer.text).not.toContain(await numberOf(order));
+    expect(withoutGenerated(answer.text)).not.toContain(await numberOf(order));
   });
 
   it('are found, for the page and for a count, without reading every sale of a product often sold', async () => {

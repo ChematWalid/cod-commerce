@@ -1,5 +1,5 @@
 import { MemberThrottle, RateLimitedFilter } from '@cod/plugin-rate-limit';
-import { requireAnyPermission, RequireJson } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission } from '@cod/plugin-rbac/guard';
 import { collectionPreviewBodySchema, type CollectionPreviewView, FINANCE_ROUTES as R } from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -11,7 +11,6 @@ import { parsed, startOfDay } from '../finance-request';
 import { FINANCE_KEYS_OF as K } from '../permissions';
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter, RateLimitedFilter)
 export class CollectionPreviewController {
   constructor(

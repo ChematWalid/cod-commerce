@@ -1,5 +1,5 @@
 import type { PermissionKey, StockItemView } from '@cod/shared';
-import type { BusinessFixture } from '@cod/testing';
+import { type BusinessFixture, withoutGenerated } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { type RestAnswer, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
@@ -169,7 +169,7 @@ describe('who may change stock', { timeout: TEST_TIMEOUT_MS }, () => {
 
     const seen = Object.keys(answer.body as unknown as StockItemView).sort();
     expect(seen).toEqual([...fields, 'id', 'variantId'].sort());
-    expect(answer.text.includes('123456')).toBe(sight.includes('inventory.buy-prices'));
+    expect(withoutGenerated(answer.text).includes('123456')).toBe(sight.includes('inventory.buy-prices'));
   });
 
   it('refuses a write that does not say JSON', async () => {

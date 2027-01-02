@@ -201,6 +201,7 @@ describe('permission catalog', () => {
 
   it.each([
     ['finance.profit.view', 'few sales', 'purchase price', 'مبيعات قليلة', 'سعر الشراء'],
+    ['finance.profit.view', 'no other expense was recorded', 'one person’s pay', 'مصروف آخر', 'راتب شخص واحد'],
     ['finance.expenses.view', 'one day', 'one person’s pay', 'يوم واحد', 'راتب شخص واحد'],
     ['finance.wallets.view', 'one day', 'one person’s pay', 'يوم واحد', 'راتب شخص واحد'],
   ])('says in both languages what %s lets one work back', (key, ...parts) => {

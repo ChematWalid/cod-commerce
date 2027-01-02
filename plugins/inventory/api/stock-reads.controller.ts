@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
   BUSINESS_TIME_ZONE,
@@ -25,7 +25,6 @@ import { StockReaches } from './stock-reaches';
 const scopeOf = (ctx: RequestContext): TenantScope => new RequestTenantScope(ctx, tenantOf(ctx).businessId);
 
 @Controller()
-@RequireJson()
 @UseFilters(InventoryRestErrorFilter)
 export class StockReadsController {
   constructor(

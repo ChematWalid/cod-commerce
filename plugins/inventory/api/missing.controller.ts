@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { RequestTenantScope, tenantOf } from '@cod/plugin-tenancy';
 import {
   IDEMPOTENCY_KEY_HEADER,
@@ -22,7 +22,6 @@ import { StockReaches } from './stock-reaches';
 import { stockRequestOf } from './stock-request';
 
 @Controller()
-@RequireJson()
 @UseFilters(InventoryRestErrorFilter)
 export class MissingController {
   constructor(

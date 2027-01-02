@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   idSchema,
   type ParcelActionBatch,
@@ -21,7 +21,6 @@ import { TRACKING_PERMISSIONS as P } from './permissions';
  * reach reads as not found.
  */
 @Controller()
-@RequireJson()
 @UseFilters(TrackingRestErrorFilter)
 export class ParcelActionsController {
   constructor(

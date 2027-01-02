@@ -2,15 +2,12 @@ import type { IncomingHttpHeaders } from 'node:http';
 import { answeredJsonRequired, JsonRequiredError } from '@cod/plugin-tenancy';
 import {
   type ArgumentsHost,
-  applyDecorators,
   type CanActivate,
   Catch,
   type ExceptionFilter,
   type ExecutionContext,
   Injectable,
   SetMetadata,
-  UseFilters,
-  UseGuards,
 } from '@nestjs/common';
 
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -49,8 +46,3 @@ export class JsonRequiredFilter implements ExceptionFilter<JsonRequiredError> {
 
 /** Takes one write route off the JSON guard (D6363): the route itself must refuse what a cross-site form can send. */
 export const AcceptsOtherBody = (): MethodDecorator => SetMetadata(ACCEPTS_OTHER_BODY_METADATA, true);
-
-/** The guard per controller (D4981), which the global one of `RbacPlugin` replaces. */
-export function RequireJson(): ClassDecorator {
-  return applyDecorators(UseGuards(RequireJsonGuard), UseFilters(JsonRequiredFilter));
-}

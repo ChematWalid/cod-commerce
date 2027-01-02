@@ -1,3 +1,4 @@
+import { withoutGenerated } from '@cod/testing';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { DELIVERY_PRICING_ERROR_CODES, PRICING_CSV_MAX_BYTES, WILAYA_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +23,7 @@ const IMPORT = `mutation ($groupId: String!, $file: Upload!, $dryRun: Boolean) {
     group { id communeRates { codeOns homePrice } rates { provinceCode homePrice overridden } }
   }
 }`;
-const FILE_PRICE = /(?<!\d)9137(?!\d)/;
+const FILE_PRICE = /9137/;
 /** Text no answer may carry: SQL, entity names, stacks, or a value the file held (D2136). */
 const LEAKS = [/select /i, /QueryFailedError/, /delivery_fee/, /EntityNotFound/, /\bat \//, FILE_PRICE];
 
@@ -56,13 +57,6 @@ async function importCsv(groupId: string, bytes: Uint8Array, dryRun?: boolean) {
 }
 
 const algerHome = (group: GroupResult | null) => group?.rates.find((rate) => rate.provinceCode === '16')?.homePrice;
-
-describe("the check for the file's own price in an answer", () => {
-  it('finds the price, and not the same digits inside an id', () => {
-    expect('{"id":"263517743989137408"}').not.toMatch(FILE_PRICE);
-    for (const leak of ['"homePrice":9137', '"9137.5"', 'value 9137,']) expect(leak).toMatch(FILE_PRICE);
-  });
-});
 
 describe('pricing CSV export', () => {
   it('exports a group over GraphQL: the header, one row per wilaya and each stored commune', async () => {
@@ -189,7 +183,7 @@ describe('pricing CSV import', () => {
     // Assert
     expect(graphql.code).toBe(D.CSV_INVALID_ROWS);
     expect(rest).toMatchObject({ status: 400, body: { code: D.CSV_INVALID_ROWS } });
-    for (const leak of LEAKS) expect(graphql.text + rest.text).not.toMatch(leak);
+    for (const leak of LEAKS) expect(withoutGenerated(graphql.text + rest.text)).not.toMatch(leak);
     expect(await suite.kit.group(group.id)).toEqual(before);
   });
 
@@ -293,7 +287,8 @@ describe('pricing CSV import', () => {
     expect(download).toMatchObject({ status: 404, body: { code: D.NOT_FOUND } });
     expect(dryRun.code).toBe(D.NOT_FOUND);
     expect(applied).toMatchObject({ status: 404, body: { code: D.NOT_FOUND } });
-    for (const leak of [...LEAKS, /Victim/]) expect(dryRun.text + applied.text + download.text).not.toMatch(leak);
+    for (const leak of [...LEAKS, /Victim/])
+      expect(withoutGenerated(dryRun.text + applied.text + download.text)).not.toMatch(leak);
     await suite.kit.asOwner(owner, store);
     expect(await suite.kit.group(group.id)).toEqual(before);
   });

@@ -1,4 +1,4 @@
-import { requireAnyPermission, RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type LedgerPageView,
   FINANCE_ROUTES as R,
@@ -23,7 +23,6 @@ import { FINANCE_KEYS_OF as K, KEY_OF_MOVEMENT, SEES_BALANCES } from '../permiss
 import { ledgerQueryOf } from './ledger-query';
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter)
 export class TransactionsController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator

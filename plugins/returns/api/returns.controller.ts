@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   arrivedFirstBodySchema,
   bulkProcessBodySchema,
@@ -22,7 +22,6 @@ import { idOf } from './return-id';
  * and `orders.view` on its order's store, and one out of reach reads as not found. `id` is always a return's.
  */
 @Controller()
-@RequireJson()
 @UseFilters(ReturnsRestErrorFilter)
 export class ReturnsController {
   constructor(
