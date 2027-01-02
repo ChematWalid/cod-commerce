@@ -98,9 +98,10 @@ describe('a found exchange parcel gets an exchange order of the same first order
     expect(await exchangeOf(exchange)).toMatchObject({ money: { credit, state: 'void', collect: 0, owed: 0 } });
     expect(await exchangeOf(original)).toMatchObject({ siblingOrderId: found.codOrderId });
     expect(await standingCreditsOf(made)).toEqual([found.codOrderId]);
-    expect(await kit.linksOf(original.codOrderId)).toEqual(
-      [exchange, found].map(({ codOrderId }) => expect.objectContaining({ linkedOrderId: codOrderId })),
-    );
+    expect((await kit.linksOf(original.codOrderId)).map(({ linkedOrderId }) => linkedOrderId)).toEqual([
+      exchange.codOrderId,
+      found.codOrderId,
+    ]);
   });
 
   it('and no other exchange can be placed while it travels', async () => {
