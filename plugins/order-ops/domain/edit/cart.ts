@@ -225,3 +225,6 @@ export const touchedVariantsOf = (changes: readonly LineChange[]): string[] => [
 
 export const addedUnitsOf = (changes: readonly LineChange[]): ReadonlyMap<string, number> =>
   unitsPerVariant(changes.map(({ variantId, from, to }) => ({ variantId, quantity: to - from })));
+
+export const gainingVariantsOf = (changes: readonly LineChange[]): ReadonlySet<string> =>
+  new Set(changes.filter(({ from, to }) => to > from).map(({ variantId }) => variantId));

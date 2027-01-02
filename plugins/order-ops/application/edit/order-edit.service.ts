@@ -6,7 +6,6 @@ import {
   problemsAsSentOf,
   quantitiesOf,
   quoteRequestOf,
-  type RecordedPack,
 } from '../../domain/edit/cart';
 import { buildEditDiff, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { assertEditable, needsPricing, outOfReachCodeOf, touchesContact } from '../../domain/edit/edit-rules';
@@ -42,6 +41,7 @@ import type {
   EditItemIds,
   LockedOrder,
   ManualDiscountTotals,
+  MergedGoods,
   OrderEditedPublisher,
   OrderEditor,
   OrderEditProjection,
@@ -73,8 +73,10 @@ export type PreviewOf = (input: OrderEditInput) => Promise<OrderEditPreview>;
 
 export interface EditOptions {
   readonly seen?: EditSeen;
-  readonly acceptedContents?: readonly RecordedPack[];
+  readonly merged?: MergedGoods;
 }
+
+const NOTHING_MERGED: MergedGoods = { items: [], recordedContents: [] };
 
 /**
  * Edits a placed order (P4.S3, D4301–D4303, D4309, D4310): items, buyer, delivery, shipping and note, at the engine's
@@ -95,9 +97,9 @@ export class OrderEditService {
     caller: OrderEditCaller,
     id: string,
     request: EditRequest,
-    { acceptedContents }: Pick<EditOptions, 'acceptedContents'> = {},
+    { merged }: Pick<EditOptions, 'merged'> = {},
   ): Promise<OrderEditPreview> {
-    const loaded = await this.loadOf(caller, id, false, acceptedContents);
+    const loaded = await this.loadOf(caller, id, false, merged);
     const draft = await this.draftOf(caller, loaded, request);
     assertEditable(draft.reach, draft.requested, outOfReachCodeOf(draft.order));
     return draft.preview;
@@ -133,9 +135,9 @@ export class OrderEditService {
     caller: OrderEditCaller,
     id: string,
     request: EditRequest,
-    { seen = newEditSeen(), acceptedContents }: EditOptions = {},
+    { seen = newEditSeen(), merged }: EditOptions = {},
   ): Promise<OrderEditPreview> {
-    const loaded = await this.loadOf(caller, id, true, acceptedContents);
+    const loaded = await this.loadOf(caller, id, true, merged);
     const draft = await this.draftOf(caller, loaded, request);
     seen.kinds = editKindsOf(draft.requested);
     seen.drift = driftSizeOf(draft);
@@ -163,15 +165,15 @@ export class OrderEditService {
     caller: ActionCaller,
     id: string,
     forUpdate: boolean,
-    acceptedContents: readonly RecordedPack[] = [],
+    merged: MergedGoods = NOTHING_MERGED,
   ): Promise<LoadedOrder> {
     const reached = await callerOrderOf(this.ports.orders, caller, id);
     const linked = forUpdate ? await this.ports.linked.lockAround(caller.scope, reached) : [];
     const locked = await this.ports.editor.lock(caller.scope, reached.storeId, reached.orderId, forUpdate);
     const found = await this.ports.projection.find(caller.scope, reached.id);
     if (found === null) throw new OrderNotFoundError();
-    const order = { ...found, recordedContents: [...acceptedContents, ...found.recordedContents] };
-    return { order, locked, linked, discount: await this.ports.discounts.totalOf(caller.scope, order) };
+    const order = { ...found, recordedContents: [...merged.recordedContents, ...found.recordedContents] };
+    return { order, locked, linked, merged, discount: await this.ports.discounts.totalOf(caller.scope, order) };
   }
 
   private draftFrom(scope: TenantScope, edit: RequestedEdit): Promise<EditDraft> | EditDraft {
@@ -191,6 +193,7 @@ export class OrderEditService {
         appliedOffers: order.appliedOffers,
         buyerOrdersBefore: order.buyerOrdersBefore,
         acceptedContents: order.recordedContents,
+        held: edit.held,
       }),
     );
     if (!repriced.available) {

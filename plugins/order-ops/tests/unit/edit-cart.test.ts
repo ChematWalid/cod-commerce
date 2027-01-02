@@ -2,6 +2,7 @@ import { cartLineKeyOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   addedUnitsOf,
+  gainingVariantsOf,
   editedCartOf,
   itemsOf,
   lineChangesOf,
@@ -177,6 +178,15 @@ describe('the edit cart (D4302, #353)', () => {
     // Assert
     expect(capped.map(({ from, to }) => `${String(from)}>${String(to)}`)).toEqual(['2>1', '0>2']);
     expect([...addedUnitsOf(capped)]).toEqual([['7', 1]]);
+  });
+
+  it('names a variant one line of which gains what another gives back', () => {
+    const gift = { ...cart('7', 1), giftOfferId: '501' };
+
+    const changes = lineChangesOf([cart('7', 2), cart('8', 1)], [cart('7', 1), gift]);
+
+    expect(addedUnitsOf(changes).get('7') ?? 0).toBe(0);
+    expect([...gainingVariantsOf(changes)]).toEqual(['7']);
   });
 
   it('holds two contents of one pack as one Vendure line, and a gifted pack apart (D6704)', () => {

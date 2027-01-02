@@ -21,6 +21,8 @@ import {
 import type { orderEditKit } from './order-edit-kit';
 import type { PlacedOrder } from './order-process-kit';
 
+export const ORDER_ROW = 'FROM "order" "o"';
+
 /** One row of Vendure's stock ledger for an order line. */
 export interface StockMovementRow {
   readonly type: string;

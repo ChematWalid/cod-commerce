@@ -144,11 +144,10 @@ export class OrderMergeService {
   /** Both carts on the kept order through the edit; no buyer and no shipping source, so a manual price stays manual. */
   private async editKept(caller: ActionCaller, plan: MergePlan, merged: EditableOrder): Promise<OrderEditPreview> {
     const editCaller = { ...caller, itemStoreIds: caller.storeIds, detailStoreIds: [], discountStoreIds: [] };
-    const accepted = { acceptedContents: merged.recordedContents };
     const request: OrderEditInput = { lines: plan.lines.map(quoteLineOf), expectedTotal: 0 };
-    const preview = await this.ports.edits.preview(editCaller, plan.kept.id, request, accepted);
+    const preview = await this.ports.edits.preview(editCaller, plan.kept.id, request, { merged });
     const seen = { ...request, expectedTotal: preview.after.total };
-    return this.ports.edits.edit(editCaller, plan.kept.id, seen, accepted);
+    return this.ports.edits.edit(editCaller, plan.kept.id, seen, { merged });
   }
 
   /** The link row on each order (D4805) and the merge's one activity row (D4806). */

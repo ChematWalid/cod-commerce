@@ -1,7 +1,7 @@
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { OrderEditService } from '../../application/edit/order-edit.service';
-import { anEditCaller, anEditInput, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { anEditCaller, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
@@ -29,5 +29,22 @@ describe('an edit of an order with a product no longer sold', () => {
 
     expect(preview).toMatchObject({ before: null, drift: null, delta: 2_000, after: { total: 5_100 } });
     expect(ports.published).toMatchObject([{ totalBefore: 3_100, totalAfter: 5_100 }]);
+  });
+
+  it('prices it with what the stored order holds, and nothing a request says', async () => {
+    const forged = { ...anEditInput(1, 0), held: { own: [], merged: [], addons: [] } };
+
+    await service.preview(caller, '1001', { ...forged, lines: [{ variantId: '7', quantity: 2 }] });
+
+    const line = { variantId: '7', productId: '77', quantity: 1, contents: null, agreedPrice: 2_500 };
+    expect(ports.requests.map(({ held }) => held)).toEqual([{ own: [line], merged: [], addons: [] }]);
+  });
+
+  it('adds what the order merged into it holds', async () => {
+    const merged = { items: [anItem('7', 2, 2_400)], recordedContents: [] };
+
+    await service.preview(caller, '1001', anEditInput(3, 0), { merged });
+
+    expect(ports.requests[0]?.held.merged).toMatchObject([{ variantId: '7', quantity: 2, agreedPrice: 2_400 }]);
   });
 });

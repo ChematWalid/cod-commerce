@@ -1,5 +1,6 @@
-import type { OrderEditInput } from '@cod/shared';
+import type { AgreedGoods, OrderEditInput } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { agreedGoodsOf } from '../../domain/edit/agreed-goods';
 import { buyerOf } from '../../domain/edit/buyer';
 import { type EditCart, editedCartOf, quantitiesOf, storedCartOf } from '../../domain/edit/cart';
 import { changedFieldsOf, EDIT_FIELDS, type EditSnapshot } from '../../domain/edit/edit-diff';
@@ -8,7 +9,7 @@ import { OrderEditRefusedError } from '../../domain/edit/errors';
 import type { ManualAdjustment } from '../../domain/edit/manual-adjustment';
 import type { ActionCaller } from '../action-caller';
 import type { EditDraft } from './edit-draft';
-import type { EditableOrder, LinkedOrder, LockedOrder } from './ports';
+import type { EditableOrder, LinkedOrder, LockedOrder, MergedGoods } from './ports';
 
 export interface EditPricingCaller extends ActionCaller {
   readonly discountStoreIds: readonly string[];
@@ -24,6 +25,7 @@ export interface LoadedOrder {
   readonly locked: LockedOrder;
   readonly discount: number;
   readonly linked: readonly LinkedOrder[];
+  readonly merged: MergedGoods;
 }
 
 export interface RequestedEdit {
@@ -32,6 +34,7 @@ export interface RequestedEdit {
   readonly cart: EditCart;
   readonly edited: EditCart;
   readonly storedAdjustment: ManualAdjustment;
+  readonly held: AgreedGoods;
 }
 
 interface Adjustments {
@@ -86,6 +89,7 @@ export function requestedEditOf(caller: EditPricingCaller, loaded: LoadedOrder, 
     cart: stored,
     edited,
     storedAdjustment,
+    held: agreedGoodsOf(order.items, loaded.merged.items),
   };
 }
 

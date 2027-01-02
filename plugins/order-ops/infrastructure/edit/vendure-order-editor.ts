@@ -23,6 +23,7 @@ import {
 import type { LockedOrder, OrderEditor, OrderLinesEdit, OrderPacksEdit } from '../../application/edit/ports';
 import {
   addedUnitsOf,
+  gainingVariantsOf,
   type KeyedQuantity,
   type LineChange,
   lineChangesOf,
@@ -155,10 +156,13 @@ export class VendureOrderEditor implements OrderEditor {
   }
 
   private async assertStock(ctx: RequestContext, changes: readonly LineChange[]): Promise<void> {
-    for (const [variantId, units] of addedUnitsOf(changes)) {
+    const added = addedUnitsOf(changes);
+    for (const variantId of gainingVariantsOf(changes)) {
       const variant = await this.variants.findOne(ctx, variantId);
-      const saleable =
-        variant === undefined ? 0 : await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
+      if (variant === undefined) throw new OrderEditRefusedError(C.EDIT_VARIANT_UNAVAILABLE);
+      const units = added.get(variantId) ?? 0;
+      if (units <= 0) continue;
+      const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
       if (saleable < units) throw new OrderEditRefusedError(C.ORDER_OUT_OF_STOCK);
     }
   }

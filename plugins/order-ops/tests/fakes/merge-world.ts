@@ -21,7 +21,7 @@ export class MergeWorld {
   readonly log: string[] = [];
   readonly editable = new Map<string, EditableOrder>();
   readonly edited: { caller: OrderEditCaller; id: string; input: OrderEditInput }[] = [];
-  readonly accepted: unknown[] = [];
+  readonly merged: unknown[] = [];
   refuseEdit: Error | null = null;
   onLock: (orderId: string) => void = () => undefined;
   readonly variantsOfVendureOrder = new Map<string, readonly string[]>();
@@ -67,12 +67,12 @@ export class MergeWorld {
       },
       edits: {
         preview: (_caller, id, _request, options) => {
-          this.accepted.push(options?.acceptedContents);
+          this.merged.push(options?.merged);
           log.push(`preview:${id}`);
           return Promise.resolve(PREVIEW);
         },
         edit: (editCaller, id, request, options) => {
-          this.accepted.push(options?.acceptedContents);
+          this.merged.push(options?.merged);
           const input = request as OrderEditInput;
           log.push(`edit:${id}:${String(input.expectedTotal)}`);
           this.edited.push({ caller: editCaller, id, input });

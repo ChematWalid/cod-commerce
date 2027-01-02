@@ -104,7 +104,7 @@ describe('an edit of an order with packs', () => {
 
       // Act
       await service.preview(caller, '1001', forged);
-      await service.preview(caller, '1001', forged, { acceptedContents: added });
+      await service.preview(caller, '1001', forged, { merged: { items: [], recordedContents: added } });
 
       // Assert
       expect(ports.requests.map(({ acceptedContents }) => acceptedContents)).toEqual([
@@ -119,7 +119,7 @@ describe('an edit of an order with packs', () => {
       const input = anEditInput(1, 2_600, { lines: [inPack(RED), inPack(BLUE)] });
 
       // Act
-      await service.edit(caller, '1001', input, { acceptedContents: others });
+      await service.edit(caller, '1001', input, { merged: { items: [], recordedContents: others } });
 
       // Assert
       expect(ports.applied[0]?.packs?.recorded).toEqual([...others, ...recorded]);

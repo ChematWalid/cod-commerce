@@ -1,4 +1,5 @@
 import type {
+  AgreedGoods,
   CodOrderState,
   LineProblem,
   Quote,
@@ -43,6 +44,8 @@ export interface EditableOrder {
   readonly items: readonly StoredEditItem[];
   readonly recordedContents: readonly RecordedPack[];
 }
+
+export type MergedGoods = Pick<EditableOrder, 'items' | 'recordedContents'>;
 
 export type AcceptedPack = Pick<RecordedPack, 'variantId' | 'contents'>;
 
@@ -94,6 +97,7 @@ export interface RepriceRequest {
   readonly appliedOffers: readonly HeldOffer[];
   readonly buyerOrdersBefore: number;
   readonly acceptedContents: readonly AcceptedPack[];
+  readonly held: AgreedGoods;
 }
 
 /** The edited cart fully priced, with what the order stores; `before` is null when the stored cart has no price today. */

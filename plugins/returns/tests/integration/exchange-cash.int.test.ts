@@ -2,6 +2,7 @@ import { BuyerOrders } from '@cod/plugin-order-intake';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
+import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { fixedLinesKit } from '../../../order-ops/tests/integration/fixed-lines-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { labelledCollectOf } from '../../../tracking/tests/integration/label-reads-kit';
@@ -61,6 +62,33 @@ describe('the cash of exchanges', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(exchange.amounts.owed).toBeGreaterThan(0);
     expect(fakes.finds.creates.at(-1)).toMatchObject({ collect: 0 });
     expect(label).toBe(0);
+  });
+
+  it('follows the order when a product no longer sold is taken out of it', async () => {
+    const store = suite.fixtures.a.stores[0];
+    const hat = await aTrackedVariant(suite.app, store, 'Hat', { listPrice: 1_500, stockOnHand: 10 });
+    const deal = await aDeal('0555779809', 1);
+    const stays = { variantId: kit.variantId(), quantity: 1 };
+    const returned = [await kit.firstLineOf(deal.codOrderId)];
+    const exchange = await kit.exchange(deal.codOrderId, returned, [stays, { variantId: hat, quantity: 1 }]);
+    const { shipping } = (await moneyOf(exchange)).totals;
+    await kit
+      .api()
+      .sql('UPDATE product SET enabled = false WHERE id = (SELECT "productId" FROM product_variant WHERE id = $1)', [
+        hat,
+      ]);
+
+    const { answer } = await orders.editAtPreview(
+      exchange.codOrderId,
+      await orders.bodyOf(exchange.codOrderId, [stays]),
+    );
+
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    expect(exchange.amounts).toMatchObject({ total: 4_000 + shipping, credit: 2_500, collect: 1_500 + shipping });
+    expect(await moneyOf(exchange)).toMatchObject({
+      totals: { total: 2_500 + shipping },
+      exchange: { money: { credit: 2_500, collect: shipping, owed: 0 } },
+    });
   });
 
   it('is settled by the goods alone when it is delivered at exactly their price (case 3b)', async () => {
