@@ -3,6 +3,7 @@ import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-ki
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
+import { packStockKit } from './pack-stock-kit';
 import { returnStockKit } from './return-stock-kit';
 
 const suite = orderStockSuite(1011);
@@ -10,6 +11,7 @@ const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const goods = orderStockKit(suite, dispatching, orders);
 const kit = { ...goods, ...returnStockKit(suite, dispatching, goods) };
+const packs = packStockKit(suite, orders, goods);
 
 describe('a return of an order that did not follow its parcel', { timeout: TEST_TIMEOUT_MS }, () => {
   it('cancelled before the carrier turned out to have the goods: units Vendure put back are not given back twice', async () => {
@@ -45,9 +47,10 @@ describe('a return of an order that did not follow its parcel', { timeout: TEST_
 
     const figures = { restockedQty: 1, damagedQty: 0, missingQty: 1, isMissing: true };
     expect(await kit.goodsBackOf(order)).toEqual([{ returnId, ...figures, shelfMoved: 1, damagedMoved: 0 }]);
-    const sent = await kit.goodsOutOf(order);
-    expect(String(sent?.['variantId'])).toBe(other.variantId);
-    expect(sent).toMatchObject({ outQty: 0, isCounted: false, unitCost: null });
+    expect(await packs.outOf(order)).toEqual([
+      { variantId, outQty: 0, isCounted: true, unitCost: 900 },
+      { variantId: other.variantId, outQty: 0, isCounted: false, unitCost: null },
+    ]);
     expect((await kit.levelOf(other.variantId)).onHand).toBe(6);
     await kit.expectBooksToAgree(other.variantId);
   });
