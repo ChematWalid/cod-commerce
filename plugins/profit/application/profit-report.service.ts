@@ -6,10 +6,10 @@ import {
   type ProfitHealthItem,
   type ProfitHealthView,
   type ProfitRangeQuery,
+  StoreNotFoundError,
   type TenantScope,
 } from '@cod/shared';
 import { checklistOf, unpricedProductsIn } from '../domain/checklist';
-import { ReportStoreNotFoundError } from '../domain/errors';
 import { pnlOf } from '../domain/pnl';
 import type { ReportRow } from '../domain/report-facts';
 import type { ReportPorts, ReportRange, ReportSight } from './report-ports';
@@ -51,7 +51,7 @@ export class ProfitReportService {
 
   private async ownRangeOf(scope: TenantScope, query: ProfitRangeQuery): Promise<ReportRange> {
     const { storeId } = query;
-    if (storeId !== undefined && !(await this.ports.stores.has(scope, storeId))) throw new ReportStoreNotFoundError();
+    if (storeId !== undefined && !(await this.ports.stores.has(scope, storeId))) throw new StoreNotFoundError();
     return rangeOf(query);
   }
 

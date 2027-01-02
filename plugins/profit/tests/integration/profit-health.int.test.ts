@@ -3,24 +3,13 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DECEMBER, profitKit } from './profit-kit';
 
 const kit = profitKit(1004);
-const { a, b, askReport, askHealth, health, placed, store } = kit;
+const { a, b, askReport, askHealth, health, placed, cameBack, store } = kit;
 const DAY = '2026-12-10T12:00:00Z';
 const DELIVERED = `status = 'Delivered', "dispatchedAt" = "createdAt", "deliveredAt" = '${DAY}'`;
 
-async function unitsMissing(business: BusinessFixture, units: number, more = ''): Promise<void> {
-  const orderId = await placed(business, { unitCost: 900, set: `${DELIVERED}${more}` });
-  const scope = [business.businessId, business.stores[0].id, orderId];
-  await kit.sql(
-    `INSERT INTO return_record (id, "businessId", "storeId", "codOrderId", kind, state, "openedAt", "createdAt",
-         "processedAt", "processedById")
-       VALUES ($3, $1, $2, $3, 'after-delivery', 'processed', '${DAY}', '${DAY}', '${DAY}', 1)`,
-    scope,
-  );
-  await kit.sql(
-    `INSERT INTO goods_back (id, "businessId", "storeId", "codOrderId", "variantId", "returnId", "missingQty", "missingSince")
-       SELECT $3::bigint, $1::bigint, $2::bigint, $3::bigint, MIN(id), $3::bigint, $4::int, '${DAY}'::timestamptz FROM product_variant`,
-    [...scope, units],
-  );
+async function unitsMissing(missing: number, more = '', reversedAt?: string): Promise<void> {
+  const orderId = await placed(a(), { unitCost: 900, set: `${DELIVERED}${more}` });
+  await cameBack(orderId, { at: DAY, missing, reversedAt });
 }
 
 async function refundOwed(business: BusinessFixture, amount: number, dueAt = DAY): Promise<void> {
@@ -40,9 +29,10 @@ async function refundOwed(business: BusinessFixture, amount: number, dueAt = DAY
 
 beforeAll(async () => {
   await store().asOwner(a());
-  await unitsMissing(a(), 2);
-  await unitsMissing(a(), 1);
-  await unitsMissing(a(), 2, `, "lostAt" = '${DAY}'`);
+  await unitsMissing(2);
+  await unitsMissing(1);
+  await unitsMissing(2, `, "lostAt" = '${DAY}'`);
+  await unitsMissing(1, '', '2026-12-20T12:00:00Z');
   await refundOwed(a(), 500);
   await refundOwed(a(), 0);
   await refundOwed(a(), 700, '2026-11-10T12:00:00Z');

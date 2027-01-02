@@ -1,15 +1,18 @@
+import { missingUnitsSql } from '@cod/plugin-inventory';
+import { orderCountsSql } from '@cod/plugin-order-intake';
 import { requestContextOf } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Channel, TransactionalConnection } from '@vendure/core';
 import type { ProfitReads, ReportRange } from '../application/report-ports';
 import type { OrderCounts, ReportRow } from '../domain/report-facts';
-import { MISSING_UNITS_SQL } from './missing-units.sql';
-import { ORDER_COUNTS_SQL } from './rates-facts.sql';
+import { PARAMETERS } from './report-parameters';
 import { REPORT_ROWS_SQL } from './report-rows.sql';
 
 type StoredRow = Omit<ReportRow, 'amount'> & { readonly amount: string };
 
+const ORDER_COUNTS_SQL = orderCountsSql(PARAMETERS);
+const MISSING_UNITS_SQL = missingUnitsSql(PARAMETERS);
 const NO_ORDERS: OrderCounts = { delivered: 0, cameBack: 0, confirmed: 0, placed: 0 };
 
 @Injectable()

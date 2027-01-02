@@ -11,7 +11,7 @@ import {
   type ProfitHealthView,
   type StockItemView,
 } from '@cod/shared';
-import type { BusinessFixture, StoreRestAnswer } from '@cod/testing';
+import type { BusinessFixture, StoreFixture, StoreRestAnswer } from '@cod/testing';
 import { beforeAll, expect } from 'vitest';
 import { financeApiKit } from '../../../finance/tests/integration/finance-api-kit';
 import { heldOrdersKit } from '../../../finance/tests/integration/held-orders-kit';
@@ -23,6 +23,14 @@ export interface PlacedOrder {
   readonly at?: string;
   readonly set?: string;
   readonly unitCost?: number;
+  readonly store?: StoreFixture;
+}
+
+export interface CameBack {
+  readonly at: string;
+  readonly restocked?: number;
+  readonly missing?: number;
+  readonly reversedAt?: string;
 }
 
 export const TODAY = dayOf(new Date(), BUSINESS_TIME_ZONE);
@@ -72,11 +80,37 @@ export function profitKit(snowflakeWorkerId: number) {
       [orderId, unitCost],
     );
   };
-  const placed = async (business: BusinessFixture, { at, set, unitCost }: PlacedOrder = {}): Promise<string> => {
-    const id = await orders.placed(business, { total: GOODS + DELIVERY, at: at ?? '2026-12-10T10:00:00Z' });
+  const placed = async (business: BusinessFixture, { at, set, unitCost, store }: PlacedOrder = {}): Promise<string> => {
+    const seed = { total: GOODS + DELIVERY, at: at ?? '2026-12-10T10:00:00Z' };
+    const id = await orders.placed(business, seed, store);
     if (set !== undefined) await kit.sql(`UPDATE cod_order SET ${set} WHERE id = $1`, [id]);
     if (unitCost !== undefined) await leftAt(id, unitCost);
     return id;
+  };
+
+  const cameBack = async (orderId: string, { at, restocked = 0, missing = 0, reversedAt }: CameBack): Promise<void> => {
+    const state = reversedAt === undefined ? 'processed' : 'reversed';
+    await kit.sql(
+      `INSERT INTO return_record (id, "businessId", "storeId", "codOrderId", kind, state, "openedAt", "createdAt",
+           "processedAt", "processedById")
+         SELECT id, "businessId", "storeId", id, 'after-delivery', $2::text, $3::timestamptz,
+           $3::timestamptz, $3::timestamptz, 1 FROM cod_order WHERE id = $1`,
+      [orderId, state, at],
+    );
+    await kit.sql(
+      `INSERT INTO return_record_item (id, "businessId", "storeId", "returnId", "itemId", "variantId", quantity)
+         SELECT id, "businessId", "storeId", "codOrderId", id, "variantId", $2::int
+         FROM cod_order_item WHERE "codOrderId" = $1`,
+      [orderId, restocked + missing],
+    );
+    await kit.sql(
+      `INSERT INTO goods_back (id, "businessId", "storeId", "codOrderId", "variantId", "returnId", "restockedQty",
+           "missingQty", "missingSince", "reversedAt")
+         SELECT id, "businessId", "storeId", "codOrderId", "variantId", "codOrderId", $2::int, $3::int,
+           $4::timestamptz, $5::timestamptz
+         FROM cod_order_item WHERE "codOrderId" = $1`,
+      [orderId, restocked, missing, at, reversedAt ?? null],
+    );
   };
 
   const stock = async (path: string, body: object): Promise<unknown> => {
@@ -86,11 +120,25 @@ export function profitKit(snowflakeWorkerId: number) {
     expect(answer.status, text).toBe(200);
     return JSON.parse(text);
   };
-  const stolen = async (title: string, units: number, price?: number): Promise<void> => {
-    const row = { variantId: await madeProduct(title), quantity: 9, ...(price === undefined ? {} : { price }) };
+  const counted = async (variantId: string, price?: number): Promise<string> => {
+    const row = { variantId, quantity: 9, ...(price === undefined ? {} : { price }) };
     const { items } = (await stock(INVENTORY_ROUTES.batch, { inventories: [row] })) as { items: [StockItemView] };
-    await stock(INVENTORY_ROUTES.adjust.replace(':id', items[0].id), { delta: -units, reason: 'theft_or_loss' });
+    return items[0].id;
+  };
+  const editPrice = async (itemId: string, price: number): Promise<void> => {
+    const answer = await kit.store().rest('PATCH', INVENTORY_ROUTES.one.replace(':id', itemId), { price });
+    expect(answer.status, answer.text).toBe(200);
+  };
+  const firstVariant = async (): Promise<string> => {
+    const [first] = await kit.sql<{ id: string }>('SELECT MIN(id)::text AS id FROM product_variant');
+    if (first === undefined) throw new Error('no product was made');
+    return first.id;
+  };
+  const stolen = async (title: string, units: number, price?: number): Promise<void> => {
+    const itemId = await counted(await madeProduct(title), price);
+    await stock(INVENTORY_ROUTES.adjust.replace(':id', itemId), { delta: -units, reason: 'theft_or_loss' });
   };
 
-  return { ...kit, askReport, askHealth, report, health, placed, stolen };
+  const reads = { askReport, askHealth, report, health };
+  return { ...kit, ...reads, placed, cameBack, counted, editPrice, firstVariant, stolen };
 }

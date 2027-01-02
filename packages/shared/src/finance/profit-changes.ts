@@ -1,8 +1,28 @@
-import { type ProfitParameters, businessDaySql } from './profit-row';
+import { businessDaySql, inRangeSql, type ProfitParameters } from './profit-row';
 
 /** Why a past day of the profit report is no longer what it was when it ended (D6438). */
-export type ProfitChangeKind =
-  'return-reversed' | 'missing-settled' | 'cost-filled' | 'end-corrected' | 'end-told-late' | 'acceptance-changed';
+export const PROFIT_CHANGE_KINDS = [
+  'return-reversed',
+  'missing-settled',
+  'cost-filled',
+  'end-corrected',
+  'end-told-late',
+  'acceptance-changed',
+  'return-fee-changed',
+  'refund-changed',
+  'compensation-changed',
+  'collection-told-late',
+  'collection-undone',
+  'collection-released',
+  'owed-back-corrected',
+  'expense-changed',
+  'order-expense-changed',
+  'expense-redefined',
+  'salary-changed',
+  'ad-spend-changed',
+  'rate-changed',
+] as const;
+export type ProfitChangeKind = (typeof PROFIT_CHANGE_KINDS)[number];
 
 /** The SQL of each column of a change; `at` is the instant whose day changed, and `recordedAt` when that was told. */
 export interface ProfitChangeColumns {
@@ -32,9 +52,9 @@ export const profitChangeSql = ({
 
 /** Whether `at` is in the range and `recordedAt` after its end. */
 export const changedSinceSql = (
-  { from, before }: Pick<ProfitParameters, 'from' | 'before'>,
+  range: Pick<ProfitParameters, 'from' | 'before'>,
   { at, recordedAt }: Pick<ProfitChangeColumns, 'at' | 'recordedAt'>,
-): string => `(${at} >= ${from} AND ${at} < ${before} AND ${recordedAt} >= ${before})`;
+): string => `(${inRangeSql(range, at)} AND ${recordedAt} >= ${range.before})`;
 
 export interface OrderChanges {
   readonly kind: ProfitChangeKind;

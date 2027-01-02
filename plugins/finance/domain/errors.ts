@@ -263,14 +263,6 @@ export class LedgerGroupMissingError extends DomainError {
   }
 }
 
-export class StoreNotFoundError extends DomainError {
-  readonly code = C.STORE_NOT_FOUND;
-
-  constructor() {
-    super('The business has no such store');
-  }
-}
-
 export class StockItemNotFoundError extends DomainError {
   readonly code = 'finance.item-not-found';
 

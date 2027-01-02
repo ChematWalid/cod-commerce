@@ -8,6 +8,19 @@ export interface ProfitParameters {
   readonly before: string;
 }
 
+/** {@link ProfitParameters} with the store to keep to, a parameter that is null for the whole business. */
+export interface ProfitStoreParameters extends ProfitParameters {
+  readonly store: string;
+}
+
+/** Whether the row `alias` belongs to `store`, or `store` is null. */
+export const ofStoreSql = (store: string, alias: string): string =>
+  `(${store} IS NULL OR ${alias}."storeId" = ${store})`;
+
+/** Whether `at`, a `timestamptz`, is in the range. */
+export const inRangeSql = ({ from, before }: Pick<ProfitParameters, 'from' | 'before'>, at: string): string =>
+  `(${at} >= ${from} AND ${at} < ${before})`;
+
 /** How an amount that names no product is shared over those of its order: by the worth of the `accepted` or the `ordered` units, or of those that arrived with its `returned` goods (D6408). */
 export type ProfitSplit = 'accepted' | 'ordered' | 'returned';
 
@@ -30,6 +43,9 @@ export interface ProfitRowColumns {
 /** The day (`YYYY-MM-DD`) of the business that `at`, a `timestamptz`, falls on. */
 export const businessDaySql = (at: string): string =>
   `to_char((${at}) AT TIME ZONE '${BUSINESS_TIME_ZONE}', 'YYYY-MM-DD')`;
+
+/** The instant the day `day`, a `date`, starts for the business. */
+export const dayStartSql = (day: string): string => `((${day})::timestamp AT TIME ZONE '${BUSINESS_TIME_ZONE}')`;
 
 /** The select list of one profit row, the same columns and types for every owner, so that their rows can be united. */
 export const profitRowSql = ({

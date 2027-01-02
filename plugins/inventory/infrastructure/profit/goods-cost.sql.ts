@@ -6,6 +6,7 @@ const ROW = {
   codOrderId: 'costed."codOrderId"',
   itemId: 'costed."itemId"',
   returnId: 'costed."returnId"',
+  productId: 'costed."productId"',
   day: businessDaySql('costed.at'),
   amount: 'costed.amount',
   isUnknown: 'costed."isUnknown"',

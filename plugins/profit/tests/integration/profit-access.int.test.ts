@@ -1,8 +1,15 @@
-import type { PermissionKey, Pnl } from '@cod/shared';
+import { FEATURE_KEYS, type PermissionKey, type Pnl, registerFeatureGate } from '@cod/shared';
+import { ForbiddenError } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { refusalOf } from '../../../finance/tests/integration/collections-kit';
 import { EVERY_KEY, refusalsKit } from '../../../finance/tests/integration/refusals-kit';
 import { AROUND_NOW, DECEMBER, groupIn, profitKit } from './profit-kit';
+
+let isInPlan = true;
+registerFeatureGate({
+  assertEnabled: (feature) =>
+    isInPlan || feature !== FEATURE_KEYS.Finance ? Promise.resolve() : Promise.reject(new ForbiddenError()),
+});
 
 const kit = profitKit(1005);
 const { a, b, askReport, askHealth, report, stolen, store } = kit;
@@ -36,6 +43,16 @@ describe.each(ROUTES)('the %s', (_name, ask) => {
 
     await refusedWithoutAWrite(() => ask(), 403);
     await refusedWithoutAWrite(() => ask({ ...DECEMBER, storeId: a().stores[0].id }), 403);
+  });
+
+  it('refuses the owner while finance is not in the plan', async () => {
+    await store().asOwner(a());
+    isInPlan = false;
+
+    const { status } = await ask();
+    isInPlan = true;
+
+    expect(status).toBe(403);
   });
 
   it('opens with its one key', async () => {

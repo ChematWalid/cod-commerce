@@ -5,6 +5,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 import type { MissingFilter, MissingRow, MissingTotal, MissingUnits } from '../domain/ports/missing-list.port';
 import type { EntryPosition, PageWindow } from '../domain/ports/stock-reads.port';
 import { GoodsBackEntity } from './goods-back.entity';
+import { MISSING_GOODS_OF, stillOpenSql } from './missing-goods.sql';
 import { nameSql } from './names.sql';
 import { contextOf } from './scope-context';
 
@@ -17,10 +18,6 @@ const UNITS_SQL = {
   missing: 'goods."missingQty"',
   'written-off': 'goods."writtenOffQty"',
 } as const satisfies Record<MissingKind, string>;
-
-const sameStoreAs = (table: string): string =>
-  `${table}."businessId" = goods."businessId" AND ${table}."storeId" = goods."storeId"
-   AND ${table}."codOrderId" = goods."codOrderId"`;
 
 const COLUMNS = {
   id: 'goods.id',
@@ -92,15 +89,11 @@ export class MissingUnitsQuery implements MissingUnits {
   }
 
   private matching(scope: TenantScope, { storeIds, kind }: MissingFilter): Matching {
+    const { ordered, sent, heard } = MISSING_GOODS_OF;
     return tenantQuery(scope, this.goods, 'goods')
-      .innerJoin(
-        'cod_order',
-        'ordered',
-        `ordered.id = goods."codOrderId" AND ordered."businessId" = goods."businessId"
-         AND ordered."storeId" = goods."storeId" AND ordered."lostAt" IS NULL`,
-      )
-      .innerJoin('goods_out', 'sent', `${sameStoreAs('sent')} AND sent."variantId" = goods."variantId"`)
-      .innerJoin('return_record', 'heard', `${sameStoreAs('heard')} AND heard.id = goods."returnId"`)
+      .innerJoin(ordered.table, 'ordered', ordered.on)
+      .innerJoin(sent.table, 'sent', sent.on)
+      .innerJoin(heard.table, 'heard', heard.on)
       .leftJoin('parcel', 'parcel', 'parcel.id = heard."parcelId" AND parcel."businessId" = goods."businessId"')
       .leftJoin(
         'carrier_account',
@@ -108,7 +101,7 @@ export class MissingUnitsQuery implements MissingUnits {
         'account.id = parcel."carrierAccountId" AND account."businessId" = goods."businessId"',
       )
       .andWhere('goods."storeId" = ANY(:storeIds)', { storeIds: [...storeIds] })
-      .andWhere(`${UNITS_SQL[kind]} > 0 AND goods."reversedAt" IS NULL`);
+      .andWhere(stillOpenSql(UNITS_SQL[kind]));
   }
 }
 

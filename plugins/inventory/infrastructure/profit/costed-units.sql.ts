@@ -1,36 +1,38 @@
 import { orderUnitsWorthSql } from '@cod/plugin-order-intake';
 import { processedReturnsSql } from '@cod/plugin-returns';
-import { collectedAtSql, type ProfitParameters, reachedBuyerSql, shareSql } from '@cod/shared';
+import { collectedAtSql, inRangeSql, type ProfitParameters, reachedBuyerSql, shareSql } from '@cod/shared';
 import { lostUnitsSql } from './lost-units.sql';
 
 const COLLECTED_AT = collectedAtSql('o');
-const inRange = (at: string, { from, before }: ProfitParameters): string => `${at} >= ${from} AND ${at} < ${before}`;
 
 const keptSql = (parameters: ProfitParameters): string => `
-  SELECT o."storeId", o.id AS "codOrderId", unit."itemId", NULL::bigint AS "returnId", unit."variantId",
-    ${COLLECTED_AT} AS at, FALSE AS "isLoss",
+  SELECT o."storeId", o.id AS "codOrderId", unit."itemId", unit."productId", NULL::bigint AS "returnId",
+    unit."variantId", ${COLLECTED_AT} AS at, FALSE AS "isLoss",
     -unit."acceptedUnits"::bigint * COALESCE(sent."unitCost", 0) AS amount, sent."unitCost" IS NULL AS "isUnknown"
   FROM cod_order o
   JOIN (${orderUnitsWorthSql(parameters)}) unit ON unit."storeId" = o."storeId" AND unit."codOrderId" = o.id
   LEFT JOIN goods_out sent ON sent."businessId" = o."businessId" AND sent."storeId" = o."storeId"
     AND sent."codOrderId" = o.id AND sent."variantId" = unit."variantId"
   WHERE o."businessId" = ${parameters.business} AND ${reachedBuyerSql('o')} AND unit."acceptedUnits" > 0
-    AND ${inRange(COLLECTED_AT, parameters)}`;
+    AND ${inRangeSql(parameters, COLLECTED_AT)}`;
 
 const expectedSql = (parameters: ProfitParameters): string => `
-        SELECT returned.*, COALESCE(returned."componentId", returned."itemId") AS "unitId",
+        SELECT returned.*, unit."productId", COALESCE(returned."componentId", returned."itemId") AS "unitId",
           CASE WHEN ${reachedBuyerSql('o')} AND returned.kind <> 'refused'
             THEN returned.quantity - returned."refusedQuantity" ELSE 0 END AS sold
         FROM (${processedReturnsSql(parameters)}) returned
         JOIN cod_order o ON o."businessId" = ${parameters.business} AND o."storeId" = returned."storeId"
           AND o.id = returned."codOrderId"
-        WHERE ${inRange('returned."processedAt"', parameters)}`;
+        LEFT JOIN (${orderUnitsWorthSql(parameters)}) unit ON unit."storeId" = returned."storeId"
+          AND unit."codOrderId" = returned."codOrderId" AND unit."itemId" = returned."itemId"
+          AND unit."componentId" IS NOT DISTINCT FROM returned."componentId"
+        WHERE ${inRangeSql(parameters, 'returned."processedAt"')}`;
 
 const SOLD_OF_VARIANT = 'SUM(expected.sold) OVER (PARTITION BY expected."returnId", expected."variantId")';
 
 const returnedSql = (parameters: ProfitParameters): string => `
-  SELECT weighed."storeId", weighed."codOrderId", weighed."itemId", weighed."returnId", weighed."variantId",
-    weighed."processedAt" AS at, weighed.gone > 0 AS "isLoss",
+  SELECT weighed."storeId", weighed."codOrderId", weighed."itemId", weighed."productId", weighed."returnId",
+    weighed."variantId", weighed."processedAt" AS at, weighed.gone > 0 AS "isLoss",
     ${shareSql({
       amount: '-weighed.gone * COALESCE(weighed."unitCost", 0)',
       weight: 'weighed.weight',
@@ -53,8 +55,8 @@ const returnedSql = (parameters: ProfitParameters): string => `
   WHERE weighed.gone <> 0 AND weighed.weight > 0`;
 
 const lostSql = (parameters: ProfitParameters): string => `
-  SELECT lost."storeId", lost."codOrderId", unit."itemId", NULL::bigint AS "returnId", lost."variantId",
-    lost."lostAt" AS at, TRUE AS "isLoss",
+  SELECT lost."storeId", lost."codOrderId", unit."itemId", unit."productId", NULL::bigint AS "returnId",
+    lost."variantId", lost."lostAt" AS at, TRUE AS "isLoss",
     ${shareSql({
       amount: '-lost.units::bigint * COALESCE(lost."unitCost", 0)',
       weight: 'COALESCE(unit."orderedUnits", 1)',
@@ -65,7 +67,7 @@ const lostSql = (parameters: ProfitParameters): string => `
   FROM (${lostUnitsSql(parameters)}) lost
   LEFT JOIN (${orderUnitsWorthSql(parameters)}) unit ON unit."storeId" = lost."storeId"
     AND unit."codOrderId" = lost."codOrderId" AND unit."variantId" = lost."variantId"
-  WHERE ${inRange('lost."lostAt"', parameters)}`;
+  WHERE ${inRangeSql(parameters, 'lost."lostAt"')}`;
 
 export const costedUnitsSql = (parameters: ProfitParameters): string =>
   [keptSql(parameters), returnedSql(parameters), lostSql(parameters)].join('\n  UNION ALL');

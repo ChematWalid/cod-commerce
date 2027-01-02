@@ -1,4 +1,4 @@
-import type { BusinessFixture } from '@cod/testing';
+import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import { projectionKit } from '../../../order-intake/tests/integration/cod-order-projection-kit';
 import { ChargesRepository } from '../../infrastructure/charges/charges.repository';
 import type { FinanceKit } from './finance-kit';
@@ -29,8 +29,11 @@ export function heldOrdersKit(kit: Pick<FinanceKit, 'app' | 'sql' | 'inTransacti
     ]);
     return id;
   };
-  const placed = async (business: BusinessFixture, seed: { readonly total: number; readonly at?: string }) =>
-    (await seeds().seedOrder(business, business.stores[0], seed)).id;
+  const placed = async (
+    business: BusinessFixture,
+    seed: { readonly total: number; readonly at?: string },
+    store: StoreFixture = business.stores[0],
+  ) => (await seeds().seedOrder(business, store, seed)).id;
   const fee = ({ businessId }: BusinessFixture, carrierAccountId: string, amount: number, day = DELIVERED_ON) =>
     kit.inTransaction(businessId, (tx) =>
       kit

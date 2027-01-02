@@ -7,7 +7,7 @@ const DAY = '2026-12-10';
 const NO_ORDERS = { delivered: 0, cameBack: 0, confirmed: 0, placed: 0 };
 
 const row = (line: ReportRow['line'], amount: number, more: Partial<ReportRow> = {}): ReportRow => ({
-  ...{ line, amount, day: DAY, category: null, isShared: false, isUnknown: false, unpricedProductIds: [] },
+  ...{ line, amount, day: DAY, category: null, isShared: false, unpricedProductIds: [] },
   ...more,
 });
 const report = (rows: readonly ReportRow[], more: Partial<PnlFacts> = {}): Pnl =>
@@ -90,7 +90,7 @@ describe('a profit report', () => {
   it('has no profit per delivered order while the price of any unit is missing', () => {
     const orders = { ...NO_ORDERS, delivered: 3 };
 
-    const pnl = report([row('goods', 900), row('goods-lost', 0, { isUnknown: true })], { orders });
+    const pnl = report([row('goods', 900), row('goods-lost', 0, { unpricedProductIds: ['3'] })], { orders });
 
     expect(pnl.perDelivered).toEqual({ state: 'incomplete' });
   });
@@ -142,7 +142,7 @@ describe('a profit report', () => {
   });
 
   it('of one store tells apart what belongs to no store, and counts none of it', () => {
-    const shared = row('expenses', -20_000, { isShared: true, isUnknown: true });
+    const shared = row('expenses', -20_000, { isShared: true, unpricedProductIds: ['3'] });
 
     const pnl = report([row('goods', 3_000), shared], { isOneStore: true, orders: { ...NO_ORDERS, delivered: 1 } });
 

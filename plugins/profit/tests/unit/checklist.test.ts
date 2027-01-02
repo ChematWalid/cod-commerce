@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { checklistOf, unpricedProductsIn } from '../../domain/checklist';
 import type { ReportRow } from '../../domain/report-facts';
 
-const unpriced = (productIds: readonly string[], isShared = false): ReportRow => ({
-  ...{ line: 'stock-lost', day: '2026-12-10', category: null, amount: 0, isUnknown: true },
+const unpriced = (productIds: readonly (string | null)[], isShared = false): ReportRow => ({
+  ...{ line: 'stock-lost', day: '2026-12-10', category: null, amount: 0 },
   ...{ unpricedProductIds: productIds, isShared },
 });
 
@@ -18,5 +18,10 @@ describe('what is missing from a profit', () => {
 
   it('counts a product without a buy price once, whatever its days, and none that is not in the figures', () => {
     expect(unpricedProductsIn([unpriced(['3', '4']), unpriced(['4']), unpriced([]), unpriced(['9'], true)])).toBe(2);
+  });
+
+  it('counts what has no price and no known product as one thing more', () => {
+    expect(unpricedProductsIn([unpriced([null])])).toBe(1);
+    expect(unpricedProductsIn([unpriced(['3', null]), unpriced([null]), unpriced([null], true)])).toBe(2);
   });
 });

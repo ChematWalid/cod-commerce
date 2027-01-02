@@ -1,4 +1,4 @@
-import { toBusinessId } from '@cod/shared';
+import { StoreNotFoundError, toBusinessId } from '@cod/shared';
 import {
   type Attributes,
   type Meter,
@@ -10,7 +10,6 @@ import {
 } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ReportStoreNotFoundError } from '../../domain/errors';
 import { OtelProfitSignals } from '../../infrastructure/profit.signals';
 
 const SCOPE = { businessId: toBusinessId('9') };
@@ -76,9 +75,9 @@ describe('the signals of the profit report', () => {
   it('count a refusal without a line in the log', async () => {
     const { signals, counted, timed, lines } = booted();
 
-    await expect(
-      signals.measured('health', SCOPE, () => Promise.reject(new ReportStoreNotFoundError())),
-    ).rejects.toThrow(ReportStoreNotFoundError);
+    await expect(signals.measured('health', SCOPE, () => Promise.reject(new StoreNotFoundError()))).rejects.toThrow(
+      StoreNotFoundError,
+    );
 
     expect(counted).toEqual([[REPORTS, 1, { view: 'health', outcome: 'refused' }]]);
     expect([timed, lines]).toEqual([[], []]);

@@ -1,7 +1,6 @@
-import { PLATFORM_CURRENCY_CODE, type TenantScope, type WalletCurrency } from '@cod/shared';
+import { PLATFORM_CURRENCY_CODE, StoreNotFoundError, type TenantScope, type WalletCurrency } from '@cod/shared';
 import { ProductNotFoundError, ProductOfAnotherStoreError } from '../../domain/costs/cost-errors';
 import type { CostScope } from '../../domain/costs/expense';
-import { StoreNotFoundError } from '../../domain/errors';
 import type { AdSpends, ProductAds } from '../../domain/ports/ad-spends.port';
 import type { ExpenseSignals } from '../../domain/ports/due-expense-run.port';
 import type { ExchangeRates } from '../../domain/ports/exchange-rates.port';

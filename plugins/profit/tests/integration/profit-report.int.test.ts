@@ -107,6 +107,38 @@ describe('the rates of the profit report', () => {
     expect(confirmationRate).toEqual({ percent: 75, of: 4, count: 3 });
   });
 
+  it('are those of the store asked for', async () => {
+    const [first, second] = a().stores;
+    const [at, day] = ['2026-06-01T10:00:00Z', '2026-06-10T12:00:00Z'];
+    await placed(a(), { at, store: first, set: deliveredAt(day) });
+    await placed(a(), { at, store: second, set: ended('returnedAt', day, 'Returned') });
+    await placed(a(), { at, store: second });
+    const ofStore = async (query: { storeId?: string } = {}) => {
+      const pnl = await report({ from: '2026-06-01', to: '2026-06-30', ...query });
+      return [pnl.deliveryRate?.percent, pnl.confirmationRate?.of];
+    };
+
+    expect([await ofStore(), await ofStore({ storeId: first.id }), await ofStore({ storeId: second.id })]).toEqual([
+      [50, 3],
+      [100, 1],
+      [0, 2],
+    ]);
+  });
+
+  it('count the order made for a parcel a carrier found as delivered and earned, and never as placed', async () => {
+    const [at, delivered] = ['2026-04-01T10:00:00Z', deliveredAt('2026-04-10T12:00:00Z')];
+    const first = await placed(a(), { at, set: ON_ITS_WAY });
+    await placed(a(), { at, set: `${delivered}, "foundParcelOfOrderId" = ${first}` });
+
+    const pnl = await report({ from: '2026-04-01', to: '2026-04-30' });
+
+    expect(pnl).toMatchObject({
+      deliveryRate: { count: 1, of: 1 },
+      confirmationRate: { count: 1, of: 1 },
+      netProfit: { amount: GOODS + DELIVERY },
+    });
+  });
+
   it('leave out an order whose confirmation was taken back', async () => {
     await placed(a(), { at: '2026-08-10T10:00:00Z', set: '"confirmedAt" = "createdAt"' });
 

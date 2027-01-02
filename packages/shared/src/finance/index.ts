@@ -23,4 +23,5 @@ export * from './profit-share';
 export * from './rates';
 export * from './routes';
 export * from './settings';
+export * from './store-not-found';
 export * from './wallets';
