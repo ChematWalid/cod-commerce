@@ -52,13 +52,18 @@ export const unpricedProductsOf = (items: readonly MissingCostView[]): readonly 
 export const unpricedPackagingsOf = (packagings: readonly MissingPackagingCostView[]): readonly UnpricedItem[] =>
   packagings.map((packaging) => ({ ...packaging, id: `packaging ${packaging.packagingId}` }));
 
-export const gapWordsOf = ({ orders, lostUnits, missing }: UnpricedItem): readonly Words[] => [
-  ...(orders > 0 ? [{ id: 'inventory.unpriced-orders', values: { count: orders } }] : []),
-  ...(missing > orders ? [{ id: 'inventory.unpriced-lost', values: { count: lostUnits } }] : []),
+const shelfWordsOf = ({ lostUnits }: UnpricedItem): Words =>
+  lostUnits > 0
+    ? { id: 'inventory.unpriced-lost', values: { count: lostUnits } }
+    : { id: 'inventory.unpriced-put-back', values: { count: Math.abs(lostUnits) } };
+
+export const gapWordsOf = (item: UnpricedItem): readonly Words[] => [
+  ...(item.orders > 0 ? [{ id: 'inventory.unpriced-orders', values: { count: item.orders } }] : []),
+  ...(item.missing > item.orders ? [shelfWordsOf(item)] : []),
 ];
 
 export function nextGapIdOf(item: UnpricedItem): string | undefined {
-  if (item.price !== null) return undefined;
+  if (item.price !== null || item.isStoreArchived) return undefined;
   if ('packagingId' in item) return 'inventory.unpriced-next-packaging';
   return item.isCounted ? 'inventory.unpriced-next-stock' : 'inventory.unpriced-next-uncounted';
 }

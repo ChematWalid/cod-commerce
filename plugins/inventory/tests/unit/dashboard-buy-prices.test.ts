@@ -54,6 +54,26 @@ describe('a row without a buy price', () => {
     expect(idsOf({ lostUnits: 3, missing: 3 })).toHaveLength(2);
   });
 
+  it('has words of its own for units that were put back', () => {
+    const wordsOf = (lostUnits: number) => gapWordsOf(shirt({ orders: 0, lostUnits, missing: 1 }));
+
+    expect([1, 0, -1].map(wordsOf)).toEqual([
+      [{ id: 'inventory.unpriced-lost', values: { count: 1 } }],
+      [{ id: 'inventory.unpriced-put-back', values: { count: 0 } }],
+      [{ id: 'inventory.unpriced-put-back', values: { count: 1 } }],
+    ]);
+  });
+
+  it('gives no advice for new orders of an archived store, which has none', () => {
+    const archived = { isStoreArchived: true };
+
+    expect([shirt(archived), shirt({ ...archived, isCounted: false }), box(archived)].map(nextGapIdOf)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('says where new orders get their price only while there is none', () => {
     expect([shirt({ price: 900 }), shirt(), shirt({ isCounted: false }), box()].map(nextGapIdOf)).toEqual([
       undefined,

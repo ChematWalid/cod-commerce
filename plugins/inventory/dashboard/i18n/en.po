@@ -1624,6 +1624,10 @@ msgid "inventory.unpriced-lost"
 msgstr "{count, plural, one {# unit lost, damaged or given away} other {# units lost, damaged or given away}}"
 
 #. js-lingui-explicit-id
+msgid "inventory.unpriced-put-back"
+msgstr "{count, plural, =0 {Units taken off the shelf, then put back} one {# unit put back on the shelf} other {# units put back on the shelf}}"
+
+#. js-lingui-explicit-id
 msgid "inventory.unpriced-next-stock"
 msgstr "New orders will lack it too. Add its price in Stock."
 
@@ -1637,7 +1641,7 @@ msgstr "New orders will lack it too. Add its price in Packaging."
 
 #. js-lingui-explicit-id
 msgid "inventory.unpriced-days"
-msgstr "Only what counts in the profit from {from} to {to}."
+msgstr "What lacks a buy price in the profit from {from} to {to}. The numbers, and the price you fill in, cover every day."
 
 #. js-lingui-explicit-id
 msgid "inventory.unpriced-everything"

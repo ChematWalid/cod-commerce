@@ -1624,6 +1624,10 @@ msgid "inventory.unpriced-lost"
 msgstr "{count, plural, zero {لا وحدات ضائعة أو تالفة أو مُهداة} one {وحدة واحدة ضاعت أو تلفت أو أُهديت} two {وحدتان ضاعتا أو تلفتا أو أُهديتا} few {# وحدات ضاعت أو تلفت أو أُهديت} many {# وحدة ضاعت أو تلفت أو أُهديت} other {# وحدة ضاعت أو تلفت أو أُهديت}}"
 
 #. js-lingui-explicit-id
+msgid "inventory.unpriced-put-back"
+msgstr "{count, plural, zero {وحدات خرجت من الرف ثم عادت إليه} one {وحدة واحدة عادت إلى الرف} two {وحدتان عادتا إلى الرف} few {# وحدات عادت إلى الرف} many {# وحدة عادت إلى الرف} other {# وحدة عادت إلى الرف}}"
+
+#. js-lingui-explicit-id
 msgid "inventory.unpriced-next-stock"
 msgstr "ستبقى الطلبات الجديدة بلا سعر أيضًا. أضف سعره في المخزون."
 
@@ -1637,7 +1641,7 @@ msgstr "ستبقى الطلبات الجديدة بلا سعر أيضًا. أض�
 
 #. js-lingui-explicit-id
 msgid "inventory.unpriced-days"
-msgstr "فقط ما يُحسب في الربح من {from} إلى {to}."
+msgstr "ما ينقصه سعر شراء في الربح من {from} إلى {to}. الأعداد والسعر الذي تضيفه تشمل كل الأيام."
 
 #. js-lingui-explicit-id
 msgid "inventory.unpriced-everything"
