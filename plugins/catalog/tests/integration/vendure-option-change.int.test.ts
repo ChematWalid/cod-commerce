@@ -118,7 +118,11 @@ const shelfOf = (variantId: string) =>
 describe("a variant changes its option groups through Vendure's own services", () => {
   it.each(CHANGES)('keeps its id, price, SKU, stock and counting: $title', async (change) => {
     await suite.kit.asOwner(suite.fixtures.a);
-    const made = await suite.kit.createProduct({ title: change.title, price: PRODUCT_PRICE, optionGroups: change.from });
+    const made = await suite.kit.createProduct({
+      title: change.title,
+      price: PRODUCT_PRICE,
+      optionGroups: change.from,
+    });
     const before = made.variants[0];
     if (before === undefined) throw new Error('the product has no variant');
     await suite.kit.query('UPDATE product_variant_price SET price = $2 WHERE "variantId" = $1', [

@@ -16,6 +16,8 @@ const REFUSAL = 'Cannot revert StockEntryCorrections1800500000000';
 const onOneLine = (sql: string): string => sql.replaceAll(/\s+/g, ' ').replaceAll('( ', '(').replaceAll(' )', ')');
 const CREATED = onOneLine(INVENTORY_MOVEMENT_SCHEMA.createSql);
 
+const CREATED_THEN = CREATED.replace("'moved_to_option', ", '');
+
 function runnerThatListens({ holdsCorrections = false } = {}) {
   const statements: string[] = [];
   const query = (sql: string) => {
@@ -39,7 +41,7 @@ describe('the migrations of corrected stock entries', () => {
     }
     const added = checks.map((check) => /ADD (CONSTRAINT .*) NOT VALID$/.exec(check)?.[1]);
     expect(added).toHaveLength(2);
-    for (const check of added) expect(CREATED).toContain(check);
+    for (const check of added) expect(CREATED_THEN).toContain(check);
   });
 
   it('ask the old rows and build the index on each partition without blocking writes', async () => {
