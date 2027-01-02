@@ -37,16 +37,19 @@ export function standingIdOf({
   return received > 0 ? 'finance.enter-expected-received' : 'finance.enter-expected';
 }
 
-type Elsewhere = Pick<RefundView, 'left' | 'heldElsewhere' | 'countedElsewhere'>;
+type Elsewhere = Pick<RefundView, 'left' | 'heldElsewhere' | 'leftForOrder'>;
 
 export function elsewhereWordsOf(
-  { left, heldElsewhere, countedElsewhere }: Elsewhere,
+  { left, heldElsewhere, leftForOrder }: Elsewhere,
   money: (amount: number) => string,
 ): Words | undefined {
-  if (heldElsewhere > 0) return { id: 'finance.held-elsewhere', values: { amount: money(heldElsewhere) } };
-  if (countedElsewhere === 0) return undefined;
-  const values = { amount: money(countedElsewhere), rest: money(-left - countedElsewhere) };
-  return { id: 'finance.counted-elsewhere', values };
+  if (leftForOrder === null) return undefined;
+  if (heldElsewhere > 0) {
+    const values = { amount: money(heldElsewhere), rest: money(Math.max(leftForOrder, 0)) };
+    return { id: 'finance.held-elsewhere', values };
+  }
+  if (left >= 0) return undefined;
+  return { id: 'finance.get-back-for-order', values: { rest: money(Math.max(-leftForOrder, 0)) } };
 }
 
 const refundPath = ({ id }: RefundView): string => R.refundEntries.replace(':id', id);

@@ -1133,11 +1133,11 @@ msgstr "المبلغ المحسوب {proposed}، وحدّده {member} بـ {amo
 
 #. js-lingui-explicit-id
 msgid "finance.held-elsewhere"
-msgstr "سبق إعطاء الزبون {amount} عن هذا الطلب ضمن مبلغ مسترد آخر"
+msgstr "سبق إعطاء الزبون {amount} عن هذا الطلب ضمن مبلغ مسترد آخر. الباقي للدفع عن الطلب كله: {rest}"
 
 #. js-lingui-explicit-id
-msgid "finance.counted-elsewhere"
-msgstr "يُحسب {amount} منه مدفوعًا ضمن مبلغ مسترد آخر لهذا الطلب. الباقي لاسترجاعه من الزبون: {rest}"
+msgid "finance.get-back-for-order"
+msgstr "لهذا الطلب مبالغ مستردة أخرى. المبلغ الواجب استرجاعه من الزبون عن الطلب كله: {rest}"
 
 #. js-lingui-explicit-id
 msgid "finance.entry-expected"

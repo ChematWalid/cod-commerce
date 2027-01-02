@@ -45,5 +45,4 @@ export const REFUND_STATE_SQL: Readonly<Record<RefundState, string>> = {
 export const ADDED_UP_ONCE_SQL: Readonly<Record<AddedUpState, string>> = {
   owed: 'standing."isFirstOfFamily" AND standing."leftInAll" > 0',
   overpaid: 'standing."isFirstOfFamily" AND standing."leftInAll" < 0',
-  settled: 'standing."isFirstOfFamily" AND standing."leftInAll" = 0',
 };

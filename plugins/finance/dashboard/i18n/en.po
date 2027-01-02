@@ -1133,11 +1133,11 @@ msgstr "Worked out {proposed}, set to {amount} by {member}, {date}"
 
 #. js-lingui-explicit-id
 msgid "finance.held-elsewhere"
-msgstr "{amount} already given for this order on another refund"
+msgstr "{amount} already given for this order on another refund. Left to pay for the whole order: {rest}"
 
 #. js-lingui-explicit-id
-msgid "finance.counted-elsewhere"
-msgstr "{amount} of it counts as paid on another refund of this order. Left to get back from the buyer: {rest}"
+msgid "finance.get-back-for-order"
+msgstr "This order has other refunds. To get back from the buyer for the whole order: {rest}"
 
 #. js-lingui-explicit-id
 msgid "finance.entry-expected"
