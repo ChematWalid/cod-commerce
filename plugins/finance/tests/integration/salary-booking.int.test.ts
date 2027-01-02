@@ -1,10 +1,27 @@
+import { activeQueuesFor } from '@cod/shared';
+import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { FINANCE_EVENTS_QUEUE } from '../../infrastructure/finance-event.handling';
 import { today } from './costs-kit';
 import { financeApiKit } from './finance-api-kit';
 import { heldTransaction, untilWaiting } from './finance-kit';
 import { salariesKit } from './salaries-kit';
 
-const kit = financeApiKit(986);
+const QUEUES_WITHOUT_FINANCE = [...activeQueuesFor('critical'), ...activeQueuesFor('bulk')].filter(
+  (queue) => queue !== FINANCE_EVENTS_QUEUE,
+);
+
+@VendurePlugin({
+  imports: [PluginCommonModule],
+  configuration: (config) => {
+    config.jobQueueOptions.activeQueues = QUEUES_WITHOUT_FINANCE;
+    return config;
+  },
+})
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- a Vendure plugin is a decorated class
+class OnlyTheTestHearsFinance {}
+
+const kit = financeApiKit(986, [OnlyTheTestHearsFinance]);
 const { a, b, sql, store, writtenIn } = kit;
 const { employee, pay, handling, hear, paid, salaryEntriesOf } = salariesKit(kit);
 
