@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=40
+TRANSCRIPT_COUNT=41
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -71,6 +71,12 @@ parcel_ends_evidence
 short_stock_evidence
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 
+# shellcheck source=P6.S1-gone-products.sh
+. scripts/evidence/P6.S1-gone-products.sh
+
+gone_products_evidence
+((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
+
 # shellcheck source=P6.S1-count-in-doubt.sh
 . scripts/evidence/P6.S1-count-in-doubt.sh
 # shellcheck source=P6.S1-in-doubt.sh
@@ -98,10 +104,10 @@ transcripts=$(command ls "$out"/api/*.md | command wc -l)
 
 {
   command cat <<README
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, parcels in doubt, orders of found parcels, missing units)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, orders of a product no longer sold, parcels in doubt, orders of found parcels, missing units)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\`, \`P6.S1-stock-reads.sh\`, \`P6.S1-stock-sheet.sh\` and
-\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\`, \`P6.S1-short-stock.sh\`, \`P6.S1-short-stock-screens.mjs\`, \`P6.S1-in-doubt.sh\`, \`P6.S1-count-in-doubt.sh\`, \`P6.S1-found-order.sh\`, \`P6.S1-found-order-screens.mjs\`, \`P6.S1-stock-screens.sh\`, \`P6.S1-stock-screens.mjs\`, \`P6.S1-in-doubt-screens.mjs\`, \`P6.S1-missing.sh\`, \`P6.S1-missing-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\`, \`P6.S1-short-stock.sh\`, \`P6.S1-short-stock-screens.mjs\`, \`P6.S1-gone-products.sh\`, \`P6.S1-gone-products-screens.mjs\`, \`P6.S1-in-doubt.sh\`, \`P6.S1-count-in-doubt.sh\`, \`P6.S1-found-order.sh\`, \`P6.S1-found-order-screens.mjs\`, \`P6.S1-stock-screens.sh\`, \`P6.S1-stock-screens.mjs\`, \`P6.S1-in-doubt-screens.mjs\`, \`P6.S1-missing.sh\`, \`P6.S1-missing-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
 
@@ -148,6 +154,14 @@ Short on stock, \`screens/short-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop
 | \`confirm\` | The question before a short order is confirmed |
 | \`bulk\` | The same before several orders are confirmed |
 | \`dispatch\` | A dispatch refused because the stock is gone |
+
+A product no longer sold, \`screens/gone-product-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 375 px. Nothing is saved while they are taken.
+
+| Screen | What it shows |
+| --- | --- |
+| \`kept\` | The edit form of such an order with another phone: the same total, and why there is no comparison with today's prices |
+| \`one-more-refused\` | One more of it: refused on its line, and the order can't be saved |
+| \`taken-out\` | The same form once the product is removed: the new total and the change |
 
 Parcels in doubt, \`screens/doubt-<screen>-{ar,en}-{desktop,mobile}.png\`, desktop and 390 px.
 
