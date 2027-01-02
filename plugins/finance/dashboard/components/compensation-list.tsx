@@ -88,7 +88,14 @@ export function CompensationList({ rows, ...props }: CompensationListProps): Rea
     { labelId: 'finance.expected-amount', cell: ({ amount }) => amountCell(amount) },
     { labelId: 'finance.entry-received', cell: ({ received }) => <Money amount={received} /> },
     { labelId: 'finance.col-left', cell: ({ left }) => amountCell(left) },
-    { labelId: 'finance.col-actions', cell: (row) => <CompensationActions {...props} compensation={row} /> },
   ];
-  return <RowList labelId="finance.tab-lost-parcels" testId={COMPENSATION_TEST_ID} rows={rows} columns={columns} />;
+  return (
+    <RowList
+      labelId="finance.tab-lost-parcels"
+      testId={COMPENSATION_TEST_ID}
+      rows={rows}
+      columns={columns}
+      actions={(row) => <CompensationActions {...props} compensation={row} />}
+    />
+  );
 }

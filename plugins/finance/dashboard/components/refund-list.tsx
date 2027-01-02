@@ -94,8 +94,8 @@ export function RefundList(props: RefundListProps): ReactNode {
         { labelId: 'finance.amount-to-refund', cell: ({ amount }) => <Money amount={amount} /> },
         { labelId: 'finance.col-paid', cell: ({ paid }) => <Money amount={paid} /> },
         { labelId: 'finance.col-left', cell: ({ left }) => <SignedMoney amount={left} words={REFUND_LEFT} /> },
-        { labelId: 'finance.col-actions', cell: (refund) => <RefundActions {...props} refund={refund} /> },
       ]}
+      actions={(refund) => <RefundActions {...props} refund={refund} />}
     />
   );
 }
