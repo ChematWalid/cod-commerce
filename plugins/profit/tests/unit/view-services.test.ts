@@ -16,7 +16,7 @@ const figures = (key: string | null, more: Partial<ViewFigures> = {}): ViewFigur
   ...{ key, isOutside: false, profit: 0, collected: 0, adCost: null, isIncomplete: false },
   ...{ delivered: 0, cameBack: 0, placed: 0, ...more },
 });
-const OUTSIDE = figures(null, { isOutside: true, profit: -700, adCost: 200 });
+const OUTSIDE = figures(null, { isOutside: true, profit: -700, collected: 40, adCost: 200, isIncomplete: true });
 
 function portsOver(rows: readonly ViewFigures[]): ViewPorts {
   const read = () => Promise.resolve(rows);
@@ -56,7 +56,7 @@ describe('the products of a range', () => {
           ...{ collected: 500, profit: 0, perDelivered: { state: 'none' }, incomplete: false },
         },
       ],
-      tiedToNoProduct: -700,
+      tiedToNoProduct: { collected: 40, profit: -700, incomplete: true },
       next: null,
     });
   });
@@ -65,7 +65,7 @@ describe('the products of a range', () => {
     const { rows: shown, ...rest } = await service.list(SCOPE, ALL, WINDOW, BLIND);
 
     expect(Object.keys(shown[0] ?? {})).toEqual(['productId', 'name', 'delivered', 'deliveryRate', 'collected']);
-    expect(rest).toEqual({ next: null });
+    expect(rest).toEqual({ next: null, tiedToNoProduct: { collected: 40 } });
   });
 
   it('are only those below 0 when asked for what loses money', async () => {

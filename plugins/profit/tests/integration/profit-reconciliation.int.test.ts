@@ -7,7 +7,7 @@ import { endedParcelsKit } from '../../../finance/tests/integration/ended-parcel
 import { ON_THE_WAY } from '../../../finance/tests/integration/held-orders-kit';
 import { refundsKit } from '../../../finance/tests/integration/refunds-kit';
 import { salariesKit } from '../../../finance/tests/integration/salaries-kit';
-import { AROUND_NOW, profitKit, TODAY } from './profit-kit';
+import { AROUND_NOW, groupIn, profitKit, TODAY } from './profit-kit';
 import { viewsHttpKit } from './views-http-kit';
 
 const kit = profitKit(1012);
@@ -185,6 +185,8 @@ describe('the same profit by product, wilaya and ad', () => {
   const NO_PRODUCT = -40 - 20_000 - 30_000 + ADS_IN_DINARS;
   const SHIRTS = { first: 1_850 - 1_000, exchanged: 2_750 - 2_500, inPart: 850 };
   const PROFITS = [1_950, 2_999, 2_950, 1_000];
+  const COLLECTED = [3_000 + 3_000 + 2_000 - 2_500 - 1_000, 2_000 + 1_000 + 1_000, 4_000, 3_000 + 1_000];
+  const DELIVERY_PAID_BY_CREDIT = 500;
   const products: string[] = [];
 
   const sumOf = (amounts: readonly (number | undefined)[]): number =>
@@ -228,16 +230,29 @@ describe('the same profit by product, wilaya and ad', () => {
     const { rows, tiedToNoProduct } = await views.products({ ...AROUND_NOW, sort: 'profit' });
 
     expect(products.map((id) => rows.find(({ productId }) => productId === id)?.profit)).toEqual(PROFITS);
-    expect(tiedToNoProduct).toBe(NO_PRODUCT);
+    expect(tiedToNoProduct).toMatchObject({ profit: NO_PRODUCT, incomplete: false });
     expect(sumOf(rows.map(({ profit }) => profit)) + NO_PRODUCT).toBe(NET_BY_HAND);
   });
 
   it('stays the net profit when the shared costs are spread', async () => {
     const { rows, tiedToNoProduct } = await views.products({ ...AROUND_NOW, spread: 'true' });
 
-    expect(tiedToNoProduct).toBe(0);
+    expect(tiedToNoProduct.profit).toBe(0);
     expect(sumOf(rows.map(({ profit }) => profit))).toBe(NET_BY_HAND);
   });
+
+  it.each(['the business', 'its store', 'the shared costs spread'])(
+    'collects what the report does, the delivery that credit paid in the row of no product: %s',
+    async (what) => {
+      const range = { ...AROUND_NOW, ...(what === 'its store' && { storeId: a().stores[0].id }) };
+      const spread = String(what === 'the shared costs spread');
+      const { rows, tiedToNoProduct } = await views.products({ ...range, spread });
+
+      expect(products.map((id) => rows.find(({ productId }) => productId === id)?.collected)).toEqual(COLLECTED);
+      expect(tiedToNoProduct.collected).toBe(DELIVERY_PAID_BY_CREDIT);
+      expect(groupIn(await report(range), 'collected')?.amount).toBe(sumOf(COLLECTED) + DELIVERY_PAID_BY_CREDIT);
+    },
+  );
 
   it('is that of each wilaya and each ad of a product', async () => {
     const [shirt = '', shoes = ''] = products;

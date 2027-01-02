@@ -30,9 +30,15 @@ export function figuresKit(sql: Parameters<typeof overRows>[0], storeId: string 
     products: (rows: GivenRows, isSpread = false) => read(PRODUCT_FIGURES_SQL, rows, isSpread),
     wilayas: (rows: GivenRows, productId: string) => read(WILAYA_FIGURES_SQL, rows, productId),
     ads: (rows: GivenRows, productId: string) => read(AD_FIGURES_SQL, rows, productId),
-    net: async (rows: GivenRows): Promise<number> => {
-      const report = await overRows(sql)<{ amount: string; isShared: boolean }>(REPORT_ROWS_SQL, range, rows);
-      return report.filter(({ isShared }) => !isShared).reduce((sum, { amount }) => sum + Number(amount), 0);
+    report: async (rows: GivenRows): Promise<Readonly<Record<'profit' | 'collected', number>>> => {
+      const all = await overRows(sql)<{ line: string; amount: string; isShared: boolean }>(
+        REPORT_ROWS_SQL,
+        range,
+        rows,
+      );
+      const own = all.filter(({ isShared }) => !isShared);
+      const sumOf = (lines: typeof own): number => lines.reduce((sum, { amount }) => sum + Number(amount), 0);
+      return { profit: sumOf(own), collected: sumOf(own.filter(({ line }) => line === 'goods')) };
     },
   };
 }

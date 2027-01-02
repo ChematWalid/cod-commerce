@@ -13,7 +13,7 @@ const COLLECTED_AT = collectedAtSql('o');
 const CREDIT = creditSplitSql('o');
 const ROW = { storeId: 'used."storeId"', codOrderId: 'used.id', day: 'used.day' } as const;
 
-/** Rows, like those of profit, of the paid credit each exchange delivered between two instants used: taken from the goods it replaced and given to its own, together 0 (D6437). */
+/** Rows, like those of profit, of the paid credit each exchange delivered between two instants used: taken from the goods it replaced and given to its own goods and delivery; what paid delivery stays collected for no product, so that each line adds up to 0 (D6437). */
 export const creditMovesSql = (parameters: ProfitParameters): string => `
   WITH used AS (
     SELECT o."storeId", o.id, ${businessDaySql(COLLECTED_AT)} AS day, ${CREDIT.goods} AS goods,
@@ -30,4 +30,10 @@ export const creditMovesSql = (parameters: ProfitParameters): string => `
   FROM used
   UNION ALL
   ${profitRowSql({ line: 'delivery-charged', ...ROW, amount: 'used.delivery', splitBy: 'ordered' })}
-  FROM used`;
+  FROM used
+  UNION ALL
+  ${profitRowSql({ line: 'goods', ...ROW, amount: 'used.delivery' })}
+  FROM used WHERE used.delivery <> 0
+  UNION ALL
+  ${profitRowSql({ line: 'delivery-charged', ...ROW, amount: '-used.delivery' })}
+  FROM used WHERE used.delivery <> 0`;

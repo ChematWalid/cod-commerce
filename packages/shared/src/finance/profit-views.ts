@@ -49,11 +49,18 @@ export interface ProductProfitView extends Sold {
   readonly incomplete?: boolean;
 }
 
-/** Products of a range; `tiedToNoProduct`, only for who may see buy prices, and the profit of all products are the net profit. */
+/** What no product of a range carries; it collected what the credit of exchanges paid for delivery. `profit` and `incomplete` only for who may see buy prices. */
+export interface TiedToNoProductView {
+  readonly collected: number;
+  readonly profit?: number;
+  readonly incomplete?: boolean;
+}
+
+/** Products of a range; all of them and `tiedToNoProduct` add up to what the report collected and to its net profit. */
 export interface ProductProfitsView {
   readonly rows: readonly ProductProfitView[];
   readonly nextCursor: string | null;
-  readonly tiedToNoProduct?: number;
+  readonly tiedToNoProduct: TiedToNoProductView;
 }
 
 /** What one product earned in one wilaya, before ads. */

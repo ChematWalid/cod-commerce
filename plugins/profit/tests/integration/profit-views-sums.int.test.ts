@@ -13,11 +13,13 @@ const SCOPES = [null, STORE, OTHER_STORE];
 
 async function gapsIn(rows: GivenRows, storeId: string | null): Promise<string[]> {
   const views = figuresKit(kit.sql, storeId);
-  const net = await views.net(rows);
+  const report = await views.report(rows);
   const products = await views.products(rows);
   const spread = await views.products(rows, true);
-  const gaps = [products, spread].flatMap((view, index) =>
-    sumIn(view, 'profit') === net ? [] : [`${String(storeId)}: ${index === 0 ? 'plain' : 'spread'}`],
+  const gaps = Object.entries({ plain: products, spread }).flatMap(([view, rowsOfView]) =>
+    (['profit', 'collected'] as const)
+      .filter((figure) => sumIn(rowsOfView, figure) !== report[figure])
+      .map((figure) => `${String(storeId)}: ${view}, ${figure}`),
   );
   for (const productId of PRODUCTS.map(String)) {
     const own = products.filter(({ key }) => key === productId);
@@ -31,7 +33,7 @@ async function gapsIn(rows: GivenRows, storeId: string | null): Promise<string[]
 }
 
 describe('the views of the profit', { timeout: TIMEOUT_MS }, () => {
-  it('add up, over random histories: products to the net profit, wilayas and ads to their product', async () => {
+  it('add up, over random histories: products to the net profit and to what was collected, wilayas and ads to their product', async () => {
     const upTo = sameNumbers(6_407);
     const gaps: string[] = [];
     for (let history = 0; history < HISTORIES; history += 1) {

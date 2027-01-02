@@ -17,7 +17,7 @@ const VIEW: PermissionKey = 'finance.profit.view';
 const DAY = '2026-12-10T10:00:00Z';
 const DELIVERED = `status = 'Delivered', "dispatchedAt" = "createdAt", "deliveredAt" = '${DAY}'`;
 const MONEY = [
-  ...['profit', 'perDelivered', 'incomplete', 'tiedToNoProduct', 'profitBeforeAds', 'withoutOrder'],
+  ...['profit', 'perDelivered', 'incomplete', 'profitBeforeAds', 'withoutOrder'],
   ...['profitAfterAds', 'adCost', 'costPerOrder', 'breakEven'],
 ];
 const own: string[] = [];

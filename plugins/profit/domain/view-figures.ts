@@ -15,17 +15,16 @@ export const profitBeforeAdsOf = ({ profit, adCost }: Pick<ViewFigures, 'profit'
 
 export interface SplitFigures {
   readonly inside: readonly ViewFigures[];
-  readonly outside: Pick<ViewFigures, 'profit' | 'adCost'>;
+  readonly outside: Pick<ViewFigures, 'profit' | 'collected' | 'adCost' | 'isIncomplete'>;
 }
 
-const NOTHING = { profit: 0, adCost: null };
+const NOTHING = { profit: 0, collected: 0, adCost: null, isIncomplete: false };
 
 export const splitOf = (figures: readonly ViewFigures[]): SplitFigures => ({
   inside: figures.filter(({ isOutside }) => !isOutside),
   outside: figures.find(({ isOutside }) => isOutside) ?? NOTHING,
 });
 
-/** The most each placed order may cost in ads before the product loses money; null while none was placed (D6427). */
 export function breakEvenOf({ inside, outside }: SplitFigures): number | null {
   const placed = inside.reduce((sum, row) => sum + row.placed, 0);
   const beforeAds = [...inside, outside].reduce((sum, row) => sum + profitBeforeAdsOf(row), 0);

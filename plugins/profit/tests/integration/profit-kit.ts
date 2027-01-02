@@ -169,6 +169,13 @@ export function profitKit(snowflakeWorkerId: number): ProfitKit {
       [orderId, restocked + missing],
     );
     await kit.sql(
+      `INSERT INTO return_record_line (id, "businessId", "storeId", "returnId", "variantId", "restockQty",
+           "damagedQty", "missingQty")
+         SELECT id, "businessId", "storeId", "codOrderId", "variantId", $2::int, 0, $3::int
+         FROM cod_order_item WHERE "codOrderId" = $1`,
+      [orderId, restocked, missing],
+    );
+    await kit.sql(
       `INSERT INTO goods_back (id, "businessId", "storeId", "codOrderId", "variantId", "returnId", "restockedQty",
            "missingQty", "missingSince", "reversedAt")
          SELECT id, "businessId", "storeId", "codOrderId", "variantId", "codOrderId", $2::int, $3::int,

@@ -42,7 +42,10 @@ export class ProductProfitsService {
           ...(seesBuyPrices && moneyOf(row)),
         })),
         next,
-        ...(seesBuyPrices && { tiedToNoProduct: outside.profit }),
+        tiedToNoProduct: {
+          collected: outside.collected,
+          ...(seesBuyPrices && { profit: outside.profit, incomplete: outside.isIncomplete }),
+        },
       };
     });
   }
