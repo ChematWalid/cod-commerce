@@ -38,7 +38,7 @@ describe('an exchange whose delivery is corrected', { timeout: TEST_TIMEOUT_MS }
     const returnId = open?.id ?? '';
     const goods = await kit.goodsOf(original.codOrderId);
     const came = { ...goods, totalQuantity: 1, damageQuantity: 0 };
-    expect((await kit.processReturn(returnId, { products: [came] })).status).toBe(200);
+    expect((await kit.processReturn(first.order.codOrderId, { products: [came] })).status).toBe(200);
     const second = await exchangedOne(original, 'returned');
     const before = await currentOf(original);
 
