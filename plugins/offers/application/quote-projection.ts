@@ -57,3 +57,11 @@ export function orderFieldsOf({ priced, buyerOrdersBefore }: EvaluatedCart): Ord
     buyerOrdersBefore,
   };
 }
+
+/** The engine's pricing of a cart and the quote the buyer gets. */
+export interface PricedCart {
+  readonly priced: PricedQuote;
+  readonly quote: Quote;
+}
+
+export const quoteOfChange = ({ priced, refusedLines }: EvaluatedCart): Quote => unsignedQuoteOf(priced, refusedLines);

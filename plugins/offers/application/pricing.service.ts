@@ -1,5 +1,5 @@
-import type { AddonPlacement, Quote, QuoteRequest, QuoteRequestInput } from '@cod/shared';
-import { hasDeliveryPrice, shippingAgreed } from '../domain/agreed-delivery';
+import type { AddonPlacement, AgreedDelivery, AgreedGoods, Quote, QuoteRequest, QuoteRequestInput } from '@cod/shared';
+import { hasDeliveryPrice, NO_AGREED_DELIVERY, shippingAgreed } from '../domain/agreed-delivery';
 import type { BuyerHistoryMode } from '../domain/buyer-history-mode';
 import type { PricingCart } from '../domain/cart';
 import { MS_PER_SECOND } from '../domain/constants';
@@ -8,7 +8,6 @@ import { mergeLines } from '../domain/engine/merge-lines';
 import { asNewBuyer } from '../domain/engine/new-buyer';
 import { type OrderRelease, type OrderUsage, releaseOrderUsage } from '../domain/engine/order-usage';
 import { priceCart } from '../domain/engine/pipeline';
-import type { PricedQuote } from '../domain/engine/priced-quote';
 import { NoActiveStoreError } from '../domain/errors';
 import { NOTHING_HELD } from '../domain/kept-lines';
 import type { AcceptedContents } from '../domain/pack-contents';
@@ -19,17 +18,18 @@ import type { PricingSignalsPort } from '../domain/ports/pricing-signals.port';
 import type { PricingSnapshotSource } from '../domain/ports/pricing-snapshot-source.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { QuoteVerification } from '../domain/token/quote-token';
-import { type Evaluation, NO_AGREED_DELIVERY } from './cart-evaluation';
-import { lineProblemsOf, refusedLinesOf } from './line-problems';
+import { type ContentsCheck, lineProblemsOf, refusedLinesOf } from './line-problems';
 import { type AnsweredCart, packLineAnswersOf } from './pack-line-answers';
 import type { RepriceInput, RepriceResult } from './order-change';
-import { parseOrderUsage, parseStoredTotal } from './order-usage.schema';
+import { parseOrderUsage, parseStoredTotal, releaseOf } from './order-usage.schema';
 import {
   deliveryOf,
   type EvaluatedCart,
   hasPriceToday,
   orderFieldsOf,
+  type PricedCart,
   publicQuoteOf,
+  quoteOfChange,
   unsignedQuoteOf,
 } from './quote-projection';
 import { parseRequest, tokenCartOf } from './quoted-request';
@@ -89,19 +89,14 @@ export const PUBLIC_QUOTE_OPTIONS: ScopedQuoteOptions = {
   stockCheck: 'checked',
 };
 
-/** What a scoped quote gives back: an existing order's own uses, with its own buyer (the cart is the order's). */
-function releaseOf({ orderUsage }: ScopedQuoteOptions): OrderRelease | null {
-  if (orderUsage === undefined) return null;
-  return { ...parseOrderUsage(orderUsage), ownBuyer: true };
+/** How a cart is evaluated: the quote's add-on placement and, when re-pricing an order, its own uses (D2427). */
+interface Evaluation {
+  readonly options: ScopedQuoteOptions;
+  readonly release: OrderRelease | null;
+  readonly contents: ContentsCheck['contents'];
+  readonly held: AgreedGoods;
+  readonly delivery: AgreedDelivery | null;
 }
-
-/** The engine's pricing of a cart and the quote the buyer gets. */
-interface PricedCart {
-  readonly priced: PricedQuote;
-  readonly quote: Quote;
-}
-
-const quoteOfChange = ({ priced, refusedLines }: EvaluatedCart): Quote => unsignedQuoteOf(priced, refusedLines);
 
 /**
  * Prices carts of a store into signed quotes, verifies quote tokens and prices order changes (ADR 0004, D2408). Each

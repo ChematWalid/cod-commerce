@@ -1,5 +1,7 @@
-import type { AgreedDelivery } from '@cod/shared';
+import type { AgreedDeliveries, AgreedDelivery } from '@cod/shared';
 import type { ShippingQuoteResult } from './snapshot';
+
+export const NO_AGREED_DELIVERY: AgreedDeliveries = { current: null, next: null };
 
 export const shippingAgreed = (today: ShippingQuoteResult, agreed: AgreedDelivery | null): ShippingQuoteResult =>
   today.resolved || agreed === null
