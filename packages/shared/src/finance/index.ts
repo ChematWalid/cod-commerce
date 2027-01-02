@@ -3,6 +3,7 @@ export * from './amount-text';
 export * from './charges';
 export * from './collections';
 export * from './compensations';
+export * from './cost-products';
 export * from './costs';
 export * from './currencies';
 export * from './due-days';

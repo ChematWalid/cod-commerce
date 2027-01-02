@@ -46,6 +46,9 @@ another store's or business's product is left out.
 `ProductNamesReader.of(scope, productIds)` answers the names of the business's own products, deleted ones too, for the
 profit views; another business's product is left out, so it also says whether a product is the business's.
 
+`StoreProductsReader.page(scope, { storeId, search, after, limit })` answers id, name and store of the products of a
+business's open stores, newest first, for finance's search; deleted products and archived stores are left out.
+
 ### What a pack allows (P6.S7, D6711-D6713)
 
 `catalog_pack_option` holds one row per pack variant and position, by id; catalog-packs hands the rows over in

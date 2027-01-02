@@ -17,6 +17,10 @@ export interface FactsPageQuery {
 const nameOf = (table: string, baseId: string): string =>
   `(SELECT t."name" FROM "${table}" t WHERE t."baseId" = ${baseId} ORDER BY (t."languageCode" = $2) DESC, t."id" LIMIT 1)`;
 
+const nameHolds = (pattern: string): string =>
+  `(${pattern}::text IS NULL OR EXISTS (SELECT 1 FROM "product_translation" t
+    WHERE t."baseId" = p."id" AND t."name" ILIKE ${pattern}::text ESCAPE '\\'))`;
+
 /** The live products of the channel `$1` among the ids `$3`. */
 const PRODUCTS_SQL = `
 SELECT p."id"::text AS "productId", COALESCE(${nameOf('product_translation', 'p."id"')}, '') AS "title",
@@ -64,6 +68,17 @@ export interface ProductNameRow {
   readonly name: string;
 }
 
+export interface StoreProductRow extends ProductNameRow {
+  readonly channelId: number;
+}
+
+export interface StoreProductsQuery {
+  readonly channelIds: readonly number[];
+  readonly after: { readonly productId: CoreId; readonly channelId: number } | null;
+  readonly limit: number;
+  readonly search: string | null;
+}
+
 /** A live product's weight in grams, `null` when none is set. */
 export interface ProductWeightRow {
   readonly productId: CoreId;
@@ -104,10 +119,19 @@ SELECT p."id"::text AS "id"
 FROM "product" p
 JOIN "product_channels_channel" pc ON pc."productId" = p."id" AND pc."channelId" = $1
 WHERE p."deletedAt" IS NULL AND ($2::int IS NULL OR p."id" < $2::int)
-  AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM "product_translation" t
-    WHERE t."baseId" = p."id" AND t."name" ILIKE $3::text ESCAPE '\\'))
+  AND ${nameHolds('$3')}
 ORDER BY p."id" DESC
 LIMIT $4`;
+
+const STORE_PRODUCTS_SQL = `
+SELECT p."id"::text AS "productId", pc."channelId" AS "channelId",
+  COALESCE(${nameOf('product_translation', 'p."id"')}, '') AS "name"
+FROM "product" p
+JOIN "product_channels_channel" pc ON pc."productId" = p."id" AND pc."channelId" = ANY($1::int[])
+WHERE p."deletedAt" IS NULL AND ($3::int IS NULL OR (p."id", pc."channelId") < ($3::int, $4::int))
+  AND ${nameHolds('$5')}
+ORDER BY p."id" DESC, pc."channelId" DESC
+LIMIT $6`;
 
 /** Every distinct option name and value of the channel's live products, in the order first created. */
 const OPTIONS_SQL = `
@@ -158,11 +182,12 @@ interface VariantRow {
 
 /** `%`, `_` and the escape itself match only themselves in a `LIKE` pattern. */
 const likePattern = (text: string): string => `%${text.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+const patternOf = (search: string | null): string | null => (search === null ? null : likePattern(search));
 
 /**
  * The batched, read-only product facts reads (reviewed `RAW_DATA_ACCESS_FILES` entry, P2.S3 D2308): Vendure's product,
  * variant, price and option tables, which hold no tenant column, joined to the context's channel and without deleted
- * rows; only `names` reads the channels it is given, deleted products too. Vendure's services read one product at a time with every relation (N+1) and have no keyset page or
+ * rows; only `names` and `inStores` read the channels they are given, and `names` deleted products too. Vendure's services read one product at a time with every relation (N+1) and have no keyset page or
  * store-wide option list. Each method is one statement in the transaction `ctx` carries; the caller has checked that
  * the channel is its store's, and passes only parsed ids, so no input reaches Postgres unchecked.
  */
@@ -189,7 +214,7 @@ export class VendureProductFactsQuery {
 
   /** At most `limit` live product ids of the context's channel below `after`, newest first. */
   async pageIds(ctx: RequestContext, { after, limit, search }: FactsPageQuery): Promise<readonly CoreId[]> {
-    const pattern = search === null ? null : likePattern(search);
+    const pattern = patternOf(search);
     const rows = await this.run<{ id: string }>(ctx, PAGE_SQL, [after, pattern, limit]);
     return rows.map((row) => toCoreId(row.id));
   }
@@ -219,6 +244,15 @@ export class VendureProductFactsQuery {
   ): Promise<readonly ProductNameRow[]> {
     const repository = this.connection.getRepository(ctx, Product);
     return repository.query<ProductNameRow[]>(NAMES_SQL, [[...channelIds], this.language(ctx), [...ids]]);
+  }
+
+  inStores(
+    ctx: RequestContext,
+    { channelIds, after, limit, search }: StoreProductsQuery,
+  ): Promise<readonly StoreProductRow[]> {
+    const position = [after?.productId ?? null, after?.channelId ?? null];
+    const parameters = [[...channelIds], this.language(ctx), ...position, patternOf(search), limit];
+    return this.connection.getRepository(ctx, Product).query<StoreProductRow[]>(STORE_PRODUCTS_SQL, parameters);
   }
 
   /** Every distinct option name and value of the context's channel. */

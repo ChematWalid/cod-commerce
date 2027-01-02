@@ -42,6 +42,8 @@ const recordAdSpend = (named: Readonly<Record<string, string>>): CarrierCall =>
 
 const adsOfProduct = (productId: string): CarrierCall => ({ path: `${R.adsOfProduct}?productId=${productId}` });
 
+const costProducts = (storeId: string): CarrierCall => ({ path: `${R.costProducts}?storeId=${storeId}&limit=100` });
+
 const setRate = (named: Readonly<Record<string, string>> = {}): CarrierCall =>
   posting(R.exchangeRates, { currency: 'EUR', dzdPer100: 1, validFrom: SWEPT_DAY, ...named });
 
@@ -73,6 +75,19 @@ const byId = (
 const RIGHT_AMOUNT = { amount: 0, note: 'never spent' } as const;
 
 export const COST_SWEEP: readonly Route[] = [
+  {
+    method: 'GET',
+    route: R.costProducts,
+    call: ({ storeId }) => costProducts(storeId),
+    foreign: [
+      {
+        label: 'of their store',
+        call: (_own, { storeId }) => costProducts(storeId),
+        refusal: notFound(C.STORE_NOT_FOUND),
+      },
+    ],
+    secondStoreMember: NEEDS_EVERY_STORE,
+  },
   reading(R.expenses),
   writing('POST', R.expenses, ({ storeId, walletId }) => addExpense({ storeId, walletId }), inStoreFrom(addExpense)),
   writing('PATCH', R.expense, ({ expenseId, walletId }) => changeExpense(expenseId, walletId), [

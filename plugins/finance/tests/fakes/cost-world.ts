@@ -74,6 +74,7 @@ export function costWorld() {
       isInBusiness: (_scope, productId) => Promise.resolve([...productsOf.values()].flat().includes(productId)),
     },
     ads: { of: (_scope, productId) => Promise.resolve(ads.get(productId) ?? []) },
+    productSearch: { page: refused },
     expenses: {
       insert: (_tx, expense) => {
         const id = nextId();
