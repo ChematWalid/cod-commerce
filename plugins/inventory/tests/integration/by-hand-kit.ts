@@ -1,3 +1,4 @@
+import type { ParcelDoubtView } from '@cod/shared';
 import { expect } from 'vitest';
 import type { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import type { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
@@ -8,6 +9,17 @@ import { packStockKit } from './pack-stock-kit';
 export const GONE = { answer: 'handledByHand', areGoodsBack: false } as const;
 export const BACK = { answer: 'handledByHand', areGoodsBack: true } as const;
 export const LOCK_ORDER_SQL = 'SELECT 1 FROM "order" WHERE id = $1 FOR UPDATE';
+
+export type Counted = ParcelDoubtView['countedSince'];
+
+export const said = (counted: Counted, ...wasBack: readonly boolean[]) => ({
+  ...BACK,
+  wereBackAtCount: wasBack.map((was, index) => ({
+    variantId: counted[index]?.variantId,
+    countedAt: counted[index]?.countedAt,
+    wasBack: was,
+  })),
+});
 
 type Product = Pick<LostParcel, 'variantId' | 'itemId'>;
 type Answering = FoundCountKit['doubts']['settle'];
@@ -24,6 +36,7 @@ interface FoundParcel extends Pick<LostParcel, 'order' | 'parcelId'> {
 interface ByHandKit {
   readonly counting: FoundCountKit;
   readonly deleted: (variantId: string) => Promise<unknown>;
+  readonly countedSince: (parcel: Pick<LostParcel, 'order'>) => Promise<Counted>;
   readonly foundWithADeletedProduct: (
     title: string,
     ...counts: readonly (number | undefined)[]
@@ -41,6 +54,9 @@ export function byHandKit(
 
   const deleted = (variantId: string) =>
     kit.sql('UPDATE product_variant SET "deletedAt" = now() WHERE id = $1', [variantId]);
+
+  const countedSince = async ({ order }: Pick<LostParcel, 'order'>): Promise<Counted> =>
+    ((await found.doubtsOf(order)) as unknown as readonly ParcelDoubtView[])[0]?.countedSince ?? [];
 
   async function tenOf(title: string): Promise<Product> {
     const variantId = await kit.aProduct(title);
@@ -81,5 +97,5 @@ export function byHandKit(
     return { order, parcelId, accountId, numberAtCarrier, kept, gone, answer, expectShelves };
   }
 
-  return { counting, deleted, foundWithADeletedProduct };
+  return { counting, deleted, countedSince, foundWithADeletedProduct };
 }

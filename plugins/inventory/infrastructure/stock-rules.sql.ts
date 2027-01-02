@@ -1,5 +1,5 @@
 const SELLABLE = 'level."stockOnHand" - level."stockAllocated"';
-const HOLDS_UNITS = '(level."stockOnHand" > 0 OR item."damagedQty" > 0)';
+const HOLDS_UNITS = '(level."stockOnHand" <> 0 OR item."damagedQty" > 0)';
 
 export const IS_REMOVED = 'variant."deletedAt" IS NOT NULL';
 export const HAS_OTHER_OPTIONS = `EXISTS (SELECT 1 FROM product_variant other

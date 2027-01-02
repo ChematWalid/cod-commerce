@@ -2,7 +2,7 @@ import { ACTIVITY_ACTIONS, type AdjustStockBody } from '@cod/shared';
 import {
   assertReceivedIfPaid,
   assertShelfHolds,
-  assertTakesUnitsOnly,
+  assertBringsNoNewUnits,
   movementsOfAdjustment,
 } from '../domain/adjustment';
 import type { StockCaller, StockDeskPorts, StockRequest } from '../domain/ports/stock-desk.port';
@@ -22,7 +22,7 @@ export class AdjustStockService {
     if (await isRepeated(this.ports, caller, request)) return;
     const counted = await lockKeptItem(this.ports, caller, itemId);
     const { variant } = counted;
-    if (variant.isRemoved) assertTakesUnitsOnly(adjustment);
+    if (variant.isRemoved) assertBringsNoNewUnits(adjustment);
     const { note = null, isAlreadyPaid, shipments: answers } = adjustment;
     const { id: locationId } = await this.ports.places.openAt(caller, adjustment.locationId);
     const units = await this.ports.places.unitsAt(caller, [variant.variantId], locationId);

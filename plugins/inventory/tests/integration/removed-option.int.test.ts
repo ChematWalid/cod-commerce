@@ -51,10 +51,10 @@ describe('an option that was removed from its product', { timeout: TEST_TIMEOUT_
     expect(rows.map(([variantId]) => variantId)).toEqual(['variant_id']);
   });
 
-  it('takes no units in and keeps counting', async () => {
+  it('takes no new units in and keeps counting', async () => {
     const answers = [
       await stock.add(shirt.id, { quantity: 1 }),
-      await stock.adjust(shirt.id, { delta: 1, reason: 'correction' }),
+      await stock.adjust(shirt.id, { delta: 1, reason: 'received' }),
       await stock.stop(shirt.id),
     ];
 
@@ -82,6 +82,20 @@ describe('an option that was removed from its product', { timeout: TEST_TIMEOUT_
     expect(answer.status, answer.text).toBe(200);
     expect(await rowOf(shirt.variantId)).toBeUndefined();
     expect((await reads.summary()).onShelf.units).toBe(0);
+  });
+
+  it('stays in the list below 0, until a correction brings it back to 0', async () => {
+    const { variantId, itemId } = await kit.counted('Short');
+    await kit.sellWhenOut(variantId, true);
+    await kit.sentAndHeard(variantId, 7);
+    await removePastTheGuard(variantId);
+
+    const before = await rowOf(variantId);
+    const answer = await stock.adjust(itemId, { delta: 2, reason: 'correction' });
+
+    expect(before).toMatchObject({ isRemoved: true, onHand: -2, sellable: 0 });
+    expect(answer.status, answer.text).toBe(200);
+    expect(await rowOf(variantId)).toBeUndefined();
   });
 
   it('comes back to the list with the 1 unit a buyer returns long after, at its value of 900', async () => {

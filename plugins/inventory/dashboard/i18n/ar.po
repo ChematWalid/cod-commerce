@@ -1113,7 +1113,7 @@ msgstr "ليس للباقة مخزون خاص بها. عدّ المنتجات ا
 
 #. js-lingui-explicit-id
 msgid "inventory.code-option-removed"
-msgstr "أُزيل هذا الخيار من منتجه. يمكنك فقط إخراج وحداته."
+msgstr "أُزيل هذا الخيار من منتجه. لا يمكن إلا تصحيح وحداته أو شطبها أو نقلها إلى خيار آخر."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-not-enough-on-shelf"
