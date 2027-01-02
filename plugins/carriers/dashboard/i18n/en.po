@@ -73,7 +73,7 @@ msgstr "It was never sent"
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-never-sent-hint"
-msgstr "Check with the delivery company first. Products counted in the meantime keep the number counted; the others go back into stock, unless another parcel of this order has them. The order can then be changed, cancelled or sent again."
+msgstr "Check with the delivery company first. Products counted in the meantime keep that number, and the others go back into stock. Units that another parcel of this order has stay off. The order can then be changed, cancelled or sent again."
 
 #. js-lingui-explicit-id
 msgid "carriers.doubt-never-sent-title"

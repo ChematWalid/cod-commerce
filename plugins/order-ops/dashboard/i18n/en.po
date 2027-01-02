@@ -2037,7 +2037,7 @@ msgstr "Keep order"
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-never-sent-hint"
-msgstr "{count, plural, one {The parcel is saved as never sent.} other {The parcels are saved as never sent.}} Products counted in the meantime keep the number counted; the others go back into stock, unless another parcel of this order has them."
+msgstr "{count, plural, one {The parcel is saved as never sent.} other {The parcels are saved as never sent.}} Products counted in the meantime keep that number, and the others go back into stock."
 
 #. js-lingui-explicit-id
 msgid "order-ops.cancel-order-confirm"
