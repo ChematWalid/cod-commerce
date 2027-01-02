@@ -1752,6 +1752,9 @@ importers:
       '@cod/plugin-carriers':
         specifier: workspace:*
         version: link:../carriers
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
       '@cod/plugin-inventory':
         specifier: workspace:*
         version: link:../inventory
@@ -1764,6 +1767,9 @@ importers:
       '@cod/plugin-order-ops':
         specifier: workspace:*
         version: link:../order-ops
+      '@cod/plugin-platform-jobs':
+        specifier: workspace:*
+        version: link:../platform-jobs
       '@cod/plugin-platform-outbox':
         specifier: workspace:*
         version: link:../platform-outbox
@@ -1779,6 +1785,9 @@ importers:
       '@cod/plugin-returns':
         specifier: workspace:*
         version: link:../returns
+      '@cod/plugin-team':
+        specifier: workspace:*
+        version: link:../team
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy

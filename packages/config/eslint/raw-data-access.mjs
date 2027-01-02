@@ -233,6 +233,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // status, time; never the orders); every write after it goes through TenantRepository in that business's scope
   // (P5.S2, D5217).
   '**/plugins/tracking/infrastructure/labels/label-job.scan.ts',
+  // Reads `expense` across businesses for the daily task that books what falls due, by the partial index `expense_due`:
+  // ids and the schedule only; every write after it runs in that business's scope (P6.S4, D6413).
+  '**/plugins/finance/infrastructure/costs/due-expense.scan.ts',
   // Vendure's variant-channel row, which holds no tenant column: whether one variant is on the caller's channel (D6103).
   '**/plugins/tenancy/infrastructure/platform-stock-strategy.ts',
 ];

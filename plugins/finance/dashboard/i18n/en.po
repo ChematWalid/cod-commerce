@@ -148,6 +148,10 @@ msgid "finance.outlook-empty"
 msgstr "Nothing falls due yet. Add your rent and salaries to see what your cash must cover."
 
 #. js-lingui-explicit-id
+msgid "finance.outlook-without-wallet"
+msgstr "{amount} of costs have no wallet and are not counted."
+
+#. js-lingui-explicit-id
 msgid "finance.go-to-costs"
 msgstr "Go to Costs"
 
@@ -550,6 +554,30 @@ msgstr "Compensation for a lost parcel"
 #. js-lingui-explicit-id
 msgid "finance.type-carrier-compensation-returned"
 msgstr "Compensation given back"
+
+#. js-lingui-explicit-id
+msgid "finance.type-expense"
+msgstr "Cost paid"
+
+#. js-lingui-explicit-id
+msgid "finance.type-expense-correction"
+msgstr "Cost corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.type-ad-spend"
+msgstr "Ad spend"
+
+#. js-lingui-explicit-id
+msgid "finance.type-ad-spend-correction"
+msgstr "Ad spend corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.type-salary"
+msgstr "Salaries paid"
+
+#. js-lingui-explicit-id
+msgid "finance.type-salary-correction"
+msgstr "Salary corrected"
 
 #. js-lingui-explicit-id
 msgid "finance.type-undo"
@@ -1430,6 +1458,58 @@ msgstr "Part of this payment was already given back or kept. Correct that entry 
 #. js-lingui-explicit-id
 msgid "finance.code-correction-above-entry"
 msgstr "You can't take off more than this entry still holds."
+
+#. js-lingui-explicit-id
+msgid "finance.code-store-not-found"
+msgstr "This store was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-product-not-found"
+msgstr "This product was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-product-of-another-store"
+msgstr "This product isn't in the store you chose. Choose its store, or another product."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-not-found"
+msgstr "This cost was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-entry-not-found"
+msgstr "This amount was not found among the recorded costs."
+
+#. js-lingui-explicit-id
+msgid "finance.code-own-salary"
+msgstr "You can't correct your own salary. Ask someone else who may."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-start-too-old"
+msgstr "A cost can start at most one year back. Choose a later day."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-day-out-of-range"
+msgstr "Choose a day while this cost runs, after the last payment already recorded for it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-stop-in-past"
+msgstr "Choose today or a later day."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-ended"
+msgstr "This cost has ended, so nothing of it is still to come. Add a new one instead."
+
+#. js-lingui-explicit-id
+msgid "finance.code-ad-spend-not-found"
+msgstr "This ad spend was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-ad-not-of-product"
+msgstr "No order of this product came from this ad. Choose another ad."
+
+#. js-lingui-explicit-id
+msgid "finance.code-rate-missing"
+msgstr "This currency has no exchange rate for that day. Set the rate first, then save again."
 
 #. js-lingui-explicit-id
 msgid "finance.code-idempotency-key-reused"

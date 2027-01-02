@@ -77,7 +77,7 @@ describe('the ledger list', () => {
     world.has(walletId, amount);
   }
   const page = (filter: LedgerFilter = {}, limit = 10) =>
-    new LedgerListService(world.ports).page(scope, filter, { limit });
+    new LedgerListService(world.ports).page(scope, filter, { limit }, true);
 
   it('adds up each currency on its own, over the filters and not the page', async () => {
     const { rows, totals } = await page({}, 1);
@@ -99,7 +99,7 @@ describe('the ledger list', () => {
   it('counts no wallet made while it was read, rather than fail on its money', async () => {
     const busy = new LedgerListService(withAWalletMadeAfterEachList(world));
 
-    const { totals } = await busy.page(scope, {}, { limit: 10 });
+    const { totals } = await busy.page(scope, {}, { limit: 10 }, true);
 
     expect(totals[0]).toMatchObject({ currency: 'DZD', in: '150' });
   });

@@ -1,5 +1,6 @@
 const DAY_MS = 86_400_000;
 const SECOND_MS = 1000;
+const ISO_MONTH_LENGTH = 'YYYY-MM'.length;
 const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
 const DATE_TIME_LENGTH = 'YYYY-MM-DDTHH:mm'.length;
 
@@ -39,6 +40,14 @@ export const dateTimeOf = (at: Date, timeZone: string): string => {
 /** The day (`YYYY-MM-DD`) that is `count` days after `day`. */
 export const daysAfter = (day: string, count: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS).toISOString().slice(0, ISO_DAY_LENGTH);
+
+/** The first and the last day of the month of `day`. */
+export const monthOf = (day: string): { readonly first: string; readonly last: string } => {
+  const month = day.slice(0, ISO_MONTH_LENGTH);
+  const [year, number] = month.split('-').map(Number) as [number, number];
+  const last = new Date(Date.UTC(year, number, 0)).toISOString().slice(0, ISO_DAY_LENGTH);
+  return { first: `${month}-01`, last };
+};
 
 /** A range of whole days in `timeZone`: from the start of `first`, and before the start of the day after `last`. */
 export interface DayRange {
