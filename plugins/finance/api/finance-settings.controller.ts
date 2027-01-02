@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { FINANCE_ROUTES as R, financeSettingsBodySchema, type FinanceSettingsView } from '@cod/shared';
 import { Body, Controller, Get, Put, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -10,7 +10,6 @@ import { keyedRequestOf } from './finance-request';
 import { FINANCE_KEYS_OF as K } from './permissions';
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter)
 export class FinanceSettingsController {
   constructor(

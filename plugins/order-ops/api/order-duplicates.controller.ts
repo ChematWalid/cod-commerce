@@ -1,5 +1,5 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { IDEMPOTENCY_KEY_HEADER } from '@cod/shared';
 import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -16,7 +16,6 @@ import { ORDER_OPS_PERMISSIONS as P } from './permissions';
  * `cod_order` id (ADR 0003); an order outside the stores where the caller holds the handler's permission is 404.
  */
 @Controller('orders')
-@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderDuplicatesController {
   constructor(private readonly duplicates: OrderDuplicates) {}

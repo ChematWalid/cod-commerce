@@ -1,4 +1,4 @@
-import { requireAnyPermission, RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   exchangeRateBodySchema,
   exchangeRatesQuerySchema,
@@ -21,7 +21,6 @@ import { requireRightBy } from './cost-rights';
 import { recordersOf } from './recorders';
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter)
 export class ExchangeRatesController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator

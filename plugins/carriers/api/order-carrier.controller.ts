@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { ORDER_CARRIER_ROUTE, orderCarrierUpdateSchema } from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Param, Patch, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -9,7 +9,6 @@ import { parseBody } from './request-body';
 
 /** The carrier one order will be dispatched with, over REST (ADR 0017). */
 @Controller()
-@RequireJson()
 @UseFilters(CarriersRestErrorFilter)
 export class OrderCarrierController {
   constructor(private readonly orders: OrderCarrierService<RequestContext>) {}

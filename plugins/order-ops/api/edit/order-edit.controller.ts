@@ -1,5 +1,5 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
-import { requireAnyPermission, RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import type { OrderContactEdit, OrderEditPreview } from '@cod/shared';
 import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -12,7 +12,6 @@ import { OrderEdits } from './order-edits';
  * saw. `:id` is the public `cod_order` id (ADR 0003).
  */
 @Controller('orders')
-@RequireJson()
 @UseFilters(OrderOpsRestErrorFilter)
 export class OrderEditController {
   constructor(private readonly edits: OrderEdits) {}

@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   createLocationBodySchema,
   IDEMPOTENCY_KEY_HEADER,
@@ -19,7 +19,6 @@ import { StockDesk } from '../stock-desk';
 import { stockRequestOf } from '../stock-request';
 
 @Controller()
-@RequireJson()
 @UseFilters(InventoryRestErrorFilter)
 export class LocationsController {
   constructor(

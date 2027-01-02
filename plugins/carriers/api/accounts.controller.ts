@@ -1,5 +1,5 @@
 import { RateLimitedFilter } from '@cod/plugin-rate-limit';
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type CarrierAccountDetails,
   carrierAccountCreateSchema,
@@ -37,7 +37,6 @@ import { parseBody, scopeOf } from './request-body';
  * credential's value. Another business's account id is 404.
  */
 @Controller()
-@RequireJson()
 @UseFilters(CarriersRestErrorFilter, RateLimitedFilter)
 export class CarrierAccountsController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator

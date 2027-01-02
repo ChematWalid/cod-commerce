@@ -1,4 +1,4 @@
-import { requireAnyPermission, RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   compensationAmountBodySchema,
   compensationEntryKindSchema,
@@ -37,7 +37,6 @@ interface Asked {
 }
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter)
 export class CompensationsController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator

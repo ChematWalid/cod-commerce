@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   bookedCorrectionBodySchema,
   FINANCE_ROUTES as R,
@@ -22,7 +22,6 @@ import { postedView } from '../posted-view';
 import { recordersOf } from './recorders';
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter)
 export class SalariesController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator

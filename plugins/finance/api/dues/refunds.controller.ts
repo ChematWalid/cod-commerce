@@ -1,4 +1,4 @@
-import { requireAnyPermission, RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   FINANCE_ROUTES as R,
   type PostedView,
@@ -26,7 +26,6 @@ import { FINANCE_KEYS_OF as K, KEY_OF_REFUND_ENTRY } from '../permissions';
 const targetOf = (refundId: string): string => `refund-entry:${refundId}`;
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter)
 export class RefundsController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator

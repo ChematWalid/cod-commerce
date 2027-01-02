@@ -1,5 +1,5 @@
 import { RateLimitedError, RateLimitedFilter, RateLimiter } from '@cod/plugin-rate-limit';
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { tenantOf } from '@cod/plugin-tenancy';
 import {
   idSchema,
@@ -20,7 +20,6 @@ const LABELS_POLICY = 'parcel-labels-business';
 
 /** The parcels' labels as one PDF a worker makes (D5217); each order needs the permission on its own store (D5216). */
 @Controller()
-@RequireJson()
 @UseFilters(TrackingRestErrorFilter, RateLimitedFilter)
 export class LabelsController {
   constructor(

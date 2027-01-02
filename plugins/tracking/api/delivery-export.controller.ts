@@ -1,5 +1,5 @@
 import { RateLimitedFilter } from '@cod/plugin-rate-limit';
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type OrderExportView,
   TRACKING_ERROR_CODES,
@@ -16,7 +16,6 @@ import { TrackingQueries } from './tracking-queries';
 
 /** The deliveries export (D5205) over order-ops' export job; it is read back with `GET /orders/exports/:id`. */
 @Controller()
-@RequireJson()
 @UseFilters(TrackingRestErrorFilter, RateLimitedFilter)
 export class DeliveryExportController {
   constructor(

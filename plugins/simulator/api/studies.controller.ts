@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   IDEMPOTENCY_KEY_HEADER,
   idempotencyKeySchema,
@@ -36,7 +36,6 @@ const studyKeyOf = (key: unknown): string => {
 };
 
 @Controller()
-@RequireJson()
 @UseFilters(SimulatorRestErrorFilter)
 export class StudiesController {
   constructor(

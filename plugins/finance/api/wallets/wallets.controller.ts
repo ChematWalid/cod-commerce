@@ -1,4 +1,4 @@
-import { requireAnyPermission, RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   createWalletBodySchema,
   FINANCE_ROUTES as R,
@@ -20,7 +20,6 @@ import { keyedRequestOf, walletIdOf } from '../finance-request';
 import { FINANCE_KEYS_OF as K, NAMES_A_WALLET, SEES_BALANCES } from '../permissions';
 
 @Controller()
-@RequireJson()
 @UseFilters(FinanceRestErrorFilter)
 export class WalletsController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator

@@ -1,4 +1,4 @@
-import { requireAnyPermission, RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   addStockBatchBodySchema,
   addStockBodySchema,
@@ -36,7 +36,6 @@ import { StockDesk } from './stock-desk';
 import { stockRequestOf } from './stock-request';
 
 @Controller()
-@RequireJson()
 @UseFilters(InventoryRestErrorFilter)
 export class InventoryController {
   constructor(
