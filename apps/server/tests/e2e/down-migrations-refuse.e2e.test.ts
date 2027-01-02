@@ -14,6 +14,7 @@ const LOCATIONS = 1799600000000;
 const LOST_PLACES = 1799650000000;
 const COUNTS = 1799660000000;
 const SALARY_AND_FINANCE_KEYS = 1799900000011;
+const COUNT_DATES = 1800900000002;
 const [A, B] = ['7620000000000000100', '7620000000000000200'] as const;
 const SECOND_LOCATION = '7620000000000000201';
 const VARIANT = 900_042;
@@ -115,9 +116,25 @@ describe('going back past what was recorded', () => {
     await client.query('SET session_replication_role = origin');
   }
 
+  const setCounts = async (ofTheProduct: number, ofOneLocation: number): Promise<void> => {
+    await client.query('UPDATE "inventory_item" SET "lastWholeCount" = $1', [ofTheProduct]);
+    await client.query('UPDATE "shelf_count" SET "lastCount" = $1', [ofOneLocation]);
+  };
+
   it('keeps the counts of one location and the place of a loss, and drops what the way there makes again', async () => {
     await migrateUp(env);
     await plantACountAndALossOfStoreA();
+
+    for (const [ofTheProduct, ofOneLocation] of [
+      [1, 0],
+      [0, 2],
+    ] as const) {
+      await setCounts(ofTheProduct, ofOneLocation);
+      await expect(revertThrough(env, COUNT_DATES)).rejects.toThrow('Cannot revert CountDates1800900000002');
+    }
+    await setCounts(0, 0);
+    await revertThrough(env, COUNT_DATES);
+    await setCounts(1, 2);
 
     await expect(revertThrough(env, COUNTS)).rejects.toThrow('Cannot revert CountsPerLocation1799660000000');
     expect(await idsIn('shelf_count')).toEqual(['72']);
