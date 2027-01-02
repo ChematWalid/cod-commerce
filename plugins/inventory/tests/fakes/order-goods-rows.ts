@@ -47,6 +47,7 @@ export interface GoodsOrder {
   readonly hasNoFulfilment?: boolean;
   readonly hasNoGoodsOut?: boolean;
   readonly hasNoMoves?: boolean;
+  readonly outQty?: number;
   readonly storeId?: string;
   readonly endedAt?: string;
   readonly cash?: Readonly<Partial<Record<'total' | 'exchangeCredit' | 'returnedCash', number>>>;
@@ -110,7 +111,7 @@ const outOf = ({ order, id: codOrderId, scope }: Numbered) =>
     ? []
     : variantsIn(order).map((variantId) => ({
         ...{ ...scope, codOrderId, variantId, isCounted: true, unitCost: order.costs[variantId] ?? null },
-        outQty: order.isCancelled === true ? 0 : unitsOf(order, variantId),
+        outQty: order.outQty ?? (order.isCancelled === true ? 0 : unitsOf(order, variantId)),
       }));
 
 export const returnIdOf = (orderId: string, index = 0): string => `${orderId}5${String(index + 1)}`;
@@ -157,6 +158,10 @@ export function orderGoodsRows(orders: readonly GoodsOrder[], businessId: string
     parcel: numbered.map(({ order, id, scope }) => ({
       ...{ ...scope, id, codOrderId: id, state: 'dispatched' },
       fulfilmentId: order.hasNoFulfilment === true ? null : id,
+    })),
+    fulfillment: numbered.map(({ order, id }) => ({
+      id,
+      state: order.isCancelled === true ? 'Cancelled' : 'Delivered',
     })),
     goods_move: numbered.flatMap(movesOf),
     goods_out: numbered.flatMap(outOf),
