@@ -29,7 +29,7 @@ function desk() {
     );
   const correct = (id: string, amount: number, request = newRequest()) =>
     correcting.correct(CALLER, id, { amount, note: 'typed wrong' }, request);
-  return { ...world, walletId, record, setRate, correct };
+  return { ...world, walletId, spent, record, setRate, correct };
 }
 
 beforeEach(() => {
@@ -145,5 +145,26 @@ describe('setting an exchange rate', () => {
 
     expect(asked).toEqual([['edit', 'correct'], ['correct'], ['edit'], ['edit']]);
     expect(told).toMatchObject([{ currency: 'USD', validFrom: '2026-12-01' }]);
+  });
+
+  it('needs the right to correct for a past day as soon as money was spent in the currency (ruling 55)', async () => {
+    const { adSpends, spent, setRate } = desk();
+    const asked: (readonly CostRight[])[] = [];
+    adSpends.push({ ...spent, id: '1' });
+
+    await setRate('2026-12-01', asked);
+
+    expect(asked).toEqual([['correct']]);
+  });
+
+  it.each([
+    ['the first rate of its currency', [], '2027-01-10', ['edit', 'correct']],
+    ['a day before the first rate', ['2027-01-12'], '2027-01-10', ['correct']],
+    ['today, with a rate from tomorrow on', ['2027-01-16'], '2027-01-15', ['edit']],
+  ])('ad spend without a rate says who may set it: %s', async (_case, known, spentOn, setWithAnyOf) => {
+    const { record, setRate } = desk();
+    for (const day of known) await setRate(day);
+
+    await expect(record({ spentOn })).rejects.toMatchObject({ code: C.RATE_MISSING, details: { setWithAnyOf } });
   });
 });

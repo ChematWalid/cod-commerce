@@ -1924,6 +1924,10 @@ msgid "finance.rate-needed"
 msgstr "أدخل السعر بالأرقام، مثل 245.50."
 
 #. js-lingui-explicit-id
+msgid "finance.rate-not-yours"
+msgstr "سعر الصرف ليوم {day} غير محدَّد، ويتطلب تحديده صلاحية «{permission}»."
+
+#. js-lingui-explicit-id
 msgid "finance.rate-from-day"
 msgstr "السعر ابتداءً من {day}"
 

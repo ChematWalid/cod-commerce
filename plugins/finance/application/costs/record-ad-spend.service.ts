@@ -6,6 +6,7 @@ import { DateInFutureError } from '../../domain/dues/due-errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import { once, type Operation, type OperationRequest } from '../once';
 import { type CostPorts, requireCostScope, requirePayingWallet } from './cost-ports';
+import { startOfRate } from './rate-rights';
 
 export class RecordAdSpendService {
   constructor(private readonly ports: CostPorts) {}
@@ -41,6 +42,7 @@ export class RecordAdSpendService {
 
   private async requireRate({ scope }: FinanceCaller, { currency, spentOn }: NewAdSpend): Promise<void> {
     if (currency === PLATFORM_CURRENCY_CODE) return;
-    if (!(await this.ports.rates.isKnownOn(scope, currency, spentOn))) throw new RateMissingError();
+    if (await this.ports.rates.isKnownOn(scope, currency, spentOn)) return;
+    throw new RateMissingError((await startOfRate(this.ports, scope, { currency, validFrom: spentOn })).rights);
   }
 }

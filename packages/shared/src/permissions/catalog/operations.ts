@@ -33,8 +33,8 @@ export const FINANCE_PERMISSIONS = [
     ar: 'تصحيح إنفاق إعلاني مسجّل أو إلغاؤه. تتطلب أيضًا صلاحية «عرض الإنفاق على الإعلانات».',
   }),
   finance.full('finance.exchange-rates.edit', 'Set exchange rates', 'تحديد أسعار الصرف', {
-    en: 'Set the rate used from today on. Also needs “See ad spend”.',
-    ar: 'تحديد السعر المعتمد ابتداءً من اليوم. تتطلب أيضًا صلاحية «عرض الإنفاق على الإعلانات».',
+    en: 'Set the rate used from today on, and the first rate of a currency nothing was recorded in yet, for any day. Also needs “See ad spend”.',
+    ar: 'تحديد السعر المعتمد ابتداءً من اليوم، وأول سعر لعملة لم يُسجّل بها شيء بعد، لأي يوم. تتطلب أيضًا صلاحية «عرض الإنفاق على الإعلانات».',
   }),
   finance.sensitive('finance.exchange-rates.correct', 'Correct past exchange rates', 'تصحيح أسعار الصرف السابقة', {
     en: 'Set the rate of a past day, which changes the profit of that time. Also needs “See ad spend”.',

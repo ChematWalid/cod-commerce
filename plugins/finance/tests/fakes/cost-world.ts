@@ -134,6 +134,7 @@ export function costWorld() {
         adSpends.push({ ...spend, id });
         return Promise.resolve(id);
       },
+      isAnyIn: (_scope, currency) => Promise.resolve(adSpends.some((spend) => spend.currency === currency)),
       latestFirst: refused,
     },
     rates: {
@@ -143,6 +144,7 @@ export function costWorld() {
       },
       isKnownOn: (_scope, currency, day) =>
         Promise.resolve(rates.some((rate) => rate.currency === currency && rate.validFrom <= day)),
+      isAnyOf: (_scope, currency) => Promise.resolve(rates.some((rate) => rate.currency === currency)),
       latestFirst: refused,
     },
   };

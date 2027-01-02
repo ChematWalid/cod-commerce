@@ -35,6 +35,19 @@ describe('an exchange rate', () => {
     expect((await spendOf(id)).dzd).toBe(20_000);
   });
 
+  it('of a day before the first one is refused to who only sets rates, and the ad spend says who may', async () => {
+    await store().signInAsMember(a(), [...EDITS, 'finance.ad-spend.record']);
+    const spentOn = dayFromToday(-11);
+
+    const spend = await refusedWithoutAWrite(
+      () => recordAdSpend({ platform: 'google', currency: 'USD', amount: 10_000, spentOn }),
+      422,
+    );
+
+    expect(spend.body).toMatchObject({ code: C.RATE_MISSING, details: { setWithAnyOf: ['correct'] } });
+    await refusedWithoutAWrite(() => setRate(usd(24_000, spentOn)), 403);
+  });
+
   it('from today on needs the right to set rates', async () => {
     await store().signInAsMember(a(), CORRECTS);
     await refusedWithoutAWrite(() => setRate(usd(25_000, today())), 403);

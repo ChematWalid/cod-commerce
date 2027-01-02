@@ -15,7 +15,7 @@ import {
   type AdSpendForm,
   type AdSpendProblems,
   emptyAdSpendOn,
-  isRateMissing,
+  missingRateOf,
   NO_AD,
   readAdSpend,
 } from '../model/ad-spend-form';
@@ -24,6 +24,7 @@ import { CostForFields } from './cost-for-fields';
 import { CurrencyField } from '../../components/currency-field';
 import { PayingField } from './paying-field';
 import { RateNeeded } from './rate-needed';
+import { RateNotYours } from './rate-not-yours';
 
 interface AdSpendDialogProps {
   readonly scope: StoreScope | null;
@@ -135,6 +136,7 @@ export function AdSpendDialog(props: AdSpendDialogProps): ReactNode {
   const { scope, access, onClose } = props;
   const { today, form, change, saving, paying, problems, submit } = useAdSpendForm(props);
   const { currency, spentOn } = form;
+  const missingRate = missingRateOf(saving.error, access);
   return (
     <Modal
       testId={DIALOG_TEST_ID}
@@ -154,8 +156,12 @@ export function AdSpendDialog(props: AdSpendDialogProps): ReactNode {
           }}
         />
         <SpentFor scope={scope} form={form} onChange={change} />
-        <Problem error={saving.error} />
-        {isRateMissing(saving.error) && (access.setsRates || access.correctsRates) && (
+        {missingRate?.maySet === false ? (
+          <RateNotYours day={spentOn} neededKey={missingRate.neededKey} />
+        ) : (
+          <Problem error={saving.error} />
+        )}
+        {missingRate?.maySet === true && (
           <RateNeeded scope={scope} currency={currency} day={spentOn} onSet={saving.forgetError} />
         )}
       </div>

@@ -78,7 +78,7 @@ const salaryView = (salary: ListedSalary, names: ReadonlyMap<string, string>): S
 
 function dzdAt(amount: number, { currency, dzdPer100 }: ListedAdSpend): number {
   if (currency === PLATFORM_CURRENCY_CODE) return amount;
-  if (dzdPer100 === null) throw new RateMissingError();
+  if (dzdPer100 === null) throw new RateMissingError(['correct']);
   return dzdOf(amount, dzdPer100);
 }
 

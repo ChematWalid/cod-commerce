@@ -1924,6 +1924,10 @@ msgid "finance.rate-needed"
 msgstr "Enter the rate in digits, such as 245.50."
 
 #. js-lingui-explicit-id
+msgid "finance.rate-not-yours"
+msgstr "The exchange rate of {day} is missing. Setting it needs the permission “{permission}”."
+
+#. js-lingui-explicit-id
 msgid "finance.rate-from-day"
 msgstr "Rate from {day} on"
 
