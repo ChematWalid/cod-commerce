@@ -50,8 +50,7 @@ export class ExpensesController {
   @Post(R.expenses)
   @requirePermission(K.addExpenses)
   async add(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<PostedView> {
-    await this.gate.require(ctx, K.addExpenses);
-    const access = await this.gate.requireAny(ctx, [K.addExpenses, K.correctExpenses, K.viewExpenses]);
+    const access = await this.gate.requireAsking(ctx, [K.addExpenses], [K.correctExpenses, K.viewExpenses]);
     const { input, request } = keyedRequestOf(newExpenseBodySchema, 'expense', body);
     const { storeId = null, productId = null, walletId = null, ...cost } = input;
     if (walletId !== null) await this.gate.require(ctx, K.recordEntries);
@@ -94,8 +93,8 @@ export class ExpensesController {
   }
 
   private async accessToChange(ctx: RequestContext): Promise<FinanceAccess> {
-    await this.gate.require(ctx, K.viewExpenses);
-    const access = await this.gate.requireAny(ctx, [K.editExpenses, K.correctExpenses, K.recordEntries]);
+    const asked = [K.editExpenses, K.correctExpenses, K.recordEntries];
+    const access = await this.gate.requireAsking(ctx, [K.viewExpenses], asked);
     if (!access.holds(K.editExpenses) && !access.holds(K.correctExpenses)) throw new ForbiddenError();
     return access;
   }
