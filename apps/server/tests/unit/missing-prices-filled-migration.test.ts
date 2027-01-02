@@ -1,12 +1,12 @@
 import '@cod/plugin-inventory';
 import { getMetadataArgsStorage, type QueryRunner } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { MissingPricesFilled1800600000000 } from '../../src/migrations/1800600000000-missing-prices-filled';
+import { MissingPricesFilled1800800000000 } from '../../src/migrations/1800800000000-missing-prices-filled';
 
 const ranBy = async (way: 'up' | 'down'): Promise<string[]> => {
   const statements: string[] = [];
   const runner = { query: (sql: string) => Promise.resolve(statements.push(sql)) } as unknown as QueryRunner;
-  await new MissingPricesFilled1800600000000()[way](runner);
+  await new MissingPricesFilled1800800000000()[way](runner);
   return statements;
 };
 const TABLES = ['inventory_movement', 'packaging_use', 'goods_out'];
