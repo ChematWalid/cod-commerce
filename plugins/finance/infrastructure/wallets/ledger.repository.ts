@@ -12,7 +12,7 @@ import type { Ledger } from '../../domain/ports/ledger.port';
 import { WALLETS, type Wallets } from '../../domain/ports/wallets.port';
 import { CAPITAL_TYPES, type LedgerEntry } from '../../domain/wallets/ledger-types';
 import type { WalletSums } from '../../domain/wallets/totals';
-import { postable } from '../../domain/wallets/wallet';
+import { correctable, postable } from '../../domain/wallets/wallet';
 import { FinanceSignals } from '../finance.signals';
 import { WalletTransactionEntity } from './wallet-transaction.entity';
 
@@ -29,10 +29,18 @@ export class LedgerRepository implements Ledger {
     this.entries = repositories.for(WalletTransactionEntity);
   }
 
-  async postToOpenWallet(tx: TenantScope, entry: LedgerEntry): Promise<string> {
+  postToOpenWallet(tx: TenantScope, entry: LedgerEntry): Promise<string> {
+    return this.posted(tx, entry, postable);
+  }
+
+  postCorrection(tx: TenantScope, entry: LedgerEntry): Promise<string> {
+    return this.posted(tx, entry, correctable);
+  }
+
+  private async posted(tx: TenantScope, entry: LedgerEntry, checked: typeof postable): Promise<string> {
     const [wallet] = await this.wallets.lock(tx, [entry.walletId], 'share');
     if (wallet === undefined) throw new WalletNotFoundError();
-    const { item, amount, ...facts } = postable(entry, wallet);
+    const { item, amount, ...facts } = checked(entry, wallet);
     const id = this.ids.next();
     await this.entries.insert(tx, { ...facts, ...item, amount: String(amount), id, recordedAt: new Date() });
     await this.signals.posted(tx, id, entry);

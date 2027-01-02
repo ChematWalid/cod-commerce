@@ -1,6 +1,7 @@
 import { collectionBodySchema, collectionPreviewBodySchema, signOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CHARGE_MOVES, jobOf } from '../../dashboard/model/charge-entries';
+import { NO_WALLET } from '../../dashboard/model/entry';
 import {
   collectionBodyOf,
   type CollectionForm,
@@ -8,6 +9,7 @@ import {
   directionOf,
   draftOf,
   emptyCollectionOn,
+  mayRecord,
   problemsOf,
   reasonsFor,
 } from '../../dashboard/model/collection-form';
@@ -99,6 +101,26 @@ describe('a collection as it is saved', () => {
     });
     expect(collectionPreviewBodySchema.safeParse(asked).success).toBe(true);
     expect(collectionBodySchema.safeParse({ ...body, idempotencyKey: crypto.randomUUID() }).success).toBe(true);
+  });
+});
+
+describe('where the money of a collection goes', () => {
+  it('is told while typing only when it goes into no wallet', () => {
+    expect(draft({ walletId: '7' })).not.toHaveProperty('walletId');
+    expect(draft({ walletId: NO_WALLET })).toMatchObject({ walletId: null });
+  });
+});
+
+describe('what a collection still needs', () => {
+  const NEEDS = { needsNote: false, isAllowed: true };
+
+  it.each([
+    ['nothing', NEEDS, '', true],
+    ['a note', { ...NEEDS, needsNote: true }, ' ', false],
+    ['a note that is written', { ...NEEDS, needsNote: true }, 'agreed', true],
+    ['another member', { ...NEEDS, isAllowed: false }, 'agreed', false],
+  ])('is %s', (_case, needs, note, isReady) => {
+    expect(mayRecord(needs, note)).toBe(isReady);
   });
 });
 

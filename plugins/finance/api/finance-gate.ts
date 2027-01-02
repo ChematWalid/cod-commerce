@@ -29,6 +29,14 @@ export class FinanceGate {
     return this.accessOf(ctx, keys, (holds) => keys.some(holds));
   }
 
+  requireAsking(
+    ctx: RequestContext,
+    keys: readonly PermissionKey[],
+    asked: readonly PermissionKey[],
+  ): Promise<FinanceAccess> {
+    return this.accessOf(ctx, [...keys, ...asked], (holds) => keys.every(holds));
+  }
+
   private async accessOf(
     ctx: RequestContext,
     keys: readonly PermissionKey[],

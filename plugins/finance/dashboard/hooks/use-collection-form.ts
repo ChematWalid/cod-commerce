@@ -8,6 +8,7 @@ import {
   directionOf,
   draftOf,
   emptyCollectionOn,
+  mayRecord,
   problemsOf,
 } from '../model/collection-form';
 import { useHomeWallet } from './use-home-wallet';
@@ -34,9 +35,9 @@ export function useCollectionForm(scope: StoreScope | null, carrier: CarrierCash
   const { preview, isCurrent, saving } = worked;
   const now = directionOf(preview);
   if (isCurrent && now !== direction) setDirection(now);
-  const isReady = isWorkedOut && wallet.isChosen;
+  const isReady = isWorkedOut && wallet.isChosen && preview !== undefined && mayRecord(preview, form.note);
   const record = (): void => {
-    if (!isReady || preview === undefined) return;
+    if (!isReady) return;
     const body = collectionBodyOf(draft, preview, { ...form, walletId: wallet.walletId }, todayHere());
     saving.save({ path: FINANCE_ROUTES.collections, body });
   };

@@ -81,6 +81,16 @@ describe('the finance gate', () => {
     );
   });
 
+  it('tells whether a key it only asks for is held, and needs the others', async () => {
+    const gate = gateOfHolder('finance.collections.record');
+    const asking = (key: PermissionKey) => gate.requireAsking(CTX, [key], ['finance.carrier-balance.correct']);
+
+    const { holds } = await asking('finance.collections.record');
+
+    expect(holds('finance.carrier-balance.correct')).toBe(false);
+    await expect(asking('finance.carrier-cash.view')).rejects.toThrow(ForbiddenError);
+  });
+
   it('takes the sight of balances for none of the keys asked for', async () => {
     const gate = gateOfHolder('finance.wallets.view', 'inventory.buy-prices');
 

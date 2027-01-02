@@ -10,10 +10,10 @@ const { a, b, collected, order, payouts, sql, store } = kit;
 const namesIn = async (): Promise<CollectionsView['members']> =>
   ((await payouts({ limit: '100' })).body as CollectionsView).members;
 
-const paidIn = async (business: BusinessFixture): Promise<CollectionView> => {
+const paidIn = async (business: BusinessFixture, body = {}): Promise<CollectionView> => {
   const carrier = await kit.makeCarrier(business.businessId);
   await order(business, carrier, 1_000);
-  return collected(carrier);
+  return collected(carrier, body);
 };
 const nameOf = async (email: string): Promise<string | undefined> => {
   const [row] = await sql<{ name: string }>(
@@ -25,8 +25,9 @@ const nameOf = async (email: string): Promise<string | undefined> => {
 
 it('names the owner and a removed member to a member who only sees the cash', async () => {
   const byOwner = await paidIn(a());
+  const walletId = await kit.made();
   const member = await store().signInAsMember(a(), ['finance.collections.record', VIEW]);
-  const byMember = await paidIn(a());
+  const byMember = await paidIn(a(), { walletId });
   await sql('UPDATE administrator SET "deletedAt" = now() WHERE "emailAddress" = $1', [member.email]);
   await store().signInAsMember(a(), [VIEW]);
 

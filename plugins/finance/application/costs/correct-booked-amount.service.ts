@@ -40,7 +40,7 @@ export class CorrectBookedAmountService {
       if (added === 0) return null;
       const groupId = await booked.appendCorrection(scope, id, { amount: added, note, actorId });
       if (walletId !== null) {
-        await ledger.postToOpenWallet(scope, {
+        await ledger.postCorrection(scope, {
           ...{ walletId, type: booked.ledgerType, amount: -added, currency, groupId, note, actorId },
           ...{ occurredAt: new Date(), storeId: storeId ?? undefined },
         });

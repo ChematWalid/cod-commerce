@@ -6,7 +6,7 @@ import type { LedgerFilter, SalaryDay } from '../../domain/ports/ledger-reads.po
 import type { OverdrawnWallet } from '../../domain/ports/wallet-signals.port';
 import { CAPITAL_TYPES, type LedgerEntry, SALARY_TYPES } from '../../domain/wallets/ledger-types';
 import type { WalletSums } from '../../domain/wallets/totals';
-import { postable, type Wallet } from '../../domain/wallets/wallet';
+import { correctable, postable, type Wallet } from '../../domain/wallets/wallet';
 
 export const BUSINESS: BusinessId = toBusinessId('9');
 export const CALLER: FinanceCaller = { scope: { businessId: BUSINESS }, actorId: 3 };
@@ -28,6 +28,7 @@ export function walletWorld() {
   const entries: PostedEntry[] = [];
   const claims = new Map<string, { bodyHash: string | null; resultId: string | null }>();
   const activity: [string, string][] = [];
+  const activityNotes: (string | undefined)[] = [];
   const overdrawn: OverdrawnWallet[] = [];
   const locks: [readonly string[], string][] = [];
   const used = new Set<string>();
@@ -42,9 +43,9 @@ export function walletWorld() {
     if (wallet === undefined) throw new Error(`no wallet ${id}`);
     return wallet;
   };
-  const post = (entry: LedgerEntry): string => {
+  const post = (entry: LedgerEntry, checked = postable): string => {
     const id = nextId();
-    entries.push({ ...postable(entry, walletOf(entry.walletId)), id });
+    entries.push({ ...checked(entry, walletOf(entry.walletId)), id });
     return id;
   };
   const amountsOf = (id: string, filter: LedgerFilter = {}): readonly number[] =>
@@ -80,6 +81,7 @@ export function walletWorld() {
     },
     ledger: {
       postToOpenWallet: (_tx, entry) => Promise.resolve().then(() => post(entry)),
+      postCorrection: (_tx, entry) => Promise.resolve().then(() => post(entry, correctable)),
       walletOfGroup: (_scope, group) =>
         Promise.resolve(entries.find(({ groupId }) => groupId === group)?.walletId ?? ''),
       balances: (_scope, ids = [...wallets.keys()]) =>
@@ -129,8 +131,9 @@ export function walletWorld() {
     },
     uses: { isInUse: (_tx, id) => Promise.resolve(used.has(id)) },
     activity: {
-      record: (_caller, change, id) => {
+      record: (_caller, change, id, about) => {
         activity.push([change, id]);
+        activityNotes.push(about?.note);
         return Promise.resolve();
       },
     },
@@ -144,7 +147,7 @@ export function walletWorld() {
   const has = (walletId: string, amount: number): string =>
     post({ walletId, type: 'add-cash', amount, currency: walletOf(walletId).currency, occurredAt: new Date(0) });
 
-  return { ports, add, has, walletOf, balanceOf, entries, activity, overdrawn, locks, used };
+  return { ports, add, has, walletOf, balanceOf, entries, activity, activityNotes, overdrawn, locks, used };
 }
 
 let requests = 0;

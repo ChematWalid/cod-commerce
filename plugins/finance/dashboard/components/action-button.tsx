@@ -16,7 +16,7 @@ export function ActionButton({ labelId, of, isMain = false, onPress }: ActionBut
   return (
     <TapButton
       variant={isMain ? 'default' : 'outline'}
-      className="h-auto whitespace-normal"
+      className="h-auto max-w-full whitespace-normal"
       aria-label={i18n._('finance.action-on', { action, name: isolateName(of) })}
       onClick={onPress}
     >

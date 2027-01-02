@@ -35,7 +35,8 @@ export function collectionsKit(snowflakeWorkerId: number) {
     carrierId: string,
     body: Readonly<Record<string, unknown>> = {},
   ): Promise<CollectionView> => {
-    const payout = { deliveryAgentId: carrierId, walletId: null, heldKey: await keyOf(carrierId), ...body };
+    const byDefault = { walletId: null, note: 'not into a wallet' };
+    const payout = { deliveryAgentId: carrierId, heldKey: await keyOf(carrierId), ...byDefault, ...body };
     const answer = await kit.collect(payout);
     expect(answer.status, answer.text).toBe(201);
     return answer.body as CollectionView;
