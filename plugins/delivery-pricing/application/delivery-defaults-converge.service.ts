@@ -97,6 +97,7 @@ export class DeliveryDefaultsConvergeService {
       for (const { id } of items) {
         if (await this.correctPlaces(tx, scope, id, provinceOfTown)) corrected += 1;
       }
+      if (linked + corrected > 0) await this.ports.news.pricesChanged(tx, scope);
       return { linked, corrected };
     });
   }

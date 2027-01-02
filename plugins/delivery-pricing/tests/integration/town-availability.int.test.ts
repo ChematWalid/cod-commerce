@@ -15,7 +15,7 @@ const ALGER_CENTRE = 1601;
 const CHERAGA = 1652;
 
 /**
- * The towns of Alger as the signed storefront route answers them for `store` (geo caches each store's answer). The
+ * The towns of Alger as the signed storefront route answers them for `store`. The
  * signed store header is the one the internal-only middleware passes on once the signature checks (D3106, D3135).
  */
 async function algerTownsFor(store: StoreFixture): Promise<readonly Town[]> {
@@ -70,7 +70,7 @@ beforeAll(async () => {
 });
 
 // The plugin test server has no internal-only guard (D3130 (7)): the signed prefix's refusal of an unsigned call is
-// proven on the full api config. Each case uses its own store, since geo caches a store's narrowed wilaya for 30 s.
+// proven on the full api config.
 describe("the signed provinces route narrows the communes by the store's fee table (Task 8)", () => {
   it('turns every stop desk off in a wilaya whose desk switch is off', async () => {
     // Arrange
@@ -121,6 +121,33 @@ describe("the signed provinces route narrows the communes by the store's fee tab
     expect(towns.filter((town) => town.codeOns !== CHERAGA)).toEqual(
       reference.filter((town) => town.codeOns !== CHERAGA),
     );
+  });
+
+  it('answers a commune switched off on the next read, and tells the shop of that store alone', async () => {
+    // Arrange
+    const { b } = suite.fixtures;
+    const store = b.stores[0];
+    const groupId = await setAlgerSwitches(b, store, { deliveryEnabled: true, deskEnabled: true });
+    const before = await algerTownsFor(store);
+    const told = () =>
+      suite.kit.query<{ storeId: string }>(
+        `SELECT "storeId"::text AS "storeId" FROM outbox_event WHERE topic = 'delivery.prices_changed' ORDER BY id`,
+        [],
+      );
+    const earlier = (await told()).length;
+
+    // Act
+    await suite.kit.gql(SET_COMMUNES, {
+      groupId,
+      provinceCode: ALGER,
+      rows: [{ ...communeRow(ALGER_CENTRE), deliveryEnabled: false }],
+    });
+    const towns = await algerTownsFor(store);
+
+    // Assert
+    expect(flagsOf(before, ALGER_CENTRE).isHomeDelivery).toBe(true);
+    expect(flagsOf(towns, ALGER_CENTRE).isHomeDelivery).toBe(false);
+    expect((await told()).slice(earlier)).toEqual([{ storeId: store.id }]);
   });
 
   it("never lets one business's switches change the answer for another business's store", async () => {

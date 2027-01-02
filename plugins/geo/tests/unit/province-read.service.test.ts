@@ -3,12 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ProvinceReadService } from '../../application/province-read.service';
 import type { GeoSeed } from '../../domain/geo-seed';
 import type { TownAvailability } from '../../domain/ports/town-availability.port';
-import {
-  FixedGeoReferenceReader,
-  FixedTownAvailability,
-  ListedServedStores,
-  MapAvailabilityCache,
-} from '../fakes/geo-read-fakes';
+import { FixedGeoReferenceReader, FixedTownAvailability, ListedServedStores } from '../fakes/geo-read-fakes';
 
 const STORE = '1000000000000001';
 const REFERENCE: GeoSeed = {
@@ -50,7 +45,6 @@ function serviceWith(answers: ReadonlyMap<string, TownAvailability> = new Map())
     reader,
     stores: new ListedServedStores([STORE]),
     availability: { current: () => availability },
-    cache: new MapAvailabilityCache(),
   });
   return { service, reader, availability };
 }
@@ -133,16 +127,18 @@ describe('ProvinceReadService', () => {
     expect(narrowed).toEqual(reference);
   });
 
-  it('asks the source once per store and wilaya while the answer is cached', async () => {
+  it('answers a change of what the store offers on the next read', async () => {
     // Arrange
-    const { service, availability } = serviceWith(new Map([[`${STORE}:16`, NO_DESK_IN_ALGER]]));
+    const offered = new Map<string, TownAvailability>();
+    const { service } = serviceWith(offered);
+    await service.byCodeForStore(STORE, '16', STORE);
 
     // Act
-    await service.byCodeForStore(STORE, '16', STORE);
-    await service.byCodeForStore(STORE, '16', STORE);
+    offered.set(`${STORE}:16`, NO_DESK_IN_ALGER);
+    const province = await service.byCodeForStore(STORE, '16', STORE);
 
     // Assert
-    expect(availability.calls).toBe(1);
+    expect(province.towns?.find(({ codeOns }) => codeOns === 1652)).toMatchObject({ isHomeDelivery: false });
   });
 
   it.each([

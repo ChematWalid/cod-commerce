@@ -22,6 +22,3 @@ export const GEO_REFERENCE_READER: unique symbol = Symbol('GeoReferenceReader');
 
 /** The `ServedStores` port the signed per-store routes check their `storeId` through. */
 export const SERVED_STORES: unique symbol = Symbol('GeoServedStores');
-
-/** The `AvailabilityCache` of a store's narrowed wilayas. */
-export const AVAILABILITY_CACHE: unique symbol = Symbol('GeoAvailabilityCache');

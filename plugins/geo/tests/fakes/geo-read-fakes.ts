@@ -1,5 +1,4 @@
 import { type StoreId, toSnowflake, toStoreId, type WilayaCode } from '@cod/shared';
-import type { AvailabilityCache } from '../../domain/ports/availability-cache.port';
 import type { GeoReferenceReader } from '../../domain/ports/geo-reference-reader.port';
 import type { ServedStores } from '../../domain/ports/served-stores.port';
 import type { TownAvailability, TownAvailabilitySource } from '../../domain/ports/town-availability.port';
@@ -36,18 +35,5 @@ export class FixedTownAvailability implements TownAvailabilitySource {
   availabilityFor(storeId: StoreId, provinceCode: WilayaCode): Promise<TownAvailability | null> {
     this.calls += 1;
     return Promise.resolve(this.answers.get(`${storeId}:${provinceCode}`) ?? null);
-  }
-}
-
-/** An {@link AvailabilityCache} that never expires. */
-export class MapAvailabilityCache implements AvailabilityCache {
-  private readonly entries = new Map<string, TownAvailability | null>();
-
-  get(key: string): TownAvailability | null | undefined {
-    return this.entries.get(key);
-  }
-
-  set(key: string, value: TownAvailability | null): void {
-    this.entries.set(key, value);
   }
 }

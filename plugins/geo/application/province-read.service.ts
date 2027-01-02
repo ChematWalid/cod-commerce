@@ -1,7 +1,6 @@
 import { parseWilayaCodeParam, type Province, type StoreId, type Town, type WilayaCode } from '@cod/shared';
 import { GeoStoreNotFoundError, ProvinceNotFoundError } from '../domain/errors';
 import { GeoCatalog, narrowTown } from '../domain/geo-catalog';
-import type { AvailabilityCache } from '../domain/ports/availability-cache.port';
 import type { GeoReferenceReader } from '../domain/ports/geo-reference-reader.port';
 import type { ServedStores } from '../domain/ports/served-stores.port';
 import type { TownAvailability, TownAvailabilitySource } from '../domain/ports/town-availability.port';
@@ -13,7 +12,6 @@ export interface ProvinceReadDependencies {
   readonly reader: GeoReferenceReader;
   readonly stores: ServedStores;
   readonly availability: SourceHolder<TownAvailabilitySource>;
-  readonly cache: AvailabilityCache;
 }
 
 /**
@@ -103,14 +101,8 @@ export class ProvinceReadService implements TownDirectory {
     return storeId;
   }
 
-  private async availabilityOf(storeId: StoreId, { code }: Province): Promise<TownAvailability | null> {
-    const { cache, availability } = this.dependencies;
-    const key = `${storeId}:${code}`;
-    const cached = cache.get(key);
-    if (cached !== undefined) return cached;
-    const fresh = await availability.current().availabilityFor(storeId, code);
-    cache.set(key, fresh);
-    return fresh;
+  private availabilityOf(storeId: StoreId, { code }: Province): Promise<TownAvailability | null> {
+    return this.dependencies.availability.current().availabilityFor(storeId, code);
   }
 
   /** The catalog, read on first use; a failed read is forgotten so the next call retries. */

@@ -64,8 +64,9 @@ export class CarrierSyncService {
       if (merged.rates.length > 0) {
         await this.ports.groups.update(tx, scope, groupId, { settings: settingsOfGroup(locked), rates: merged.rates });
       }
-      if (isEmptyCommuneChange(merged.communeChange)) return;
-      await this.ports.groups.writeCommuneRows(tx, scope, groupId, merged.communeChange);
+      const areTownsSame = isEmptyCommuneChange(merged.communeChange);
+      if (!areTownsSame) await this.ports.groups.writeCommuneRows(tx, scope, groupId, merged.communeChange);
+      if (merged.rates.length > 0 || !areTownsSame) await this.ports.news.pricesChanged(tx, scope);
     });
   }
 

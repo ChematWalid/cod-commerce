@@ -29,7 +29,7 @@ describe('per-store provinces cache', () => {
     vi.unstubAllEnvs();
   });
 
-  it('reads the list signed as the store, tagged with the store and kept for 60 seconds', async () => {
+  it('reads the list signed as the store, tagged with the store and where it delivers, and kept for 60 seconds', async () => {
     // Arrange
     fetchMock.mockResolvedValue(Response.json([{ code: '16' }]));
     // Act
@@ -38,7 +38,7 @@ describe('per-store provinces cache', () => {
     expect(answer).toEqual({ status: 200, body: '[{"code":"16"}]' });
     expect((fetchMock.mock.calls[0]?.[0] as URL).href).toBe(`http://api.test:3000${PATH}`);
     expect(requestHeaders().get('x-store-id')).toBe('1001');
-    expect(cacheTag).toHaveBeenCalledWith('store:1001');
+    expect(cacheTag).toHaveBeenCalledWith('store:1001', 'delivery:1001');
     expect(cacheLife).toHaveBeenCalledWith({ revalidate: 60, expire: 60 });
   });
 

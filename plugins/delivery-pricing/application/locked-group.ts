@@ -41,6 +41,7 @@ export async function withLockedGroup(
     const group = await ports.groups.find(tx, scope, id);
     if (group === undefined) throw new DeliveryFeeGroupNotFoundError();
     await work(tx, group);
+    await ports.news.pricesChanged(tx, scope);
     const written = await ports.groups.find(tx, scope, id);
     if (written === undefined) throw new DeliveryFeeGroupNotFoundError();
     return written;
