@@ -92,7 +92,7 @@ The stock and movements pages, `screens/stock-<screen>-{ar,en}-{desktop,mobile}.
 
 | Screen | What it shows |
 | --- | --- |
-| `list`, `sizes` | The tiles and every counted product, then one product searched for, with its variants open |
+| `list`, `sizes` | The tiles and the first counted products (a phone shows all of them), then one product searched for, with its variants open |
 | `sold-out`, `no-match` | The sold out tab, and a search that finds nothing |
 | `loading`, `error`, `empty` | The list while it loads, when it fails, and in a store that counts nothing |
 | `menu`, `edit`, `stop` | The menu of a row, the price and alert with a refused number, and the question before counting stops |

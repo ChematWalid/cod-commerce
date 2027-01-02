@@ -106,6 +106,8 @@ options_evidence() {
   options_setup
   option_becomes_api
   option_move_api
+  as_owner
+  short_variant=${OPTION_VARIANTS[small]} short_order option_held 'Synthetic Fifth' +213555040006
   option_screens
   shots=$(command ls "$work/option-shots" | command wc -l)
   ((shots == OPTION_SCREEN_COUNT)) || MISMATCHES+=("$shots screenshots of changed options, wanted $OPTION_SCREEN_COUNT")

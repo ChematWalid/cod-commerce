@@ -206,7 +206,7 @@ The stock and movements pages, \`screens/stock-<screen>-{ar,en}-{desktop,mobile}
 
 | Screen | What it shows |
 | --- | --- |
-| \`list\`, \`sizes\` | The tiles and every counted product, then one product searched for, with its variants open |
+| \`list\`, \`sizes\` | The tiles and the first counted products (a phone shows all of them), then one product searched for, with its variants open |
 | \`sold-out\`, \`no-match\` | The sold out tab, and a search that finds nothing |
 | \`loading\`, \`error\`, \`empty\` | The list while it loads, when it fails, and in a store that counts nothing |
 | \`menu\`, \`edit\`, \`stop\` | The menu of a row, the price and alert with a refused number, and the question before counting stops |
@@ -237,7 +237,7 @@ Changed options, \`screens/options-<screen>-{ar,en}-{desktop,mobile}.png\`, desk
 | --- | --- |
 | \`become\` | A product with 40 in stock gets sizes: what is the old option now? |
 | \`has-stock\` | An option with stock that is taken away with nothing new: what is left, and where |
-| \`move\`, \`move-refused\` | Moving units to another option, and the refusal between two buy prices |
+| \`move\`, \`move-refused\` | Moving units to another option while an order holds 5 of them, and the refusal between two buy prices |
 | \`removed\` | An option removed before this check existed, whose units are still counted |
 | \`movements\` | The movements, with the other option of each |
 
