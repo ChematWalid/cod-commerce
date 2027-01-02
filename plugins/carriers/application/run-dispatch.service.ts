@@ -205,8 +205,13 @@ export class RunDispatchService {
   }
 
   private async reportFailed(scope: TenantScope, { parcel, reason }: FailedParcel): Promise<void> {
-    const account = await this.ports.accounts.find(scope, parcel.carrierAccountId);
-    this.ports.signals.failed({ ...signalOf(scope, parcel, account?.system), reason });
+    try {
+      const account = await this.ports.accounts.find(scope, parcel.carrierAccountId);
+      this.ports.signals.failed({ ...signalOf(scope, parcel, account?.system), reason });
+    } catch (error: unknown) {
+      const accountError = error instanceof Error ? error.name : 'unknown';
+      this.ports.signals.failed({ ...signalOf(scope, parcel), reason, accountError });
+    }
   }
 }
 

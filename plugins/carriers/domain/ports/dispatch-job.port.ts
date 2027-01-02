@@ -123,7 +123,8 @@ export interface DispatchSignals {
   /** A job took the parcel. */
   started(parcel: DispatchSignal): void;
   succeeded(parcel: DispatchSignal & ShippedOrder): void;
-  failed(parcel: DispatchSignal & { readonly reason: DispatchReason }): void;
+  /** `accountError`: the class of the error that kept its account, and so its `system`, from being read. */
+  failed(parcel: DispatchSignal & { readonly reason: DispatchReason; readonly accountError?: string }): void;
   /** The attempt ended and another follows; `why` is a call failure's kind, or an error's class name. */
   putOff(parcel: DispatchSignal & { readonly why: string }): void;
   /** The carrier took a parcel whose row had ended or had its number already, so nobody may be following it. */
