@@ -44,6 +44,7 @@ const BADGE_OF_TONE: Readonly<Record<StatusView['tone'], 'primary' | 'default' |
 interface MembersTableProps extends MemberRowHandlers {
   readonly members: readonly TeamMemberDto[];
   readonly held: ReadonlySet<string>;
+  readonly canPaySalaries: boolean;
   readonly roleOptions: readonly RoleOptionDto[];
 }
 
@@ -119,8 +120,8 @@ function JoinedCell({ member }: CellProps): ReactNode {
   return <span className="whitespace-nowrap">{formatDate(member.joinedAt, { dateStyle: 'medium' })}</span>;
 }
 
-function ActionsCell({ member, held, onAction, onPay }: CellProps): ReactNode {
-  return <MemberRowActions member={member} held={held} onAction={onAction} onPay={onPay} />;
+function ActionsCell({ member, held, canPaySalaries, onAction, onPay }: CellProps): ReactNode {
+  return <MemberRowActions {...{ member, held, canPaySalaries, onAction, onPay }} />;
 }
 
 const CELLS: Readonly<Record<MemberColumn, ComponentType<CellProps>>> = {

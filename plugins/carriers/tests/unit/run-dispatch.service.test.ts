@@ -226,3 +226,29 @@ describe('RunDispatchService, a claim that fails (issue 627)', () => {
     expect(asked).toBe(0);
   });
 });
+
+describe('RunDispatchService, a parcel given up on', () => {
+  const givingUp = async (find: () => Promise<{ system: string } | null>) => {
+    const told: unknown[] = [];
+    const service = new RunDispatchService({
+      settlement: { fail: () => Promise.resolve({ parcel: PARCEL, reason: 'carrierUnavailable' }) },
+      accounts: { find },
+      signals: { failed: (signal: unknown) => told.push(signal) },
+    } as never);
+    return { ended: await service.exhaust(SCOPE, '5'), told };
+  };
+
+  it('counts under the system of its account', async () => {
+    expect(await givingUp(() => Promise.resolve({ system: 'finds' }))).toMatchObject({
+      ended: true,
+      told: [{ parcelId: '5', system: 'finds', reason: 'carrierUnavailable' }],
+    });
+  });
+
+  it('counts under an unknown system, and says why, when the account cannot be read', async () => {
+    expect(await givingUp(() => Promise.reject(new TypeError('away')))).toMatchObject({
+      ended: true,
+      told: [{ parcelId: '5', system: 'unknown', reason: 'carrierUnavailable', accountError: 'TypeError' }],
+    });
+  });
+});

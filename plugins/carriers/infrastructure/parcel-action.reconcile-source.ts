@@ -26,6 +26,7 @@ const jobOf = ({ data }: DueJob): ParcelActionJob => data as unknown as ParcelAc
 @Injectable()
 export class ParcelActionReconcileSource implements ReconcileSource {
   readonly name = 'parcel-actions';
+  readonly queues = [DISPATCH_QUEUE] as const;
 
   constructor(
     private readonly scan: ParcelActionScan,
@@ -54,10 +55,8 @@ export class ParcelActionReconcileSource implements ReconcileSource {
   }
 
   /** A run that finds its attempts used up ends the actions, without a call. */
-  async markExhausted(jobs: readonly DueJob[]): Promise<void> {
-    await eachOf(jobs, async (due) => {
-      const job = jobOf(due);
-      await this.runner.run(await this.scopes.of(toBusinessId(job.businessId)), job);
-    });
+  async markExhausted(due: DueJob): Promise<boolean> {
+    const job = jobOf(due);
+    return this.runner.run(await this.scopes.of(toBusinessId(job.businessId)), job);
   }
 }

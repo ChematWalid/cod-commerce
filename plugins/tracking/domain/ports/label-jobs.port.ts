@@ -23,12 +23,12 @@ export interface LabelJobs {
   create(scope: TenantScope, orderIds: readonly string[], requester: LabelRequester): Promise<LabelJob>;
   /** Null for another business's and an unknown one. */
   find(scope: TenantScope, id: string): Promise<LabelJob | null>;
-  /** Moves an open job; one that is over never changes. */
+  /** Moves an open job; false when it is over, and then nothing changes. */
   move(
     scope: TenantScope,
     id: string,
     to: { readonly status: ExportJobStatus; readonly errorCode?: string },
-  ): Promise<void>;
+  ): Promise<boolean>;
 }
 
 export interface LabelJobQueue {

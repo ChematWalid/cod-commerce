@@ -16,6 +16,22 @@ const secondsSince = (started: number): number => (performance.now() - started) 
 /** The code a failure carries when it is a domain error; any other fault is told apart by its class alone. */
 const codeOf = (error: unknown): string => (error instanceof DomainError ? error.code : 'unknown');
 
+export function inWriteSpan<T extends { readonly rowCount: number }>(
+  meter: OrderOpsMeter,
+  { mode, format }: ExportRef,
+  work: () => Promise<T>,
+): Promise<T> {
+  return meter.span(ORDER_OPS_SPANS.EXPORT_WRITE, { kind: mode, format }, async (annotate: Annotate) => {
+    const written = await work();
+    annotate('rows', rowBucketOf(written.rowCount));
+    return written;
+  });
+}
+
+export function doneBy(meter: OrderOpsMeter, ref: ExportRef, started: number, rowCount: number): void {
+  meter.exportDone({ ...ref, seconds: secondsSince(started) }, rowCount);
+}
+
 /**
  * Runs the write of one export in the `order-ops.export.write` span and tells the meter how it ended: `done` with its
  * row count (also as the span's bucket), `too_many_rows` for a filter over the cap, `failed` for any other fault. The
@@ -28,16 +44,8 @@ export async function settled<T extends { readonly rowCount: number }>(
 ): Promise<T> {
   const started = performance.now();
   try {
-    const result = await meter.span(
-      ORDER_OPS_SPANS.EXPORT_WRITE,
-      { kind: ref.mode, format: ref.format },
-      async (annotate: Annotate) => {
-        const written = await work();
-        annotate('rows', rowBucketOf(written.rowCount));
-        return written;
-      },
-    );
-    meter.exportDone({ ...ref, seconds: secondsSince(started) }, result.rowCount);
+    const result = await inWriteSpan(meter, ref, work);
+    doneBy(meter, ref, started, result.rowCount);
     return result;
   } catch (error: unknown) {
     endedBy(meter, ref, started, error);

@@ -43,8 +43,8 @@ export class LabelJobRepository implements LabelJobs {
     return { id, status, orderIds, errorCode, requester: { userId, channelId } };
   }
 
-  async move(scope: TenantScope, id: string, to: Parameters<LabelJobs['move']>[2]): Promise<void> {
-    await this.rows.update(scope, { id, status: isOpen() }, { ...to, updatedAt: new Date() });
+  async move(scope: TenantScope, id: string, to: Parameters<LabelJobs['move']>[2]): Promise<boolean> {
+    return (await this.rows.update(scope, { id, status: isOpen() }, { ...to, updatedAt: new Date() })) > 0;
   }
 
   /** Deletes a job that is over. */

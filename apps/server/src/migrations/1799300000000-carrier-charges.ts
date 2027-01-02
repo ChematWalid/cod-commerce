@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 export class CarrierCharges1799300000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -22,6 +23,11 @@ export class CarrierCharges1799300000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'CarrierCharges1799300000000',
+      lost: 'what carriers charged and the return fees businesses set',
+      when: ['"carrier_charge_entry"', '"finance_settings" WHERE "returnFee" <> 200'],
+    });
     await queryRunner.query(`DROP TABLE "finance_settings"`);
     await queryRunner.query(`DROP TABLE "carrier_charge_entry"`);
     await queryRunner.query(`DROP FUNCTION carrier_charge_entry_append_only()`);

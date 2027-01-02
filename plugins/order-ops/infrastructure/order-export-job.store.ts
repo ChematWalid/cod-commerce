@@ -84,40 +84,37 @@ export class OrderExportJobStore implements OrderExportJobsPort<Ctx> {
     return row === null ? undefined : jobOf(row, await administratorIdOf(this.administrators, ctx.request));
   }
 
-  markRunning(ctx: Ctx, id: string, at: Date): Promise<void> {
-    return this.patchOpen(scopeOf(ctx), id, { status: 'running', updatedAt: at });
+  async markRunning(ctx: Ctx, id: string, at: Date): Promise<void> {
+    await this.patchOpen(scopeOf(ctx), id, { status: 'running', updatedAt: at });
   }
 
-  finish(ctx: Ctx, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<void> {
+  async finish(ctx: Ctx, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<boolean> {
     const request = () => WITHOUT_SEARCH_SQL;
-    return this.patchOpen(scopeOf(ctx), id, { status: 'done', rowCount: done.rowCount, updatedAt: done.at, request });
+    const patch = { status: 'done', rowCount: done.rowCount, updatedAt: done.at, request } as const;
+    return (await this.patchOpen(scopeOf(ctx), id, patch)) > 0;
   }
 
-  fail(ctx: Ctx, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<void> {
+  fail(ctx: Ctx, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<boolean> {
     return this.markFailed(scopeOf(ctx), id, failure);
   }
 
-  /** Ends the scope's open row `id` as failed with `failure.errorCode`; another business's row matches nothing. */
-  markFailed(
+  /** Ends the scope's open row `id` as failed with `failure.errorCode`; false when there was none to end. */
+  async markFailed(
     scope: TenantScope,
     id: string,
     failure: { readonly errorCode: string; readonly at: Date },
-  ): Promise<void> {
+  ): Promise<boolean> {
+    const { errorCode, at: updatedAt } = failure;
     const request = () => WITHOUT_SEARCH_SQL;
-    return this.patchOpen(scope, id, {
-      status: 'failed',
-      errorCode: failure.errorCode,
-      updatedAt: failure.at,
-      request,
-    });
+    return (await this.patchOpen(scope, id, { status: 'failed', errorCode, updatedAt, request })) > 0;
   }
 
   /** Records that the scope's open row `id` was handed to the queue again at `at`. */
-  touch(scope: TenantScope, id: string, at: Date): Promise<void> {
-    return this.patchOpen(scope, id, { updatedAt: at });
+  async touch(scope: TenantScope, id: string, at: Date): Promise<void> {
+    await this.patchOpen(scope, id, { updatedAt: at });
   }
 
-  private async patchOpen(scope: TenantScope, id: string, patch: JobPatch): Promise<void> {
-    await this.rows.update(scope, openRow(id), patch);
+  private patchOpen(scope: TenantScope, id: string, patch: JobPatch): Promise<number> {
+    return this.rows.update(scope, openRow(id), patch);
   }
 }

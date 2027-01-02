@@ -26,7 +26,7 @@ Rules that hold for every procedure:
 | Cloudflare is down or misbehaving | [Cloudflare DNS-only fallback](#cloudflare-dns-only-fallback) |
 | A secret leaked or is due | [Secret rotation](#secret-rotation) |
 | Valkey, worker or database trouble | [Known failure behaviour](#known-failure-behaviour) |
-| An `OrderReadModelDrift`, `OrderCheckStalled`, `PackUnitsMismatch`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
+| An `OrderReadModelDrift`, `OrderCheckStalled`, `OrderCheckNeverRan`, `PackUnitsMismatch`, `OrderEditRefusalSpike`, `DashboardOrderRefusalSpike` or `PreConfirmCheckFailing` alert | [Order operations](#order-operations) |
 | A `Spam*` alert | [Spam protection](#spam-protection) |
 | `OrderExportFailures`, `OrderListSlow` | [Orders list and exports](#orders-list-and-exports) |
 | `DistributionReclaimStalled`, `DistributionReclaimFailing`, `DistributionFlaggedRising` | [Order distribution](#order-distribution) |
@@ -35,9 +35,9 @@ Rules that hold for every procedure:
 | `ApiServerErrorRate`, `ReadyzDown`, `IntakeSpoolNonEmpty`, `OutboxLag`, `WebhookBacklog`, `Queue*`, `FailedJobsGrowth`, `SchedulerStalled`, `WorkerAbsent`, `Valkey*`, `VisitorWritesShed`, `Postgres*` | [Platform alerts of P3](#platform-alerts-of-p3) |
 | `CatalogImportFailing`, `CollectionsVersionCheckFailing` | [Catalog](#catalog) |
 | `IntakeDeadLetterNonEmpty`, `IntakeSpoolReplayStalled`, `IntakeQuoteMismatchRatio`, `IntakeRefusedSpike`, `IntakeLatencySlow`, `CartQuoteLatencySlow` | [Intake alerts](#intake-alerts) |
-| `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `CheckoutClientFailures`, `StorefrontRevalidateFailing`, `ProjectionLagHigh`, `StorefrontServerErrorRate`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `TenantSecretsUnreadable`, `KekRewrapFailing`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
+| `OutboxDeliveriesParked`, `JobFailureRatioHigh`, `BreakerOpenLong`, `SemaphoreSaturated`, `SchedulerTaskFailingRepeatedly`, `OutboxDeliveryLagHigh`, `OutboxConsumerFailingRatio`, `OutboxEventsFailing`, `JobsGivenUp`, `CheckoutClientFailures`, `StorefrontRevalidateFailing`, `ProjectionLagHigh`, `StorefrontServerErrorRate`, `PartitionMaintenanceStalled`, `RetentionPurgeStalled`, `KekRotationStalled`, `TenantSecretsUnreadable`, `KekRewrapFailing`, `CollectionsReconcileStalled`, `VisitorFlushStalled`, `StorefrontStoreRefusalsHigh` | [Platform alerts](#platform-alerts) |
 | `ParcelTakeoverFaulted`, `ParcelInDoubtLong`, `ParcelNotAdopted`, `CarrierTasksStalled`, `CarrierAuthRefused` | [Carriers and dispatch](#carriers-and-dispatch) |
-| `ParcelLabelsFailing`, `ParcelOrderNotReopened` | [Tracking](#tracking) |
+| `ParcelLabelsFailing`, `ParcelOrderNotReopened`, `ParcelEndBackfillStalled`, `ParcelEndBackfillNeverRan` | [Tracking](#tracking) |
 | `ReturnOpenFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `ReturnStockFailing` | [Returns and exchanges](#returns-and-exchanges) |
 | `StockEventsFailing` | [Stock](#stock) |
@@ -342,6 +342,9 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 | `SchedulerTaskFailingRepeatedly` (notify) | A frequent scheduled task threw on at least 3 runs in 30 min; `task` names it. Daily tasks are covered by their `*Stalled` alerts. | Worker logs for `Scheduled task <task> failed`; the line carries the error code. The next run catches up once the cause is fixed. |
 | `OutboxDeliveryLagHigh` (notify) | The p95 time from an event's creation to its handling by `consumer` was above 300 s for 15 min. | Check the consumer's queue depth and oldest age, the worker, and `jobs_runs_total` failures of that queue. |
 | `OutboxConsumerFailingRatio` (notify) | `consumer` retries, fails or parks more than a fifth of its attempts. | Worker logs for `Outbox delivery` lines of that consumer. Fix the cause before the retries run out: a delivery that ends `failed` has to be [put back](#put-a-failed-delivery-back). |
+| `OutboxEventsFailing` (notify) | `consumer` gave up on an event in the last hour, after all its attempts. What it does for that event did not happen and will not by itself. Stock and money consumers have `StockEventsFailing` and `FinanceEventsFailing` instead. | 1. Find `Outbox delivery <outbox id>:<consumer> of business <business id> failed` in the worker logs: it ends with the error code, or with `attempts exhausted` when the worker died in the last attempt. 2. Fix the cause. 3. [Put the delivery back](#put-a-failed-delivery-back) before the event is 6 days old. |
+| `OutboxEventsFailing` with consumer `unknown` (notify) | Events were waiting for a consumer that this version no longer has: a deploy removed or renamed it, or a rollback went back to a version without it. Nobody had touched them for 48 h, so the `outbox-sweeper` task ended them as failed. Nothing was done for them. They are only the events that were already waiting: later ones, relayed while the consumer was missing, have no delivery at all and raise no alert. | 1. Search `outbox.delivery.consumer_unknown` in the worker logs: `consumer` is the real name, with `outboxId` and `businessId`. 2. Find the deploy that took that name away. Removed on purpose: ask whoever removed it whether these events still mattered, and repair by hand what is missing. 3. Removed or renamed by mistake, or rolled back: deploy a version that has the consumer under that name again, then [put each delivery back](#put-a-failed-delivery-back) with the real name before its event is 6 days old: about 4 days are left when this alert comes. Without such a version the command refuses: no consumer of that name is registered. 4. This does not repair the events relayed meanwhile: [list them](#events-relayed-while-their-consumer-was-missing). |
+| `JobsGivenUp` (notify) | The worker died, or was stopped, while it did a job of `queue`, and the job's row used all its attempts or stood still too long. The `job-reconciler` task ended the row as failed; nothing runs it again. `source` says what it was. | Find the row in the worker logs, then why the worker stopped (out of memory, a deploy, a full disk). `parcel-labels` (`parcel.labels.given_up`), `order-exports` (`order-export.failed` with `catalog-import.job-stalled`) and `catalog-import-jobs` (`catalog_import.job.failed`): the merchant sees the failure and asks again; tell them if it was a large one. `dispatch-parcels` and `parcel-actions`: the order page says what failed, see [Carriers and dispatch](#carriers-and-dispatch). |
 | `CheckoutClientFailures` (notify) | Buyers' browsers reported more than 10 failures of one step in 15 min (`storefront_client_issues_total`); `event` names it. The endpoint is public, so a burst with no matching api errors may be abuse. | Compare with api 5xx and latency, order intake results and the storefront's `storefront.store_api.upstream_failed` lines. Place a test order on a store. |
 | `StorefrontRevalidateFailing` (notify) | A `storefront-revalidate` or `storefront-projection` job used all its attempts. | Worker logs for the job; check the storefront is reachable at its internal URL with the same signing key. Saving the store or product again queues a new refresh. |
 | `ProjectionLagHigh` (notify) | More than 10 % of product changes took over 1 min to reach the storefront's projection, for 10 min. | Depth and age of the `catalog-effects` queue; a bulk import or rebuild usually ends by itself. |
@@ -350,7 +353,7 @@ Panels on the "Platform signals" dashboard (`ops/grafana/dashboards/platform.jso
 Signals without an alert yet: `rate_limit_decisions_total{policy,result}` (denied by policy, on the dashboard; a login
 lockout also logs `auth.login.locked` with `keyKind` only, no e-mail or address), `inbound_webhooks_total{provider,result}`
 (`WebhookSignatureFailures` watches `bad-signature` only; `no-secret` is an account whose merchant has not saved the
-webhook secret yet) and `job_reconciler_requeued_total{queue}`.
+webhook secret yet) and `job_reconciler_requeued_total{queue,source}`.
 
 ## Auth and access
 
@@ -451,6 +454,8 @@ delete, tried again the next day. Carrier labels under `documents/` are never to
 | `ParcelEventFailures` (notify) | More than 5 status updates failed in 15 min. | `parcel.event.failed` names the parcel and the error class. A carrier's next poll or webhook retry applies it again once fixed. |
 | `LateParcelScanStalled` (notify) | The hourly `late-parcel-scan` has not succeeded for 3 h. | Worker up? A run fails when any business fails: search the worker logs for the task id and `parcel.late_scan.failed`. The next run catches up. |
 | `ParcelLabelsFailing` (notify) | More than 2 label requests or job runs failed on our side in 30 min (`parcel_labels_total{outcome="failed"}`; one job has 3 tries). Refusals do not count (`parcel.labels.refused` has the code). | `parcel.labels.failed` names the error class. Check object storage, `parcel.labels.pdf_unusable` and the `documents` queue. |
+| `ParcelEndBackfillStalled` (notify) | The nightly `parcel-end-backfill` (03:20 UTC) has not succeeded for 26 h. It gives a recorded end to parcels that ended under a version that kept none. One parcel that fails is enough: the others are done, then the run counts as failed. | Search `parcel.end.not_recorded` in the worker logs: one line per parcel, with `businessId`, `parcelId` and the error class. Fix the cause; the next night tries again, and running twice changes nothing. Without that line, `Scheduled task parcel-end-backfill failed` has the error class: a page of orders could not be read, or Postgres was away. Without either, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). Do not add rows by hand. |
+| `ParcelEndBackfillNeverRan` (notify) | No run has ever succeeded, a day after its first night. | As above. |
 | `ParcelOrderNotReopened` (notify) | Staff or the carrier corrected how a parcel ended, but its order could not go back to Shipped: the order was not Delivered or Returned, or its fulfilments do not hold every unit (`parcel_orders_not_reopened_total`). The parcel, its end and the stock are right; the order's status and its cash payment are not. | `codOrderId` is in `tracking.order-not-reopened`. Compare the order's fulfilments in the admin with its lines and tell the business which units no parcel holds. An order whose fulfilments were moved in the admin before that was refused (issue 803) can end here; any other is a fault of ours: file it with the `codOrderId`. Do not edit rows. Until it is settled, the order's status is not to be relied on: read the parcel in the tracking page. |
 
 ## Returns and exchanges
@@ -668,6 +673,33 @@ For a delivery that ended `failed`, once its cause is fixed. The consumer's data
    `SELECT status, attempts, "lastError" FROM outbox_delivery WHERE "outboxId" = <outbox id> AND consumer = '<consumer>';`
 4. `failed` again: the cause is still there. For stock, `done` and the units on the order's history end the repair.
 
+## Events relayed while their consumer was missing
+
+An event gets one delivery per consumer that the running version knows, at the moment it is relayed. While a consumer
+is missing, because it was removed or renamed by mistake or because of a rollback to a version without it, its events
+are relayed without a delivery for it. Nothing fails and nothing is counted, and
+[putting failed deliveries back](#put-a-failed-delivery-back) does not reach them: there is no row to put back.
+
+List them with this query, which only reads (open `psql` as in step 3 above). Take the topics from the consumer's
+registration (`topics`), and the times from the deploy that took it away to the one that brought it back. Start an hour
+early: an event written before the deploy may have been relayed after it. Events are deleted after about 7 days, so
+save the list at once.
+
+```sql
+SELECT e.id AS "outboxId", e."createdAt", e.topic, e."businessId", e."storeId", e."aggregateId"
+  FROM outbox_event e
+ WHERE e.topic IN ('<topic>', '<topic>')
+   AND e."createdAt" >= '<removal, UTC>' AND e."createdAt" < '<repair, UTC>'
+   AND e.status = 'relayed'
+   AND NOT EXISTS (
+     SELECT 1 FROM outbox_delivery d
+      WHERE d."createdAt" = e."createdAt" AND d."outboxId" = e.id AND d.consumer = '<consumer>')
+ ORDER BY e."createdAt", e.id;
+```
+
+There is no tool to deliver these events yet. Do not insert delivery rows by hand. Keep the list, tell whoever owns the
+consumer what did not happen for each event, and repair it with them.
+
 ## Order operations
 
 Signals of `plugins/order-ops` (issue 507, P4.S1 and P4.S3): dashboard `Order ops` (`ops/grafana/dashboards/order-ops.json`),
@@ -678,6 +710,7 @@ the api and worker logs are JSON lines with an `event` name, holding codes and c
 |---|---|---|
 | `OrderReadModelDrift` (notify) | The nightly check (`order-read-model-consistency`, 03:30 UTC) found `cod_order` rows whose status differs from their Vendure order. | The worker logs one `Read model drift` warning per order (first 100) with the two states. A move that committed in Vendure but not in the read model means the process hook failed: check `order_ops.transition` spans and recent deploys, and fix the cause. Nothing repairs the row today: while the two states differ, every move of the order is rolled back with `order-ops.move-conflict`, or refused as an illegal one, and an action asking for the state the row already shows does nothing. Do not edit rows: file an issue with the order ids and both states, and tell the business its order is stuck. The alert stays until a repair exists. |
 | `OrderCheckStalled` (notify) | The nightly check (`order-read-model-consistency`) has not succeeded for 26 hours: it stopped, or one of its two steps threw. `OrderReadModelDrift` and `PackUnitsMismatch` still show the last good run, so a quiet one proves nothing. | Worker logs for `Scheduled task order-read-model-consistency failed`, with the error class: often a statement or task timeout, or Postgres away. Both steps always run: `order_ops.nightly_check.failed` holds only the class of the error, not which step threw, and `order_ops.pack_units.check_failed` each store whose packs could not be read (first 100); the other stores were checked. Without these lines, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). The check only reads, so the next run is safe. |
+| `OrderCheckNeverRan` (notify) | No run has ever succeeded, a day after its first night. | As above. |
 | `PackUnitsMismatch` (notify) | The same nightly check found open orders whose Vendure lines for the products of their packs (`isPackContent`) hold other units than the recorded ones (`cod_order_item_component`). The stock held, or the goods sent, may be wrong. An order recorded before packs kept their products has neither and is not counted. | `order_ops.pack_units.mismatch` in the worker logs names each order (first 100). Only `OrderGoodsWriter` writes both, in one transaction, so a finding is a bug or a change made around it: look at the order's history and the last deploy, and fix the cause. Nothing repairs the order: tell the business to check what it packs, and file an issue with the order ids. The alert follows the last check, so it ends after the next clean run; with several workers, a worker that found some reports them until it checks again or restarts. |
 | `OrderEditRefusalSpike` (notify) | Over 30 % of edits refused or failed for 5 min (a stale total, `stale_409`, is not counted). | On the dashboard, "Edits by outcome" names the refusal code. `order-ops.edit-payment-locked`, `order-not-editable`: a state or payment rule, usually a real order state. `edit-variant-unavailable`, `order-out-of-stock`: stock or catalogue. `error` outcomes are `order_ops.edit.failed` lines with the error class: check Postgres and the pricing engine. |
 | `DashboardOrderRefusalSpike` (notify) | Over 30 % of dashboard creates and duplicates refused or failed for 5 min. | Same as edits, from `order_ops.placement.refused` / `.failed`. `order-total-changed` after a price change is normal; `idempotency-*` codes point at a client resending with another body. |

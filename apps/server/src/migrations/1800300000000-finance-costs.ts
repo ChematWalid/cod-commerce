@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 export class FinanceCosts1800300000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -73,12 +74,17 @@ export class FinanceCosts1800300000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DO $$ BEGIN
-      IF EXISTS (SELECT 1 FROM "expense") OR EXISTS (SELECT 1 FROM "expense_entry") OR EXISTS (SELECT 1 FROM "ad_spend")
-        OR EXISTS (SELECT 1 FROM "exchange_rate") THEN
-        RAISE EXCEPTION 'Cannot revert FinanceCosts1800300000000: recorded costs, ad spend and exchange rates would be lost';
-      END IF;
-    END $$`);
+    await refuseToLose(queryRunner, {
+      migration: 'FinanceCosts1800300000000',
+      lost: 'recorded costs, ad spend, exchange rates and which businesses said they have no fixed costs',
+      when: [
+        '"expense"',
+        '"expense_entry"',
+        '"ad_spend"',
+        '"exchange_rate"',
+        '"finance_settings" WHERE "hasNoFixedCosts"',
+      ],
+    });
     await queryRunner.query(`DROP TABLE "exchange_rate"`);
     await queryRunner.query(`DROP FUNCTION exchange_rate_append_only()`);
     await queryRunner.query(`DROP TABLE "ad_spend"`);

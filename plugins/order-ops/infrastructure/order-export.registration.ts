@@ -30,7 +30,9 @@ export class OrderExportRegistration implements OnModuleInit {
   onModuleInit(): void {
     const rows: ImportsExportsJobRowSource = {
       rowScopeOf: (id) => this.scan.rowScopeOf(id),
-      markFailed: (scope, id, failure) => this.jobs.markFailed(scope, id, failure),
+      markFailed: async (scope, id, failure) => {
+        await this.jobs.markFailed(scope, id, failure);
+      },
     };
     this.registrar.register(
       IMPORTS_EXPORTS_JOB_KINDS.orderExport,

@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose.ts';
 
 export class FinanceDues1799700000001 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -28,11 +29,11 @@ export class FinanceDues1799700000001 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DO $$ BEGIN
-      IF EXISTS (SELECT 1 FROM "finance_due") THEN
-        RAISE EXCEPTION 'Cannot revert FinanceDues1799700000001: what is owed to buyers and was paid to them would be lost';
-      END IF;
-    END $$`);
+    await refuseToLose(queryRunner, {
+      migration: 'FinanceDues1799700000001',
+      lost: 'what is owed to buyers and was paid to them',
+      when: ['"finance_due"'],
+    });
     await queryRunner.query(`ALTER TABLE "carrier_charge_entry" DROP CONSTRAINT "FK_f1a422d44b81e004d7f4b3b9163"`);
     await queryRunner.query(`DROP TABLE "finance_due_entry"`);
     await queryRunner.query(`DROP FUNCTION finance_due_entry_append_only()`);

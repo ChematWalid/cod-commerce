@@ -1,7 +1,7 @@
 import { type MeterProvider, metrics } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { contentTypeBucketOf, JsonRefusalSignals } from '../../api/require-json.signals';
+import { contentTypeBucketOf, JsonRefusalSignals } from '../../api/json-refusal.signals';
 import { JSON_REQUIRED_LOG_INTERVAL_MS, JSON_REQUIRED_REFUSED_METRIC } from '../../domain/constants';
 
 const counted: { name: string; labels: unknown }[] = [];

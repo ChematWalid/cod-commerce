@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
-import type { DueDeliveryRow, OutboxDueScanPort, PendingEventRow, PendingSummary } from '../application/ports';
+import type {
+  DueDeliveryRow,
+  OutboxDueScanPort,
+  PendingEventRow,
+  PendingSummary,
+  RemovedConsumerDelivery,
+  RemovedConsumerQuery,
+} from '../application/ports';
 
 interface EventRowShape {
   id: string;
@@ -75,6 +82,20 @@ export class PostgresOutboxDueScan implements OutboxDueScanPort {
         ORDER BY COALESCE("enqueuedAt", "updatedAt"), "createdAt", "outboxId", "consumer"
         LIMIT $3`,
       [since, touchedBefore, limit, cursor.stuckSince, cursor.createdAt, cursor.outboxId, cursor.consumer],
+    );
+  }
+
+  removedConsumerDeliveries(query: RemovedConsumerQuery): Promise<readonly RemovedConsumerDelivery[]> {
+    const { known, untouchedSince, limit } = query;
+    const after = query.after ?? { createdAt: new Date(0), outboxId: BEFORE_EVERYTHING, consumer: '' };
+    return this.connection.rawConnection.query<RemovedConsumerDelivery[]>(
+      `SELECT "createdAt", "outboxId"::text AS "outboxId", "consumer", "businessId"::text AS "businessId"
+         FROM "outbox_delivery"
+        WHERE "status" IN ('pending', 'enqueued') AND "updatedAt" < $1 AND "consumer" <> ALL($2::text[])
+          AND ("createdAt", "outboxId", "consumer") > ($3, $4::bigint, $5)
+        ORDER BY "createdAt", "outboxId", "consumer"
+        LIMIT $6`,
+      [untouchedSince, known, after.createdAt, after.outboxId, after.consumer, limit],
     );
   }
 

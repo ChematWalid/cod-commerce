@@ -45,7 +45,7 @@ describe('the migration of the keys for profit, costs, ad spend and pay (D6421, 
   });
 
   it('takes every new key away on the way back and says which ones it cannot give back', async () => {
-    const [removal, notice] = await statementsOf('down');
+    const [, removal, notice] = await statementsOf('down');
 
     expect(keysIn(removal)).toEqual(expect.arrayContaining([...SALARY_KEYS, 'finance.profit.view']));
     expect(keysIn(removal).every(isPermissionKey)).toBe(true);

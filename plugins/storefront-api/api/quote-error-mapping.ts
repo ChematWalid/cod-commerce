@@ -1,5 +1,5 @@
 import { PRICING_ERROR_CODES } from '@cod/shared';
-import { StorefrontStoreRefusedError } from '@cod/plugin-tenancy';
+import { answeredJsonRequired, StorefrontStoreRefusedError } from '@cod/plugin-tenancy';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import { QUOTE_CACHE_CONTROL } from '../domain/constants';
@@ -44,6 +44,7 @@ export function quoteRefusalOf(error: unknown): QuoteRefusal {
 @Catch()
 export class StorefrontQuoteErrorFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
+    if (answeredJsonRequired(error, host)) return;
     const refusal = quoteRefusalOf(error);
     if (refusal.status >= SERVER_FAULT) {
       Logger.error(`A storefront quote failed: ${error instanceof Error ? error.name : typeof error}`, LOG_CONTEXT);

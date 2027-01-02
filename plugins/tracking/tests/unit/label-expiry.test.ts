@@ -51,6 +51,7 @@ describe('the expiry of label files', () => {
     // Assert
     await expect(run).rejects.toThrow(LabelExpiryFailedError);
     expect(forgotten).toEqual(['1', '3']);
+    expect(signals.labelsExpired).toHaveBeenCalledWith(2);
     expect(signals.labelExpiryFailed).toHaveBeenCalledWith({ businessId: '1', jobId: '2' }, expect.any(TypeError));
   });
 });

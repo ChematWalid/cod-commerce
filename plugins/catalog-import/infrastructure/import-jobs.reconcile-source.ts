@@ -60,6 +60,7 @@ function cursorOf(after: DueJob | undefined): DueJobCursor | undefined {
  */
 export class ImportJobsReconcileSource implements ReconcileSource {
   readonly name = 'catalog-import-jobs';
+  readonly queues = [IMPORTS_EXPORTS_QUEUE];
 
   constructor(private readonly deps: ImportJobsReconcileDeps) {}
 
@@ -80,14 +81,14 @@ export class ImportJobsReconcileSource implements ReconcileSource {
     }
   }
 
-  async markExhausted(jobs: readonly DueJob[], now: Date): Promise<void> {
-    for (const job of jobs) {
-      const row = rowOf(job);
-      if (row === undefined) continue;
-      await this.deps.jobs.markFailed(row.scope, row.ref, { errorCode: JOB_ERROR_CODES.STALLED, at: now });
-      this.deps.logger.warn(`Failed stalled ${row.ref.table} job ${row.ref.id}`);
-      const signalled = { jobId: job.data['jobId'], kind: String(job.data['kind']) };
-      this.deps.signals.ended(signalled, { outcome: 'failed', errorCode: JOB_ERROR_CODES.STALLED });
-    }
+  async markExhausted(job: DueJob, now: Date): Promise<boolean> {
+    const row = rowOf(job);
+    if (row === undefined) return false;
+    const failure = { errorCode: JOB_ERROR_CODES.STALLED, at: now };
+    if (!(await this.deps.jobs.markFailed(row.scope, row.ref, failure))) return false;
+    this.deps.logger.warn(`Failed stalled ${row.ref.table} job ${row.ref.id}`);
+    const signalled = { jobId: job.data['jobId'], kind: String(job.data['kind']) };
+    this.deps.signals.ended(signalled, { outcome: 'failed', errorCode: JOB_ERROR_CODES.STALLED });
+    return true;
   }
 }

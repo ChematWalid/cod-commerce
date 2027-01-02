@@ -21,14 +21,11 @@ describe('the migration that keeps when a missing buy price was filled in', () =
     expect(await ranBy('up')).toContain(`ALTER TABLE "${table}" ADD "costFilledAt" TIMESTAMP WITH TIME ZONE`);
   });
 
-  it('takes a column away only while no price was filled in there', async () => {
-    const statements = await ranBy('down');
+  it('takes the columns away only while no price was filled in anywhere', async () => {
+    const [refusal, ...drops] = await ranBy('down');
 
-    expect(statements).toHaveLength(2 * TABLES.length);
-    for (const [at, table] of TABLES.entries()) {
-      expect(statements[2 * at]).toContain(`FROM "${table}" WHERE "costFilledAt" IS NOT NULL`);
-      expect(statements[2 * at]).toContain('RAISE EXCEPTION');
-      expect(statements[2 * at + 1]).toBe(`ALTER TABLE "${table}" DROP COLUMN "costFilledAt"`);
-    }
+    for (const table of TABLES) expect(refusal).toContain(`FROM "${table}" WHERE "costFilledAt" IS NOT NULL`);
+    expect(refusal).toContain('RAISE EXCEPTION');
+    expect(drops).toEqual(TABLES.map((table) => `ALTER TABLE "${table}" DROP COLUMN "costFilledAt"`));
   });
 });

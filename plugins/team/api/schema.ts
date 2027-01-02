@@ -86,6 +86,8 @@ export const teamAdminApiSchema = gql`
     counts: TeamMemberCounts!
     "Members of the requested tab, all pages together."
     total: Int!
+    "Whether the caller has team.salaries.pay on every store, which paying a salary needs (D6365)."
+    canPaySalaries: Boolean!
   }
 
   input TeamMembersInput {
@@ -216,7 +218,7 @@ export const teamAdminApiSchema = gql`
     reactivateTeamMember(id: String!): TeamMember!
     "Removes the member and its account; an invited member's invitation is revoked."
     removeTeamMember(id: String!): Boolean!
-    "Books one payment of the member's base salary per idempotency key."
+    "Books one payment of the member's base salary per idempotency key; needs team.salaries.pay on every store."
     payTeamMember(id: String!, idempotencyKey: String!): TeamSalaryPayment!
     "Adds a commission config; its name is unique in the business, whatever its case."
     createTeamCommissionConfig(input: TeamCommissionConfigInput!): TeamCommissionConfig!

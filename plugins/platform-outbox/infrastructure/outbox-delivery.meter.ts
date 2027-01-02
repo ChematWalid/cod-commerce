@@ -8,6 +8,7 @@ import {
   OUTBOX_DELIVERIES_METRIC,
   OUTBOX_METER_NAME,
   OUTBOX_METRICS,
+  UNKNOWN_CONSUMER,
 } from '../domain/constants';
 
 /**
@@ -26,7 +27,7 @@ export class OtelOutboxDeliveryMeter implements OutboxDeliveryMeter {
 
   seed(consumers: readonly string[]): void {
     quietly(() => {
-      for (const consumer of consumers) {
+      for (const consumer of [...consumers, UNKNOWN_CONSUMER]) {
         for (const result of DELIVERY_RESULTS) this.counter(OUTBOX_DELIVERIES_METRIC).add(0, { consumer, result });
       }
     });

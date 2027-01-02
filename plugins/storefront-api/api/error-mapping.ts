@@ -1,4 +1,4 @@
-import { StorefrontStoreRefusedError } from '@cod/plugin-tenancy';
+import { answeredJsonRequired, StorefrontStoreRefusedError } from '@cod/plugin-tenancy';
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 
@@ -38,6 +38,7 @@ function statusOf(error: unknown): number {
 @Catch()
 export class StorefrontErrorFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
+    if (answeredJsonRequired(error, host)) return;
     const status = statusOf(error);
     if (status >= SERVER_FAULT) {
       Logger.error(
