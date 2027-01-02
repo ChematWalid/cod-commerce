@@ -25,7 +25,7 @@ export interface JournalRow {
   readonly note: string | null;
 }
 
-interface MadeProduct {
+export interface MadeProduct {
   readonly productId: string;
   readonly variantId: string;
   readonly idOf: (...optionValues: string[]) => string;
