@@ -44,13 +44,17 @@ export interface OutboxStorePort {
   recordAttempt(scope: TenantScope, key: OutboxDeliveryKey, at: Date): Promise<number | null>;
   /** Moves `enqueuedAt` of a `pending` or `enqueued` delivery to `at` and marks it `enqueued`: its job was added again. */
   markReenqueued(scope: TenantScope, key: OutboxDeliveryKey, at: Date): Promise<void>;
-  /** Ends a delivery that is not terminal; false when it had ended already. `lastError` is already truncated and free of the payload. */
+  /**
+   * Ends a delivery that is not terminal; false when it had ended already, or was written at or after `untouchedSince`.
+   * `lastError` is already truncated and free of the payload.
+   */
   finishDelivery(
     scope: TenantScope,
     key: OutboxDeliveryKey,
     outcome: {
       readonly status: Extract<DeliveryStatus, 'done' | 'failed' | 'parked'>;
       readonly lastError: string | null;
+      readonly untouchedSince?: Date;
     },
     at: Date,
   ): Promise<boolean>;
@@ -158,6 +162,17 @@ export interface DueDeliveryRow {
   readonly nextAttemptAt: Date | null;
 }
 
+/** An open delivery whose consumer no longer exists. */
+export type RemovedConsumerDelivery = OutboxDeliveryKey & { readonly businessId: string };
+
+/** Which of them: those of none of `known`, last written before `untouchedSince`, that sort after `after`. */
+export interface RemovedConsumerQuery {
+  readonly known: readonly string[];
+  readonly untouchedSince: Date;
+  readonly limit: number;
+  readonly after?: OutboxDeliveryKey | undefined;
+}
+
 /** How many events wait to be relayed, and since when. */
 export interface PendingSummary {
   readonly pending: number;
@@ -186,6 +201,7 @@ export interface OutboxDueScanPort {
     limit: number,
     after?: DueDeliveryRow,
   ): Promise<readonly DueDeliveryRow[]>;
+  removedConsumerDeliveries(query: RemovedConsumerQuery): Promise<readonly RemovedConsumerDelivery[]>;
   /** Every pending event of every business. */
   pendingSummary(): Promise<PendingSummary>;
   /** The retained deliveries of every business that ended `parked` or `failed`. */

@@ -55,6 +55,7 @@ describe('OutboxConsumerRegistry', () => {
   it.each([
     ['not kebab-case', { name: 'Demo_Log' }],
     ['longer than 40 characters', { name: 'a'.repeat(41) }],
+    ['named as the consumers that are gone', { name: 'unknown' }],
     ['listening to no topic', { topics: [] }],
   ])('refuses a consumer that is %s', (_label, overrides) => {
     // Arrange
@@ -64,6 +65,22 @@ describe('OutboxConsumerRegistry', () => {
     expect(() => {
       registry.register(consumer(overrides));
     }).toThrow(expect.objectContaining({ code: 'outbox.consumer-invalid' }));
+  });
+
+  it('tells its final names and queues only once nobody can register any more', () => {
+    // Arrange
+    const registry = new OutboxConsumerRegistry(fakeQueues());
+    registry.register(consumer());
+    registry.register(consumer({ name: 'bulk-log', queue: 'analytics' }));
+
+    // Act
+    const open = registry.finalNames();
+    registry.close();
+
+    // Assert
+    expect(open).toEqual([]);
+    expect(registry.finalNames()).toEqual(['demo-log', 'bulk-log']);
+    expect(registry.queueNames()).toEqual(['order-effects', 'analytics']);
   });
 
   it('refuses a repeated name and any registration after close', () => {

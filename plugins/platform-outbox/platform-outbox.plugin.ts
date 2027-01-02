@@ -16,6 +16,7 @@ import { OutboxRetry } from './application/outbox-retry.service';
 import { OutboxRelayService } from './application/outbox-relay.service';
 import { OutboxSweeper } from './application/outbox-sweeper';
 import { OutboxService } from './application/outbox.service';
+import { RemovedConsumers } from './application/removed-consumers';
 import type {
   OutboxAnnouncerPort,
   OutboxDueScanPort,
@@ -145,6 +146,16 @@ const outboxLogger: OutboxLogger = {
         environment: OutboxEnvironment,
       ) => new OutboxSweeper(scan, queues, presence, environment),
       inject: [OUTBOX_DUE_SCAN, OUTBOX_QUEUES, JOB_PRESENCE, OUTBOX_ENVIRONMENT],
+    },
+    {
+      provide: RemovedConsumers,
+      useFactory: (
+        scan: OutboxDueScanPort,
+        ports: OutboxPorts,
+        registry: OutboxConsumerRegistry,
+        environment: OutboxEnvironment,
+      ) => new RemovedConsumers(scan, ports, registry, environment),
+      inject: [OUTBOX_DUE_SCAN, OUTBOX_PORTS, OutboxConsumerRegistry, OUTBOX_ENVIRONMENT],
     },
     {
       provide: OutboxReconcileSource,

@@ -1,5 +1,5 @@
 import type { JobAttempt, QueueName } from '@cod/shared';
-import { OUTBOX_CONSUMER_NAME_FORMAT, OUTBOX_CONSUMER_NAME_MAX_LENGTH } from '../domain/constants';
+import { OUTBOX_CONSUMER_NAME_FORMAT, OUTBOX_CONSUMER_NAME_MAX_LENGTH, UNKNOWN_CONSUMER } from '../domain/constants';
 import { OutboxConsumerInvalidError, OutboxConsumerUnknownError, OutboxRegistryClosedError } from '../domain/errors';
 import type { OutboxConsumer, OutboxDeliveryJobData } from '../domain/outbox-event';
 import type { OutboxQueuesPort } from './ports';
@@ -42,6 +42,11 @@ export class OutboxConsumerRegistry {
     return [...this.consumers.keys()];
   }
 
+  /** All the names there will be: none while consumers can still register. */
+  finalNames(): string[] {
+    return this.closed ? this.names() : [];
+  }
+
   /** The queues those consumers run on. */
   queueNames(): QueueName[] {
     return [...this.queues];
@@ -74,6 +79,7 @@ export class OutboxConsumerRegistry {
     if (name.length > OUTBOX_CONSUMER_NAME_MAX_LENGTH || !OUTBOX_CONSUMER_NAME_FORMAT.test(name)) {
       throw new OutboxConsumerInvalidError(name, 'the name must be kebab-case, at most 40 characters');
     }
+    if (name === UNKNOWN_CONSUMER) throw new OutboxConsumerInvalidError(name, 'it stands for consumers that are gone');
     if (this.consumers.has(name)) throw new OutboxConsumerInvalidError(name, 'the name is already registered');
     if (consumer.topics.length === 0) throw new OutboxConsumerInvalidError(name, 'it listens to no topic');
   }

@@ -1,7 +1,7 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { In, MoreThanOrEqual } from 'typeorm';
+import { In, LessThan, MoreThanOrEqual } from 'typeorm';
 import type { NewOutboxDelivery, NewOutboxEvent, OutboxStorePort } from '../application/ports';
 import { OutboxTransactionRequiredError } from '../domain/errors';
 import type {
@@ -153,10 +153,15 @@ export class TypeOrmOutboxStore implements OutboxStorePort {
     outcome: Parameters<OutboxStorePort['finishDelivery']>[2],
     at: Date,
   ): Promise<boolean> {
+    const { status, lastError, untouchedSince } = outcome;
     const ended = await this.deliveries.update(
       scope,
-      { ...deliveryWhere(key), status: In(OPEN_STATUSES) as never },
-      { status: outcome.status, lastError: outcome.lastError, updatedAt: at },
+      {
+        ...deliveryWhere(key),
+        status: In(OPEN_STATUSES) as never,
+        ...(untouchedSince !== undefined && { updatedAt: LessThan(untouchedSince) }),
+      },
+      { status, lastError, updatedAt: at },
     );
     return ended > 0;
   }
