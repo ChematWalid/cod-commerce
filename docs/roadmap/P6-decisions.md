@@ -425,3 +425,14 @@ The full text of D6700 to D6729 and D6745 to D6748 is in `docs/roadmap/plans/P6.
 | D6746 | A pack has no "Low". | The alert level belongs to a counted variant, and a pack is never counted. | A merchant sees "Low" on the product only. |
 | D6747 | The pack's stock setting is null, by two migrations. Sending it is refused, and so is a pack named by id in "Stop orders" or "Resume orders"; "for all" skips packs. | A value dropped in silence looks saved. | Old containers, also after a rollback, cannot list packs. No real store before P10. |
 | D6748 | Accepted: a pack saved while its product's stock moves can show an old badge until the next news of that product. | Closing it needs a lock between saving a pack and ordering, or one that could deadlock. | A buyer learns "sold out" from the quote. |
+
+## Before P7
+
+| # | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| D6901 | Every applied offer carries what it took off: `amount` in the token's `o`, in `cod_order.appliedOffers` and in an edit's held offers (amends D2445, issue 812). | Only the engine knows what a line, gift, add-on or delivery offer gave; `quoteDiscounts` holds order discounts alone. | A second field to keep if `o` changes again. |
+| D6902 | The token version stays 1. A token signed before the change lacks `amount`, so it is refused as malformed and the cart is priced again. | Such a token lives 15 minutes and no store is live. | An order waiting in the intake spool during that one deploy could not be replayed. |
+| D6903 | Old orders are filled once: their order discounts by offer id, plus the savings of lines that carry that one offer alone, else 0. | Nothing else says which offer gave what. | Free deliveries, add-ons and lines with several offers from before count 0 discount. |
+| D6904 | The offers' port asks for the figures, not for order facts (amends D2514), and one SQL query over `cod_order` answers them: orders not cancelled, cash really collected on them (D6301), and the sum of `amount`. | Loading every order of an offer to add it up does not grow. | A stored total per offer if a list of 50 offers gets slow. |
+| D6905 | A test fails when no other plugin registers on an exported `*_REGISTRAR` token; the open ones are listed by name (issue 948, and offer app types in P9). | Two were forgotten since P3, and their defaults answer "nothing" in silence. | One more line for a token planned ahead. |
+| D6906 | `MAX_QUOTE_TOKEN_LENGTH` is 30 720, was 16 384; the widest order is 66 KB, the relay reads 67 KB, and `INTAKE_SPOOL_MAX` is 24 000, was 30 000 (amends D6732). | 50 lines with four different offers each are allowed, and their token needed 24 KB already, 29 KB with amounts: such a cart got no price. The full spool keeps its memory. | 503 past 24 000 orders waiting in one outage. |
