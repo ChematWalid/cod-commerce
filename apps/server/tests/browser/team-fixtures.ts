@@ -1,5 +1,5 @@
 import { ACCOUNT_MENU_TEST_ID } from '@cod/plugin-merchant-shell';
-import type { BuiltInRoleKey } from '@cod/shared';
+import type { BuiltInRoleKey, PermissionKey } from '@cod/shared';
 import { Client } from 'pg';
 import type { Browser, Locator, Page } from 'playwright-core';
 import { DASHBOARD_URL } from './dashboard-pages';
@@ -52,11 +52,16 @@ export async function inviteThroughApi(
 }
 
 /** Invites `email` to every store with a new role called `roleName`, through the API. */
-export async function inviteWithRoleNamed(page: Page, email: string, roleName: string): Promise<void> {
+export async function inviteWithRoleNamed(
+  page: Page,
+  email: string,
+  roleName: string,
+  grants: readonly PermissionKey[] = ['orders.view'],
+): Promise<void> {
   const { createBusinessRole } = await adminApi<{ createBusinessRole: { id: string } }>(
     page,
     'mutation ($input: CreateBusinessRoleInput!) { createBusinessRole(input: $input) { id } }',
-    { input: { name: roleName, grants: ['orders.view'] } },
+    { input: { name: roleName, grants } },
   );
   const input = { email, roleIds: [createBusinessRole.id], storeAccess: 'all', baseSalary: 30_000, locale: 'en' };
   await adminApi(page, 'mutation ($input: InviteMemberInput!) { inviteMember(input: $input) { id } }', { input });
@@ -77,14 +82,7 @@ export const openAcceptPage = async (page: Page, token: string): Promise<void> =
 
 export const memberRow = (page: Page, email: string): Locator => page.getByRole('row').filter({ hasText: email });
 
-/** Invites `email` into the signed-in owner's business and accepts the mailed link in a context of its own. */
-export async function addActiveMember(
-  browser: Browser,
-  page: Page,
-  email: string,
-  roleKey?: BuiltInRoleKey,
-): Promise<void> {
-  await inviteThroughApi(page, email, roleKey);
+export async function acceptInvitation(browser: Browser, email: string): Promise<void> {
   const invitee = await (await browser.newContext()).newPage();
   await openAcceptPage(invitee, await invitationToken(email));
   await invitee.getByRole('textbox', { name: 'First name' }).fill('Samir');
@@ -93,6 +91,17 @@ export async function addActiveMember(
   await invitee.getByRole('button', { name: 'Create account' }).click();
   await invitee.waitForURL((url) => url.pathname.endsWith('/login'));
   await invitee.context().close();
+}
+
+/** Invites `email` into the signed-in owner's business and accepts the mailed link. */
+export async function addActiveMember(
+  browser: Browser,
+  page: Page,
+  email: string,
+  roleKey?: BuiltInRoleKey,
+): Promise<void> {
+  await inviteThroughApi(page, email, roleKey);
+  await acceptInvitation(browser, email);
 }
 
 export async function loginAsInvitee(page: Page, email: string): Promise<void> {
