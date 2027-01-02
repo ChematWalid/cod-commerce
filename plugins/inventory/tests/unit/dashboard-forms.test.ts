@@ -10,10 +10,13 @@ import {
 } from '../../dashboard/model/add-form';
 import {
   adjustBodyOf,
+  answering,
   asksWhoPays,
   directionsOf,
   FIRST_ADJUST_FORM,
+  isAnswered,
   mayBeZero,
+  recounting,
   shelfAfter,
   withReason,
 } from '../../dashboard/model/adjust-form';
@@ -131,6 +134,36 @@ describe('adjusting stock', () => {
 
     expect([shelfAfter(10, form), shelfAfter(2, form), shelfAfter(undefined, form)]).toEqual([7, null, null]);
     expect(shelfAfter(10, { ...form, units: '' })).toBeNull();
+  });
+});
+
+describe('counting beside parcels nobody confirmed', () => {
+  const box = { units: 2, orderNumber: '1001', packedAt: '2027-01-01T09:00:00.000Z', company: 'Express' };
+  const questions = ['7', '8'].map((shipmentId) => ({ ...box, shipmentId }));
+  const counting = { ...FIRST_ADJUST_FORM, reason: 'stock_count', units: '2' } as const;
+  const answered = answering(answering(counting, '7', true), '8', false);
+
+  it('needs a yes or a no for every box, and chooses none itself', () => {
+    const half = answering(counting, '7', false);
+
+    expect([counting, half, answered].map((form) => isAnswered(form, questions))).toEqual([false, false, true]);
+    expect(isAnswered(counting, [])).toBe(true);
+  });
+
+  it('sends the answers with a count or a correction only', () => {
+    const shipments = [
+      { shipmentId: '7', isCounted: true },
+      { shipmentId: '8', isCounted: false },
+    ];
+
+    expect(adjustBodyOf(answered)).toMatchObject({ delta: 2, shipments });
+    expect(adjustBodyOf(withReason(answered, 'correction'))).toMatchObject({ shipments });
+    expect(adjustBodyOf(withReason(answered, 'received'))?.shipments).toBeUndefined();
+    expect(adjustBodyOf(counting)?.shipments).toBeUndefined();
+  });
+
+  it('forgets the number and the answers when the count has to be made again, and keeps the note', () => {
+    expect(recounting({ ...answered, note: 'Shelf 3' })).toMatchObject({ units: '', answers: {}, note: 'Shelf 3' });
   });
 });
 

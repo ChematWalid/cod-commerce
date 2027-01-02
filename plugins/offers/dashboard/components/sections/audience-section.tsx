@@ -1,6 +1,6 @@
+import { ChoiceGroup } from '@cod/plugin-merchant-shell/shell-api';
 import type { Audience } from '@cod/shared';
 import type { ReactNode } from 'react';
-import { ChoiceGroup } from '../choice-group';
 import type { SectionProps } from './section-props';
 
 const AUDIENCE_CHOICE_IDS: Readonly<Record<Audience, string>> = {

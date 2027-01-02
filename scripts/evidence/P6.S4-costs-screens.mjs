@@ -70,6 +70,9 @@ async function pickProduct(page) {
     .getByRole('searchbox', { name: t('finance.search-product') })
     .fill('sandals');
   await dialogOf(page)
+    .getByRole('button', { name: /Synthetic scarf/ })
+    .waitFor({ state: 'detached' });
+  await dialogOf(page)
     .getByRole('button', { name: /Synthetic sandals/ })
     .waitFor();
   await snap(page, 'costs-pick-product');

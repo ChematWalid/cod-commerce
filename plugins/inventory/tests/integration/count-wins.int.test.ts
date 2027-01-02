@@ -35,9 +35,9 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
   const seenOf = async ({ codOrderId }: ConfirmedOrder): Promise<TrackingDetail> =>
     (await dispatching.api().rest('GET', pathOf(TRACKING_ROUTES.parcel, codOrderId))).body as unknown as TrackingDetail;
 
-  it('takes a count that agrees as a count, without a movement', async () => {
+  it('takes a count that agrees as a count, with a line that moves no units', async () => {
     const { variantId, itemId } = await kit.counted('Agrees');
-    const before = [await stock.journalOf(variantId), await countsOf(variantId)];
+    const before = await countsOf(variantId);
 
     const answers = [
       await stock.adjust(itemId, { delta: 0, reason: 'stock_count' }),
@@ -45,10 +45,13 @@ describe('stock counted after what a correction undoes', { timeout: TEST_TIMEOUT
     ];
 
     expect(answers.map(({ status }) => status)).toEqual([200, 200]);
-    expect(before[1]).toEqual({ shelfCounts: 0, damagedCounts: 0 });
-    expect([await stock.journalOf(variantId), await countsOf(variantId)]).toEqual([
-      before[0],
+    expect([before, await countsOf(variantId)]).toEqual([
+      { shelfCounts: 0, damagedCounts: 0 },
       { shelfCounts: 2, damagedCounts: 0 },
+    ]);
+    expect((await stock.journalOf(variantId)).slice(1)).toMatchObject([
+      { reason: 'stock_count', direction: 'none', quantity: 0 },
+      { reason: 'correction', direction: 'none', quantity: 0 },
     ]);
   });
 

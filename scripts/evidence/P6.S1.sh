@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=38
+TRANSCRIPT_COUNT=40
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -71,6 +71,8 @@ parcel_ends_evidence
 short_stock_evidence
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 
+# shellcheck source=P6.S1-count-in-doubt.sh
+. scripts/evidence/P6.S1-count-in-doubt.sh
 # shellcheck source=P6.S1-in-doubt.sh
 . scripts/evidence/P6.S1-in-doubt.sh
 
@@ -99,7 +101,7 @@ transcripts=$(command ls "$out"/api/*.md | command wc -l)
 # Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, parcels in doubt, orders of found parcels, missing units)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S1.sh\` (with \`P6.S1-api.sh\`, \`P6.S1-stock-reads.sh\`, \`P6.S1-stock-sheet.sh\` and
-\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\`, \`P6.S1-short-stock.sh\`, \`P6.S1-short-stock-screens.mjs\`, \`P6.S1-in-doubt.sh\`, \`P6.S1-found-order.sh\`, \`P6.S1-found-order-screens.mjs\`, \`P6.S1-stock-screens.sh\`, \`P6.S1-stock-screens.mjs\`, \`P6.S1-in-doubt-screens.mjs\`, \`P6.S1-missing.sh\`, \`P6.S1-missing-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+\`P6.S1-outbox.sh\`, \`P6.S1-sold-out.sh\`, \`P6.S1-sold-out-screens.mjs\`, \`P6.S1-parcel-ends.sh\`, \`P6.S1-parcel-ends-screens.mjs\`, \`P6.S1-short-stock.sh\`, \`P6.S1-short-stock-screens.mjs\`, \`P6.S1-in-doubt.sh\`, \`P6.S1-count-in-doubt.sh\`, \`P6.S1-found-order.sh\`, \`P6.S1-found-order-screens.mjs\`, \`P6.S1-stock-screens.sh\`, \`P6.S1-stock-screens.mjs\`, \`P6.S1-in-doubt-screens.mjs\`, \`P6.S1-missing.sh\`, \`P6.S1-missing-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
 
@@ -108,7 +110,7 @@ Set by SQL, because a run can't wait for it:
 - the day some units went missing, $MISSING_FOR_DAYS days back;
 - the number a carrier found for two parcels, because the synthetic carrier can't be asked about a parcel by our reference.
 
-**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered and gives no answer for ten. The other parcels go with a courier of the business, whose ends staff record.
+**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered and gives no answer for eleven. The other parcels go with a courier of the business, whose ends staff record.
 
 ## Operations
 
@@ -158,6 +160,10 @@ Parcels in doubt, \`screens/doubt-<screen>-{ar,en}-{desktop,mobile}.png\`, deskt
 | \`cancel-question\`, \`cancel-form\` | Cancelling that order: was the parcel sent, then the cancel form after "never sent" |
 | \`cancel-shipped\` | The same cancel after "yes, the carrier has it": shipped, not cancelled, with the way to the shipment |
 | \`cancel-needs-answer\` | The same cancel for a member who may not answer |
+| \`count\`, \`count-needs-answer\` | A count beside such a parcel: the question, and the units to leave out, then the same saved without an answer |
+| \`count-hidden\` | The question for a member who may not open the order |
+| \`count-history\` | The movements of the product, with each answer |
+| \`count-sheet\` | The same product in a stock sheet: its row is left out |
 | \`filter\` | The orders list filtered to the parcels in doubt |
 | \`stock\` | The stock page, with the unit the carrier may have |
 

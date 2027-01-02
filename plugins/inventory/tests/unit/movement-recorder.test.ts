@@ -7,6 +7,7 @@ import {
   StockItemNotFoundError,
   StockTransactionRequiredError,
 } from '../../domain/errors';
+import { NOTHING_ASKED } from '../fakes/count-books';
 import type { MovementDraft, RecordedMovement } from '../../domain/ports/movement-recorder.port';
 
 const scope = { businessId: toBusinessId('7') };
@@ -32,6 +33,7 @@ interface World {
 function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, sellable = 5 }: World = {}) {
   const writes: unknown[] = [];
   const recorder = new MovementRecorder({
+    basis: NOTHING_ASKED,
     items: {
       has: () => Promise.resolve(hasItem),
       changeDamaged: (_scope, { variantId }, change) => {

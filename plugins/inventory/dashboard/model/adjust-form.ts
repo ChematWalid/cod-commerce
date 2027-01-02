@@ -1,4 +1,10 @@
-import { type AdjustStockBody, adjustStockBodySchema, type MANUAL_STOCK_REASONS } from '@cod/shared';
+import {
+  type AdjustStockBody,
+  adjustStockBodySchema,
+  isCountReason,
+  type MANUAL_STOCK_REASONS,
+  type StockCountQuestion,
+} from '@cod/shared';
 import { type Direction, DIRECTIONS } from './movements-search';
 import { typedNumberOf } from './numbers';
 
@@ -10,6 +16,7 @@ export interface AdjustForm {
   readonly units: string;
   readonly note: string;
   readonly isFromWallet: boolean;
+  readonly answers: Readonly<Record<string, boolean>>;
 }
 
 export const FIRST_ADJUST_FORM: AdjustForm = {
@@ -18,15 +25,22 @@ export const FIRST_ADJUST_FORM: AdjustForm = {
   units: '',
   note: '',
   isFromWallet: true,
+  answers: {},
 };
 
 const ONE_UNIT = '1';
 
-const candidateOf = ({ reason, direction, units, note, isFromWallet }: AdjustForm): unknown => {
+const answersOf = ({ reason, answers }: AdjustForm): AdjustStockBody['shipments'] => {
+  const told = Object.entries(answers).map(([shipmentId, isCounted]) => ({ shipmentId, isCounted }));
+  return isCountReason(reason) && told.length > 0 ? told : undefined;
+};
+
+const candidateOf = (form: AdjustForm): unknown => {
+  const { reason, direction, units, note, isFromWallet } = form;
   const typed = typedNumberOf(units);
   const delta = direction === 'out' && typeof typed === 'number' && typed > 0 ? -typed : typed;
   const isAlreadyPaid = reason === 'received' && !isFromWallet;
-  return { reason, delta, note: note.trim() === '' ? undefined : note, isAlreadyPaid };
+  return { reason, delta, note: note.trim() === '' ? undefined : note, isAlreadyPaid, shipments: answersOf(form) };
 };
 
 export function adjustBodyOf(form: AdjustForm): AdjustStockBody | null {
@@ -39,6 +53,16 @@ const accepts = (form: AdjustForm, change: Partial<AdjustForm>): boolean =>
 
 export const directionsOf = (reason: ManualReason): readonly Direction[] =>
   DIRECTIONS.filter((direction) => accepts(FIRST_ADJUST_FORM, { reason, direction, units: ONE_UNIT }));
+
+export const isAnswered = ({ answers }: AdjustForm, questions: readonly StockCountQuestion[]): boolean =>
+  questions.every(({ shipmentId }) => answers[shipmentId] !== undefined);
+
+export const answering = (form: AdjustForm, shipmentId: string, isCounted: boolean): AdjustForm => ({
+  ...form,
+  answers: { ...form.answers, [shipmentId]: isCounted },
+});
+
+export const recounting = (form: AdjustForm): AdjustForm => ({ ...form, units: '', answers: {} });
 
 export const mayBeZero = (reason: ManualReason): boolean => accepts(FIRST_ADJUST_FORM, { reason, units: '0' });
 

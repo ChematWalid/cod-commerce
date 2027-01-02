@@ -10,7 +10,7 @@ const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const counting = foundCountKit(suite, dispatching, orders);
 const { kit, doubts, found, unconfirmed } = counting;
-const { onShelf, count, tenOnTheShelf, reasonsOf, sentOnce } = counting;
+const { onShelf, count, countTold, tenOnTheShelf, reasonsOf, sentOnce } = counting;
 
 const expectShelfInDoubt = async ({ order, variantId }: LostParcel, units: number): Promise<void> => {
   await kit.consume(order);
@@ -78,7 +78,7 @@ describe('a second parcel taken back while the first is in doubt', { timeout: TE
 
   it('a count only after the take-back is right already: 8, and 8 once the first one is found', async () => {
     const first = await takenBack('Counted after the take-back', null);
-    await count(first.itemId, 0);
+    await countTold(first.itemId, 0, false);
 
     await doubts.nextCheck(first.parcelId);
 
@@ -102,7 +102,7 @@ describe('two parcels in doubt and a third that left', { timeout: TEST_TIMEOUT_M
   it('each found one is judged from when it lost its own units: 4 after both', async () => {
     const first = await tenOnTheShelf('Three parcels');
     const second = await unconfirmed(true, first.order, { retryUnanswered: true });
-    await count(first.itemId, -2);
+    await countTold(first.itemId, -2, false);
     await sentOnce(first.order);
 
     await doubts.nextCheck(first.parcelId);

@@ -3,12 +3,13 @@ import {
   type SnowflakeIdGeneratorPort,
   type TenantRepository,
   TenantRepositoryFactory,
+  tenantQuery,
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
-import { In } from 'typeorm';
+import { type FindOptionsWhere, In } from 'typeorm';
 import type { ParcelOut } from '../../domain/locations/parcel-out';
-import type { ParcelOrigins, RememberedOrigin } from '../../domain/ports/placed-moves.port';
+import type { OutsByParcel, ParcelOrigins, RememberedOrigin } from '../../domain/ports/placed-moves.port';
 import { ParcelOriginEntity } from './parcel-origin.entity';
 
 @Injectable()
@@ -31,8 +32,20 @@ export class ParcelOriginRepository implements ParcelOrigins {
     return (await this.origins.findOne(scope, { parcelId }))?.locationId ?? null;
   }
 
-  async outsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<ReadonlyMap<string, readonly ParcelOut[]>> {
-    const rows = await this.origins.find(scope, { where: { parcelId: In([...parcelIds]) } });
+  lockedOutsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<OutsByParcel> {
+    return this.lockedOuts(scope, { parcelId: In([...parcelIds]) });
+  }
+
+  lockedOutsOfOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<OutsByParcel> {
+    return this.lockedOuts(scope, { codOrderId: In([...codOrderIds]) });
+  }
+
+  private async lockedOuts(scope: TenantScope, which: FindOptionsWhere<ParcelOriginEntity>): Promise<OutsByParcel> {
+    const rows = await tenantQuery(scope, this.origins, 'origin')
+      .andWhere(which)
+      .orderBy('origin.id', 'ASC')
+      .setLock('pessimistic_write')
+      .getMany();
     return new Map(rows.map(({ parcelId, outs }) => [parcelId, outs ?? []]));
   }
 

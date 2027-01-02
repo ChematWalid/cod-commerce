@@ -14,12 +14,14 @@ export function useLocationFilter(scope: StoreScope | null, held: ReadonlySet<st
 
 export function useLocationPick(scope: StoreScope | null, held: ReadonlySet<string>) {
   const found = useLocations(scope, held.has(STOCK_KEYS.viewLocations));
-  const [picked, pick] = useState<string | undefined>(undefined);
+  const [picked, setPicked] = useState<string | undefined>(undefined);
   const choices = choicesAmong(found.data?.locations ?? NONE);
   return {
     choices,
     location: chosenAmong(choices, picked),
-    pick,
+    pick: (locationId: string): void => {
+      setPicked(locationId);
+    },
     isUnready: found.data === undefined && (found.isLoading || found.error !== null),
     error: found.data === undefined ? found.error : null,
     retry: (): void => void found.refetch(),
