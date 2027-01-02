@@ -35,9 +35,9 @@ interface ProfitAmountProps {
 export function ProfitAmount({ amount, isIncomplete = false }: ProfitAmountProps): ReactNode {
   const { i18n } = useLingui();
   return (
-    <span className="inline-grid gap-1">
+    <span className="inline-block">
       <SignedMoney amount={amount} words={PROFIT_OR_LOSS} />
-      {isIncomplete && <span className="text-muted-foreground text-xs">{i18n._('profit.incomplete')}</span>}
+      {isIncomplete && <span className="text-muted-foreground mt-1 block text-xs">{i18n._('profit.incomplete')}</span>}
     </span>
   );
 }

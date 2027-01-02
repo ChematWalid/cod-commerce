@@ -21,6 +21,7 @@ import {
   costActionsOf,
   costSpecOf,
 } from '../../dashboard/costs/model/cost-entries';
+import { FOR_THE_BUSINESS, pickedFor } from '../../dashboard/costs/model/cost-for';
 import { earliestStartOf, emptyCostOn, paymentsBookedNow, readCost } from '../../dashboard/costs/model/cost-form';
 import { dayParamsOf, isDaysNarrowed, parseCostsSearch } from '../../dashboard/costs/model/costs-search';
 import { payingOf } from '../../dashboard/costs/model/paying';
@@ -157,8 +158,8 @@ describe('a new cost', () => {
   const typed = { ...emptyCostOn(TODAY), name: ' Rent ', category: 'rent', amount: '20000' };
 
   it('is sent as the server reads it', () => {
-    const product = { id: '12', title: 'Watch' };
-    const { body, problems } = readCost({ ...typed, costFor: { storeId: '7', product } }, '4');
+    const costFor = pickedFor(FOR_THE_BUSINESS, { id: '12', title: 'Watch', storeId: '7' });
+    const { body, problems } = readCost({ ...typed, costFor }, '4');
 
     expect(problems).toEqual({});
     expect(body).toEqual({
@@ -217,8 +218,8 @@ describe('money spent on ads', () => {
   const typed = { ...emptyAdSpendOn(TODAY), amount: '12.50', currency: 'USD', adId: '238' } as const;
 
   it('is sent in the smallest unit of its currency, with an ad only beside its product', () => {
-    const product = { id: '12', title: 'Watch' };
-    const withProduct = readAdSpend({ ...typed, costFor: { storeId: '7', product } }, '2').body;
+    const costFor = pickedFor(FOR_THE_BUSINESS, { id: '12', title: 'Watch', storeId: '7' });
+    const withProduct = readAdSpend({ ...typed, costFor }, '2').body;
 
     expect(withProduct).toMatchObject({ amount: 1_250, currency: 'USD', productId: '12', adId: '238', walletId: '2' });
     expect(readAdSpend(typed, null).body).not.toHaveProperty('adId');

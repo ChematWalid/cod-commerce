@@ -22,7 +22,7 @@ export function SwitchRow({
   const id = useId();
   const hintId = `${id}-hint`;
   return (
-    <div className="flex items-start justify-between gap-3">
+    <div className="flex items-start justify-between gap-3 pe-3">
       <div className="grid gap-1">
         <Label htmlFor={id}>{label}</Label>
         {hint !== undefined && (

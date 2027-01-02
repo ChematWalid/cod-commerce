@@ -12,6 +12,8 @@ export interface CostsSearch {
   readonly wallet?: typeof WITHOUT_WALLET;
   readonly due?: string;
   readonly cost?: string;
+  readonly listFrom?: string;
+  readonly listTo?: string;
 }
 
 const READERS: UrlReaders<CostsSearch> = {
@@ -22,6 +24,8 @@ const READERS: UrlReaders<CostsSearch> = {
   wallet: urlOneOf([WITHOUT_WALLET]),
   due: urlOneOf(OUTLOOK_WINDOWS.map(String)),
   cost: anId,
+  listFrom: urlDay,
+  listTo: urlDay,
 };
 
 export const parseCostsSearch = (raw: Readonly<Record<string, unknown>>): CostsSearch => readUrlState(READERS, raw);
@@ -42,8 +46,13 @@ export const entryParamsOf = ({ cost, ...days }: CostsSearch): Record<string, st
   ...urlParamsOf({ expenseId: cost }),
 });
 
-export const historyOf = (cost: string): Partial<CostsSearch> => ({ ...EVERY_DAY, cost });
-export const EVERY_RECORD: Partial<CostsSearch> = { ...EVERY_DAY, cost: undefined };
+export const historyOf = ({ from, to }: CostsSearch, cost: string): Partial<CostsSearch> => ({
+  ...EVERY_DAY,
+  ...{ cost, listFrom: from, listTo: to },
+});
+
+export const allCostsOf = ({ cost, listFrom, listTo }: CostsSearch): Partial<CostsSearch> =>
+  cost === undefined ? {} : { cost: undefined, from: listFrom, to: listTo, listFrom: undefined, listTo: undefined };
 
 export const costParamsOf = ({ wallet, due }: CostsSearch): Record<string, string> =>
   urlParamsOf({ wallet, dueWithin: due });

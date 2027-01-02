@@ -5,13 +5,20 @@ import {
   expensesQuerySchema,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { FOR_THE_BUSINESS, foundProductsOf, storeIdOf } from '../../dashboard/costs/model/cost-for';
 import {
+  FOR_THE_BUSINESS,
+  foundProductsOf,
+  pickedFor,
+  scopeBodyOf,
+  storeIdOf,
+  withoutProduct,
+} from '../../dashboard/costs/model/cost-for';
+import {
+  allCostsOf,
   areCostsNarrowed,
   costParamsOf,
   entryParamsOf,
   EVERY_COST,
-  EVERY_RECORD,
   historyOf,
   parseCostsSearch,
   withCostsChange,
@@ -35,15 +42,24 @@ describe('the costs the forecast leaves out', () => {
 describe('the history of one cost', () => {
   const COST = '9007199254740993';
 
-  it('is every day of that cost, and the way back leaves the filters of the list', () => {
-    const listed = { tab: 'costs', wallet: 'none', from: '2027-01-01' } as const;
+  const listed = { tab: 'costs', wallet: 'none', from: '2027-01-01', to: '2027-01-31' } as const;
+  const history = parseCostsSearch({ ...withCostsChange(listed, historyOf(listed, COST)) });
 
-    const history = withCostsChange(listed, historyOf(COST));
-
-    expect(parseCostsSearch({ ...history })).toEqual({ tab: 'costs', wallet: 'none', cost: COST });
+  it('is every day of that cost, whatever days the list shows', () => {
     expect(entryParamsOf(history)).toEqual({ expenseId: COST });
     expect(expenseEntriesQuerySchema.safeParse(entryParamsOf(history)).success).toBe(true);
-    expect(parseCostsSearch({ ...withCostsChange(history, EVERY_RECORD) })).toEqual({ tab: 'costs', wallet: 'none' });
+  });
+
+  it('gives the list its filters and days back, whatever days were picked in it', () => {
+    const narrowed = withCostsChange(history, { from: '2026-12-01', to: undefined });
+
+    for (const left of [history, narrowed]) {
+      expect(parseCostsSearch({ ...withCostsChange(left, allCostsOf(left)) })).toEqual(listed);
+    }
+  });
+
+  it('changes nothing of a list it was not opened from', () => {
+    expect(withCostsChange(listed, allCostsOf(listed))).toEqual(listed);
   });
 });
 
@@ -61,5 +77,15 @@ describe('the product a cost is for', () => {
     expect(foundProductsOf([{ id: '12', name: 'Watch', storeId: '7' }])).toEqual([
       { id: '12', title: 'Watch', storeId: '7' },
     ]);
+  });
+
+  it.each([
+    ['the whole business', FOR_THE_BUSINESS],
+    ['one store', { storeId: '7', product: null }],
+  ])('moves the cost to its store, and removing it puts back %s', (_before, before) => {
+    const picked = pickedFor(before, { id: '12', title: 'Watch', storeId: '7' });
+
+    expect(scopeBodyOf(picked)).toEqual({ storeId: '7', productId: '12' });
+    expect(withoutProduct(picked)).toEqual(before);
   });
 });

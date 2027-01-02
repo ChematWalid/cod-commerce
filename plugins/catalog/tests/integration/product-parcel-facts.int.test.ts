@@ -64,4 +64,24 @@ describe('ProductParcelFactsReader (P5.S1, M14)', () => {
     expect([inStore, inForeignStore]).toEqual([{}, {}]);
     expect(own).toEqual({ [foreign]: { allowParcelOpening: true, nameInDelivery: 'Secret', weightGrams: 5 } });
   });
+
+  it('tells a live product of the store from a deleted one, whose facts stay for its parcels', async () => {
+    const { a, b } = suite.fixtures;
+    const settings = settingsOf('Kept');
+    await suite.kit.asOwner(a);
+    const live = rawId((await suite.kit.createProduct({ title: 'Parcel live', status: 'draft' })).id);
+    const deleted = rawId((await suite.kit.createProduct({ title: 'Parcel deleted', settings })).id);
+    await suite.kit.query('UPDATE product SET "deletedAt" = now() WHERE id = $1', [deleted]);
+    const reader = suite.app.get(ProductParcelFactsReader);
+    const has = async (business: BusinessFixture, storeId: string, productId: string) => {
+      const scope = new RequestTenantScope(await defaultContext(suite), toBusinessId(business.businessId));
+      return reader.hasLive(scope, storeId, productId);
+    };
+    const [first, second] = a.stores;
+
+    expect([await has(a, first.id, live), await has(a, first.id, deleted)]).toEqual([true, false]);
+    expect([await has(a, second.id, live), await has(a, first.id, 'abc')]).toEqual([false, false]);
+    expect([await has(b, first.id, live), await has(b, b.stores[0].id, live)]).toEqual([false, false]);
+    expect(Object.keys(await factsOf(a, first.id, [deleted]))).toEqual([deleted]);
+  });
 });

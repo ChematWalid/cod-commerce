@@ -16,3 +16,8 @@ describe('a page state in the address', () => {
     expect(urlParamsOf({ tab: 'a', from: undefined, note: '' })).toEqual({ tab: 'a' });
   });
 });
+
+it('reads true and a number of an address, which the router hands over as no text', () => {
+  const readers = { spread: urlOneOf(['true'] as const), due: urlOneOf(['7'] as const) };
+  expect(readUrlState(readers, { spread: true, due: 7 })).toEqual({ spread: 'true', due: '7' });
+});

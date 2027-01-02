@@ -103,6 +103,27 @@ describe('the costs no wallet pays', () => {
     expect(names).not.toContain('Internet');
   });
 
+  it('are paged one by one within the window, all of them and none twice', async () => {
+    for (const name of ['Water', 'Phone']) await add({ name, schedule: 'once', startsOn: dayFromToday(3) });
+    const filters = { wallet: 'none', dueWithin: '30' };
+    const pageOf = async (query: Readonly<Record<string, string>>) =>
+      (await kit.expenses({ ...filters, ...query })).body as ExpensesView;
+    const all = (await pageOf({ limit: '100' })).rows.map(({ id }) => id);
+
+    const paged: string[][] = [];
+    let cursor: string | null = null;
+    do {
+      const page: ExpensesView = await pageOf({ limit: '1', ...(cursor !== null && { cursor }) });
+      paged.push(page.rows.map(({ id }) => id));
+      cursor = page.nextCursor;
+    } while (cursor !== null && paged.length < all.length);
+
+    expect(all.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(all).size).toBe(all.length);
+    expect(paged).toEqual(all.map((id) => [id]));
+    expect(cursor).toBeNull();
+  });
+
   it.each([
     ['wallet', '12'],
     ['dueWithin', '31'],
