@@ -70,7 +70,7 @@ export const editStockItemBodySchema = z
   .strictObject({ price: moneySchema.optional(), lowQuantity: unitsSchema.nullable().optional() })
   .refine(({ price, lowQuantity }) => price !== undefined || lowQuantity !== undefined);
 
-/** Units off the shelf that the carrier may have (D6145): not to be counted. `orderNumber` is null for an order the caller may not see, and for one without a number. */
+/** Units off the shelf that the carrier may have: whoever finds them counts them too (6c-22). `orderNumber` is null for an order the caller may not see, and for one without a number. */
 export interface UnitsInDoubtView {
   readonly units: number;
   readonly orderNumber: string | null;

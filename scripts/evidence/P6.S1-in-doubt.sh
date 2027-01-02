@@ -115,7 +115,7 @@ in_doubt_reads_api() {
   as_other_business
   step "$f" "Another business: none" GET '/orders?tab=all&parcel=in-doubt&limit=100' - 200 'b.items.length===0'
   f="$out/api/units-in-doubt.md"
-  begin "$f" "GET /inventory, a product with a unit in doubt" "\`inDoubt\` names the units off the shelf that the carrier may have, so that nobody counts them."
+  begin "$f" "GET /inventory, a product with a unit in doubt" "\`inDoubt\` names the units off the shelf that the carrier may have. Whoever finds them counts them too."
   as_owner
   step "$f" "One unit, and its order" GET '/inventory?q=Synthetic%20lamp' - 200 \
     "b.items[0].variants[0].inDoubt[0].units===1&&b.items[0].variants[0].inDoubt[0].orderNumber==='${NUMBERS[unsure]}'"
