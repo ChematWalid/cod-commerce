@@ -45,7 +45,8 @@ describe('an exchange whose delivery is corrected', { timeout: TEST_TIMEOUT_MS }
     const [processed] = await kit.returnsOf(codOrderId);
 
     await silentFor(again, CARRIER_SILENCE_DAYS.max);
-    const corrected = await correct(again, 'on_the_way', { reverseReturnIds: [processed?.id] });
+    const undone = { reason: 'The buyer never got it', reverseReturnIds: [processed?.id] };
+    const corrected = await correct(again, 'on_the_way', undone);
 
     expect(corrected.status, corrected.text).toBe(201);
     expect(before).toBe(found.codOrderId);
