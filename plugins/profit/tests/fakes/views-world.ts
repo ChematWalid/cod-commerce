@@ -26,6 +26,7 @@ const [VARIANTS, ADS, WILAYAS] = [
 const ENDS = ['delivered', 'delivered', 'delivered', 'marked-delivered', 'returned', 'lost', 'away'] as const;
 const RETURN_STATES = ['processed', 'processed', 'processed', 'reversed', 'open', 'void'] as const;
 const ORDERS = 14;
+const ARRIVALS = ['2026-11-20T10:00:00.000Z', '2026-12-08T10:00:00.000Z', '2026-12-15T10:00:00.000Z'] as const;
 
 const reached = ({ end }: ViewOrder): boolean => end === 'delivered' || end === 'marked-delivered';
 const oneOf = <T>(upTo: UpTo, [first, ...others]: readonly [T, ...T[]]): T =>
@@ -91,10 +92,19 @@ function orderOf(upTo: UpTo, orders: readonly ViewOrder[]): ViewOrder {
   };
 }
 
+function sentAgainOf(upTo: UpTo, orders: readonly ViewOrder[]): readonly ViewOrder[] {
+  const originalId = String(orders.length + 1);
+  const arrived = (): ViewOrder => ({ ...orderOf(upTo, []), end: 'delivered', endedAt: oneOf(upTo, ARRIVALS) });
+  const original = { ...arrived(), storeId: STORE };
+  const parcel = (): ViewOrder => ({ ...arrived(), storeId: STORE, exchangeOf: originalId });
+  const cash = { exchangeCredit: 700 + upTo(3) * 700 };
+  return [original, { ...parcel(), cash }, { ...parcel(), cash, foundFor: String(orders.length + 2) }];
+}
+
 function ordersOf(upTo: UpTo): readonly ViewOrder[] {
   const orders: ViewOrder[] = [];
   for (let index = 0; index < ORDERS; index += 1) orders.push(orderOf(upTo, orders));
-  return orders;
+  return [...orders, ...sentAgainOf(upTo, orders)];
 }
 
 const withReturns = (upTo: UpTo, orders: readonly ViewOrder[]): ViewOrder[] =>
