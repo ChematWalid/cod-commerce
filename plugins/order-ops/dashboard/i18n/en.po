@@ -1376,6 +1376,10 @@ msgid "order-ops.form-total-changed-title"
 msgstr "The total changed"
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-no-price-today"
+msgstr "Can't compare with today's prices: a product in this order is no longer sold."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-total-changed-body"
 msgstr "Nothing was placed. Check the new total, then confirm again."
 

@@ -70,6 +70,14 @@ describe('order edit signals (issue 507)', () => {
     expect(countsOf(recorded, M.editDuration)).toHaveLength(1);
   });
 
+  it('counts an edit of an order with no price today apart from one whose price moved', async () => {
+    ports.hasPriceToday = false;
+
+    await editsAs({ scope: A, storeIds: ['1'] }).edit(ctx, '1001', anEditInput(2, 5_100));
+
+    expect(countsOf(recording.recorded, M.reprices)).toEqual([[{ outcome: 'no_price_today' }, 1]]);
+  });
+
   it('counts a stale expected total as stale_409 for the edit and its re-price', async () => {
     // Act
     await editsAs({ scope: A, storeIds: ['1'] })

@@ -33,7 +33,16 @@ import {
   type RequestedEdit,
   requestedEditOf,
 } from './edit-request';
-import { codesOf, driftSizeOf, type EditDraft, engineOf, fieldsOf, type PricedDraft, previewOf, unpricedDraft } from './edit-draft';
+import {
+  codesOf,
+  type EditDraft,
+  engineOf,
+  fieldsOf,
+  type PricedDraft,
+  previewOf,
+  repriceDriftOf,
+  unpricedDraft,
+} from './edit-draft';
 import type {
   EditableOrder,
   LinkedOrder,
@@ -140,7 +149,7 @@ export class OrderEditService {
     const loaded = await this.loadOf(caller, id, true, merged);
     const draft = await this.draftOf(caller, loaded, request);
     seen.kinds = editKindsOf(draft.requested);
-    seen.drift = driftSizeOf(draft);
+    seen.drift = repriceDriftOf(draft);
     seen.upsellSwitch = draft.priced !== null && isUpsellSwitch(seen.kinds, draft.before.quantities);
     assertEditable(draft.reach, draft.requested, outOfReachCodeOf(draft.order));
     if (draft.priced !== null) {

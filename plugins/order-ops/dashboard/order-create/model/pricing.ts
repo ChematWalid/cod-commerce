@@ -23,6 +23,7 @@ export interface PricingView {
   readonly shipping: number | null;
   readonly discounts: number | null;
   readonly delta: number | null;
+  readonly hasPriceToday: boolean;
   readonly problems: LineProblems;
   readonly refusal: CartRefusal | null;
   readonly deliveryPriced: boolean;
@@ -37,6 +38,7 @@ export const IDLE_PRICING: PricingView = {
   shipping: null,
   discounts: null,
   delta: null,
+  hasPriceToday: true,
   problems: new Map(),
   refusal: null,
   deliveryPriced: true,
@@ -106,6 +108,7 @@ export const pricingOfPreview = (preview: EditPreviewDto): PricingView => ({
   shipping: preview.after.shipping,
   discounts: preview.after.discounts,
   delta: preview.delta,
+  hasPriceToday: preview.before !== null,
   lineTotals: new Map(preview.lines.map((line) => [lineKeyOf(line), line.lineTotal])),
 });
 

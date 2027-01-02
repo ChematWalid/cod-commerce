@@ -3,6 +3,8 @@ import type { EditItem } from '../../domain/edit/cart';
 import type { EditSnapshot } from '../../domain/edit/edit-diff';
 import type { EditReach } from '../../domain/edit/edit-rules';
 import type { EngineTotals, ManualAdjustment } from '../../domain/edit/manual-adjustment';
+import type { RepriceDrift } from '../../domain/ports/order-signals.port';
+import { NO_PRICE_TODAY } from '../../domain/signals/constants';
 import type { EditableOrder, EditedOrderFields, LockedOrder, PricedEdit } from './ports';
 
 export interface PricedDraft extends PricedEdit {
@@ -70,8 +72,10 @@ export function unpricedDraft(draft: Omit<EditDraft, 'preview' | 'priced'>): Edi
   return { ...draft, preview, priced: null };
 }
 
-export const driftSizeOf = ({ priced, preview: { drift } }: EditDraft): number | null =>
-  priced === null || drift === null ? null : Math.abs(drift);
+export function repriceDriftOf({ priced, preview: { drift } }: EditDraft): RepriceDrift | null {
+  if (priced === null) return null;
+  return drift === null ? NO_PRICE_TODAY : Math.abs(drift);
+}
 
 /** The read-model columns of a draft: the engine's offers when it priced, the stored ones otherwise. */
 export function fieldsOf({ order, after, preview, priced, adjustment }: EditDraft): EditedOrderFields {

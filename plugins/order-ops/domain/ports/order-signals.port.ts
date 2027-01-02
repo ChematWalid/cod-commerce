@@ -1,5 +1,6 @@
 import type { CodOrderState, OrderActorKind } from '@cod/shared';
 import type { EditKind } from '../signals/classify';
+import type { NO_PRICE_TODAY } from '../signals/constants';
 
 /** The injection token of the order-ops signals. */
 export const ORDER_OPS_SIGNALS = Symbol('ORDER_OPS_SIGNALS');
@@ -9,13 +10,15 @@ export interface SpanRunner {
   traced<T>(name: string, work: () => Promise<T>, attributes?: Readonly<Record<string, string>>): Promise<T>;
 }
 
+export type RepriceDrift = number | typeof NO_PRICE_TODAY;
+
 /** How an order edit ended. `drift` is null when the engine never priced it. */
 export interface EditEnded {
   readonly outcome: string;
   readonly kinds: readonly EditKind[];
   readonly seconds: number;
   /** The absolute DZD between the stored total and today's price of the stored cart, when priced. */
-  readonly drift: number | null;
+  readonly drift: RepriceDrift | null;
   /** The edit is the agent's upsell Switch: only the quantity of a one-variant cart changed. */
   readonly upsellSwitch: boolean;
   readonly error?: unknown;

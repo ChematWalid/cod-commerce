@@ -1376,6 +1376,10 @@ msgid "order-ops.form-total-changed-title"
 msgstr "تغيّر المجموع"
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-no-price-today"
+msgstr "لا يمكن المقارنة بأسعار اليوم: أحد منتجات هذا الطلب لم يعد يُباع."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-total-changed-body"
 msgstr "لم يتم إنشاء أي طلب. راجع المجموع الجديد ثم أكّد من جديد."
 

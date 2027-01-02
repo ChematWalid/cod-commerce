@@ -5,6 +5,7 @@ import { type ReactNode, useId } from 'react';
 import { Money } from '../../order-detail/components/atoms';
 import {
   ORDER_FORM_ERROR_TEST_ID,
+  ORDER_FORM_NO_PRICE_TODAY_TEST_ID,
   ORDER_FORM_REASON_TEST_ID,
   ORDER_FORM_SUBMIT_TEST_ID,
   ORDER_FORM_TOTAL_CHANGED_TEST_ID,
@@ -121,6 +122,15 @@ interface SummaryCardProps {
   readonly extra?: ReactNode;
 }
 
+function NoPriceToday(): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <p role="status" data-testid={ORDER_FORM_NO_PRICE_TODAY_TEST_ID} className="text-muted-foreground text-sm text-pretty">
+      {i18n._('order-ops.form-no-price-today')}
+    </p>
+  );
+}
+
 /** What the server said about the delivery, the total and the last attempt, each announced as it appears. */
 function Notices({ pricing, submit }: Pick<SummaryCardProps, 'pricing' | 'submit'>): ReactNode {
   const { i18n } = useLingui();
@@ -150,6 +160,7 @@ export function SummaryCard(props: SummaryCardProps): ReactNode {
   return (
     <div className="grid gap-4">
       <Totals pricing={pricing} totalLabelId={props.totalLabelId} />
+      {!pricing.hasPriceToday && <NoPriceToday />}
       {props.extra}
       {props.mayTypeShipping && <ShippingField binding={props.binding} />}
       <Notices pricing={pricing} submit={submit} />
