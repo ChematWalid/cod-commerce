@@ -229,7 +229,7 @@ msgstr "This company also needs its own parcel number. Enter both."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-has-parcels-in-doubt"
-msgstr "{parcels, plural, one {# parcel sent with this delivery agent was} other {# parcels sent with this delivery agent were}} never confirmed by the company. Answer on each order's page whether it was sent, then delete the delivery agent."
+msgstr "{parcels, plural, one {# parcel sent with this delivery agent waits} other {# parcels sent with this delivery agent wait}} for an answer. Answer on each order's page, then delete the delivery agent."
 
 #. js-lingui-explicit-id
 msgid "carriers.error-order-cannot-follow"

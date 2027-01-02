@@ -1,6 +1,7 @@
 import { ParcelTakeoverService } from '@cod/plugin-carriers';
+import { CARRIER_ACCOUNT_ERROR_CODES, CARRIER_ROUTES } from '@cod/shared';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
+import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
@@ -152,6 +153,19 @@ describe('a found parcel no order can follow, dealt with by hand', { timeout: TE
         actorId: expect.any(Number) as unknown,
       },
     ]);
+  });
+});
+
+describe('the delivery account of a found parcel', { timeout: TEST_TIMEOUT_MS }, () => {
+  it('can be deleted only once somebody answered', async () => {
+    const { accountId, answer } = await foundWithADeletedProduct('Account held open');
+    const remove = () => dispatching.api().rest('DELETE', pathOf(CARRIER_ROUTES.account, accountId));
+
+    const refused = await remove();
+    await answer(BACK);
+
+    expect([refused.status, refused.body['code']]).toEqual([409, CARRIER_ACCOUNT_ERROR_CODES.HAS_PARCELS_IN_DOUBT]);
+    expect((await remove()).status).toBeLessThan(300);
   });
 });
 

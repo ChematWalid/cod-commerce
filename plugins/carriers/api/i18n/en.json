@@ -16,7 +16,7 @@
     "carriers-location-not-found": "This store has no such stock location.",
     "carriers-location-unavailable": "Parcels do not leave from this location: it is closed or does not ship. Choose another one.",
     "carriers-location-forbidden": "You cannot choose a location: you may not see the stock locations of this store.",
-    "carriers-account-has-parcels-in-doubt": "{parcels, plural, one {# parcel} other {# parcels}} sent with this account {parcels, plural, one {is} other {are}} not confirmed by the delivery company. First answer on {parcels, plural, one {its order} other {their orders}} whether {parcels, plural, one {it was} other {they were}} sent, then delete the account.",
+    "carriers-account-has-parcels-in-doubt": "{parcels, plural, one {# parcel} other {# parcels}} sent with this account {parcels, plural, one {waits} other {wait}} for an answer. Answer on the page of {parcels, plural, one {its order} other {their orders}}, then delete the account.",
     "carriers-parcel-not-found": "This order has no such parcel. Reload the page.",
     "carriers-parcel-answered": "{answer, select, neverSent {It was already answered that this parcel was never sent.} carrierHasIt {The delivery company already has this parcel, and the order follows it.} ownOrder {This parcel already has its own order.} handledByHand {This parcel was already dealt with by hand.} other {This parcel is no longer waiting for an answer.}} Reload the page.",
     "carriers-parcel-found": "The delivery company was found to have this parcel, so it was sent.",
