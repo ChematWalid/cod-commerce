@@ -1,8 +1,9 @@
-import type { WalletCurrency } from '@cod/shared';
-import { NO_MONEY } from '../../domain/constants';
+import type { TenantScope, WalletCurrency } from '@cod/shared';
+import { NO_MONEY, WALLETS_MAX } from '../../domain/constants';
 import { WalletInUseError, WalletIsDefaultError, WalletNotEmptyError } from '../../domain/errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import type { Wallet } from '../../domain/wallets/wallet';
+import { WalletLimitReachedError } from '../../domain/wallets/wallet-limit-error';
 import { once, type Operation, type OperationRequest } from '../once';
 import { balanceOf, lockWallet, type WalletDeskPorts } from './wallet-desk-ports';
 
@@ -22,6 +23,7 @@ export class WalletAdminService {
   create(caller: FinanceCaller, { name, currency }: NewWallet, request: OperationRequest): Promise<Operation> {
     const { wallets, keys, activity } = this.ports;
     return once(keys, caller.scope, request, async () => {
+      await this.requirePlace(caller.scope);
       const id = await wallets.insert(caller.scope, { name, currency });
       await activity.record(caller, 'wallet-created', id);
       return id;
@@ -37,6 +39,13 @@ export class WalletAdminService {
       if (change.archived === false && isArchived) await this.restore(caller, id);
       return id;
     });
+  }
+
+  private async requirePlace(scope: TenantScope): Promise<void> {
+    const { wallets } = this.ports;
+    const { id } = await wallets.ensureDefault(scope);
+    await lockWallet(wallets, scope, id, 'update');
+    if ((await wallets.all(scope)).length >= WALLETS_MAX) throw new WalletLimitReachedError();
   }
 
   private async rename(caller: FinanceCaller, id: string, name: string): Promise<void> {

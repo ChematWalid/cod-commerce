@@ -90,21 +90,18 @@ interface AdSpendRowsProps {
 }
 
 function AdSpendRows({ rows, access, wallets, onCorrect }: AdSpendRowsProps): ReactNode {
-  const correct = {
-    labelId: 'finance.col-actions',
-    cell: (spend: AdSpendView) => <CorrectSpend spend={spend} onCorrect={onCorrect} />,
-  };
+  const correct = (spend: AdSpendView): ReactNode => <CorrectSpend spend={spend} onCorrect={onCorrect} />;
   return (
     <RowList
       labelId="finance.tab-ad-spend"
       testId={AD_SPEND_TEST_ID}
       rows={rows}
+      {...(access.correctsAdSpend && { actions: correct })}
       columns={[
         { labelId: 'finance.col-ads', cell: (spend) => <SpentOn spend={spend} /> },
         { labelId: 'finance.day', cell: ({ spentOn }) => <Day at={spentOn} /> },
         { labelId: 'finance.amount', isEnd: true, cell: (spend) => <SpentAmount spend={spend} /> },
         { labelId: 'finance.paid-from', cell: ({ walletId }) => <PaidFrom walletId={walletId} wallets={wallets} /> },
-        ...(access.correctsAdSpend ? [correct] : []),
       ]}
     />
   );

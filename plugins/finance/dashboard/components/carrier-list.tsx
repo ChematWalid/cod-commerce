@@ -104,7 +104,7 @@ function Actions({ row, access, shown, onShow, onJob }: ActionsProps): ReactNode
   );
 }
 
-const columnsOf = (props: Omit<CarrierListProps, 'carriers'>): readonly [Column<Row>, ...Column<Row>[]] => [
+const COLUMNS: readonly [Column<Row>, ...Column<Row>[]] = [
   { labelId: 'finance.col-carrier', cell: (row) => <Carrier row={row} /> },
   { labelId: 'finance.col-balance', cell: ({ balance }) => <SignedMoney amount={balance} words={CARRIER_BALANCE} /> },
   { labelId: 'finance.col-held', cell: (row) => <Held row={row} /> },
@@ -113,7 +113,6 @@ const columnsOf = (props: Omit<CarrierListProps, 'carriers'>): readonly [Column<
     cell: ({ openCharges }) => <SignedMoney amount={openCharges} words={CARRIER_CHARGES} />,
   },
   { labelId: 'finance.col-last-collection', cell: (row) => <LastCollection row={row} /> },
-  { labelId: 'finance.col-actions', cell: (row) => <Actions {...props} row={row} /> },
 ];
 
 export function CarrierList({ carriers, ...props }: CarrierListProps): ReactNode {
@@ -122,7 +121,8 @@ export function CarrierList({ carriers, ...props }: CarrierListProps): ReactNode
       labelId="finance.tab-carrier-cash"
       testId={CARRIER_TEST_ID}
       rows={carriers.map((carrier) => ({ ...carrier, id: carrier.carrierAccountId }))}
-      columns={columnsOf(props)}
+      columns={COLUMNS}
+      actions={(row) => <Actions {...props} row={row} />}
     />
   );
 }

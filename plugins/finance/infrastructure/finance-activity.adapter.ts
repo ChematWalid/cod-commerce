@@ -10,7 +10,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { EventBus } from '@vendure/core';
 import type { FinanceCaller } from '../domain/finance-caller';
-import type { FinanceActivityLog, FinanceChange } from '../domain/ports/finance-activity.port';
+import type { ActivityAbout, FinanceActivityLog, FinanceChange } from '../domain/ports/finance-activity.port';
 import { contextOf } from './scope-context';
 
 interface ActivityText {
@@ -140,7 +140,7 @@ export class FinanceActivityAdapter implements FinanceActivityLog {
     { scope, actorId }: FinanceCaller,
     change: FinanceChange,
     changedId: string,
-    storeId?: string,
+    { storeId, note }: ActivityAbout = {},
   ): Promise<void> {
     const ctx = contextOf(scope);
     await this.events.publish(
@@ -150,7 +150,7 @@ export class FinanceActivityAdapter implements FinanceActivityLog {
           ...TEXT_OF[change],
           entityId: changedId,
           ...(storeId === undefined ? {} : { storeId: toStoreId(storeId) }),
-          diff: {},
+          diff: note === undefined ? {} : { note },
           actorAdministratorId: actorId ?? null,
           ...requestOrigin(ctx, this.ips),
         },

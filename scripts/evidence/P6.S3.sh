@@ -17,7 +17,7 @@ cd "$(dirname "$0")/../.."
 export EV_SESSION=P6.S3 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
 TRANSCRIPT_COUNT=26
-SCREEN_COUNT=100
+SCREEN_COUNT=112
 ev_stack_env
 
 trap on_exit EXIT
@@ -83,10 +83,12 @@ $(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basenam
 | \`carrier-cash\`, \`to-give-back\`, \`lost-parcels\` | The three other tabs with rows |
 | \`collection-difference\` | A collection 500 short, with its two reasons |
 | \`collection-options\` | "More options": the wallet, the day the money was received, the charges and the orders in it |
+| \`write-off-note\`, \`write-off-refused\` | "Not into a wallet": the owner is asked for a note, a member who only records collections can't record it |
 | \`opening-balance\` | What was settled before the app was used |
 | \`charges\`, \`charge-billed-another\` | What a delivery company charges, and correcting a return fee |
 | \`charge-lost-parcel\` | The lost parcel that "See the lost parcel" opens |
 | \`refund-pay\`, \`refunds-overpaid\`, \`refunds-to-review\` | A refund to pay, one paid too much, one to review |
+| \`refund-given-elsewhere\` | A refund with nothing left to pay: the buyer already got it on another refund of the order |
 | \`lost-received\`, \`lost-found-again\` | A compensation received, and one to give back since the parcel was found (\`lost-parcels\` lists one still expected) |
 | \`return-refunds-link\`, \`exchange-refunds-link\` | The links to the refunds from a return and from an exchange |
 | \`stock-already-paid\` | Goods that were paid already, on the stock entry form |

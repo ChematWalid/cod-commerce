@@ -112,6 +112,18 @@ describe('archiving a wallet', () => {
     expect((await record({ kind: 'add-cash', walletId, amount: 1 })).status).toBe(201);
   });
 
+  it('keeps its name from a member who only records entries', async () => {
+    const walletId = await made({ name: 'Hidden drawer' });
+    expect((await update(walletId, { archived: true })).status).toBe(200);
+    await kit.store().signInAsMember(kit.a(), ['finance.entries.record']);
+
+    const refused = await record({ kind: 'add-cash', walletId, amount: 1 });
+    await kit.store().asOwner(kit.a());
+
+    expect(refused.body).toMatchObject({ statusCode: 409, code: C.WALLET_ARCHIVED, wallet: { id: walletId } });
+    expect(refused.text).not.toContain('Hidden drawer');
+  });
+
   it('is refused while something still counts on the wallet', async () => {
     const walletId = await made();
     vi.spyOn(kit.app().get<WalletUses>(WALLET_USES), 'isInUse').mockResolvedValue(true);

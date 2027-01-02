@@ -11,6 +11,7 @@ import {
   signOf,
 } from '@cod/shared';
 import { typedAmountOf } from './amount';
+import { NO_WALLET } from './entry';
 
 export type TypedReason = Exclude<CollectionDifferenceCategory, typeof NAMES_ITS_ORDERS>;
 
@@ -75,6 +76,7 @@ export interface OpeningDraft {
 export interface CollectionDraft {
   readonly deliveryAgentId: string;
   readonly heldKey: string;
+  readonly walletId?: null;
   readonly amount?: number;
   readonly charges?: number;
   readonly leaveOutOrderIds: readonly string[];
@@ -102,6 +104,7 @@ export function draftOf(form: CollectionForm, facts: CollectionFacts, direction:
   const unpaid = direction === 'minus' ? Object.keys(form.isUnpaid) : [];
   return {
     ...{ deliveryAgentId: facts.carrierAccountId, heldKey: facts.heldKey, leaveOutOrderIds },
+    ...(form.walletId === NO_WALLET ? { walletId: null } : {}),
     ...(typeof amount === 'number' ? { amount } : {}),
     ...(typeof charges === 'number' ? { charges: charges === 0 ? 0 : charges * side } : {}),
     differences: reasonLinesOf(form.reasons, direction),
@@ -120,6 +123,11 @@ export function directionOf(preview: Pick<CollectionPreviewView, 'difference'> |
   const sign = signOf(preview?.difference ?? 0);
   return sign === 'none' ? null : sign;
 }
+
+export const mayRecord = (
+  { needsNote, isAllowed }: Pick<CollectionPreviewView, 'needsNote' | 'isAllowed'>,
+  note: string,
+): boolean => isAllowed && (!needsNote || note.trim() !== '');
 
 export const receivedAtOf = (day: string): string => dayStartIn(day, BUSINESS_TIME_ZONE).toISOString();
 

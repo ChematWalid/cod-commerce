@@ -325,11 +325,11 @@ msgstr "Alert at {count}"
 
 #. js-lingui-explicit-id
 msgid "inventory.units-in-doubt"
-msgstr "{count, plural, one {# unit may be with the carrier: don't count it} other {# units may be with the carrier: don't count them}}"
+msgstr "{count, plural, one {# unit may be with the delivery company. If you find it here, count it too, even if it is already packed.} other {# units may be with the delivery company. If you find them here, count them too, even if they are already packed.}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.units-in-doubt-of"
-msgstr "{count, plural, one {# unit may be with the carrier, order {order}: don't count it} other {# units may be with the carrier, order {order}: don't count them}}"
+msgstr "{count, plural, one {# unit of order {order} may be with the delivery company. If you find it here, count it too, even if it is already packed.} other {# units of order {order} may be with the delivery company. If you find them here, count them too, even if they are already packed.}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.col-product"
@@ -836,14 +836,6 @@ msgid "inventory.to"
 msgstr "To"
 
 #. js-lingui-explicit-id
-msgid "inventory.order"
-msgstr "Order {number}"
-
-#. js-lingui-explicit-id
-msgid "inventory.open-order"
-msgstr "Open the order"
-
-#. js-lingui-explicit-id
 msgid "inventory.by-system"
 msgstr "Automatic"
 
@@ -1162,6 +1154,10 @@ msgstr "Transfer between locations"
 #. js-lingui-explicit-id
 msgid "inventory.reason-found-after-count"
 msgstr "Found at the delivery company, already left out by a count"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-never-sent-after-count"
+msgstr "Never sent, and a count already had them"
 
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"

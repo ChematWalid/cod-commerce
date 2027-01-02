@@ -42,7 +42,16 @@ export class CorrectedReturnsService {
     private readonly ports: CorrectedReturnsPorts,
     private readonly settlement: Pick<
       ReturnSettlement,
-      'changed' | 'insert' | 'openWaiting' | 'exchangeOf' | 'forgetConflicts' | 'leaveOpen' | 'move' | 'reopenOrFlag'
+      | 'changed'
+      | 'insert'
+      | 'openWaiting'
+      | 'exchangeOf'
+      | 'forgetConflicts'
+      | 'leaveOpen'
+      | 'move'
+      | 'nameExchangeOf'
+      | 'reopen'
+      | 'reopenOrFlag'
     >,
   ) {
     this.reversal = new ReturnReversal(ports, settlement);
@@ -138,8 +147,7 @@ export class CorrectedReturnsService {
     if (state === 'open') return this.settlement.reopenOrFlag(tx, original, returns, own);
     if (state !== 'planned') return;
     if (!canTakeAgain(original, returns, own)) return this.flag(tx, own);
-    await this.settlement.changed(tx, own, { state, conflictAt: null });
-    await this.ports.journal.moved(tx, { ...own, state });
+    await this.settlement.reopen(tx, own);
   }
 
   private async undone(tx: TenantScope, record: ReturnRecord, correction: SettledCorrection): Promise<boolean> {
@@ -166,8 +174,10 @@ export class CorrectedReturnsService {
     const state = isFree ? expected : 'void';
     const openedAt = state === 'open' ? this.ports.now() : null;
     const placed = await this.settlement.insert(tx, { ...kept, state, openedAt, openedById: null });
-    if (state !== 'void') await this.ports.journal.moved(tx, placed);
-    else if (expected !== 'void') await this.flag(tx, placed);
+    if (state !== 'void') {
+      await this.settlement.nameExchangeOf(tx, placed);
+      await this.ports.journal.moved(tx, placed);
+    } else if (expected !== 'void') await this.flag(tx, placed);
     return state === expected ? placed : { ...placed, conflictAt: this.ports.now() };
   }
 

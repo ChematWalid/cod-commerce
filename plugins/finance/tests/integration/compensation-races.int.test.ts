@@ -25,7 +25,7 @@ beforeAll(async () => {
 
 type Work = (tx: TenantScope) => Promise<unknown>;
 const requestOf = (key = newId()): OperationRequest => ({ key, bodyHash: 'body' });
-const callerOf = (scope: TenantScope) => ({ scope, actorId: undefined });
+const callerOf = (scope: TenantScope) => ({ scope, actorId: undefined, mayWriteOff: true });
 const occurredAt = new Date(PAID_DAY);
 
 async function first(one: Work, thenOther: Work): Promise<PromiseSettledResult<unknown>> {

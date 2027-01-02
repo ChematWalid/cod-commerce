@@ -16,6 +16,7 @@ import type {
   FoundParcelToOrder,
 } from '../../application/dispatch/found-parcel-orders.port';
 import {
+  type DispatchOrder,
   type OpenedOrder,
   ORDER_DISPATCH,
   type OrderDispatchPort,
@@ -26,6 +27,7 @@ import type { OrderTimelineWriter } from '../../domain/ports/order-event-store.p
 import { TypeOrmManualDiscounts } from '../discounts/manual-discount.repository';
 import { OrderStoreChannels } from '../order-store-channels';
 import { refusedBy } from './dispatch-target';
+import { RegisteredFoundExchanges } from './found-exchange.registry';
 import { FulfilmentOpening } from './fulfilment-opening';
 import { withOrderOpsAction } from './order-ops-action.context';
 import { OrderStockHold } from './order-stock-hold';
@@ -45,13 +47,24 @@ export class FoundParcelOrders implements FoundParcelOrdersPort {
     private readonly stock: OrderStockHold,
     private readonly placer: FoundOrderPlacer,
     private readonly discounts: TypeOrmManualDiscounts,
+    private readonly exchanges: RegisteredFoundExchanges,
     @Inject(ORDER_DISPATCH) private readonly dispatch: OrderDispatchPort,
     @Inject(ORDER_TIMELINE_WRITER) private readonly timeline: OrderTimelineWriter,
   ) {}
 
+  async lockExchanged(scope: TenantScope, order: DispatchOrder): Promise<void> {
+    const codOrderId = await this.exchangedBy(scope, order);
+    if (codOrderId !== null) await this.dispatch.lock(scope, { ...order, codOrderId });
+  }
+
+  private async exchangedBy(scope: TenantScope, { codOrderId, storeId }: DispatchOrder): Promise<string | null> {
+    const order = await this.rows.findById(scope, [storeId], codOrderId);
+    return order?.exchange?.ofOrderId ?? null;
+  }
+
   async sentWith(scope: TenantScope, { codOrderId, storeId, fulfilmentId }: OpenedOrder): Promise<SentOrder | null> {
     const row = await this.rows.findForEdit(scope, codOrderId);
-    if (row === null || row.storeId !== storeId || row.isExchange) return null;
+    if (row === null || row.storeId !== storeId) return null;
     const onStore = await this.stores.onStore(scope, storeId);
     const order = await this.orders.findOne(onStore, row.orderId);
     const target = { onStore, orderId: row.orderId };
@@ -75,6 +88,7 @@ export class FoundParcelOrders implements FoundParcelOrdersPort {
     const onStore = await this.stores.onStore(scope, found.storeId);
     return this.stock.withUnitsAtHand(onStore, unitsOf(found.sent), async (shortages) => {
       const placed = await this.place(onStore, scope, found);
+      await this.followExchange(scope, placed.codOrderId, found);
       await this.confirm(onStore, placed.orderId);
       const fulfilmentId = await this.open(scope, placed.codOrderId, found);
       await this.record(scope, placed, found);
@@ -99,6 +113,15 @@ export class FoundParcelOrders implements FoundParcelOrdersPort {
       scope: { businessId, storeId: toStoreId(storeId) },
       ...{ originalId, sent, carrierAccountId, placedAt: new Date() },
     });
+  }
+
+  private async followExchange(
+    scope: TenantScope,
+    exchangeId: string,
+    { storeId, originalId: sentForId }: FoundParcelToOrder,
+  ): Promise<void> {
+    if ((await this.exchangedBy(scope, { codOrderId: sentForId, storeId })) === null) return;
+    await this.exchanges.follow(scope, { storeId, sentForId, exchangeId });
   }
 
   private async confirm(onStore: RequestContext, orderId: string): Promise<void> {

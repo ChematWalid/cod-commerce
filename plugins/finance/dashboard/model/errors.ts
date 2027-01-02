@@ -4,6 +4,7 @@ import {
   FAILURE_TEXT_IDS,
   FINANCE_ERROR_CODES as C,
   isolateLtr,
+  isolateName,
   type RefundView,
   requestFailureOf,
   type Words,
@@ -36,6 +37,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.WALLET_IS_DEFAULT]: 'finance.code-wallet-is-default',
   [C.WALLET_NOT_EMPTY]: 'finance.code-wallet-not-empty',
   [C.WALLET_IN_USE]: 'finance.code-wallet-in-use',
+  [C.WALLET_LIMIT_REACHED]: 'finance.code-wallet-limit-reached',
   [C.CARRIER_NOT_FOUND]: 'finance.code-carrier-not-found',
   [C.CHARGE_NOT_FOUND]: 'finance.code-charge-not-found',
   [C.CHARGE_ABOVE_OPEN]: 'finance.code-charge-above-open',
@@ -49,6 +51,8 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.PARCEL_END_UNKNOWN]: 'finance.code-parcel-end-unknown',
   [C.CHARGES_OUT_OF_RANGE]: 'finance.code-charges-out-of-range',
   [C.DIFFERENCE_UNEXPLAINED]: 'finance.code-difference-unexplained',
+  [C.WRITE_OFF_NOTE_REQUIRED]: 'finance.code-write-off-note-required',
+  [C.WRITE_OFF_NOT_ALLOWED]: 'finance.code-write-off-not-allowed',
   [C.NOTHING_TO_COLLECT]: 'finance.code-nothing-to-collect',
   [C.OPENING_BALANCE_RECORDED]: 'finance.code-opening-balance-recorded',
   [C.COLLECTION_NOT_FOUND]: 'finance.code-collection-not-found',
@@ -92,10 +96,8 @@ export const SHOWN_CODES: readonly string[] = Object.keys(CODE_MESSAGE_IDS);
 export const isForbidden = (error: unknown): boolean => requestFailureOf(error) === 'forbidden';
 
 export function errorWordsOf(error: unknown): Words {
-  const failure = requestFailureOf(error);
-  if (failure !== undefined) return { id: FAILURE_TEXT_IDS[failure] };
   const code = error instanceof FinanceApiError ? error.code : undefined;
-  return { id: CODE_MESSAGE_IDS[code ?? ''] ?? FAILURE_TEXT_IDS.unknown };
+  return { id: CODE_MESSAGE_IDS[code ?? ''] ?? FAILURE_TEXT_IDS[requestFailureOf(error) ?? 'unknown'] };
 }
 
 const detailOf = (error: unknown, code: string, name: string): unknown =>
@@ -127,6 +129,13 @@ export function givenElsewhereWordsOf(error: unknown, money: (amount: number) =>
   return heldElsewhere === 0
     ? undefined
     : { id: 'finance.code-given-elsewhere', values: { amount: money(heldElsewhere) } };
+}
+
+export function archivedWalletWordsOf(error: unknown): Words | undefined {
+  const wallet = detailOf(error, C.WALLET_ARCHIVED, 'wallet') as { readonly name?: string } | undefined;
+  return wallet?.name === undefined
+    ? undefined
+    : { id: 'finance.code-archived-wallet-named', values: { name: isolateName(wallet.name) } };
 }
 
 export const compensationNowOf = (error: unknown): CompensationView | undefined =>

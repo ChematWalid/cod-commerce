@@ -112,11 +112,8 @@ export function ChargeList(props: ChargeListProps): ReactNode {
                 labelId: 'finance.amount',
                 cell: ({ amount }) => <SignedMoney amount={amount} words={CHARGE_MOVES} />,
               },
-              {
-                labelId: 'finance.col-actions',
-                cell: (charge) => <ChargeAction {...props} {...{ charge, rows }} />,
-              },
             ]}
+            actions={(charge) => <ChargeAction {...props} {...{ charge, rows }} />}
           />
         )}
       </PagedList>

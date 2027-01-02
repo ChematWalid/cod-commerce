@@ -9,7 +9,7 @@ import {
   CUSTOMERS_PAGE_DEFAULT,
   UNSHIPPED_STATES,
 } from '@cod/shared';
-import { detailOf, type CustomerOrderParts, orderPageOf } from '../domain/customer-detail';
+import { detailOf, type CustomerOrderParts, foundParcelsOf, orderPageOf } from '../domain/customer-detail';
 import {
   banAuthorityOf,
   type CustomerCaller,
@@ -32,7 +32,7 @@ import type {
 /** What the detail and the note read and write through. */
 export interface CustomerDetailPorts {
   readonly customers: CustomerReadStore;
-  readonly orders: Pick<BuyerOrdersPort, 'ordersOf' | 'addressesOf' | 'contactsOf'>;
+  readonly orders: Pick<BuyerOrdersPort, 'ordersOf' | 'addressesOf' | 'contactsOf' | 'paidForParcelsOf'>;
   readonly reach: OrderReachPort;
   readonly cancels: Pick<OrderCancellerPort, 'cancelStoresOf' | 'cancelPolicyOf'>;
   readonly transactions: CustomerTransactions;
@@ -106,11 +106,15 @@ export class CustomerDetailService {
     const { ordersPage: page, ordersLimit: limit } = query;
     const phone = record.phoneE164;
     const inProgress = { offset: 0, limit: CUSTOMERS_PAGE_DEFAULT, states: CUSTOMER_STATUS_GROUPS.inProgress };
-    const [current, all, addresses] = await Promise.all([
+    const [current, all, addresses, paid] = await Promise.all([
       this.ports.orders.ordersOf(scope, stores, phone, inProgress),
       this.ports.orders.ordersOf(scope, stores, phone, { offset: (page - 1) * limit, limit }),
       this.ports.orders.addressesOf(scope, stores, phone),
+      this.ports.orders.paidForParcelsOf(scope, phone),
     ]);
-    return { inProgress: orderPageOf(current), orders: { ...orderPageOf(all), page, limit }, addresses };
+    return {
+      ...{ inProgress: orderPageOf(current), orders: { ...orderPageOf(all), page, limit }, addresses },
+      foundParcels: foundParcelsOf(paid, stores),
+    };
   }
 }

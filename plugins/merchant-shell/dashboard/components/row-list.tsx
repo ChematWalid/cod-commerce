@@ -14,12 +14,16 @@ interface RowListProps<T> {
   readonly testId: string;
   readonly rows: readonly T[];
   readonly columns: readonly [Column<T>, ...Column<T>[]];
+  readonly actions?: (row: T) => ReactNode;
 }
 
 const endOf = ({ isEnd = false }: { readonly isEnd?: boolean }): string => (isEnd ? 'text-end' : 'text-start');
 
-function WideRows<T extends { readonly id: string }>({ labelId, testId, rows, columns }: RowListProps<T>): ReactNode {
+function WideRows<T extends { readonly id: string }>(props: RowListProps<T>): ReactNode {
   const { i18n } = useLingui();
+  const { labelId, testId, rows, actions } = props;
+  const columns =
+    actions === undefined ? props.columns : [...props.columns, { labelId: 'shell.col-actions', cell: actions }];
   return (
     <div className="hidden @4xl:block">
       <Table aria-label={i18n._(labelId)}>
@@ -48,8 +52,9 @@ function WideRows<T extends { readonly id: string }>({ labelId, testId, rows, co
   );
 }
 
-function Cards<T extends { readonly id: string }>({ labelId, testId, rows, columns }: RowListProps<T>): ReactNode {
+function Cards<T extends { readonly id: string }>(props: RowListProps<T>): ReactNode {
   const { i18n } = useLingui();
+  const { labelId, testId, rows, columns, actions } = props;
   const [heading, ...facts] = columns;
   return (
     <ul aria-label={i18n._(labelId)} className="grid grid-cols-1 gap-3 @4xl:hidden">
@@ -63,6 +68,7 @@ function Cards<T extends { readonly id: string }>({ labelId, testId, rows, colum
               </Fact>
             ))}
           </dl>
+          {actions !== undefined && <div className="empty:hidden">{actions(row)}</div>}
         </li>
       ))}
     </ul>

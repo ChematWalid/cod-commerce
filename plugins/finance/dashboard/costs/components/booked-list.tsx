@@ -62,15 +62,13 @@ function CorrectCost({ row, onCorrect }: Pick<BookedProps, 'onCorrect'> & { read
 }
 
 function BookedRows({ rows, ...props }: BookedProps & { readonly rows: readonly BookedRow[] }): ReactNode {
-  const correct = {
-    labelId: 'finance.col-actions',
-    cell: (row: BookedRow) => <CorrectCost row={row} onCorrect={props.onCorrect} />,
-  };
+  const correct = (row: BookedRow): ReactNode => <CorrectCost row={row} onCorrect={props.onCorrect} />;
   return (
     <RowList
       labelId="finance.booked"
       testId={COST_ENTRY_TEST_ID}
       rows={rows}
+      {...(props.access.correctsCosts && { actions: correct })}
       columns={[
         { labelId: 'finance.col-cost', cell: (row) => <What {...props} row={row} /> },
         {
@@ -78,7 +76,6 @@ function BookedRows({ rows, ...props }: BookedProps & { readonly rows: readonly 
           cell: (row) => (row.kind === 'cost' ? <Day at={row.dueOn} /> : <MonthName month={row.month} />),
         },
         { labelId: 'finance.amount', isEnd: true, cell: ({ amount }) => <StandingAmount amount={amount} /> },
-        ...(props.access.correctsCosts ? [correct] : []),
       ]}
     />
   );

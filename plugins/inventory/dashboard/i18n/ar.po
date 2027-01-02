@@ -325,11 +325,11 @@ msgstr "تنبيه عند {count}"
 
 #. js-lingui-explicit-id
 msgid "inventory.units-in-doubt"
-msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة لدى شركة التوصيل: لا تعدّوها} two {قد تكون وحدتان لدى شركة التوصيل: لا تعدّوهما} few {قد تكون # وحدات لدى شركة التوصيل: لا تعدّوها} many {قد تكون # وحدة لدى شركة التوصيل: لا تعدّوها} other {قد تكون # وحدة لدى شركة التوصيل: لا تعدّوها}}"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} two {قد تكون وحدتان لدى شركة التوصيل. إذا وجدتموهما هنا فعدّوهما أيضًا، حتى لو كانتا مغلّفتين.} few {قد تكون # وحدات لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} many {قد تكون # وحدة لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} other {قد تكون # وحدة لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.units-in-doubt-of"
-msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة لدى شركة التوصيل، الطلب {order}: لا تعدّوها} two {قد تكون وحدتان لدى شركة التوصيل، الطلب {order}: لا تعدّوهما} few {قد تكون # وحدات لدى شركة التوصيل، الطلب {order}: لا تعدّوها} many {قد تكون # وحدة لدى شركة التوصيل، الطلب {order}: لا تعدّوها} other {قد تكون # وحدة لدى شركة التوصيل، الطلب {order}: لا تعدّوها}}"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة من الطلب {order} لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} two {قد تكون وحدتان من الطلب {order} لدى شركة التوصيل. إذا وجدتموهما هنا فعدّوهما أيضًا، حتى لو كانتا مغلّفتين.} few {قد تكون # وحدات من الطلب {order} لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} many {قد تكون # وحدة من الطلب {order} لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} other {قد تكون # وحدة من الطلب {order} لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.col-product"
@@ -836,14 +836,6 @@ msgid "inventory.to"
 msgstr "إلى"
 
 #. js-lingui-explicit-id
-msgid "inventory.order"
-msgstr "الطلب {number}"
-
-#. js-lingui-explicit-id
-msgid "inventory.open-order"
-msgstr "فتح الطلب"
-
-#. js-lingui-explicit-id
 msgid "inventory.by-system"
 msgstr "تلقائي"
 
@@ -1162,6 +1154,10 @@ msgstr "نقل بين المواقع"
 #. js-lingui-explicit-id
 msgid "inventory.reason-found-after-count"
 msgstr "وُجدت لدى شركة التوصيل بعد جرد لم يحسبها"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-never-sent-after-count"
+msgstr "لم تُرسل، وقد احتسبها الجرد من قبل"
 
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"

@@ -4,8 +4,8 @@ COSTS_BLIND=$TEAM_EDITOR
 
 today_here() { TZ=Africa/Algiers date "$@" +%F; }
 
-save() { # save <what> <method> <path> <status> <body without its key>
-  rest "$2" "$3" "$(vars "{$5,idempotencyKey:'$1'}")" "$owner" "$demo"
+save() {
+  rest "$2" "$3" "$(vars "{$5,idempotencyKey:'$(command cat /proc/sys/kernel/random/uuid)'}")" "$owner" "$demo"
   expect_status "$1" "$4"
 }
 

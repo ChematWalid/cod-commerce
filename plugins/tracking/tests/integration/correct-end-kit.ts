@@ -35,16 +35,16 @@ export function correctEndKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
     return made;
   };
 
-  const presentEndOf = async ({ order }: EndedParcel) => String((await kit.orderRowOf(order))['endId']);
+  const presentEndOf = async ({ order }: Pick<EndedParcel, 'order'>) => String((await kit.orderRowOf(order))['endId']);
   const send = (codOrderId: string, body: object) => kit.api().rest('POST', pathOf(R.correctEnd, codOrderId), body);
-  const correct = async (made: EndedParcel, to: string, body: object = {}) =>
+  const correct = async (made: Pick<EndedParcel, 'order'>, to: string, body: object = {}) =>
     send(made.order.codOrderId, { endId: await presentEndOf(made), to, ...body });
   const detailOf = async ({ order }: EndedParcel) =>
     (await kit.api().rest('GET', pathOf(R.parcel, order.codOrderId))).body;
   const correctionsOf = ({ parcelId }: EndedParcel) =>
     sql('SELECT * FROM parcel_end_correction WHERE "parcelId" = $1 ORDER BY id', [parcelId]);
 
-  const silentFor = ({ parcelId }: EndedParcel, days: number) =>
+  const silentFor = ({ parcelId }: Pick<EndedParcel, 'parcelId'>, days: number) =>
     sql(`UPDATE parcel SET "lastReportedAt" = now() - $2 * interval '1 day' WHERE id = $1`, [parcelId, days]);
 
   const standingOf = async (made: EndedParcel) => {

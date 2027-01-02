@@ -5,6 +5,7 @@ import {
   ORDER_DISPATCH,
   ORDER_TIMELINE_WRITER,
   type OrderDispatchPort,
+  type OrderTimelineEntry,
   type OrderTimelineWriter,
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
@@ -133,16 +134,30 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     });
   }
 
-  async exchanged(scope: TenantScope, { id, storeId }: ReturnedOrder, exchangeOrderId: string): Promise<void> {
-    const row = { storeId, kind: 'exchange', actorKind: 'staff', actorId: await this.actorOf(scope) } as const;
-    await this.timeline.append(scope, { ...row, codOrderId: id, payload: { linkedOrderId: exchangeOrderId } });
-    await this.timeline.append(scope, { ...row, codOrderId: exchangeOrderId, payload: { linkedOrderId: id } });
+  async exchanged(scope: TenantScope, original: ReturnedOrder, exchangeOrderId: string): Promise<void> {
+    const { id, storeId } = original;
+    await this.linked(scope, original, exchangeOrderId, { actorKind: 'staff', actorId: await this.actorOf(scope) });
     await this.activity.recordOrder(scope, {
       action: ACTIVITY_ACTIONS.ORDER_UPDATED,
       summary: 'Order exchanged',
       storeId,
       diff: { codOrderId: toSnowflake(id), from: null, to: null, changedFields: ['exchange'] },
     });
+  }
+
+  exchangeFound(scope: TenantScope, original: ReturnedOrder, exchangeOrderId: string): Promise<void> {
+    return this.linked(scope, original, exchangeOrderId, { actorKind: 'system' });
+  }
+
+  private async linked(
+    scope: TenantScope,
+    { id, storeId }: ReturnedOrder,
+    exchangeOrderId: string,
+    by: Pick<OrderTimelineEntry, 'actorKind' | 'actorId'>,
+  ): Promise<void> {
+    const row = { storeId, kind: 'exchange', ...by } as const;
+    await this.timeline.append(scope, { ...row, codOrderId: id, payload: { linkedOrderId: exchangeOrderId } });
+    await this.timeline.append(scope, { ...row, codOrderId: exchangeOrderId, payload: { linkedOrderId: id } });
   }
 
   async chosen(scope: TenantScope, record: ReturnRecord, { variantId, first, actorId }: ChosenFirst): Promise<void> {

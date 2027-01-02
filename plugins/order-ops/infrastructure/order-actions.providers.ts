@@ -23,6 +23,7 @@ import { RegisteredLiveParcels } from './live-parcel.registry';
 import { OrderStoreChannels } from './order-store-channels';
 import { PRE_CONFIRM_CHECKS, PreConfirmChecks } from './pre-confirm-checks';
 import { SettingsActivityAdapter } from './settings-activity.adapter';
+import { FOUND_EXCHANGE_REGISTRAR, RegisteredFoundExchanges } from './vendure/found-exchange.registry';
 import { FoundParcelOrders } from './vendure/found-parcel-orders.adapter';
 import { FulfilmentOpening } from './vendure/fulfilment-opening';
 import { StockPreConfirmCheck } from './stock-pre-confirm.check';
@@ -69,6 +70,8 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   OrderCash,
   FulfilmentOpening,
   { provide: ORDER_DISPATCH, useClass: VendureOrderDispatch },
+  RegisteredFoundExchanges,
+  { provide: FOUND_EXCHANGE_REGISTRAR, useExisting: RegisteredFoundExchanges },
   { provide: FOUND_PARCEL_ORDERS, useClass: FoundParcelOrders },
   DeviceTrustOutbox,
   PreConfirmChecks,

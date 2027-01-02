@@ -49,7 +49,8 @@ const heldBy = async (carrierId: string) => {
 const collected = async (carrierId: string): Promise<CollectionView> => {
   const held = await kit.api().rest('GET', R.heldOrders.replace(':agentId', carrierId));
   const { heldKey } = held.body as unknown as HeldOrdersView;
-  const body = { deliveryAgentId: carrierId, walletId: null, heldKey, idempotencyKey: randomUUID() };
+  const note = 'not into a wallet';
+  const body = { deliveryAgentId: carrierId, walletId: null, heldKey, note, idempotencyKey: randomUUID() };
   const answer = await kit.api().rest('POST', R.collections, body);
   expect(answer.status, answer.text).toBe(201);
   return answer.body as unknown as CollectionView;

@@ -1,3 +1,4 @@
+import { MemberThrottle, RateLimitedFilter } from '@cod/plugin-rate-limit';
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type CarrierCashSummaryView,
@@ -22,7 +23,7 @@ import { UndoCollectionService } from '../../application/collections/undo-collec
 import { NamedMembers } from '../../application/named-members.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
-import { FinanceDesk, scopeOf } from '../finance-desk';
+import { FinanceDesk, memberOf, scopeOf } from '../finance-desk';
 import { FinanceGate } from '../finance-gate';
 import { carrierIdOf, collectionIdOf, keyedRequestOf, parsed, startOfDay } from '../finance-request';
 import { nextCursorOf, windowOf } from '../page-cursor';
@@ -31,7 +32,7 @@ import { collectionView } from './collection-view';
 
 @Controller()
 @RequireJson()
-@UseFilters(FinanceRestErrorFilter)
+@UseFilters(FinanceRestErrorFilter, RateLimitedFilter)
 export class CollectionsController {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
   constructor(
@@ -44,6 +45,7 @@ export class CollectionsController {
     private readonly undoing: UndoCollectionService,
     private readonly overdrafts: OverdraftCheck,
     private readonly members: NamedMembers,
+    private readonly throttle: MemberThrottle,
   ) {}
 
   @Get(R.cashSummary)
@@ -81,12 +83,18 @@ export class CollectionsController {
   @Post(R.collections)
   @requirePermission(K.recordCollections)
   async record(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CollectionView> {
-    await this.gate.require(ctx, K.recordCollections, K.viewCarrierCash);
+    const { holds } = await this.gate.requireAsking(
+      ctx,
+      [K.recordCollections, K.viewCarrierCash],
+      [K.correctCarrierBalance],
+    );
+    const mayWriteOff = holds(K.correctCarrierBalance);
     const { input, request } = keyedRequestOf(collectionBodySchema, 'collection', body);
+    await this.throttle.spend('finance-collection-actor', memberOf(ctx));
     const { deliveryAgentId: carrierAccountId, occurredAt: receivedAt, ...payout } = input;
     const occurredAt = receivedAt === undefined ? undefined : new Date(receivedAt);
     const { id } = await this.desk.run(ctx, (caller) =>
-      this.recording.record(caller, { carrierAccountId, occurredAt, ...payout }, request),
+      this.recording.record({ ...caller, mayWriteOff }, { carrierAccountId, occurredAt, ...payout }, request),
     );
     return this.viewOf(ctx, id);
   }
@@ -96,6 +104,7 @@ export class CollectionsController {
   async open(@Ctx() ctx: RequestContext, @Body() body: unknown): Promise<CollectionView> {
     await this.gate.require(ctx, K.correctCarrierBalance, K.viewCarrierCash);
     const { input, request } = keyedRequestOf(openingBalanceBodySchema, 'opening-balance', body);
+    await this.throttle.spend('finance-collection-actor', memberOf(ctx));
     const { deliveryAgentId: carrierAccountId, deliveredBefore, ...opening } = input;
     const endedBefore = startOfDay(deliveredBefore);
     const { id } = await this.desk.run(ctx, (caller) =>
@@ -114,6 +123,7 @@ export class CollectionsController {
     const { seesBalances } = await this.gate.require(ctx, K.undoCollections, K.viewCarrierCash);
     const collectionId = collectionIdOf(id);
     const { input, request } = keyedRequestOf(collectionUndoBodySchema, `collection-undo:${collectionId}`, body);
+    await this.throttle.spend('finance-collection-actor', memberOf(ctx));
     const operation = await this.desk.run(ctx, (caller) =>
       this.undoing.undo(caller, { collectionId, ...input }, request),
     );

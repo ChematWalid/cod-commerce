@@ -20,6 +20,7 @@ describe('what a payout would save', () => {
       {
         ...{ orderCount: 1, coveredAmount: 3_000, charges: 200, expectedAmount: 2_800, receivedAmount: 2_500 },
         ...{ difference: -300, unpaidAmount: 0, unexplained: -300 },
+        ...{ needsNote: false, isAllowed: true },
       },
     ]);
     expect(await payoutStateOf(left)).toBeNull();

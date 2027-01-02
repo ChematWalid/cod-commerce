@@ -117,11 +117,8 @@ function PayoutTable({ access, nameOf, onOpen, rows, members }: PayoutTableProps
           cell: ({ charges }) => <SignedMoney amount={charges} words={CARRIER_CHARGES} />,
         },
         { labelId: 'finance.col-difference', cell: (payout) => <PayoutDifference payout={payout} /> },
-        {
-          labelId: 'finance.col-actions',
-          cell: (payout) => <UndoPayout {...{ payout, access, onOpen }} name={carrierOf(payout)} />,
-        },
       ]}
+      actions={(payout) => <UndoPayout {...{ payout, access, onOpen }} name={carrierOf(payout)} />}
     />
   );
 }

@@ -568,10 +568,6 @@ msgid "finance.col-last-collection"
 msgstr "Last collection"
 
 #. js-lingui-explicit-id
-msgid "finance.col-actions"
-msgstr "Actions"
-
-#. js-lingui-explicit-id
 msgid "finance.col-difference"
 msgstr "Difference"
 
@@ -877,7 +873,7 @@ msgstr "Several reasons"
 
 #. js-lingui-explicit-id
 msgid "finance.missing-parcels-hint"
-msgstr "Tick each parcel it left out of this collection."
+msgstr "Not paid yet? Leave these orders out under “Orders in it”, and the delivery company still owes them. Tick a parcel here only if its money will never come."
 
 #. js-lingui-explicit-id
 msgid "finance.all-explained"
@@ -890,6 +886,10 @@ msgstr "Still to explain:"
 #. js-lingui-explicit-id
 msgid "finance.received-on"
 msgstr "Received on"
+
+#. js-lingui-explicit-id
+msgid "finance.leave-orders-out"
+msgstr "Leave orders out"
 
 #. js-lingui-explicit-id
 msgid "finance.more-options"
@@ -1288,6 +1288,10 @@ msgid "finance.code-wallet-archived"
 msgstr "This wallet is archived. Bring it back first, or choose another one."
 
 #. js-lingui-explicit-id
+msgid "finance.code-archived-wallet-named"
+msgstr "The wallet {name} is archived. Bring it back first, then try again."
+
+#. js-lingui-explicit-id
 msgid "finance.code-wallet-is-default"
 msgstr "This is your main wallet. It can't be archived."
 
@@ -1298,6 +1302,10 @@ msgstr "This wallet's balance must be 0 before you can archive it."
 #. js-lingui-explicit-id
 msgid "finance.code-wallet-in-use"
 msgstr "An unfinished cost still uses this wallet. Change its wallet or finish it, then archive this one."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-limit-reached"
+msgstr "You have as many wallets as you can have, archived ones included. Bring an archived wallet back and rename it instead."
 
 #. js-lingui-explicit-id
 msgid "finance.code-carrier-not-found"
@@ -1350,6 +1358,14 @@ msgstr "The reasons don't add up to the difference. Check each amount, and name 
 #. js-lingui-explicit-id
 msgid "finance.code-parcel-end-unknown"
 msgstr "It is not known how the parcels of some orders ended. Leave those orders out and save again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-note-required"
+msgstr "Write a note. It is needed for “Another reason”, when you give up or pay in fees more than you received, or when the money goes into no wallet."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-not-allowed"
+msgstr "The owner, or a member who may correct what delivery companies owe, has to record this collection: no money goes into a wallet, or less than what is given up for unpaid parcels and other reasons."
 
 #. js-lingui-explicit-id
 msgid "finance.code-nothing-to-collect"

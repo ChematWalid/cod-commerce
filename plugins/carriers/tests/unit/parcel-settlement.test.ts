@@ -26,6 +26,17 @@ describe('ParcelSettlement', () => {
     expect(patches).toMatchObject([{ state: 'failed', reason: 'partlyFulfilled' }]);
   });
 
+  it.each([
+    ['whose carrier was never called', null, 1],
+    ['its carrier may have', NOW, 0],
+  ])('judges the units of a failed parcel %s', async (_which, callStartedAt, judged) => {
+    const { settlement, neverLeft } = settlementOf(PARTLY);
+
+    await settlement.fail(SCOPE, '5', null, () => ({ reason: 'carrierUnavailable', detail: null, callStartedAt }));
+
+    expect(neverLeft).toHaveLength(judged);
+  });
+
   it('opens the order at the location its own parcel leaves from, at a claim as at a shipment', async () => {
     const { settlement, opened } = settlementOf({ kind: 'opened', fulfilmentId: '71' }, { trackingNumber: 'T-1' });
 

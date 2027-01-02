@@ -546,3 +546,15 @@ msgstr "إعادة المحاولة"
 #. js-lingui-explicit-id
 msgid "shell.show-more"
 msgstr "عرض المزيد"
+
+#. js-lingui-explicit-id
+msgid "shell.order-link"
+msgstr "الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "shell.order-link-unnumbered"
+msgstr "فتح الطلب"
+
+#. js-lingui-explicit-id
+msgid "shell.col-actions"
+msgstr "إجراءات"
