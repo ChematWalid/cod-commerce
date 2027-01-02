@@ -59,7 +59,17 @@ refunds_api() {
   shown refunds 'Paid too much' GET '/finance/refunds?state=overpaid' - 200 'b.rows.length===1&&b.rows[0].left===-1000'
   shown refunds 'To review: lowered by staff before the amount changed' GET '/finance/refunds?state=to-review' - 200 'b.rows.length===1&&b.total===null'
   shown refunds 'A state that does not exist: 422' GET '/finance/refunds?state=lost' - 422 'b.code==="finance.invalid-input"'
+  given_on_another_refund
   probe refunds GET /finance/refunds -
+}
+
+given_on_another_refund() {
+  goods_come_back overpaid 1 1
+  refund_due overpaid settled 'r.proposed===1000'
+  shown refunds 'A second return of an order whose first refund was paid too much: nothing more to pay' GET '/finance/refunds?state=settled' - 200 \
+    "b.rows.some((r)=>r.id==='$REFUND'&&r.left===0&&r.heldElsewhere===1000)"
+  shown refund-entries 'The buyer already has that money from another refund of the order: 409' POST "/finance/refunds/$REFUND/entries" "$(payment_body 1000)" 409 \
+    'b.code==="finance.more-than-owed"&&b.refund.heldElsewhere===1000'
 }
 
 declare -A PARCELS=() COMPENSATIONS=()

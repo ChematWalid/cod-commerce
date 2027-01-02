@@ -79,6 +79,13 @@ export function buyerOrdersFake(orders: FakeBuyerOrder[]): BuyerOrdersPort {
       Promise.resolve(
         of(scope, storeIds, phone).filter((o) => o.isForFoundParcel === true && states.includes(o.status)),
       ),
+    paidForParcelsOf: (scope, phone) =>
+      Promise.resolve(
+        orders
+          .filter((o) => o.businessId === scope.businessId && o.phone === phone && o.isForFoundParcel === true)
+          .map(({ id, storeId, orderNumber, collected = 0 }) => ({ id, storeId, orderNumber, collected }))
+          .filter(({ collected }) => collected > 0),
+      ),
     ordersOf(scope, storeIds, phone, query) {
       const placed = of(scope, storeIds, phone).filter((o) => o.isForFoundParcel !== true);
       const matching = placed.filter((o) => query.states?.includes(o.status) ?? true);

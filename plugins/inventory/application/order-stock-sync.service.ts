@@ -11,7 +11,6 @@ import {
   untoldOf,
 } from '../domain/goods-out';
 import { type PlaceUnits, rowsOf } from '../domain/locations/placed-units';
-import { NEVER_COUNTED } from '../domain/locations/shelf-counts';
 import { type Loss, lossOf, lossUnchanged } from '../domain/lost-goods';
 import type { ItemRef, MovementDraft, MovementLinks } from '../domain/ports/movement-recorder.port';
 import type {
@@ -126,10 +125,10 @@ export class OrderStockSync {
   }
 
   private async toTell(scope: TenantScope, item: ItemRef, moves: readonly GoodsMove[]): Promise<UnitsToTell> {
-    const { lastShelfCounts = NEVER_COUNTED } = (await this.ports.items.countsOf(scope, item)) ?? {};
+    const { restartedAt = 0 } = (await this.ports.items.countsOf(scope, item)) ?? {};
     return {
-      unplaced: unplacedUnitsToTell(moves, lastShelfCounts),
-      placed: placedUnitsToTell(moves, lastShelfCounts),
+      unplaced: unplacedUnitsToTell(moves, restartedAt),
+      placed: placedUnitsToTell(moves, restartedAt),
     };
   }
 

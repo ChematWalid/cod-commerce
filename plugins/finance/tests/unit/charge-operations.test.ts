@@ -114,7 +114,9 @@ describe('undoing a payment of charges', () => {
     const { id: paid } = await pay(200);
     await wallets.ports.wallets.change(CALLER.scope, walletId, { archivedAt: new Date() });
 
-    await expect(undo(paid)).rejects.toMatchObject({ code: C.WALLET_ARCHIVED });
+    await expect(undo(paid)).rejects.toMatchObject({
+      ...{ code: C.WALLET_ARCHIVED, details: { wallet: { id: walletId, name: `W${walletId}` } } },
+    });
   });
 });
 

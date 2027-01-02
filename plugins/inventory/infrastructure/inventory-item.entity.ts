@@ -29,6 +29,9 @@ export class InventoryItemEntity extends TenantEntity {
   @Column({ type: 'integer', default: 0 })
   lastWholeCount!: number;
 
+  @Column({ type: 'integer', default: 0 })
+  restartedAt!: number;
+
   @Column({ type: 'integer', nullable: true })
   lowQuantity!: number | null;
 

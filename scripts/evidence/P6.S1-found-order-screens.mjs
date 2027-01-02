@@ -6,7 +6,7 @@ const [base, outDir, factsFile, tag, group] = process.argv.slice(2);
 const facts = JSON.parse(readFileSync(factsFile, 'utf8'));
 const [lang, vp] = tag.split('-');
 const PHONE = { width: 390, height: 844 };
-const t = poCatalogue(lang, ['carriers', 'order-ops']);
+const t = poCatalogue(lang, ['carriers', 'order-ops', 'customers']);
 
 const snap = (page, screen) => shoot(page, `found-order-${screen}-${tag}`, lang, { outDir, idle: false });
 const open = (page, orderId) => page.goto(`${base}/cod-orders/${orderId}`, { waitUntil: 'domcontentloaded' });
@@ -39,7 +39,14 @@ async function card(page, orderId, screen) {
 const first = (page) => card(page, facts.orders.first, 'first');
 const made = (page) => card(page, facts.orders.made, 'made');
 
-const RUNS = { before: [notice, dialog], after: [first, made] };
+async function customer(page) {
+  await page.goto(`${base}/cod-orders/customers/${facts.customer}`, { waitUntil: 'domcontentloaded' });
+  const spent = page.getByText(t('customers.kpi-spent'), { exact: true }).locator('..');
+  await spent.locator(`a[href*="/cod-orders/${facts.orders.made}"]`).waitFor();
+  await snap(page, 'customer');
+}
+
+const RUNS = { before: [notice, dialog], after: [first, made], customer: [customer] };
 
 const browser = await chromium.launch();
 try {

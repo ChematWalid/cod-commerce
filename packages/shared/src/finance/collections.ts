@@ -92,10 +92,11 @@ export const openingBalanceBodySchema = z.strictObject({
   ...once,
 });
 
-/** A collection as typed so far: `differences` are the reasons typed, `unpaidOrderIds` the parcels ticked as not paid. */
+/** A collection as typed so far: `differences` are the reasons typed, `unpaidOrderIds` the parcels ticked as not paid, `walletId` null for no wallet and absent for any. */
 const payoutPreviewBodySchema = collectionBodySchema
   .pick({ deliveryAgentId: true, amount: true, heldKey: true, charges: true, leaveOutOrderIds: true })
   .extend({
+    walletId: idSchema.nullable().optional(),
     differences: differencesOf(
       differenceSchema.extend({
         category: z.enum(COLLECTION_DIFFERENCE_CATEGORIES).exclude([NAMES_ITS_ORDERS]),
@@ -217,6 +218,10 @@ export interface CollectionPreviewView {
   readonly unpaidAmount: number;
   /** The part of `difference` that neither those parcels nor a typed reason tells. */
   readonly unexplained: number;
+  /** It writes money off, or goes into no wallet, and the note says why. */
+  readonly needsNote: boolean;
+  /** Whether who asks may record it; if not, it takes a member who may correct what a carrier owes. */
+  readonly isAllowed: boolean;
 }
 
 export interface CollectionsView {

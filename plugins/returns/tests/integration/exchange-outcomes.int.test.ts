@@ -269,7 +269,7 @@ describe('what becomes of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
   it('keeps the credit it was placed with: nothing links it again (D5315)', async () => {
     // Arrange
     const { original, exchange } = await anExchange();
-    const link = { originalId: original.codOrderId, exchangeId: exchange.codOrderId, credit: 9_999 };
+    const link = { originalId: original.codOrderId, exchangeId: exchange.codOrderId, credit: 9_999, isCurrent: true };
 
     // Act
     const again = kit.inTransaction((scope) => suite.app.get(CodOrderReturnsWriter).link(scope, link));

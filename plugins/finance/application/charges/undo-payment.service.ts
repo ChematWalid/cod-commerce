@@ -22,7 +22,7 @@ export class UndoPaymentService {
       const undone = { carrierAccountId, amount: -paid.amount, occurredAt: new Date(), actorId, note };
       const walletId = await ledger.walletOfGroup(scope, paid.id, paid.occurredAt);
       const id = await charges.append(scope, { ...undone, kind: 'undo', aboutEntryId: paid.id });
-      await ledger.postToOpenWallet(scope, {
+      await ledger.postCorrection(scope, {
         ...undone,
         walletId,
         type: 'undo',

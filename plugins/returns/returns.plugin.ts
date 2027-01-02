@@ -17,6 +17,7 @@ import { ReturnRefunds } from './application/return-refunds';
 import { RETURNED_STOCK_REGISTRAR } from './domain/ports/returned-stock.port';
 import { ACCEPTANCE_PROVIDERS } from './infrastructure/acceptance.providers';
 import { CORRECTED_RETURNS_PROVIDERS } from './infrastructure/corrected-returns.adapter';
+import { FOUND_EXCHANGE_PROVIDERS } from './infrastructure/found-exchange.providers';
 import { EXCHANGE_PROVIDERS } from './infrastructure/exchange.providers';
 import { OPEN_RETURN_PROVIDERS } from './infrastructure/open-return.providers';
 import { PROCESS_RETURN_PROVIDERS } from './infrastructure/process-return.providers';
@@ -50,6 +51,7 @@ const CONTROLLERS = [
     ...OPEN_RETURN_PROVIDERS,
     ...PROCESS_RETURN_PROVIDERS,
     ...EXCHANGE_PROVIDERS,
+    ...FOUND_EXCHANGE_PROVIDERS,
     ...CORRECTED_RETURNS_PROVIDERS,
     ...ACCEPTANCE_PROVIDERS,
     ...RETURNS_LIST_PROVIDERS,

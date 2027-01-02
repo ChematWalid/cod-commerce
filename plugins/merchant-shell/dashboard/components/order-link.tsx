@@ -1,10 +1,10 @@
-import { OrderTextLink } from '@cod/plugin-merchant-shell/shell-api';
-import { isolateLtr, type StockEntryView } from '@cod/shared';
+import { isolateLtr } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
+import { OrderTextLink } from './inline-texts';
 
 interface OrderLinkProps {
-  readonly order: Pick<NonNullable<StockEntryView['order']>, 'id' | 'orderNumber'> | null;
+  readonly order: { readonly id: string; readonly orderNumber: string | null } | null;
 }
 
 export function OrderLink({ order }: OrderLinkProps): ReactNode {
@@ -13,8 +13,8 @@ export function OrderLink({ order }: OrderLinkProps): ReactNode {
   return (
     <OrderTextLink orderId={order.id}>
       {order.orderNumber === null
-        ? i18n._('inventory.open-order')
-        : i18n._('inventory.order', { number: isolateLtr(order.orderNumber) })}
+        ? i18n._('shell.order-link-unnumbered')
+        : i18n._('shell.order-link', { number: isolateLtr(order.orderNumber) })}
     </OrderTextLink>
   );
 }

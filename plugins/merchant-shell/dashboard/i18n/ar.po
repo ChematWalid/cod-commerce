@@ -510,3 +510,11 @@ msgstr "{units} × {product}"
 #. js-lingui-explicit-id
 msgid "shell.pack-product-removed"
 msgstr "منتج محذوف"
+
+#. js-lingui-explicit-id
+msgid "shell.order-link"
+msgstr "الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "shell.order-link-unnumbered"
+msgstr "فتح الطلب"

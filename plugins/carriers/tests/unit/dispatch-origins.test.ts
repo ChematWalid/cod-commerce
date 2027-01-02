@@ -41,6 +41,7 @@ function dispatchOf({ found = new Map(), orders = [orderOf('1')], sight = EVERYT
     originOf: () => Promise.resolve(null),
     wentOut: () => Promise.resolve(),
     keepCounted: () => Promise.resolve([]),
+    neverLeft: () => Promise.resolve(),
     openAt: () => Promise.resolve(new Map()),
     reroutedOf: () => Promise.resolve(null),
   };

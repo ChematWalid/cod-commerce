@@ -1,3 +1,4 @@
+import { TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import type { CarrierHeldOrderView, CollectionPreviewView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
@@ -22,7 +23,13 @@ export interface CollectionPartProps {
   readonly onChange: (change: Partial<CollectionForm>) => void;
 }
 
-function UnpaidParcels({ form, held, onChange }: CollectionPartProps): ReactNode {
+interface CollectionReasonsProps extends CollectionPartProps {
+  readonly preview: CollectionPreviewView | undefined;
+  readonly onSeeOrdersInIt: () => void;
+}
+
+function UnpaidParcels({ form, held, onChange, onSeeOrdersInIt }: Omit<CollectionReasonsProps, 'preview'>): ReactNode {
+  const { i18n } = useLingui();
   const included = held.orders.filter((order) => !isOrderLeftOut(order, form.isLeftOut));
   return (
     <OrderTicks
@@ -34,14 +41,17 @@ function UnpaidParcels({ form, held, onChange }: CollectionPartProps): ReactNode
       onTick={({ id }: CarrierHeldOrderView, isTicked) => {
         onChange({ isUnpaid: { ...form.isUnpaid, [id]: isTicked } });
       }}
-    />
+    >
+      <div>
+        <TapButton variant="outline" onClick={onSeeOrdersInIt}>
+          {i18n._('finance.leave-orders-out')}
+        </TapButton>
+      </div>
+    </OrderTicks>
   );
 }
 
-export function CollectionReasons({
-  preview,
-  ...part
-}: CollectionPartProps & { readonly preview: CollectionPreviewView | undefined }): ReactNode {
+export function CollectionReasons({ preview, ...part }: CollectionReasonsProps): ReactNode {
   const { i18n } = useLingui();
   const direction = directionOf(preview);
   if (preview === undefined || direction === null) return null;

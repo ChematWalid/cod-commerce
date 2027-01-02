@@ -913,7 +913,7 @@ msgstr "أسباب عدة"
 
 #. js-lingui-explicit-id
 msgid "finance.missing-parcels-hint"
-msgstr "حدّد كل طرد لم يشمله هذا التحصيل."
+msgstr "لم تُدفع بعد؟ استثنِ هذه الطلبات من «الطلبات المشمولة»، وتبقى مستحقة على شركة التوصيل. حدّد طردًا هنا فقط إذا كان ماله لن يصل أبدًا."
 
 #. js-lingui-explicit-id
 msgid "finance.all-explained"
@@ -926,6 +926,10 @@ msgstr "بقي دون تفسير:"
 #. js-lingui-explicit-id
 msgid "finance.received-on"
 msgstr "يوم الاستلام"
+
+#. js-lingui-explicit-id
+msgid "finance.leave-orders-out"
+msgstr "استثناء طلبات"
 
 #. js-lingui-explicit-id
 msgid "finance.more-options"
@@ -1324,6 +1328,10 @@ msgid "finance.code-wallet-archived"
 msgstr "هذه المحفظة مؤرشفة. أعدها أولًا أو اختر محفظة أخرى."
 
 #. js-lingui-explicit-id
+msgid "finance.code-archived-wallet-named"
+msgstr "المحفظة {name} مؤرشفة. أعدها أولًا، ثم حاول مرة أخرى."
+
+#. js-lingui-explicit-id
 msgid "finance.code-wallet-is-default"
 msgstr "هذه محفظتك الرئيسية، ولا يمكن أرشفتها."
 
@@ -1334,6 +1342,10 @@ msgstr "يجب أن يكون رصيد هذه المحفظة 0 قبل أرشفت�
 #. js-lingui-explicit-id
 msgid "finance.code-wallet-in-use"
 msgstr "ما زال مصروف غير مكتمل يستعمل هذه المحفظة. غيّر محفظته أو أكمله، ثم أرشفها."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-limit-reached"
+msgstr "بلغت أكبر عدد ممكن من المحافظ، بما فيها المؤرشفة. أعد محفظة مؤرشفة وغيّر اسمها بدل إنشاء محفظة جديدة."
 
 #. js-lingui-explicit-id
 msgid "finance.code-carrier-not-found"
@@ -1386,6 +1398,14 @@ msgstr "مجموع الأسباب لا يساوي الفرق. تحقّق من ك
 #. js-lingui-explicit-id
 msgid "finance.code-parcel-end-unknown"
 msgstr "لا يُعرف كيف انتهت طرود بعض الطلبات. استثنِ هذه الطلبات ثم احفظ من جديد."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-note-required"
+msgstr "اكتب ملاحظة. هي مطلوبة عند اختيار «سبب آخر»، أو عندما يزيد ما تتنازل عنه أو الرسوم على المبلغ المستلم، أو عندما لا يدخل المال إلى أي محفظة."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-not-allowed"
+msgstr "يجب أن يسجّل هذا التحصيل المالك أو عضو يحق له تصحيح ما على شركات التوصيل: لا يدخل منه مال إلى محفظة، أو يدخل أقل مما تتنازل عنه بسبب طرود غير مدفوعة وأسباب أخرى."
 
 #. js-lingui-explicit-id
 msgid "finance.code-nothing-to-collect"

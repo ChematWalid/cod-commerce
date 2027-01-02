@@ -9,6 +9,7 @@ import type {
   BuyerOrderQuery,
   CustomerCounterPatch,
   CustomerStandingPatch,
+  PaidFoundParcel,
   PhoneStanding,
 } from '../../domain/customer-row';
 
@@ -33,6 +34,8 @@ export interface BuyerOrdersPort {
     phoneE164: string,
     states: readonly CodOrderState[],
   ): Promise<readonly Pick<BuyerOrder, 'storeId' | 'orderNumber'>[]>;
+  /** The buyer's orders made for found parcels that brought in cash, in every store of the business. */
+  paidForParcelsOf(scope: TenantScope, phoneE164: string): Promise<readonly PaidFoundParcel[]>;
   /** The contact of each phone's latest order in `storeIds`; a phone without one there is left out. */
   contactsOf(
     scope: TenantScope,

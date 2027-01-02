@@ -183,6 +183,58 @@ describe('a buyer who already got money for the order (D6346)', () => {
   });
 });
 
+describe('a buyer whose parcel was found and got an order of its own', () => {
+  it('gets the money of an exchange once, on whichever of its two parcels ended delivered', async () => {
+    const order = await ordersOf(a());
+    const ofFound = { exchange: 'found' };
+    await order.happened({
+      orders: { order: AB, exchange: FULL, found: { ...FULL, end: 'away' } },
+      returns: { swap: swapped('planned', BOTH), other: swapped('void', BOTH, ofFound) },
+    });
+    await order.paid('exchange', 500);
+    await order.happened({
+      orders: { order: AB, exchange: { ...FULL, end: 'lost' }, found: FULL },
+      returns: { swap: swapped('void', BOTH), other: swapped('planned', BOTH, ofFound) },
+    });
+
+    expect(refusalOf(await order.pay('found', 1))).toEqual([409, C.MORE_THAN_OWED]);
+    expect(await refundNow(await order.refundOf('found'))).toMatchObject({
+      ...{ state: 'settled', proposed: 500, left: 0, heldElsewhere: 500 },
+    });
+    expect(await order.given()).toBe(500);
+
+    await order.happened({
+      orders: { order: AB, exchange: { ...FULL, end: 'lost' }, found: { ...FULL, end: 'returned' } },
+      returns: { swap: swapped('void', BOTH), other: swapped('processed', BOTH, ofFound) },
+    });
+    expect(refusalOf(await order.pay('other', 2_501))).toEqual([409, C.MORE_THAN_OWED]);
+    await order.paid('other', 2_500);
+
+    expect(await order.given()).toBe(3_000);
+  });
+
+  it('gets the money of a second sale whatever was given for the first', async () => {
+    const order = await ordersOf(a());
+    const first = back({ A: 1 }, 10);
+    await order.happened({ orders: { order: AB, found: AB }, returns: { a: first } });
+    await sql('UPDATE cod_order SET "foundParcelOfOrderId" = $2 WHERE id = $1', [
+      order.idOf('found'),
+      order.idOf('order'),
+    ]);
+    await order.paid('a', 2_000);
+    await order.happened({
+      orders: { order: { ...AB, end: 'away' }, found: AB },
+      returns: { a: { ...first, state: 'reversed' }, second: back({ A: 1 }, 14, { of: 'found' }) },
+    });
+    await hear(a(), order.idOf('found'));
+
+    expect(refusalOf(await order.pay('second', 2_001))).toEqual([409, C.MORE_THAN_OWED]);
+    await order.paid('second', 2_000);
+
+    expect(await order.given()).toBe(4_000);
+  });
+});
+
 describe('the totals of the refunds', () => {
   it('count what was given too much once per order, with its exchanges', async () => {
     await store().asOwner(b());

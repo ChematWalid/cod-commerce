@@ -1,6 +1,6 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import type { CustomerKpis } from '@cod/shared';
-import { formatAmount, formatDzdAmount, isolateLtr } from '@cod/shared';
+import { LtrRun, OrderLink } from '@cod/plugin-merchant-shell/shell-api';
+import type { CustomerFoundParcels, CustomerKpis } from '@cod/shared';
+import { formatAmount, formatDzdAmount, isolateLtr, isolateName } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { dayOf } from '../model/view';
@@ -15,8 +15,29 @@ function Tile(props: { readonly label: string; readonly value: ReactNode; readon
   );
 }
 
+interface KpiTilesProps {
+  readonly kpis: CustomerKpis;
+  readonly foundParcels: CustomerFoundParcels | null;
+}
+
+function SpentNote({ foundParcels }: Pick<KpiTilesProps, 'foundParcels'>): ReactNode {
+  const { i18n } = useLingui();
+  const note = i18n._('customers.kpi-spent-note');
+  if (foundParcels === null) return note;
+  const { amount, count, orders } = foundParcels;
+  return (
+    <>
+      <p>{note}</p>
+      <p>{i18n._('customers.kpi-spent-found', { count, amount: isolateName(formatDzdAmount(amount, i18n.locale)) })}</p>
+      {orders.map((order) => (
+        <OrderLink key={order.id} order={order} />
+      ))}
+    </>
+  );
+}
+
 /** Orders (N in progress), Delivered (x of y, % of finished), Returned (last on), Spent: all computed by the API. */
-export function KpiTiles({ kpis }: { readonly kpis: CustomerKpis }): ReactNode {
+export function KpiTiles({ kpis, foundParcels }: KpiTilesProps): ReactNode {
   const { i18n } = useLingui();
   const { locale } = i18n;
   const { orders, delivered, returned } = kpis;
@@ -51,7 +72,7 @@ export function KpiTiles({ kpis }: { readonly kpis: CustomerKpis }): ReactNode {
       <Tile
         label={i18n._('customers.kpi-spent')}
         value={<bdi>{formatDzdAmount(kpis.spent, locale)}</bdi>}
-        note={i18n._('customers.kpi-spent-note')}
+        note={<SpentNote foundParcels={foundParcels} />}
       />
     </dl>
   );

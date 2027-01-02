@@ -67,9 +67,43 @@ collection_body() {
   once_body "deliveryAgentId:'$courier',walletId:'$cash_wallet',heldKey:'$HELD_KEY',charges:$CHARGES_TAKEN,leaveOutOrderIds:$left_out,amount:$((COVERED - CHARGES_TAKEN - 500))${1:+,$1}"
 }
 
+as_collector() {
+  local role
+  gql 'query { businessRoles { id name } }' '{}' "$owner" "$demo"
+  expect_ok roles
+  role=$(js "b.data.businessRoles.find((r)=>r.name==='$COLLECTOR_ROLE').id" "$work/b")
+  gql 'mutation ($id: String!, $input: UpdateBusinessRoleInput!) { updateBusinessRole(id: $id, input: $input) { id } }' \
+    "$(vars "{id:'$role',input:{grants:['finance.collections.record','finance.carrier-cash.view']}}")" "$owner" "$demo"
+  expect_ok 'the collector role'
+  login "$COLLECTOR"
+  ACTOR_SESSION=$LAST_TOKEN ACTOR_CHANNEL=$demo
+}
+
+refused_write_off() {
+  local expected=$((COVERED - CHARGES_TAKEN))
+  local covered="b.rows.filter((row)=>!$left_out.includes(row.id)).slice(1)" unpaid given_up
+  rest GET "/finance/cashout/delivery/$courier/orders" - "$owner" "$demo"
+  expect_status 'the orders it holds' 200
+  unpaid=$(js "JSON.stringify($covered.map((row)=>row.id))" "$work/b")
+  given_up=$(js "$covered.reduce((sum,row)=>sum+Number(row.amount),0)" "$work/b")
+  as_collector
+  shown collection-preview 'Into no wallet, asked by a member who only records collections' POST "$1/preview" \
+    "$(vars "{deliveryAgentId:'$courier',heldKey:'$HELD_KEY',walletId:null}")" 200 'b.needsNote===true&&b.isAllowed===false'
+  shown collection-record 'Nothing received and all of it written off, by that member: 403' POST "$1" \
+    "$(once_body "deliveryAgentId:'$courier',walletId:'$cash_wallet',heldKey:'$HELD_KEY',charges:$CHARGES_TAKEN,leaveOutOrderIds:$left_out,amount:0,differences:[{category:'other',amount:-$expected}],note:'They will not pay'")" 403 \
+    'b.code==="finance.write-off-not-allowed"'
+  shown collection-record 'One order paid and every other one marked as never paid, by that member: 403' POST "$1" \
+    "$(once_body "deliveryAgentId:'$courier',walletId:'$cash_wallet',heldKey:'$HELD_KEY',charges:$CHARGES_TAKEN,leaveOutOrderIds:$left_out,amount:$((expected - given_up)),differences:[{category:'missing-parcels',amount:-$given_up,orderIds:$unpaid}],note:'They will not pay'")" 403 \
+    'b.code==="finance.write-off-not-allowed"'
+  as_owner
+}
+
 collections_api() {
   local path=/finance/cashout/delivery fees="differences:[{category:'delivery-fees',amount:-500}]" body first undo
   shown collection-record '500 less than expected, and nobody says why: 422' POST "$path" "$(collection_body)" 422 'b.code==="finance.difference-unexplained"'
+  shown collection-record '500 less for another reason, without a note: 422' POST "$path" \
+    "$(collection_body "differences:[{category:'other',amount:-500}]")" 422 'b.code==="finance.write-off-note-required"'
+  refused_write_off "$path"
   body=$(collection_body "$fees")
   shown collection-record 'The same with its reason' POST "$path" "$body" 201 \
     "b.difference===-500&&b.differenceCategory==='delivery-fees'&&b.walletId==='$cash_wallet'&&b.undoneAt===null"

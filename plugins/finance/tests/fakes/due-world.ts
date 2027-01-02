@@ -73,7 +73,7 @@ export function dueWorld({ wallets, ports: money }: MoneyWorld = chargeWorld()) 
     charges: money.charges,
     costs: { ofOrders: () => Promise.resolve(goodsCosts) },
     activity: {
-      record: (caller, change, id, storeId) => {
+      record: (caller, change, id, { storeId } = {}) => {
         stores.push(storeId);
         return wallets.ports.activity.record(caller, change, id);
       },
