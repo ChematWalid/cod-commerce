@@ -144,6 +144,28 @@ describe('completing past orders without a buy price', { timeout: TEST_TIMEOUT_M
     expect(await kit.goodsOutOf(order)).toMatchObject({ unitCost: PRICE });
   });
 
+  it('lists the goods a buyer kept of an order that was cancelled while its parcel was on the way', async () => {
+    const { variantId } = await withoutPrice('Cancelled, then delivered without a price');
+    const order = await kit.ordered(variantId, 2);
+    const { parcelId } = await kit.takenOver(kit.cancelOrder, order);
+    await kit.consume(order);
+    const onTheWay = await missingOf(variantId);
+
+    await kit.hear(parcelId, 'delivered', { source: 'staff', actorId: 1 });
+    await kit.consume(order);
+    const kept = await missingOf(variantId);
+    await filled(variantId, 1);
+
+    const shipments = await kit.sql(
+      `SELECT sent.state FROM fulfillment sent JOIN parcel ON parcel."fulfilmentId" = sent.id WHERE parcel.id = $1`,
+      [parcelId],
+    );
+    expect(shipments).toEqual([{ state: 'Cancelled' }]);
+    expect([onTheWay, kept]).toEqual([undefined, expect.objectContaining({ orders: 1, units: 2 })]);
+    expect(await kit.goodsOutOf(order)).toMatchObject({ unitCost: PRICE });
+    expect(await missingOf(variantId)).toBeUndefined();
+  });
+
   it('counts a lost parcel once when an earlier one of its order was taken back before it left', async () => {
     const { variantId } = await withoutPrice('Sent again, then lost');
     const order = await kit.ordered(variantId, 2);

@@ -1,5 +1,5 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import type { MissingCostView, TenantScope } from '@cod/shared';
+import { type MissingCostView, reachedBuyerSql, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { SelectQueryBuilder } from 'typeorm';
@@ -26,14 +26,15 @@ const CAME_BACK_IN_PARCEL = `EXISTS (
       AND goods."codOrderId" = move."codOrderId" AND goods."variantId" = move."variantId"
       AND goods."reversedAt" IS NULL AND returned."parcelId" = parcel.id)`;
 
-const IN_A_PARCEL_LOST_OR_BACK = `EXISTS (
+const IN_A_PARCEL_LOST_KEPT_OR_BACK = `EXISTS (
   SELECT 1 FROM parcel
   WHERE parcel."businessId" = move."businessId" AND parcel."storeId" = move."storeId"
     AND parcel."codOrderId" = move."codOrderId" AND parcel."fulfilmentId" = move."fulfilmentId"
-    AND parcel.state = 'dispatched' AND (ordered."lostAt" IS NOT NULL OR ${CAME_BACK_IN_PARCEL}))`;
+    AND parcel.state = 'dispatched'
+    AND (ordered."lostAt" IS NOT NULL OR ${reachedBuyerSql('ordered')} OR ${CAME_BACK_IN_PARCEL}))`;
 
 const LEFT_WITHOUT_COST = `move.units > 0 AND move."unitCost" IS NULL
-  AND (sent.state NOT IN ('Pending', 'Cancelled') OR (sent.state = 'Cancelled' AND ${IN_A_PARCEL_LOST_OR_BACK}))`;
+  AND (sent.state NOT IN ('Pending', 'Cancelled') OR (sent.state = 'Cancelled' AND ${IN_A_PARCEL_LOST_KEPT_OR_BACK}))`;
 
 const IS_COUNTED = `(item.id IS NOT NULL AND variant."trackInventory" = 'TRUE')`;
 
