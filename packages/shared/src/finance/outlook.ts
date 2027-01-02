@@ -1,11 +1,6 @@
 import { z } from 'zod';
 import type { ExpenseCategory } from './costs';
-import windows from './outlook-windows.json';
-
-/** How many days ahead the forecast may look. */
-export const OUTLOOK_WINDOWS: readonly number[] = windows;
-
-export const outlookWindowSchema = z.coerce.number().refine((days) => OUTLOOK_WINDOWS.includes(days));
+import { outlookWindowSchema } from './outlook-window';
 
 export const outlookQuerySchema = z.strictObject({ days: outlookWindowSchema });
 

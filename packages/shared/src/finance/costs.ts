@@ -6,7 +6,7 @@ import categories from './expense-categories.json';
 import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
 import { EXPENSE_NAME_MAX } from './limits';
 import type { MemberNamesView } from './members';
-import { outlookWindowSchema } from './outlook';
+import { outlookWindowSchema } from './outlook-window';
 
 export type ExpenseCategory = keyof typeof categories;
 
