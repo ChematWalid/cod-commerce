@@ -1,8 +1,9 @@
+import { BUSINESS_TIME_ZONE, dayOf } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { type RestAnswer, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
-import { goodsCostSql, stockChangesSql, stockLostSql } from '../../index';
+import { stockChangesSql, stockLostSql } from '../../index';
 import { codeOf } from './missing-units-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { packagingKit } from './packaging-kit';
@@ -199,42 +200,47 @@ describe('filling in the price of what was lost without one', { timeout: TEST_TI
     expect(await lostOf('packagingId', box)).toEqual([[-40, false]]);
   });
 
-  it('answers for a lost parcel whose goods are on no record', async () => {
-    const { variantId } = await kit.counted('Lost before the stock books');
-    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
-    await kit.markLost(parcelId);
-    await kit.consume(order);
-    for (const table of ['goods_move', 'goods_out'])
-      await kit.sql(`DELETE FROM ${table} WHERE "codOrderId" = $1`, [order.codOrderId]);
-    const costOf = async () =>
-      (
-        await kit.sql<{ amount: string; isUnknown: boolean }>(
-          `SELECT amount, "isUnknown" FROM (${goodsCostSql(PARAMETERS)}) cost WHERE "codOrderId" = $4`,
-          [kit.a().businessId, ...EVER, order.codOrderId],
-        )
-      ).map(({ amount, isUnknown }) => [Number(amount), isUnknown]);
-    const before = [await costOf(), await listed(variantId)];
+  it('lists with days only the products those days lack a price of, each with all that lacks it', async () => {
+    const [march, today] = [await withoutPrice('Kept in March'), await withoutPrice('Stolen today')];
+    const { order, parcelId } = await kit.sentAndHeard(march.variantId, 1);
+    await kit.hear(parcelId, 'delivered', BY_STAFF);
+    await kit.sql('UPDATE cod_order SET "deliveredAt" = $2 WHERE id = $1', [order.codOrderId, '2026-03-10T10:00:00Z']);
+    for (const { itemId } of [march, today]) await gone(itemId, -1);
+    const gapsIn = async (from: string, to: string) =>
+      (await reads.missingCosts({ from, to, limit: '100' })).items.map((item) => [item.variantId, item.missing]);
+    const now = dayOf(new Date(), BUSINESS_TIME_ZONE);
 
-    expectFilled(await stock.fillCosts({ variantId, unitCost: PRICE, seen: 1 }));
-
-    expect(before).toEqual([[[0, true]], expect.objectContaining({ orders: 1, units: 2, missing: 1 })]);
-    expect(await costOf()).toEqual([[-2 * PRICE, false]]);
+    expect(await gapsIn('2026-03-10', '2026-03-10')).toEqual([[march.variantId, 2]]);
+    expect(await gapsIn('2026-03-11', '2026-03-31')).toEqual([]);
+    expect(await gapsIn(now, now)).toEqual(
+      expect.arrayContaining([
+        [march.variantId, 2],
+        [today.variantId, 1],
+      ]),
+    );
   });
 
-  it('lists with days only what those days lack', async () => {
-    const { variantId, itemId } = await withoutPrice('Stolen in March');
-    await gone(itemId, -1);
-    const [row] = await kit.sql<{ day: string }>(
-      `SELECT to_char("recordedAt" AT TIME ZONE 'Africa/Algiers', 'YYYY-MM-DD') AS day FROM inventory_movement
-       WHERE "variantId" = $1 AND reason = 'theft_or_loss'`,
-      [variantId],
-    );
-    const day = row?.day ?? '';
-    const idsIn = async (from: string, to: string) =>
-      (await reads.missingCosts({ from, to, limit: '100' })).items.map((item) => item.variantId);
+  it('asks no price for a box whose order was taken back or came back whole, before the stock worker hears it', async () => {
+    const { variantId } = await kit.counted('Boxed, and back again');
+    const box = await boxWithoutPrice([variantId]);
+    const [takenBack, returned] = [await kit.sentAndHeard(variantId, 1), await kit.sentAndHeard(variantId, 1)];
+    const { order: onItsWay } = await kit.sentAndHeard(variantId, 1);
+    const sent = await listedBox(box);
+    await kit.undispatched(takenBack.order, takenBack.parcelId);
+    await kit.hear(returned.parcelId, 'returned', BY_STAFF);
+    await kit.cameBack(returned.order, 1, { arrived: 1 });
+    await stock.asOwnerOf(kit.a());
+    const left = await listedBox(box);
 
-    expect(await idsIn(day, day)).toContain(variantId);
-    expect(await idsIn('2026-03-01', '2026-03-31')).toEqual([]);
+    expectFilled(await stock.fillCosts({ packagingId: box, unitCost: 40, seen: 1 }));
+
+    expect([sent, left]).toMatchObject([{ orders: 3 }, { orders: 1, missing: 1 }]);
+    const filled = await kit.sql<{ codOrderId: string }>(
+      'SELECT "codOrderId"::text AS "codOrderId" FROM packaging_use WHERE "packagingId" = $1 AND "unitCost" = 40',
+      [box],
+    );
+    expect(filled).toEqual([{ codOrderId: onItsWay.codOrderId }]);
+    expect(await listedBox(box)).toBeUndefined();
   });
 
   it('is told as a change of the past day it moved, for goods and for boxes', async () => {

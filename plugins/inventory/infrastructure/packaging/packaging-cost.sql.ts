@@ -18,8 +18,7 @@ const FIRST_DAMAGED_RETURN_SQL = `SELECT returned.id, returned."processedAt"
     ORDER BY returned."processedAt", returned.id
     LIMIT 1`;
 
-/** Of packaging used for good between two instants, `used`: when, `gone.at`, and with which return. */
-export const usedForGoodSql = (parameters: ProfitParameters): string => `
+export const USED_PACKAGING_SQL = `
   FROM packaging_use used
   JOIN cod_order o ON o."businessId" = used."businessId" AND o."storeId" = used."storeId" AND o.id = used."codOrderId"
   LEFT JOIN LATERAL (${FIRST_DAMAGED_RETURN_SQL}) damaged ON TRUE
@@ -27,7 +26,9 @@ export const usedForGoodSql = (parameters: ProfitParameters): string => `
     SELECT CASE WHEN ${reachedBuyerSql('o')} THEN ${collectedAtSql('o')}
         ELSE COALESCE(o."lostAt", damaged."processedAt") END AS at,
       CASE WHEN ${reachedBuyerSql('o')} THEN NULL ELSE damaged.id END AS "returnId"
-  ) gone
+  ) gone`;
+
+export const usedForGoodSql = (parameters: ProfitParameters): string => `${USED_PACKAGING_SQL}
   WHERE used."businessId" = ${parameters.business} AND used."isWanted" AND ${inRangeSql(parameters, 'gone.at')}`;
 
 /** Profit rows of the packaging used for good between two instants: one per order and packaging, its cost below 0 (D6441). */
