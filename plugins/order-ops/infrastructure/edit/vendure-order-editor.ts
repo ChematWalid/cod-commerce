@@ -15,6 +15,7 @@ import {
   OrderService,
   type Payment,
   Logger,
+  type ProductVariant,
   ProductVariantService,
   type RequestContext,
   StockMovementService,
@@ -155,11 +156,21 @@ export class VendureOrderEditor implements OrderEditor {
     });
   }
 
+  async assertCanGain(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void> {
+    const ctx = await this.stores.onStore(scope, storeId);
+    for (const variantId of variantIds) await this.storedVariant(ctx, variantId);
+  }
+
+  private async storedVariant(ctx: RequestContext, variantId: string): Promise<ProductVariant> {
+    const variant = await this.variants.findOne(ctx, variantId);
+    if (variant === undefined) throw new OrderEditRefusedError(C.EDIT_VARIANT_UNAVAILABLE);
+    return variant;
+  }
+
   private async assertStock(ctx: RequestContext, changes: readonly LineChange[]): Promise<void> {
     const added = addedUnitsOf(changes);
     for (const variantId of gainingVariantsOf(changes)) {
-      const variant = await this.variants.findOne(ctx, variantId);
-      if (variant === undefined) throw new OrderEditRefusedError(C.EDIT_VARIANT_UNAVAILABLE);
+      const variant = await this.storedVariant(ctx, variantId);
       const units = added.get(variantId) ?? 0;
       if (units <= 0) continue;
       const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });

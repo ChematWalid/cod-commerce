@@ -1,8 +1,5 @@
-import { asOperationContext as asOffersContext, OfferAdminService } from '@cod/plugin-offers';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
-import { toBusinessId, toStoreId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { PACK_PRICE, packGoodsKit, packLine } from '../../../order-intake/tests/integration/pack-goods-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { CAP_PRICE, DELIVERY, goneProductsKit, type OffSale, SHIRT_PRICE } from './gone-products-kit';
@@ -19,17 +16,6 @@ const kit = goneProductsKit(suite, orders, goods);
 const line = (variantId: string, quantity = 1) => ({ variantId, quantity });
 const OFF_SALE: readonly OffSale[] = ['disabled', 'deleted'];
 const UNAVAILABLE = [422, C.EDIT_VARIANT_UNAVAILABLE];
-
-type Draft = Parameters<OfferAdminService['createDraft']>[2];
-
-const publish = async (draft: Draft): Promise<string> => {
-  const scope = { businessId: toBusinessId(suite.fixtures.a.businessId), storeId: toStoreId(kit.store().id) };
-  const ctx = asOffersContext(await storeContext(suite.app, kit.store(), 'admin'));
-  const offers = suite.app.get(OfferAdminService);
-  const { id } = await offers.createDraft(ctx, scope, draft);
-  await offers.publish(ctx, scope, id);
-  return id;
-};
 
 describe('editing an order with a pack of a product no longer sold (issue 809)', () => {
   beforeEach(() => orders.http().asOwner(suite.fixtures.a));
@@ -87,7 +73,7 @@ describe('editing an order with offers on a product no longer sold (issue 809)',
 
   it.each(OFF_SALE)('keeps a free add-on that is %s', async (how) => {
     const { shirt: scarf, cap } = await kit.aShirtAndACap(`Add-on ${how}`);
-    const offerId = await publish({
+    const offerId = await kit.publish({
       kind: 'addon',
       title: `Scarf ${how}`,
       config: {
@@ -129,26 +115,42 @@ describe('editing an order with offers on a product no longer sold (issue 809)',
     expect(await kit.allocatedOf(scarf, cap)).toEqual([1, 1]);
   });
 
+  it('refuses a deleted product whose gift became a bought unit, in the preview as in the save', async () => {
+    const { shirt } = await kit.aShirtAndACap('Gift over');
+    const offerId = await kit.publish({
+      kind: 'bxgy',
+      title: 'Two bought, one free',
+      config: { appliesTo: 'targets', buyQuantity: 2, getQuantity: 1, getFrom: 'same', gift: { mode: 'free' } },
+      targets: [{ refType: 'variant', refId: shirt }],
+    });
+    const order = await kit.place([line(shirt, 3)]);
+    const gifted = (await orders.rowOf(order.codOrderId))['total'];
+    await kit.pause(offerId);
+    await kit.takeOffSale(shirt, 'deleted');
+    const phone = { phone: '+213555998841' };
+
+    expect(gifted).toBe(2 * SHIRT_PRICE + DELIVERY);
+    expect(await kit.previewRefusalOf(order, [line(shirt, 3)], phone)).toEqual(UNAVAILABLE);
+    expect(await kit.refusalOf(order, [line(shirt, 3)], phone)).toEqual(UNAVAILABLE);
+  });
+
   it('keeps today’s discount on the goods kept, and gives its use back once they fall below its minimum', async () => {
-    const offerId = await publish({
+    const offerId = await kit.publish({
       kind: 'order_discount',
       title: '10 % from 2,000',
       config: { valueType: 'percent', value: 10, minimum: { type: 'amount', min: 2_000 } },
       targets: [],
     });
-    const usesOf = async () =>
-      (await orders.http().sql<{ n: number }>('SELECT "usageCount" AS n FROM offers_offer WHERE id = $1', [offerId]))[0]
-        ?.n;
     const { shirt, cap } = await kit.aShirtAndACap('Discounted goods');
     const order = await kit.place([line(shirt), line(cap)]);
     await kit.takeOffSale(shirt, 'disabled');
 
     const kept = await kit.edited(order, [line(shirt), line(cap)], { phone: '+213555998834' });
-    const usesKept = await usesOf();
+    const usesKept = await kit.usesOf(offerId);
     const taken = await kit.edited(order, [line(cap)]);
 
     expect(kept.after).toMatchObject({ total: 2_570, discounts: (SHIRT_PRICE + CAP_PRICE) / 10 });
     expect(taken).toMatchObject({ delta: -1_270, after: { total: CAP_PRICE + DELIVERY, discounts: 0 } });
-    expect([usesKept, await usesOf()]).toEqual([1, 0]);
+    expect([usesKept, await kit.usesOf(offerId)]).toEqual([1, 0]);
   });
 });

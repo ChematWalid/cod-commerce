@@ -1,6 +1,7 @@
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { OrderEditService } from '../../application/edit/order-edit.service';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { anEditCaller, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
@@ -46,5 +47,15 @@ describe('an edit of an order with a product no longer sold', () => {
     await service.preview(caller, '1001', anEditInput(3, 0), { merged });
 
     expect(ports.requests[0]?.held.merged).toMatchObject([{ variantId: '7', quantity: 2, agreedPrice: 2_400 }]);
+  });
+
+  it('refuses in the preview what the save refuses: a line of a deleted product that gains units', async () => {
+    ports.hasPriceToday = false;
+    ports.deletedVariantIds = ['7'];
+
+    const refusal = { code: C.EDIT_VARIANT_UNAVAILABLE };
+    await expect(service.preview(caller, '1001', anEditInput(2, 0))).rejects.toMatchObject(refusal);
+    await expect(service.edit(caller, '1001', anEditInput(2, 5_100))).rejects.toMatchObject(refusal);
+    expect(ports.writes).toEqual(['lock']);
   });
 });

@@ -169,6 +169,8 @@ export interface OrderEditor {
   /** Reads the order; `forUpdate` first takes the order-row lock every order-ops move takes (a preview does not). */
   lock(scope: TenantScope, storeId: string, orderId: string, forUpdate: boolean): Promise<LockedOrder>;
   lockStock(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void>;
+  /** @throws {OrderEditRefusedError} `EDIT_VARIANT_UNAVAILABLE` when a line of a deleted variant would gain units. */
+  assertCanGain(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void>;
   /** @throws {OrderEditRefusedError} `ORDER_OUT_OF_STOCK` before any write when a variant lacks the added units. */
   apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void>;
 }

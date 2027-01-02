@@ -7,6 +7,7 @@ import {
   problemsAsSentOf,
   quantitiesOf,
   quoteRequestOf,
+  soldLinesGaining,
 } from '../../domain/edit/cart';
 import { buildEditDiff, changedFieldsOf, type EditSnapshot } from '../../domain/edit/edit-diff';
 import { assertEditable, needsPricing, outOfReachCodeOf, touchesContact } from '../../domain/edit/edit-rules';
@@ -223,6 +224,9 @@ export class OrderEditService {
       quantities: quantitiesOf({ lines: repriced.after.lines, addons: [] }),
     };
     const items = itemsOf(repriced.after.lines, edited.lines);
+    if (before === null) {
+      await this.ports.editor.assertCanGain(scope, order.storeId, soldLinesGaining(order.items, items));
+    }
     const preview = previewOf(order, [beforeTotals, afterTotals], items, changedFieldsOf(draft.before, after));
     return { ...draft, after, preview, priced: { ...repriced, items } };
   }
