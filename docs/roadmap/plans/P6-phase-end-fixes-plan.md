@@ -42,7 +42,7 @@
 - [x] e2e on a real server: each of those routes, sent as `text/plain` and as a form, answers 415: with an owner's session on protected routes (Vendure's own guard is asked first), without one on public routes, signed on `/store`; the webhook, the CSV import and a GraphQL upload still work.
 - [x] `@cod/plugin-rbac` becomes a normal dependency of `platform-webhooks` (workspace link, lockfile lines by hand).
 - [x] Clients: every caller of a newly guarded route sends JSON, also for an empty body (dashboard, storefront relay, test kits).
-- [ ] Last, when the other sessions' PRs are merged: take the class decorator `@RequireJson()` off every controller and delete it.
+- [x] Last, when the other sessions' PRs are merged: take the class decorator `@RequireJson()` off every controller and delete it.
 
 ## Task 4: silent first alerts
 - [x] The drift counter starts at 0 at bootstrap; unit test. The promtool test says what it relies on by its name.
@@ -60,12 +60,12 @@
 - [x] Integration tests over REST and GraphQL: a custom role with the key on one of two stores is refused and nothing is booked; on both it pays; an archived store isn't asked. Unit test of the button. Existing salary tests and sweeps follow.
 
 ## Task 7: down migrations refuse to lose data
-- [ ] The helper of D6366, used by the three that refuse today and by: 1799100000000-inventory, 1799200000000-finance-wallets, 1799300000000-carrier-charges, 1799350000000-parcel-end-corrections, 1799600000000-stock-locations, 1799610000000-goods-places, 1799800000000-missing-settlements, 1799900000000-returned-without-cash, 1799900000010-kept-everything, 1800000000000-packaging. The guard is the first statement. No `up` changes.
-- [ ] 1799600000000: the first location each store got from the migration or its trigger, unchanged, doesn't block; a second location, a changed one or units elsewhere do.
-- [ ] 1799700000001-pack-stock-setting-cleared: the way down touches packs only.
-- [ ] Unit test: the first statement of each of these downs is a refusal. On a real database: one refusal with data (rows still there after), and the same down on an empty one.
+- [x] The helper of D6366, used by the three that refuse today and by: 1799100000000-inventory, 1799200000000-finance-wallets, 1799300000000-carrier-charges, 1799350000000-parcel-end-corrections, 1799600000000-stock-locations, 1799610000000-goods-places, 1799800000000-missing-settlements, 1799900000000-returned-without-cash, 1799900000010-kept-everything, 1800000000000-packaging. The guard is the first statement. No `up` changes.
+- [x] 1799600000000: the first location each store got from the migration or its trigger, unchanged, doesn't block; a second location, a changed one or units elsewhere do.
+- [x] 1799700000001-pack-stock-setting-cleared: the way down touches packs only.
+- [x] Unit test: the first statement of each of these downs is a refusal. On a real database: one refusal with data (rows still there after), and the same down on an empty one.
 
 ## End of session
-- [ ] Inventory ticks: none. Handoff: a section in `docs/roadmap/handoff/P6.S3.md`. D6360 to D6367 in `docs/roadmap/P6-decisions.md`.
-- [ ] Adversarial review of Tasks 2 and 3, a normal one of the rest. Evidence: API answers of Task 3 from a live server.
-- [ ] Push, PR with `Closes #783`, `Closes #834`, `Closes #589`, green CI, security alerts, the coordinator's word, merge, report.
+- [x] Inventory ticks: none. Handoff: a section in `docs/roadmap/handoff/P6.S3.md`. D6360 to D6367 in `docs/roadmap/P6-decisions.md`.
+- [x] Adversarial review of Tasks 2 and 3, a normal one of the rest. Evidence: API answers of Task 3 from a live server.
+- [x] Push, PR with `Closes #783`, `Closes #834`, `Closes #589`, green CI, security alerts, the coordinator's word, merge, report.
