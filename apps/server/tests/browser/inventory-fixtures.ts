@@ -47,7 +47,7 @@ export interface CountedUnits {
 }
 
 export async function postStock(page: Page, path: string, sent: object): Promise<void> {
-  const status = await page.evaluate(
+  const { ok, status } = await page.evaluate(
     async ([url, body, key]) => {
       const response = await fetch(url, {
         method: 'POST',
@@ -59,11 +59,11 @@ export async function postStock(page: Page, path: string, sent: object): Promise
         },
         body,
       });
-      return response.status;
+      return { ok: response.ok, status: response.status };
     },
     [`${API_ORIGIN}${path}`, JSON.stringify(sent), randomUUID()] as const,
   );
-  if (status !== 200) throw new Error(`${path} answered ${String(status)}`);
+  if (!ok) throw new Error(`${path} answered ${String(status)}`);
 }
 
 export const countStock = (page: Page, inventories: readonly CountedUnits[]): Promise<void> =>
