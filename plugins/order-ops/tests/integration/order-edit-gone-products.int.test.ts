@@ -15,6 +15,7 @@ import {
 import { orderActionsSuite } from './order-actions-kit';
 import { ORDER_ROW, orderDispatchKit } from './order-dispatch-kit';
 import { orderEditKit, type PreviewBody } from './order-edit-kit';
+import type { PlacedOrder } from './order-process-kit';
 import { fieldsOf } from './settings-api-kit';
 
 const suite = orderActionsSuite(1017, 'test-order-edit-gone-products', {
@@ -183,5 +184,41 @@ describe('editing an order that holds a product no longer sold (issue 809)', () 
     }
     await orders.http().asOwner(suite.fixtures.b);
     expect(await kit.refusalOf(order, [line(cap)])).toEqual([404, C.ORDER_NOT_FOUND]);
+  });
+});
+
+describe('merging two orders of a product no longer sold (issue 809)', () => {
+  beforeEach(() => orders.http().asOwner(suite.fixtures.a));
+
+  const twins = async (name: string, phone: string) => {
+    const { shirt, cap } = await kit.aShirtAndACap(name);
+    const older = await kit.place([line(shirt), line(cap)], phone);
+    await orders.http().sql('UPDATE product_variant_price SET price = 1700 WHERE "variantId" = $1', [shirt]);
+    return { shirt, cap, older, newer: await kit.place([line(shirt)], phone) };
+  };
+  const merge = ({ codOrderId }: PlacedOrder) => orders.http().rest('POST', `/orders/${codOrderId}/merge`);
+
+  it('keeps the disabled units of both, at the lower price agreed', async () => {
+    const { shirt, cap, older, newer } = await twins('Merged disabled', '0555998811');
+    await kit.takeOffSale(shirt, 'disabled');
+
+    const answer = await merge(newer);
+
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    await kit.expectOneTotal(older, PLACED_TOTAL + SHIRT_PRICE);
+    expect(await kit.allocatedOf(shirt, cap)).toEqual([2, 1]);
+    expect(await orders.rowOf(newer.codOrderId)).toMatchObject({ status: 'Cancelled' });
+  });
+
+  it('refuses to add up a deleted product, and leaves both orders as they were', async () => {
+    const { shirt, cap, older, newer } = await twins('Merged deleted', '0555998812');
+    await kit.takeOffSale(shirt, 'deleted');
+    const before = [await kit.everythingOf(older), await kit.everythingOf(newer)];
+
+    const answer = await merge(newer);
+
+    expect([answer.status, fieldsOf(answer)['code']]).toEqual(UNAVAILABLE);
+    expect([await kit.everythingOf(older), await kit.everythingOf(newer)]).toEqual(before);
+    expect(await kit.allocatedOf(shirt, cap)).toEqual([2, 1]);
   });
 });
