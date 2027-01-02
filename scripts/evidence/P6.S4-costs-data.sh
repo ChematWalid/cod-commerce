@@ -29,7 +29,9 @@ costs_setup() {
   save rent POST /expenses 201 "schedule:'monthly',category:'rent',name:'Shop rent',amount:20000,startsOn:'$month',walletId:'$wallet'"
   rent=$(js 'b.id' "$work/b")
   save tape POST /expenses 201 "schedule:'per-order',category:'packaging',name:'Tape and labels',amount:25,startsOn:'$today'"
-  save photos POST /expenses 201 "schedule:'once',category:'photo-shoot',name:'Photos of the new shoes',amount:12000,startsOn:'$today',storeId:'$demo_store'"
+  new_product 'Synthetic sandals' '' 1500
+  save photos POST /expenses 201 "schedule:'once',category:'photo-shoot',name:'Photos of the new shoes',amount:12000,startsOn:'$today',storeId:'$demo_store',productId:'$PRODUCT_ID'"
+  save insurance POST /expenses 201 "schedule:'monthly',category:'other',name:'Studio insurance',amount:3000,startsOn:'$(today_here -d '10 days')'"
   rest GET /expenses - "$owner" "$demo"; expect_status costs 200
   next=$(js "b.rows.find((r)=>r.id==='$rent').nextDueOn" "$work/b")
   save rent-goes-up PATCH "/expenses/$rent" 200 "amount:22000,validFrom:'$next'"
@@ -38,7 +40,7 @@ costs_setup() {
   save rent-corrected POST "/expenses/entries/$payment/correction" 201 "amount:18000,note:'The landlord gave 2000 back'"
   save dollar POST /finance/exchange-rates 201 "currency:'USD',dzdPer100:24550,validFrom:'$month'"
   save dollar-up POST /finance/exchange-rates 201 "currency:'USD',dzdPer100:24800,validFrom:'$today'"
-  save ads-in-dollars POST /finance/ads-spend 201 "platform:'meta',currency:'USD',amount:10050,spentOn:'$today',storeId:'$demo_store',note:'Shoes, first week'"
+  save ads-in-dollars POST /finance/ads-spend 201 "platform:'meta',currency:'USD',amount:10050,spentOn:'$today',storeId:'$demo_store',productId:'$PRODUCT_ID',note:'Shoes, first week'"
   save ads-in-dinars POST /finance/ads-spend 201 "platform:'tiktok',currency:'DZD',amount:5000,spentOn:'$today',walletId:'$wallet'"
   salary_is_booked
   vars "{owner:'$OWNER',channelToken:'$demo',otherOwner:'$SECOND_OWNER',otherChannelToken:'$second',member:'$COSTS_BLIND'}" >"$work/costs-facts.json"
