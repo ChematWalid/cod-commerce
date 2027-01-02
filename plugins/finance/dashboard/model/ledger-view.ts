@@ -14,6 +14,12 @@ export const LEDGER_TYPE_IDS: Readonly<Record<LedgerType, string>> = {
   'buyer-refund': 'finance.type-buyer-refund',
   'carrier-compensation': 'finance.type-carrier-compensation',
   'carrier-compensation-returned': 'finance.type-carrier-compensation-returned',
+  expense: 'finance.type-expense',
+  'expense-correction': 'finance.type-expense-correction',
+  'ad-spend': 'finance.type-ad-spend',
+  'ad-spend-correction': 'finance.type-ad-spend-correction',
+  salary: 'finance.type-salary',
+  'salary-correction': 'finance.type-salary-correction',
   undo: 'finance.type-undo',
 };
 

@@ -71,6 +71,7 @@ import { VendureStorefrontContexts } from './infrastructure/storefront-store-con
 import { OrderNumberService } from './infrastructure/order-number.service';
 import { TenantRepositoryFactory } from './infrastructure/tenant-repository';
 import { TenantStoresAdapter } from './infrastructure/tenant-stores.adapter';
+import { BusinessTransactions } from './infrastructure/business-transactions';
 import { TenantTransaction } from './infrastructure/tenant-transaction';
 import { ValkeySnowflakeGenerator } from './infrastructure/valkey-snowflake.generator';
 import { SuperadminContextFactory } from './infrastructure/superadmin-context.factory';
@@ -169,6 +170,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
     TenantRepositoryFactory,
     OrderNumberService,
     TenantTransaction,
+    BusinessTransactions,
     { provide: TRANSACTION, useClass: VendureTransaction },
     { provide: ID_GENERATOR, useFactory: createIdGenerator },
     {
@@ -256,6 +258,7 @@ function configure(config: RuntimeVendureConfig): RuntimeVendureConfig {
     TenantGuard,
     TenantRepositoryFactory,
     TenantTransaction,
+    BusinessTransactions,
   ],
   adminApiExtensions: {
     schema: adminApiSchema,

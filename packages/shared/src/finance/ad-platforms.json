@@ -1,0 +1,7 @@
+{
+  "meta": { "label": { "ar": "فيسبوك وإنستغرام", "en": "Facebook and Instagram" } },
+  "tiktok": { "label": { "ar": "تيك توك", "en": "TikTok" } },
+  "google": { "label": { "ar": "غوغل ويوتيوب", "en": "Google and YouTube" } },
+  "snapchat": { "label": { "ar": "سناب شات", "en": "Snapchat" } },
+  "other": { "label": { "ar": "أخرى", "en": "Other" } }
+}

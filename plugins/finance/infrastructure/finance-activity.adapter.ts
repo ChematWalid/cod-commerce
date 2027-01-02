@@ -109,6 +109,18 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
     entityType: T.FINANCE_SETTINGS,
     summary: 'Default return fee changed',
   },
+  'expense-added': { action: A.EXPENSE_ADDED, entityType: T.EXPENSE, summary: 'Cost added' },
+  'expense-changed': { action: A.EXPENSE_CHANGED, entityType: T.EXPENSE, summary: 'Cost changed' },
+  'expense-stopped': { action: A.EXPENSE_STOPPED, entityType: T.EXPENSE, summary: 'Cost stopped' },
+  'expense-corrected': {
+    action: A.EXPENSE_CORRECTED,
+    entityType: T.EXPENSE_ENTRY,
+    summary: 'Booked cost corrected',
+  },
+  'salary-corrected': { action: A.SALARY_CORRECTED, entityType: T.EXPENSE_ENTRY, summary: 'Paid salary corrected' },
+  'ad-spend-recorded': { action: A.AD_SPEND_RECORDED, entityType: T.AD_SPEND, summary: 'Ad spend recorded' },
+  'ad-spend-corrected': { action: A.AD_SPEND_CORRECTED, entityType: T.AD_SPEND, summary: 'Ad spend corrected' },
+  'exchange-rate-set': { action: A.EXCHANGE_RATE_SET, entityType: T.EXCHANGE_RATE, summary: 'Exchange rate set' },
   'wallet-restored': { action: A.WALLET_RESTORED, entityType: T.WALLET, summary: 'Wallet brought back' },
 };
 
@@ -127,14 +139,18 @@ export class FinanceActivityAdapter implements FinanceActivityLog {
   ): Promise<void> {
     const ctx = contextOf(scope);
     await this.events.publish(
-      new ActivityRecordEvent(ctx, {
-        ...TEXT_OF[change],
-        entityId: changedId,
-        ...(storeId === undefined ? {} : { storeId: toStoreId(storeId) }),
-        diff: {},
-        actorAdministratorId: actorId ?? null,
-        ...requestOrigin(ctx, this.ips),
-      }),
+      new ActivityRecordEvent(
+        ctx,
+        {
+          ...TEXT_OF[change],
+          entityId: changedId,
+          ...(storeId === undefined ? {} : { storeId: toStoreId(storeId) }),
+          diff: {},
+          actorAdministratorId: actorId ?? null,
+          ...requestOrigin(ctx, this.ips),
+        },
+        { businessId: scope.businessId },
+      ),
     );
   }
 }

@@ -20,10 +20,13 @@ export class OutlookService {
 
   async view(tx: TenantScope, days: number, now: Date): Promise<OutlookView> {
     const today = dayOf(now, BUSINESS_TIME_ZONE);
-    const due = await this.ports.expenses.between(tx, today, daysAfter(today, days));
+    const { due, withoutWallet } = await this.ports.expenses.between(tx, today, daysAfter(today, days));
     const dueTotal = due.reduce((sum, { amount }) => sum + BigInt(amount), NO_MONEY);
     const cashNow = await this.cashNow(tx);
-    return { cashNow: String(cashNow), due, dueTotal: String(dueTotal), cashAfter: String(cashNow - dueTotal) };
+    return {
+      ...{ cashNow: String(cashNow), due, dueTotal: String(dueTotal), cashAfter: String(cashNow - dueTotal) },
+      dueWithoutWallet: String(withoutWallet),
+    };
   }
 
   private async cashNow(tx: TenantScope): Promise<bigint> {

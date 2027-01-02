@@ -12,8 +12,8 @@ export const FINANCE_PERMISSIONS = [
   }),
   finance.full('finance.expenses.add', 'Record expenses', 'تسجيل المصاريف'),
   finance.view('finance.expenses.view', 'See expenses', 'عرض المصاريف', {
-    en: 'What the business spends and what is due. Salaries show as one total: the total of one day can be one person’s pay.',
-    ar: 'ما ينفقه النشاط وما هو مستحق. تظهر الرواتب كمجموع واحد: قد يكون مجموع يوم واحد هو راتب شخص واحد.',
+    en: 'What the business spends and what is due. Salaries show as one total: the total of one day can be one person’s pay. With “See wallet balances and entries” the forecast also shows the salaries to come as one total: with one employee, that is their salary.',
+    ar: 'ما ينفقه النشاط وما هو مستحق. تظهر الرواتب كمجموع واحد: قد يكون مجموع يوم واحد هو راتب شخص واحد. ومع صلاحية «عرض أرصدة المحافظ وحركاتها» تُظهر التوقعات المالية أيضًا الرواتب القادمة كمجموع واحد: إن كان لديك موظف واحد فهو راتبه.',
   }),
   finance.sensitive('finance.expenses.correct', 'Correct expenses', 'تصحيح المصاريف', {
     en: 'Correct or cancel a recorded expense, change its category, or change a past amount. Also needs “See expenses”. Correcting a salary needs “See salaries” as well.',
