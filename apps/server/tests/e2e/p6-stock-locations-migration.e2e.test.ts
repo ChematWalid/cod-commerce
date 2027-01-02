@@ -139,6 +139,10 @@ describe('the stock locations migration on stores that exist already', () => {
       expect(await rowsOf('"locationId", units, "shelfCounts"', 'goods_lost_place')).toEqual([
         { locationId: rest, units: 4, shelfCounts: 1 },
       ]);
+      await runner.query(
+        `UPDATE "inventory_item" SET "shelfCounts" = 1 WHERE "businessId" = $1 AND "storeId" = $2 AND "variantId" = $3`,
+        scope,
+      );
       await migration.down(runner);
       expect(await rowsOf('"mendedSinceCount"', 'inventory_item')).toEqual([{ mendedSinceCount: 2 }]);
     } finally {

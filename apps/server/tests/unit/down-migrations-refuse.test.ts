@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { FINANCE_DEFAULTS } from '@cod/shared';
 import type { MigrationInterface } from 'typeorm';
@@ -16,6 +16,7 @@ import { PackOptions1799500000000 } from '../../src/migrations/1799500000000-pac
 import { OrderItemComponent1799500000001 } from '../../src/migrations/1799500000001-order-item-component';
 import { CarrierCollections1799500000002 } from '../../src/migrations/1799500000002-carrier-collections';
 import { ReturnItemComponent1799500000004 } from '../../src/migrations/1799500000004-return-item-component';
+import { OrderItemsPermission1799500000003 } from '../../src/migrations/1799500000003-order-items-permission';
 import { ParcelNeverSent1799550000000 } from '../../src/migrations/1799550000000-parcel-never-sent';
 import { StockLocations1799600000000 } from '../../src/migrations/1799600000000-stock-locations';
 import { GoodsPlaces1799610000000 } from '../../src/migrations/1799610000000-goods-places';
@@ -30,6 +31,7 @@ import { MissingSettlements1799800000000 } from '../../src/migrations/1799800000
 import { FoundParcelOrder1799810000000 } from '../../src/migrations/1799810000000-found-parcel-order';
 import { ReturnedWithoutCash1799900000000 } from '../../src/migrations/1799900000000-returned-without-cash';
 import { KeptEverything1799900000010 } from '../../src/migrations/1799900000010-kept-everything';
+import { FinanceAndSalaryPermissions1799900000011 } from '../../src/migrations/1799900000011-finance-and-salary-permissions';
 import { Packaging1800000000000 } from '../../src/migrations/1800000000000-packaging';
 import { PackagingUses1800000000001 } from '../../src/migrations/1800000000001-packaging-uses';
 import { UnitsFoundAfterCount1800100000000 } from '../../src/migrations/1800100000000-units-found-after-count';
@@ -37,13 +39,15 @@ import { NeverSentAfterCount1800200000000 } from '../../src/migrations/180020000
 import { CollectionReceivedDay1800250000000 } from '../../src/migrations/1800250000000-collection-received-day';
 import { FinanceCosts1800300000000 } from '../../src/migrations/1800300000000-finance-costs';
 import { OrderCostsFilled1800300000001 } from '../../src/migrations/1800300000001-order-costs-filled';
+import { ParcelEndRecorded1800300000002 } from '../../src/migrations/1800300000002-parcel-end-recorded';
 import { CountedShipments1800400000000 } from '../../src/migrations/1800400000000-counted-shipments';
 import { StockEntryCorrections1800500000000 } from '../../src/migrations/1800500000000-stock-entry-corrections';
 import { statementsOf } from './finance-migration-parity';
 
 const MIGRATIONS = join(__dirname, '../../src/migrations');
 const FIRST_OF_P6 = '1799100000000';
-const LOSES_DATA = /DROP TABLE|DROP COLUMN|DELETE FROM/;
+const LOSES_DATA = /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE|UPDATE "/;
+const REFUSES = 'Cannot revert';
 
 const REFUSING: readonly (readonly [MigrationInterface, readonly string[]])[] = [
   [new Inventory1799100000000(), ['"inventory_movement"', '"inventory_item"', '"goods_out"', '"goods_move"']],
@@ -132,13 +136,32 @@ const REFUSING: readonly (readonly [MigrationInterface, readonly string[]])[] = 
     [`"inventory_movement" WHERE "reason" = 'entry_corrected' OR "shelfCounts" IS NOT NULL`],
   ],
   [new ReturnItemComponent1799500000004(), ['"return_record_item" WHERE "componentId" IS NOT NULL']],
+  [
+    new OrderItemsPermission1799500000003(),
+    [
+      `"business_role" WHERE "builtInKey" IS NULL\n        AND ('orders.edit' = ANY("permissions")) <> ('orders.items.edit' = ANY`,
+    ],
+  ],
+  [new FinanceAndSalaryPermissions1799900000011(), ['"business_role" WHERE "builtInKey" IS NULL AND (']],
+  [new ParcelEndRecorded1800300000002(), ['"parcel_end" ended']],
 ];
 
 const LOSES_NOTHING_RECORDED: Readonly<Record<string, string>> = {
-  '1799630000000-told-moves.ts': 'the way back writes the net of the told moves into goods_out, where it was before',
-  '1800300000002-parcel-end-recorded.ts':
-    'the time is the one of the parcel_event that told the end, which stays, and the way there reads it again',
+  ToldMoves1799630000000: 'the way back writes the net of the told moves into goods_out, where it was before',
+  PackStockSettingCleared1799700000001: 'the way back only fills in what packs have no value for',
 };
+
+async function downsOfP6(): Promise<readonly { readonly name: string; readonly statements: readonly string[] }[]> {
+  const files = readdirSync(MIGRATIONS).filter((file) => file.endsWith('.ts') && file >= FIRST_OF_P6);
+  const downs = [];
+  for (const file of files) {
+    const exported = (await import(join(MIGRATIONS, file))) as Record<string, new () => MigrationInterface>;
+    for (const [name, Migration] of Object.entries(exported)) {
+      downs.push({ name, statements: await statementsOf(new Migration(), 'down') });
+    }
+  }
+  return downs;
+}
 
 describe('a down migration that would lose recorded data', () => {
   it.each(REFUSING.map(([migration, recorded]) => ({ name: migration.constructor.name, migration, recorded })))(
@@ -159,15 +182,16 @@ describe('a down migration that would lose recorded data', () => {
     },
   );
 
-  it('uses the shared refusal, unless it loses nothing that was recorded', () => {
-    const unguarded = readdirSync(MIGRATIONS)
-      .filter((file) => file.endsWith('.ts') && file >= FIRST_OF_P6)
-      .filter((file) => {
-        const source = readFileSync(join(MIGRATIONS, file), 'utf8');
-        const down = source.slice(source.indexOf('async down('));
-        return LOSES_DATA.test(down) && !down.includes('await refuseToLose(');
-      });
+  it('is listed above with what it refuses for, or with the reason why it loses nothing', async () => {
+    const downs = await downsOfP6();
+    const names = downs
+      .filter(({ statements }) => statements.some((sql) => LOSES_DATA.test(sql) || sql.includes(REFUSES)))
+      .map(({ name }) => name);
 
-    expect(unguarded).toEqual(Object.keys(LOSES_NOTHING_RECORDED));
+    const listed = [
+      ...REFUSING.map(([migration]) => migration.constructor.name),
+      ...Object.keys(LOSES_NOTHING_RECORDED),
+    ];
+    expect([...names].sort()).toEqual(listed.sort());
   });
 });

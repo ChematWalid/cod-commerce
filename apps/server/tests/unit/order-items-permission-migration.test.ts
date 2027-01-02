@@ -29,8 +29,8 @@ describe('the migration of the key for the products of an order (D6726)', () => 
 
     await new OrderItemsPermission1799500000003().down(runner);
 
-    expect(statements).toHaveLength(1);
-    expect(statements[0]).toContain(`array_remove("permissions", 'orders.items.edit')`);
-    expect(statements[0]).toContain(`"builtInKey" IS NULL`);
+    expect(statements).toHaveLength(2);
+    expect(statements[1]).toContain(`array_remove("permissions", 'orders.items.edit')`);
+    expect(statements[1]).toContain(`"builtInKey" IS NULL`);
   });
 });

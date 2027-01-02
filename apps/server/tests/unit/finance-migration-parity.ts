@@ -11,7 +11,10 @@ export async function statementsOf(
 ): Promise<readonly string[]> {
   const statements: string[] = [];
   const runner = {
-    query: (sql: string) => Promise.resolve(statements.push(sql)),
+    query: (sql: string) => {
+      statements.push(sql);
+      return Promise.resolve([]);
+    },
     hasColumn: () => Promise.resolve(true),
   } as unknown as QueryRunner;
   await migration[direction](runner);
