@@ -12,6 +12,7 @@ import {
   FILL_MOVES_SQL,
   FILL_UNRECORDED_SQL,
   freeInReportSql,
+  LOCK_UNRECORDED_ORDERS_SQL,
   unpricedGoodsSql,
 } from './missing-costs/unpriced-goods.sql';
 import { nameSql } from './names.sql';
@@ -19,19 +20,27 @@ import { contextOf } from './scope-context';
 
 const IS_COUNTED = `(item.id IS NOT NULL AND variant."trackInventory" = 'TRUE')`;
 
+const FREE_SQL = freeInReportSql({
+  business: '$1::bigint',
+  from: '$6::timestamptz',
+  before: '$7::timestamptz',
+});
+
 const listSql = (direction: 'ASC' | 'DESC', isOfReport: boolean): string => `
+  WITH gap AS MATERIALIZED (${unpricedGoodsSql({ business: '$1::bigint', stores: '$2' })})
+    ${isOfReport ? `, free AS MATERIALIZED (${FREE_SQL})` : ''}
   SELECT gap."storeId"::text AS "storeId", variant.id::text AS "variantId", variant."productId"::text AS "productId",
     variant.sku, ${nameSql('product_translation', 'variant."productId"', '$3')} AS title,
     ${nameSql('product_variant_translation', 'variant.id', '$3')} AS name,
     COUNT(DISTINCT gap."codOrderId")::int AS orders, SUM(gap.units)::int AS units, SUM(gap."lostUnits")::int AS "lostUnits",
     ${MISSING_COUNT} AS missing, ${IS_COUNTED} AS "isCounted",
     CASE WHEN ${IS_COUNTED} THEN item."unitCost" END AS price
-  FROM (${unpricedGoodsSql({ business: '$1::bigint', stores: '$2' })}) gap
+  FROM gap
   JOIN product_variant variant ON variant.id = gap."variantId"
   LEFT JOIN inventory_item item ON item."businessId" = $1 AND item."storeId" = gap."storeId"
     AND item."variantId" = variant.id
   WHERE ($4::int IS NULL OR variant.id ${direction === 'DESC' ? '<' : '>'} $4::int)
-    ${isOfReport ? `AND (gap."storeId", gap."variantId") IN (${freeInReportSql({ business: '$1::bigint', from: '$6::timestamptz', before: '$7::timestamptz' })})` : ''}
+    ${isOfReport ? 'AND (gap."storeId", gap."variantId") IN (SELECT free."storeId", free."variantId" FROM free)' : ''}
   GROUP BY gap."storeId", variant.id, item.id
   ORDER BY variant.id ${direction}
   LIMIT $5::int`;
@@ -69,6 +78,10 @@ export class MissingCostsRepository implements MissingCosts {
     const asked = [[storeId], variantId, languageOf(scope), [...STOCK_LOST_REASONS]];
     const [gap = null] = await this.run<CostGap>(scope, FIND_SQL, asked);
     return gap;
+  }
+
+  lockOrders({ scope, storeId }: StoreScope, variantId: string): Promise<unknown> {
+    return this.run(scope, LOCK_UNRECORDED_ORDERS_SQL, [storeId, variantId]);
   }
 
   async fill({ scope, storeId }: StoreScope, { id, unitCost, filledAt }: FilledCosts): Promise<void> {

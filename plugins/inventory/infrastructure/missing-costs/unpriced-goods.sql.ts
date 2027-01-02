@@ -1,6 +1,6 @@
-import { orderUnitsWorthSql } from '@cod/plugin-order-intake';
 import { inRangeSql, type ProfitParameters, reachedBuyerSql } from '@cod/shared';
 import { costedUnitsSql } from '../profit/costed-units.sql';
+import { pricedUnitsSql } from '../profit/priced-units.sql';
 import { IS_STOCK_LOST, UNITS_GONE } from '../profit/stock-lost.sql';
 
 const ofOrder = (table: string, order: string): string =>
@@ -43,15 +43,23 @@ const ofStores = (alias: string, { business, stores, variant }: StoreParameters)
   `${alias}."businessId" = ${business} AND ${alias}."storeId" = ANY(${stores}::bigint[])
     ${variant === undefined ? '' : `AND ${alias}."variantId" = ${variant}::int`}`;
 
-/** Goods that ended without the stock books hearing that they left, at a price nobody told. */
-const unrecordedSql = ({ business, stores }: Omit<StoreParameters, 'variant'>): string => `
+const ordersWithSql = (business: string, variant: string): string => `
+      SELECT line."codOrderId" FROM cod_order_item line
+      WHERE line."businessId" = ${business} AND line."variantId" = ${variant}::int
+      UNION
+      SELECT line."codOrderId" FROM cod_order_item_component packed
+      JOIN cod_order_item line ON line."businessId" = packed."businessId" AND line."storeId" = packed."storeId"
+        AND line.id = packed."itemId"
+      WHERE packed."businessId" = ${business} AND packed."variantId" = ${variant}::int`;
+
+const unrecordedSql = ({ business, stores, variant }: StoreParameters): string => `
   SELECT unit."storeId", unit."variantId", unit."codOrderId", unit."orderedUnits" AS units,
     COALESCE(unit."componentId", unit."itemId") AS "lineId"
-  FROM (${orderUnitsWorthSql({ business })}) unit
+  FROM (${pricedUnitsSql({ business })}) unit
   JOIN cod_order ordered ON ordered."businessId" = ${business} AND ordered."storeId" = unit."storeId"
     AND ordered.id = unit."codOrderId"
-  LEFT JOIN goods_out dispatched ON ${ofOrder('dispatched', 'ordered.id')} AND dispatched."variantId" = unit."variantId"
-  WHERE unit."storeId" = ANY(${stores}::bigint[]) AND dispatched."unitCost" IS NULL AND ${IS_GONE_FOR_GOOD}
+  WHERE unit."storeId" = ANY(${stores}::bigint[]) AND unit."unitCost" IS NULL AND ${IS_GONE_FOR_GOOD}
+    ${variant === undefined ? '' : `AND unit."variantId" = ${variant}::int AND unit."codOrderId" IN (${ordersWithSql(business, variant)})`}
     AND NOT EXISTS (SELECT 1 FROM goods_move move
       JOIN fulfillment sent ON sent.id = move."fulfilmentId"
       WHERE ${ofOrder('move', 'ordered.id')} AND move."variantId" = unit."variantId" AND ${LEFT})`;
@@ -64,10 +72,8 @@ const inOrdersSql = (parameters: StoreParameters): string => `
   WHERE ${ofStores('move', parameters)} AND ${LEFT_WITHOUT_COST}
   UNION ALL
   SELECT unrecorded."storeId", unrecorded."variantId", unrecorded."codOrderId", unrecorded.units, NULL, 0
-  FROM (${unrecordedSql(parameters)}) unrecorded
-  ${parameters.variant === undefined ? '' : `WHERE unrecorded."variantId" = ${parameters.variant}::int`}`;
+  FROM (${unrecordedSql(parameters)}) unrecorded`;
 
-/** What lacks a buy price: one row for each time a variant left with an order, and for each change of its shelf. */
 export const unpricedGoodsSql = (parameters: StoreParameters): string => `${inOrdersSql(parameters)}
   UNION ALL
   SELECT movement."storeId", movement."variantId", NULL, 0, movement.id, ${UNITS_GONE}
@@ -75,13 +81,8 @@ export const unpricedGoodsSql = (parameters: StoreParameters): string => `${inOr
   WHERE ${ofStores('movement', parameters)} AND movement."variantId" IS NOT NULL AND ${IS_STOCK_LOST}
     AND movement."unitCost" IS NULL`;
 
-/** The variants the profit report of a range counts as free; those of an order whose goods are on no record all count. */
 export const freeInReportSql = (range: ProfitParameters): string => `
-  SELECT costed."storeId", COALESCE(costed."variantId", unit."variantId") AS "variantId"
-  FROM (${costedUnitsSql(range)}) costed
-  LEFT JOIN (${orderUnitsWorthSql(range)}) unit ON costed."variantId" IS NULL AND unit."storeId" = costed."storeId"
-    AND unit."codOrderId" = costed."codOrderId"
-  WHERE costed."isUnknown"
+  SELECT costed."storeId", costed."variantId" FROM (${costedUnitsSql(range)}) costed WHERE costed."isUnknown"
   UNION
   SELECT movement."storeId", movement."variantId" FROM inventory_movement movement
   WHERE movement."businessId" = ${range.business} AND ${IS_STOCK_LOST} AND movement."unitCost" IS NULL
@@ -99,18 +100,22 @@ export const FILL_MOVES_SQL = `
   WHERE goods."businessId" = $1 AND goods."storeId" = $2 AND goods."variantId" = $3::int
     AND goods."unitCost" IS NULL AND goods."codOrderId" IN (SELECT filled."codOrderId" FROM filled)`;
 
-const IS_FILLED_VARIANT = 'unrecorded."variantId" = $3::int';
+const UNRECORDED_OF_VARIANT = unrecordedSql({ business: '$1::bigint', stores: 'ARRAY[$2]', variant: '$3' });
+
+export const LOCK_UNRECORDED_ORDERS_SQL = `
+  SELECT ordered.id FROM cod_order ordered
+  WHERE ordered."businessId" = $1 AND ordered."storeId" = $2
+    AND ordered.id IN (SELECT unrecorded."codOrderId" FROM (${UNRECORDED_OF_VARIANT}) unrecorded)
+  ORDER BY ordered.id
+  FOR KEY SHARE OF ordered`;
 
 export const FILL_UNRECORDED_SQL = `
-  WITH unrecorded AS MATERIALIZED (${unrecordedSql({ business: '$1::bigint', stores: 'ARRAY[$2]' })})
   INSERT INTO goods_out AS known
     (id, "businessId", "storeId", "codOrderId", "variantId", "outQty", "isCounted", "unitCost", "costFilledAt")
   SELECT MIN(unrecorded."lineId"), $1::bigint, unrecorded."storeId", unrecorded."codOrderId", unrecorded."variantId",
-    SUM(unrecorded.units), FALSE, CASE WHEN ${IS_FILLED_VARIANT} THEN $4::int END,
-    CASE WHEN ${IS_FILLED_VARIANT} THEN $5::timestamptz END
-  FROM unrecorded
-  WHERE unrecorded."codOrderId" IN (SELECT unrecorded."codOrderId" FROM unrecorded WHERE ${IS_FILLED_VARIANT})
+    0, FALSE, $4::int, $5::timestamptz
+  FROM (${UNRECORDED_OF_VARIANT}) unrecorded
   GROUP BY unrecorded."storeId", unrecorded."codOrderId", unrecorded."variantId"
   ON CONFLICT ("businessId", "codOrderId", "variantId") DO UPDATE
     SET "unitCost" = EXCLUDED."unitCost", "costFilledAt" = EXCLUDED."costFilledAt"
-    WHERE known."unitCost" IS NULL AND EXCLUDED."unitCost" IS NOT NULL`;
+    WHERE known."unitCost" IS NULL`;

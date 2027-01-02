@@ -1,4 +1,4 @@
-import { ACTIVITY_ACTIONS } from '@cod/shared';
+import { ACTIVITY_ACTIONS, inOrderLockOrder } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { CostGap, FillableCosts, FilledCosts } from '../../domain/ports/order-costs.port';
 import type { StockCaller, StoreScope } from '../../domain/ports/stock-desk.port';
@@ -23,8 +23,11 @@ export class FillableGoods implements FillableCosts {
     private readonly activity: StockActivityAdapter,
   ) {}
 
-  lock({ scope }: StockCaller, id: string): Promise<unknown> {
-    return this.shelf.lock(scope, [id]);
+  async lock(caller: StockCaller, id: string): Promise<void> {
+    await inOrderLockOrder({
+      orderRows: () => this.costs.lockOrders(caller, id),
+      stock: () => this.shelf.lock(caller.scope, [id]),
+    });
   }
 
   find(store: StoreScope, id: string): Promise<CostGap | null> {
