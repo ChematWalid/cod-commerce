@@ -125,7 +125,6 @@ export class OutboxReconcileSource {
     };
   }
 
-  /** Once per consumer and run: each of its events would say the same every 5 minutes. */
   private warnUnknown({ outboxId, consumer }: DueDeliveryRow): void {
     if (this.warnedOf.has(consumer)) return;
     this.warnedOf.add(consumer);

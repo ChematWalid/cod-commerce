@@ -11,7 +11,6 @@ const RUNNING = 'running';
 /** The queue's attempts: a `running` row past its stale time counts as having used them all, so it ends failed. */
 const ALL_ATTEMPTS = QUEUES[IMPORTS_EXPORTS].attempts;
 
-/** The export's format goes with the job to its count. */
 export type DueExportJob = DueJob & Pick<DueExportRow, 'format'>;
 
 function dueJobOf(row: DueExportRow): DueExportJob {

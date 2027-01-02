@@ -18,7 +18,6 @@ const jobOf = (id: string, queue: QueueName, attempts: number): DueJob => ({
 
 type Counted = [QueueName, string, number, string];
 
-/** A reconciler over `source`, every job lost, and what its meter was told. */
 function reconcilerOver(source: Partial<ReconcileSource> & { rows: DueJob[] }) {
   const seen: Counted[] = [];
   const errors: string[] = [];

@@ -162,10 +162,8 @@ export interface DueDeliveryRow {
   readonly nextAttemptAt: Date | null;
 }
 
-/** An open delivery whose consumer no longer exists. */
 export type RemovedConsumerDelivery = OutboxDeliveryKey & { readonly businessId: string };
 
-/** Which of them: those of none of `known`, last written before `untouchedSince`, that sort after `after`. */
 export interface RemovedConsumerQuery {
   readonly known: readonly string[];
   readonly untouchedSince: Date;

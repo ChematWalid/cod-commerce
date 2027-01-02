@@ -42,12 +42,10 @@ export class OutboxConsumerRegistry {
     return [...this.consumers.keys()];
   }
 
-  /** All the names there will be: none while consumers can still register. */
   finalNames(): string[] {
     return this.closed ? this.names() : [];
   }
 
-  /** The queues those consumers run on. */
   queueNames(): QueueName[] {
     return [...this.queues];
   }

@@ -38,7 +38,6 @@ export const OUTBOX_CONSUMER_NAME_MAX_LENGTH = 40;
 /** A consumer name is kebab-case: lower-case words joined by single dashes. */
 export const OUTBOX_CONSUMER_NAME_FORMAT = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
-/** The `consumer` label of events whose consumer no longer exists; no consumer may take the name (D6361). */
 export const UNKNOWN_CONSUMER = 'unknown';
 
 /** The longest `dedupeKey` the column holds. */
@@ -70,9 +69,7 @@ export const OUTBOX_SWEEP_BATCH_SIZE = 500;
 /** How long one sweeper run keeps taking batches. */
 export const OUTBOX_SWEEP_BUDGET_MS = 40_000;
 
-/** A delivery of a removed consumer ends once nobody has written its row for this long (D6360). */
 export const REMOVED_CONSUMER_QUIET_MS = 2 * DAY_MS;
-/** How long one run keeps ending them: the sweeper's task has 60 s and the sweep before it takes up to 40. */
 export const REMOVED_CONSUMER_BUDGET_MS = 10_000;
 export const REMOVED_CONSUMER_ERROR = 'consumer unknown';
 

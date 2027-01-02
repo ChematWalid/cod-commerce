@@ -48,7 +48,6 @@ export interface OrderOpsMeter {
     outcome: Exclude<ExportOutcome, 'done'>,
     error: { code: string; errorClass: string },
   ): void;
-  /** The worker was lost with an export and its row was ended: a `failed` job and its log, without a duration. */
   exportGivenUp(lost: Pick<ExportEnd, 'exportId' | 'format'>, errorCode: string): void;
   /** An export row was stored and handed to the worker. */
   exportQueued(exportId: string, format: ImportFormat): void;

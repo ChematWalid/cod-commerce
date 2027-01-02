@@ -28,7 +28,6 @@ function countDrift(drifted: number): void {
   });
 }
 
-/** Starts the count at 0: `increase()` misses what the first check after a start finds otherwise. */
 export const startDriftCount = (): void => {
   countDrift(0);
 };

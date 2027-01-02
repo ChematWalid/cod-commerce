@@ -6,7 +6,6 @@ import { ParcelEndBackfill } from '../../infrastructure/parcel-end-backfill';
 
 const scopeOf = (id: string) => new RequestTenantScope({} as never, toBusinessId(id));
 
-/** Two businesses, `1` and `2`, each with the parcels `<business>1` and `<business>2`, oldest first. */
 function backfillOver({ broken = [], unreadable }: { broken?: readonly string[]; unreadable?: string }) {
   const recorded: string[] = [];
   const logs: unknown[] = [];

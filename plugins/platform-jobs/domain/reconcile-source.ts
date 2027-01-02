@@ -39,7 +39,6 @@ export type ReconcileOutcome = 'requeued' | 'exhausted';
 export interface ReconcileMeter {
   /** `count` jobs of `source` on `queue` were added again, or ended as failed for want of attempts. */
   counted(queue: QueueName, outcome: ReconcileOutcome, count: number, source: string): void;
-  /** Starts the counts of `source` at 0 on each of its `queues`: `increase()` misses the first event of a new series. */
   seed(source: string, queues: readonly QueueName[]): void;
 }
 
