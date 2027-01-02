@@ -140,10 +140,6 @@ msgid "simulator.field-fixed-costs"
 msgstr "Fixed costs and staff per day"
 
 #. js-lingui-explicit-id
-msgid "simulator.unit-dzd"
-msgstr "DA"
-
-#. js-lingui-explicit-id
 msgid "simulator.unit-usd"
 msgstr "$"
 

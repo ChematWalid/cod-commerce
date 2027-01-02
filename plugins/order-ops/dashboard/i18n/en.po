@@ -756,10 +756,6 @@ msgid "order-ops.detail-discount-title"
 msgstr "Add a discount"
 
 #. js-lingui-explicit-id
-msgid "order-ops.detail-discount-unit"
-msgstr "DZD"
-
-#. js-lingui-explicit-id
 msgid "order-ops.detail-dispatch"
 msgstr "Dispatch"
 

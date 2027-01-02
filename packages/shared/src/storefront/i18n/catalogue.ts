@@ -49,7 +49,7 @@ const numberFormatSchema = z.strictObject({
  * How each store language writes numbers, read from `number-format.json`: data, never code, like every money format
  * (ADR 0019 §4). Checked when the module loads, so a bad edit fails fast.
  */
-const NUMBER_FORMATS: Readonly<Record<StorefrontLocale, z.output<typeof numberFormatSchema>>> = z
+export const NUMBER_FORMATS: Readonly<Record<StorefrontLocale, z.output<typeof numberFormatSchema>>> = z
   .strictObject({ ar: numberFormatSchema, fr: numberFormatSchema, en: numberFormatSchema })
   .parse(numberFormatData);
 

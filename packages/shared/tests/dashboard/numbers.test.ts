@@ -3,6 +3,7 @@ import {
   currencySign,
   formatAmount,
   formatDzdAmount,
+  intlLocaleOf,
   INT_COLUMN_MAX,
   pageCountOf,
   wholeNumberOf,
@@ -25,6 +26,16 @@ describe('formatAmount', () => {
 describe('currencySign', () => {
   it.each(['ar', 'ar-DZ', 'en'])('is what an amount ends with in %s', (language) => {
     expect(formatDzdAmount(500, language)).toBe(`500\u00a0${currencySign(language)}`);
+  });
+});
+
+describe('intlLocaleOf', () => {
+  it.each([
+    ['ar', 'ar-DZ'],
+    ['ar-DZ', 'ar-DZ'],
+    ['en', 'en'],
+  ])('reads how %s is written from the number formats', (language, tag) => {
+    expect(intlLocaleOf(language)).toBe(tag);
   });
 });
 

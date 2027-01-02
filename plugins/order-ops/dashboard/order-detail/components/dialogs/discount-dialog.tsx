@@ -1,5 +1,6 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { wholeNumberOf } from '@cod/shared';
+import { currencySign, wholeNumberOf } from '@cod/shared';
+import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { EditorDialog } from '../../../components/editor-dialog';
 import { useDetailForm } from '../../hooks/use-detail-form';
@@ -20,6 +21,7 @@ interface DiscountFieldsProps {
 }
 
 function DiscountFields({ form, errors, pending, change }: DiscountFieldsProps): ReactNode {
+  const { i18n } = useLingui();
   const setField = (key: keyof DiscountForm) => (value: string) => {
     change({ [key]: value });
   };
@@ -27,7 +29,7 @@ function DiscountFields({ form, errors, pending, change }: DiscountFieldsProps):
     <>
       <FormField
         labelId="order-ops.detail-discount-amount"
-        suffixId="order-ops.detail-discount-unit"
+        suffix={currencySign(i18n.locale)}
         inputMode="numeric"
         value={form.amount}
         disabled={pending}
