@@ -57,6 +57,27 @@ describe('what changed a range after it ended', () => {
     expect(refusalOf(await askChanges({ ...PAST, cursor: 'made-up' }))).toEqual([422, 'finance.invalid-input']);
   });
 
+  it('comes in pages that hold each change once when all were recorded at the same moment', async () => {
+    await store().asOwner(a());
+    const [range, day] = [{ from: dayFromToday(-60), to: dayFromToday(-50) }, dayFromToday(-55)];
+    const reversedAt = new Date().toISOString();
+    for (const hour of ['08', '09', '10', '11', '12']) {
+      const undone = await placed(a(), { at: `${UNTOUCHED.to}T10:00:00Z`, unitCost: 900 });
+      await cameBack(undone, { at: `${day}T${hour}:00:00Z`, restocked: 1, reversedAt });
+    }
+    const all = await changes(range);
+
+    const first = await changes({ ...range, limit: '2' });
+    const second = await changes({ ...range, limit: '2', cursor: first.nextCursor ?? '' });
+    const last = await changes({ ...range, limit: '2', cursor: second.nextCursor ?? '' });
+
+    expect(all.rows.map(({ recordedAt }) => recordedAt)).toEqual(Array.from({ length: 5 }, () => reversedAt));
+    expect(new Set(all.rows.map(({ codOrderId }) => codOrderId)).size).toBe(5);
+    expect([first, second, last].map(({ rows }) => rows.length)).toEqual([2, 2, 1]);
+    expect([...first.rows, ...second.rows, ...last.rows]).toEqual(all.rows);
+    expect(last.nextCursor).toBeNull();
+  });
+
   it('is asked for one store with what belongs to none', async () => {
     await store().asOwner(a());
     const ofSecond = { ...PAST, storeId: a().stores[1].id };
