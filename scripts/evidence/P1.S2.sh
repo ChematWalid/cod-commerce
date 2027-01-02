@@ -180,7 +180,8 @@ emit() { # emit <file> <title> <query> <shown-vars> <session|-> <channel|->
 }
 rest() { # rest <method> <url> <body|-> <session|-> -> $status, $work/h, $work/b
   local -a args=(-sS -X "$1" -D "$work/h" -o "$work/b" --max-time 30)
-  [[ "$3" != - ]] && args+=(-H "$json" --data "$3")
+  [[ "$1" != GET ]] && args+=(-H "$json")
+  [[ "$3" != - ]] && args+=(--data "$3")
   [[ "$4" != - ]] && args+=(-H "Authorization: Bearer $4")
   [[ -n "${REST_COOKIE:-}" ]] && args+=(-H "Cookie: $REST_COOKIE")
   status=$(curl "${args[@]}" -w '%{http_code}' "$2") || status=000
@@ -189,6 +190,7 @@ rest() { # rest <method> <url> <body|-> <session|-> -> $status, $work/h, $work/b
 emit_rest() { # emit_rest <file> <title> <method> <shown-url> <shown-body|-> <session|->
   local headers=""
   [[ "$6" != - ]] && headers="Authorization: Bearer [REDACTED]"
+  [[ "$3" != GET ]] && headers+=$'\n'"$json"
   [[ -n "${REST_COOKIE:-}" ]] && headers+=$'\nCookie: [REDACTED]'
   SHOWN_HEADERS=$headers SHOWN_BODY=$5 TITLE=$2 METHOD=$3 URL="$4" node scripts/evidence/transcript.mjs "$work/h" "$work/b" "$1"
 }
