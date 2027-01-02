@@ -5,18 +5,18 @@ What a sheet with a `location` column would change. Writes nothing.
 ### One change, one location not found
 
 ```http
-POST http://127.0.0.1:23100/inventory/imports/263626679782477824/preview
+POST http://127.0.0.1:23100/inventory/imports/264926182116429824/preview
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"200-oLyLqKBymm5BMkjHWYaOrsQfSE8"
-date: Tue, 29 Dec 2026 11:18:18 GMT
+etag: W/"200-5+w+CmPbfSET0VCV9rQWN8/Sdpk"
+date: Sat, 02 Jan 2027 01:22:04 GMT
 
 {
-  "importId": "263626679782477824",
+  "importId": "264926182116429824",
   "etag": "\"0978b21b0fd9adf51c41c0120c302270\"",
   "unchangedCount": 0,
   "keptLowQuantityCount": 0,
@@ -27,7 +27,7 @@ date: Tue, 29 Dec 2026 11:18:18 GMT
       "variantId": "74",
       "sku": "",
       "name": "Synthetic linen bag - Blue",
-      "locationId": "263626029178818560",
+      "locationId": "264925159498977280",
       "now": {
         "quantity": 0,
         "lowQuantity": null,

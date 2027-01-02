@@ -243,6 +243,29 @@ describe('what an opening balance settles', () => {
 });
 
 describe('the payouts', () => {
+  it('come by the day the money was received, not by when they were typed, and no page repeats or skips one', async () => {
+    const carrier = await newCarrier();
+    const received = async (occurredAt?: string) => {
+      await order(a(), carrier, 1_000);
+      return (await collected(carrier, occurredAt === undefined ? {} : { occurredAt })).id;
+    };
+    const today = await received();
+    const sameDay = [await received('2026-01-31T09:00:00Z'), await received('2026-01-31T09:00:00Z')];
+    const earlier = await received('2026-01-30T09:00:00Z');
+    const mine = new Set([today, ...sameDay, earlier]);
+
+    const shown: string[] = [];
+    let cursor: string | null = '';
+    while (cursor !== null) {
+      const page: CollectionsView = (await payouts({ limit: '1', ...(cursor === '' ? {} : { cursor }) }))
+        .body as CollectionsView;
+      shown.push(...page.rows.map(({ id }) => id));
+      cursor = page.nextCursor;
+    }
+
+    expect(shown.filter((id) => mine.has(id))).toEqual([today, ...sameDay.reverse(), earlier]);
+  });
+
   it('come newest first, page by page, undone ones included', async () => {
     const carrier = await newCarrier();
     await order(a(), carrier, 1_000);

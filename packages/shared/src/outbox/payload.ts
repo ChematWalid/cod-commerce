@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { DomainError } from '../errors/domain-error';
 
 /** The most bytes a payload may take once serialised as JSON (D104). */
@@ -8,6 +9,9 @@ export const OUTBOX_PAYLOAD_MAX_BYTES = 8192;
  * under their own tenant scope.
  */
 export type OutboxPayload = Readonly<Record<string, string | number | boolean | null>>;
+
+/** The schema that reads the payload of one topic. */
+export type OutboxPayloadSchema<T> = z.ZodType<T>;
 
 /** Keys that name a credential; a payload is stored and replayed, so none may travel in it (D104). */
 const FORBIDDEN_KEY = /password|secret|token|otp|authorization|cookie|api.?key/i;

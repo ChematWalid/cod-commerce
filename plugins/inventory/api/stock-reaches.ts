@@ -48,13 +48,15 @@ export class StockReaches {
       storeIds,
       pricedStoreIds: new Set(holding(K.viewPrices)),
       placedStoreIds: new Set(holding(K.viewLocations)),
+      packagingStoreIds: new Set(holding(K.viewPackaging)),
       isEveryStore: storeIds.length === live.length,
     };
   }
 }
 
 function within(reach: MemberReach, named: readonly string[] | undefined): StockReach {
-  const { storeIds, pricedStoreIds, placedStoreIds } = reach;
+  const { storeIds, pricedStoreIds, placedStoreIds, packagingStoreIds } = reach;
   if (named?.every((storeId) => storeIds.includes(storeId)) === false) throw new StoreStockForbiddenError();
-  return { storeIds: named === undefined ? storeIds : [...new Set(named)], pricedStoreIds, placedStoreIds };
+  const wanted = named === undefined ? storeIds : [...new Set(named)];
+  return { storeIds: wanted, pricedStoreIds, placedStoreIds, packagingStoreIds };
 }

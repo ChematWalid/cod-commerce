@@ -36,7 +36,7 @@ describeP5Sweep<SeededCarriers>(
       batches:
         'SELECT * FROM dispatch_batch WHERE "businessId" = ANY($1::bigint[]) AND cardinality("parcelIds") > 0 ORDER BY id',
     },
-    seed: ({ app, ports, http }, business) => seedCarriers(app, ports, http, business),
+    seed: seedCarriers,
     ownReads: async ({ http, business, own, theirs }) => {
       const preflight = await asOwner(http, business, 'POST', {
         path: DISPATCH_ROUTES.preflight,

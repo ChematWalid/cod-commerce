@@ -1,4 +1,4 @@
-import type { StockHistoryPage } from '@cod/shared';
+import { INVENTORY_ROUTES, type StockHistoryPage } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
@@ -120,6 +120,23 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(entries).toEqual([expect.objectContaining({ kind: 'counted-since', quantity: null })]);
   });
 
+  it('tells what a packaging did only to who may see packaging, its price only to who may see prices', async () => {
+    const packagingId = await stock.packaged({ name: 'Secret box' });
+    const asOwner = (await reads.history()).items[0];
+    await dispatching.api().asMember(kit.a(), ['inventory.stock.view', 'inventory.packaging.view']);
+    const withoutPrices = (await reads.history()).items[0];
+    await dispatching.api().asMember(kit.a(), ['inventory.stock.view', 'inventory.buy-prices']);
+    const withoutPackaging = await reads.ask(INVENTORY_ROUTES.history, { limit: '100' });
+    await stock.asOwnerOf(kit.a());
+
+    const identity = { packagingId, variantId: null, productId: null, itemSku: null, itemName: 'Secret box' };
+    expect(asOwner).toMatchObject({ ...identity, reason: 'received', quantity: 10, price: 50 });
+    expect(withoutPrices).toMatchObject(identity);
+    expect(withoutPrices).not.toHaveProperty('price');
+    expect(withoutPackaging.status).toBe(200);
+    expect(withoutPackaging.text).not.toContain('Secret box');
+  });
+
   it('names no order to a member who may not see orders', async () => {
     await dispatching.api().asMember(kit.a(), ['inventory.stock.view']);
 
@@ -161,12 +178,12 @@ describe('the stock history', { timeout: TEST_TIMEOUT_MS }, () => {
         WHERE m.id = (SELECT id FROM inventory_movement WHERE "storeId" = ${store.id} ORDER BY "recordedAt" LIMIT 1);
       ANALYZE inventory_movement;`);
 
-    expect(await entriesRead({ storeId: store.id }, FORWARD)).toBeLessThan(200);
-    expect(await entriesRead({ storeId: store.id }, BACK)).toBeLessThan(200);
+    expect(await entriesRead({ storeId: store.id, seesPackaging: false }, FORWARD)).toBeLessThan(200);
+    expect(await entriesRead({ storeId: store.id, seesPackaging: false }, BACK)).toBeLessThan(200);
   });
 
   it.each(['theft_or_loss', 'correction'] as const)('reads only the entries of the rare reason %s', async (reason) => {
-    const filter = { storeId: kit.a().stores[0].id, reasons: [reason] };
+    const filter = { storeId: kit.a().stores[0].id, seesPackaging: false, reasons: [reason] };
 
     expect(await entriesRead(filter, FORWARD)).toBeLessThan(200);
     expect(await entriesRead(filter, BACK)).toBeLessThan(200);

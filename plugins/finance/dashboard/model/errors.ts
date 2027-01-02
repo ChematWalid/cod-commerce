@@ -126,8 +126,18 @@ export function failureOf(saveError: unknown, figuresError: unknown): Failure | 
   return isTold(figuresError) ? null : { of: 'figures', error: figuresError };
 }
 
+const refundRefusedIn = (error: unknown): RefundView | undefined =>
+  detailOf(error, C.MORE_THAN_OWED, 'refund') as RefundView | undefined;
+
 export const refundNowOf = (error: unknown): RefundView | undefined =>
-  detailOf(error, C.REFUND_CHANGED, 'refund') as RefundView | undefined;
+  (detailOf(error, C.REFUND_CHANGED, 'refund') as RefundView | undefined) ?? refundRefusedIn(error);
+
+export function givenElsewhereWordsOf(error: unknown, money: (amount: number) => string): Words | undefined {
+  const { heldElsewhere = 0 } = refundRefusedIn(error) ?? {};
+  return heldElsewhere === 0
+    ? undefined
+    : { id: 'finance.code-given-elsewhere', values: { amount: money(heldElsewhere) } };
+}
 
 export const compensationNowOf = (error: unknown): CompensationView | undefined =>
   detailOf(error, C.COMPENSATION_CHANGED, 'compensation') as CompensationView | undefined;

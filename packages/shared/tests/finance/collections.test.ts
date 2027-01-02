@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  carrierCollectionRecordedPayloadSchema,
   COLLECTION_DIFFERENCES,
   COLLECTION_ORDER_IDS_MAX,
   collectionBodySchema,
   collectionsQuerySchema,
   collectionUndoBodySchema,
-  DOMAIN_EVENT_NAMES,
   FINANCE_AMOUNT_MAX,
   heldOrdersQuerySchema,
-  isOutboxTopic,
   LEDGER_PAGE_SIZE,
   openingBalanceBodySchema,
 } from '../../src/index';
@@ -38,6 +35,8 @@ describe('the body that records what a carrier paid', () => {
     [true, {}],
     [true, { walletId: null, amount: 0, charges: 0, note: 'by hand' }],
     [true, { charges: -350 }],
+    [true, { occurredAt: '2026-01-31T10:00:00+01:00' }],
+    [false, { occurredAt: '2026-01-31' }],
     [true, { differences: [line, { category: 'missing-parcels', amount: -2_000, orderIds: ['4'] }] }],
     [true, { leaveOutOrderIds: idsOf(COLLECTION_ORDER_IDS_MAX) }],
     [false, { leaveOutOrderIds: idsOf(COLLECTION_ORDER_IDS_MAX + 1) }],
@@ -70,6 +69,7 @@ describe('the body of an opening balance', () => {
     [false, { deliveredBefore: '2026-12-01T10:00:00Z' }],
     [false, { deliveredBefore: undefined }],
     [false, { walletId: '7' }],
+    [false, { occurredAt: '2026-11-30T10:00:00Z' }],
   ])('is taken: %s, with %j', (isTaken, change) => {
     expect(takes(openingBalanceBodySchema, { ...body, ...change })).toBe(isTaken);
   });
@@ -81,34 +81,11 @@ describe('the other requests about payouts', () => {
     expect(takes(collectionUndoBodySchema, { idempotencyKey })).toBe(false);
   });
 
-  it('page by the last id, in pages of the usual size', () => {
+  it('page in pages of the usual size', () => {
     expect(collectionsQuerySchema.parse({ cursor: '5' })).toEqual({ cursor: '5', limit: LEDGER_PAGE_SIZE });
     expect(heldOrdersQuerySchema.parse({ deliveredBefore: '2026-12-01' })).toEqual({
       ...{ deliveredBefore: '2026-12-01', limit: LEDGER_PAGE_SIZE },
     });
     expect(takes(heldOrdersQuerySchema, { cursor: 'x' })).toBe(false);
-  });
-});
-
-describe('carrier.collection_recorded', () => {
-  const payload = {
-    ...{ collectionId: '1', carrierAccountId: '8', walletId: null, coveredAmount: 7_000, charges: 200 },
-    ...{ expectedAmount: 6_800, receivedAmount: 4_650, difference: -2_150, differenceCategory: 'mixed' },
-    ...{ orderCount: 3, isOpeningBalance: false, recordedAt: '2026-12-28T10:00:00.000Z' },
-  };
-
-  it('is an outbox topic', () => {
-    expect(isOutboxTopic(DOMAIN_EVENT_NAMES.CarrierCollectionRecorded)).toBe(true);
-  });
-
-  it.each<[boolean, object]>([
-    [true, {}],
-    [true, { walletId: '7', differenceCategory: null }],
-    [true, { isOpeningBalance: true, coveredAmount: 0, orderCount: 0, expectedAmount: -200, receivedAmount: -200 }],
-    [false, { differenceCategory: 'tips' }],
-    [false, { coveredAmount: -1 }],
-    [false, { recordedAt: 'today' }],
-  ])('is taken: %s, with %j', (isTaken, change) => {
-    expect(takes(carrierCollectionRecordedPayloadSchema, { ...payload, ...change })).toBe(isTaken);
   });
 });

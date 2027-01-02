@@ -48,13 +48,6 @@ export function heldOrdersKit(kit: Pick<FinanceKit, 'app' | 'sql' | 'inTransacti
          FROM carrier_collection_order WHERE "collectionId" = $1 ORDER BY "codOrderId"`,
       [collectionId],
     );
-  const toldOf = async (collectionId: string): Promise<readonly unknown[]> =>
-    (
-      await kit.sql<{ payload: unknown }>(
-        `SELECT payload FROM outbox_event WHERE topic = 'carrier.collection_recorded' AND "aggregateId" = $1`,
-        [collectionId],
-      )
-    ).map(({ payload }) => payload);
 
-  return { order, placed, fee, payoutStateOf, coverageOf, toldOf };
+  return { order, placed, fee, payoutStateOf, coverageOf };
 }

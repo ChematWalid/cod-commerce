@@ -77,7 +77,7 @@ function UndoPayout({ payout, access, onOpen, name }: UndoPayoutProps): ReactNod
   return (
     <ActionButton
       labelId="finance.undo"
-      of={list([name, money(payout.receivedAmount), day(payout.createdAt)])}
+      of={list([name, money(payout.receivedAmount), day(payout.occurredAt)])}
       onPress={() => {
         onOpen(undoCollectionOf(payout));
       }}
@@ -99,7 +99,7 @@ function PayoutTable({ access, nameOf, onOpen, rows, members }: PayoutTableProps
           labelId: 'finance.col-carrier',
           cell: (payout) => <PayoutWords payout={payout} members={members} name={carrierOf(payout)} />,
         },
-        { labelId: 'finance.col-date', cell: ({ createdAt }) => <Day at={createdAt} /> },
+        { labelId: 'finance.col-date', cell: ({ occurredAt }) => <Day at={occurredAt} /> },
         {
           labelId: 'finance.amount-received',
           cell: ({ receivedAmount }) => <SignedMoney amount={receivedAmount} words={RECEIVED} />,

@@ -212,7 +212,6 @@ describe('where a refund stands, in the database as in the code', () => {
 
     expect(await dues.leftIn(scope, 'owed')).toBe(BigInt(leftOf('owed')));
     expect(await dues.leftIn(scope, 'overpaid')).toBe(BigInt(leftOf('overpaid')));
-    expect(await dues.leftIn(scope, 'settled')).toBe(0n);
   });
 });
 

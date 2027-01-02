@@ -475,13 +475,15 @@ malformed event) and `OutboxDeliveryLagHigh`, and by `ReturnOpenFailing` below.
 ## Stock
 
 Signals of `plugins/inventory` (P6.S1): alert in `cod-delivery`, panel "Stock events per hour" on `delivery.json`. Stock
-follows orders through the outbox consumer `inventory-orders`, on the `order-effects` queue; every failed attempt logs
+follows orders, and every end of an order or its parcel, through the outbox consumer `inventory-orders`, on the
+`order-effects` queue; every failed attempt logs
 `inventory.sync_failed` with the topic, the ids and the error class. A return moves its stock itself, in the transaction
 that processes or reverses it: no delivery is involved, and a fault leaves the return as it was.
 
-Dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `stock_movements_total{reason,direction}` and
+Dashboard "Inventory" (`ops/grafana/dashboards/inventory.json`). `stock_movements_total{item,reason,direction}` and
 `inventory.movement` tell each change of the shelf. The reason `found_after_count` puts back units that were found at
-the carrier after a count had already left them out, so that they are not taken from the shelf twice. `stock_sheet_rows_total{outcome}` counts the rows of confirmed
+the carrier after a count had already left them out, so that they are not taken from the shelf twice.
+`stock_sheet_rows_total{outcome}` counts the rows of confirmed
 sheets, `stock_sheet_duration_seconds{step,outcome}` times each preview and each confirmed part (the proxy gives up after
 30 s), and `inventory.sheet_applied` names the sheet with its counts. `sold_out_changed_total{to}` counts counted variants
 whose units for sale reached 0 (`sold-out`) or came back (`on-sale`), once per transaction, by what it changed from its

@@ -44,7 +44,6 @@ describe('OUTBOX_TOPICS', () => {
       'order.fulfilment_changed',
       'parcel.end_corrected',
       'return.reversed',
-      'carrier.collection_recorded',
       'order.acceptance_changed',
       'return.standing_changed',
       'return.missing_settled',

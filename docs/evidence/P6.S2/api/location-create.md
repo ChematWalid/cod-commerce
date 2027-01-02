@@ -9,7 +9,7 @@ POST http://127.0.0.1:23100/inventory/locations
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: df1cac04-3d83-401b-b20f-235a471f6ed6
+Idempotency-Key: ddcf5068-611f-495b-a6db-f444c3cf7bb4
 
 {
   "name": "Oran depot",
@@ -21,11 +21,11 @@ Idempotency-Key: df1cac04-3d83-401b-b20f-235a471f6ed6
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"1b-dbMoEiLs+02wkqlg0kCdX+yQszQ"
-date: Tue, 29 Dec 2026 11:15:43 GMT
+etag: W/"1b-eu0FDD1B6AC9FTMbh3d0ZzHbB5o"
+date: Sat, 02 Jan 2027 01:18:00 GMT
 
 {
-  "id": "263626029178818560"
+  "id": "264925159498977280"
 }
 ```
 
@@ -36,7 +36,7 @@ POST http://127.0.0.1:23100/inventory/locations
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: dd4d37c0-17e7-4022-8dcd-f368c0efb4ad
+Idempotency-Key: cc98ac19-d1c2-46dc-9211-b66967b1e013
 
 {
   "name": "محل باب الوادي",
@@ -48,11 +48,11 @@ Idempotency-Key: dd4d37c0-17e7-4022-8dcd-f368c0efb4ad
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"1b-IEp0ACfHNKwAudgequRuYzyDHUs"
-date: Tue, 29 Dec 2026 11:15:43 GMT
+etag: W/"1b-JvsVdj27VBs0F5o/mbzfq/KKcEQ"
+date: Sat, 02 Jan 2027 01:18:00 GMT
 
 {
-  "id": "263626029711495168"
+  "id": "264925160056819712"
 }
 ```
 
@@ -63,7 +63,7 @@ POST http://127.0.0.1:23100/inventory/locations
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 66ff6825-0248-459c-93ee-dcd6a914b273
+Idempotency-Key: 85c3d0f7-bb09-4ed0-82fb-c961614cb29a
 
 {
   "name": "Old transit hub",
@@ -75,11 +75,11 @@ Idempotency-Key: 66ff6825-0248-459c-93ee-dcd6a914b273
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"1b-cx7dGEsAQ3i8Se6FBGh3s9zFUaQ"
-date: Tue, 29 Dec 2026 11:15:43 GMT
+etag: W/"1b-ukksJxZ16m4hdoqQwue6q0Prsmw"
+date: Sat, 02 Jan 2027 01:18:00 GMT
 
 {
-  "id": "263626030206423040"
+  "id": "264925160534970368"
 }
 ```
 
@@ -90,7 +90,7 @@ POST http://127.0.0.1:23100/inventory/locations
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 2ba5c6bf-7e1f-4489-baa9-63facd67b240
+Idempotency-Key: 598d4c46-6549-4069-9710-ee92bbaf9afa
 
 {
   "name": "Refused",
@@ -102,13 +102,13 @@ Idempotency-Key: 2ba5c6bf-7e1f-4489-baa9-63facd67b240
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"7e-jCpbzgbNo+huE2irss1M/1PiWAA"
-date: Tue, 29 Dec 2026 11:15:44 GMT
+etag: W/"7e-oyW/CTU3f2bnVgAWQLNdB8GPywo"
+date: Sat, 02 Jan 2027 01:18:00 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2026-12-29T11:15:44.445Z",
+  "timestamp": "2027-01-02T01:18:00.994Z",
   "path": "/inventory/locations"
 }
 ```

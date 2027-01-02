@@ -8,6 +8,7 @@ import { RETURNS_PAGE_TEST_ID } from '@cod/plugin-returns';
 import {
   INVENTORY_MISSING_PAGE_TEST_ID,
   INVENTORY_MOVEMENTS_PAGE_TEST_ID,
+  INVENTORY_PACKAGING_PAGE_TEST_ID,
   INVENTORY_STOCK_PAGE_TEST_ID,
 } from '@cod/plugin-inventory';
 import { FINANCE_WALLETS_PAGE_TEST_ID } from '@cod/plugin-finance';
@@ -49,6 +50,7 @@ export const DASHBOARD_PAGES_UNDER_TEST: readonly DashboardPageUnderTest[] = [
   { path: '/tracking/returns', readyTestId: RETURNS_PAGE_TEST_ID, slug: 'returns' },
   { path: '/inventory', readyTestId: INVENTORY_STOCK_PAGE_TEST_ID, slug: 'inventory' },
   { path: '/inventory/movements', readyTestId: INVENTORY_MOVEMENTS_PAGE_TEST_ID, slug: 'inventory-movements' },
+  { path: '/inventory/packaging', readyTestId: INVENTORY_PACKAGING_PAGE_TEST_ID, slug: 'inventory-packaging' },
   { path: '/inventory/missing', readyTestId: INVENTORY_MISSING_PAGE_TEST_ID, slug: 'inventory-missing' },
   { path: '/finance/wallets', readyTestId: FINANCE_WALLETS_PAGE_TEST_ID, slug: 'wallets' },
   { path: '/finance/study', readyTestId: SIMULATOR_PAGE_TEST_ID, slug: 'product-study' },

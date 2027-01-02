@@ -1,12 +1,15 @@
+import { ACCOUNT_MENU_TEST_ID } from '@cod/plugin-merchant-shell';
+import type { BuiltInRoleKey } from '@cod/shared';
 import { Client } from 'pg';
 import type { Browser, Locator, Page } from 'playwright-core';
 import { DASHBOARD_URL } from './dashboard-pages';
+import { DASHBOARD_LABELS } from './dashboard-session';
 import { emailSecrets, waitForEmail } from './mailpit';
 
 const MAILPIT_URL = (process.env['MAILPIT_URL'] ?? 'http://localhost:8025').replace(/\/$/, '');
 export const TEAM_URL = `${DASHBOARD_URL}/team`;
 const ACCEPT_URL = `${DASHBOARD_URL}/accept-invitation`;
-const SELECTED_CHANNEL_KEY = 'vendure-selected-channel-token';
+export const SELECTED_CHANNEL_KEY = 'vendure-selected-channel-token';
 export const INVITEE_PASSWORD = 'synthetic-invitee-pass';
 
 let sequence = 0;
@@ -33,14 +36,17 @@ export async function adminApi<T>(page: Page, query: string, variables: Record<s
   return answer.data as T;
 }
 
-/** Invites `email` as an Order Manager of every store of the signed-in owner's business, through the API. */
-export async function inviteThroughApi(page: Page, email: string): Promise<void> {
+export async function inviteThroughApi(
+  page: Page,
+  email: string,
+  roleKey: BuiltInRoleKey = 'order-manager',
+): Promise<void> {
   const { businessRoles } = await adminApi<{ businessRoles: { id: string; builtInKey: string | null }[] }>(
     page,
     'query { businessRoles { id builtInKey } }',
   );
-  const role = businessRoles.find((candidate) => candidate.builtInKey === 'order-manager');
-  if (role === undefined) throw new Error('the business has no Order Manager role');
+  const role = businessRoles.find((candidate) => candidate.builtInKey === roleKey);
+  if (role === undefined) throw new Error(`the business has no ${roleKey} role`);
   const input = { email, roleIds: [role.id], storeAccess: 'all', baseSalary: 30_000, locale: 'en' };
   await adminApi(page, 'mutation ($input: InviteMemberInput!) { inviteMember(input: $input) { id } }', { input });
 }
@@ -72,8 +78,13 @@ export const openAcceptPage = async (page: Page, token: string): Promise<void> =
 export const memberRow = (page: Page, email: string): Locator => page.getByRole('row').filter({ hasText: email });
 
 /** Invites `email` into the signed-in owner's business and accepts the mailed link in a context of its own. */
-export async function addActiveMember(browser: Browser, page: Page, email: string): Promise<void> {
-  await inviteThroughApi(page, email);
+export async function addActiveMember(
+  browser: Browser,
+  page: Page,
+  email: string,
+  roleKey?: BuiltInRoleKey,
+): Promise<void> {
+  await inviteThroughApi(page, email, roleKey);
   const invitee = await (await browser.newContext()).newPage();
   await openAcceptPage(invitee, await invitationToken(email));
   await invitee.getByRole('textbox', { name: 'First name' }).fill('Samir');
@@ -82,6 +93,14 @@ export async function addActiveMember(browser: Browser, page: Page, email: strin
   await invitee.getByRole('button', { name: 'Create account' }).click();
   await invitee.waitForURL((url) => url.pathname.endsWith('/login'));
   await invitee.context().close();
+}
+
+export async function loginAsInvitee(page: Page, email: string): Promise<void> {
+  await page.goto(`${DASHBOARD_URL}/login`);
+  await page.getByRole('textbox', { name: DASHBOARD_LABELS.email }).fill(email);
+  await page.getByRole('textbox', { name: DASHBOARD_LABELS.password }).fill(INVITEE_PASSWORD);
+  await page.getByRole('button', { name: DASHBOARD_LABELS.signIn }).click();
+  await page.getByTestId(ACCOUNT_MENU_TEST_ID).waitFor();
 }
 
 /** Makes every open invitation of `email` run out, as seven days would (D205). */

@@ -1,4 +1,5 @@
 import {
+  CATALOG_FACTS_MAX_IDS,
   CatalogProductCommands,
   CatalogProductFactsReader,
   CatalogSellPastStock,
@@ -9,10 +10,11 @@ import { PackContentsReader } from '@cod/plugin-catalog-packs';
 import { CATALOG_ERROR_CODES, DomainError, type StoreId, type TenantScope, toStoreId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { PackedProduct } from '../domain/errors';
-import type { SkuHolder, StockCaller, StockProducts, StockVariant } from '../domain/ports/stock-desk.port';
+import type { PackagedProducts } from '../domain/ports/packaging.port';
+import type { SkuHolder, StockCaller, StockProducts, StockVariant, StoreScope } from '../domain/ports/stock-desk.port';
 import { contextOf } from './scope-context';
 
-const storeScopeOf = ({ scope, storeId }: StockCaller): TenantScope & { readonly storeId: StoreId } => ({
+const storeScopeOf = ({ scope, storeId }: StoreScope): TenantScope & { readonly storeId: StoreId } => ({
   businessId: scope.businessId,
   storeId: toStoreId(storeId),
 });
@@ -24,7 +26,7 @@ function holderOf(match: SkuMatch): SkuHolder {
 }
 
 @Injectable()
-export class CatalogStockProducts implements StockProducts {
+export class CatalogStockProducts implements StockProducts, PackagedProducts {
   // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
   constructor(
     private readonly variants: CatalogStockVariants,
@@ -54,6 +56,15 @@ export class CatalogStockProducts implements StockProducts {
     const productIds = await this.packs.productIdsIn(ctx, scope, packProductId);
     const products = await this.facts.factsOf(ctx, scope, productIds);
     return products.map(({ productId, title }) => ({ productId, name: title }));
+  }
+
+  async areOfStore(store: StoreScope, productIds: readonly string[]): Promise<boolean> {
+    for (let from = 0; from < productIds.length; from += CATALOG_FACTS_MAX_IDS) {
+      const asked = productIds.slice(from, from + CATALOG_FACTS_MAX_IDS);
+      const found = await this.facts.factsOf(contextOf(store.scope), storeScopeOf(store), asked);
+      if (found.length < asked.length) return false;
+    }
+    return true;
   }
 
   async lockIfThere(caller: StockCaller, productId: string): Promise<void> {

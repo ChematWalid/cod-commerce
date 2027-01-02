@@ -12,6 +12,7 @@ import { CALLER } from './stock-world';
 
 export class MissingWorld {
   readonly calls: string[] = [];
+  readonly followed: unknown[] = [];
   goods: MissingGoods | null = {
     ...{ id: '300', storeId: '5', returnId: '80', codOrderId: '900', variantId: '42', parcelId: '71' },
     ...{ restockedQty: 1, damagedQty: 0, missingQty: 2, writtenOffQty: 0, journalledLost: 0 },
@@ -38,7 +39,10 @@ export class MissingWorld {
       },
     },
     locks: {
-      order: () => this.called('order', { names: new Map([['42', 'Kaftan']]), lostEndId: null, place: this.place }),
+      order: () =>
+        this.called('order', {
+          ...{ names: new Map([['42', 'Kaftan']]), lostEndId: null, place: this.place, hasReachedBuyer: false },
+        }),
       dispatchedParcel: () => this.called('parcel', null),
       stock: (_scope, ids) => {
         this.onLock();
@@ -58,6 +62,12 @@ export class MissingWorld {
     events: { settled: (_scope, _goods, { id }) => Promise.resolve(void this.events.push(id)) },
     activity: { record: (_caller, activity) => Promise.resolve(void this.activities.push(activity)) },
     settlement: { settle: (_scope, _order, place) => this.called(`settle ${place}`, undefined) },
+    packaging: {
+      follow: (_scope, _order, { place, hasReachedBuyer }) => {
+        this.followed.push([place, hasReachedBuyer]);
+        return Promise.resolve();
+      },
+    },
     now: () => AT,
   });
 

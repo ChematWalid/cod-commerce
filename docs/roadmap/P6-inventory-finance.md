@@ -9,7 +9,7 @@
 **Session order and lanes:** P6.S1 first (needs P5.S3 merged). Then P6.S2 (locations/packaging) and P6.S3 (wallets) in parallel; then P6.S7 (packs) after P6.S1, and P6.S6 (partly accepted parcels) after P6.S7 and Task 1 of P6.S3, because both change which units an order line stands for; P6.S4 (profit) last, after P6.S3, P6.S6 and P6.S7. P6.S5 (simulator) has no dependency on the rest of P6 (needs only P1.S5) and can run any time, including before P6.S1.
 
 **Conventions for all P6 sessions**
-- Inventory and finance only SUBSCRIBE to domain events from `packages/shared/events` on the Vendure EventBus (`OrderDispatched`, `ReturnProcessed`, `OrderReturned`, `OrderDelivered`, `StockMovementRecorded`, `CarrierCollectionRecorded`); delivery code never calls them. `StockMovementRecorded` is defined by P6.S1, `CarrierCollectionRecorded` by P6.S3.
+- Inventory and finance only SUBSCRIBE to domain events from `packages/shared/events` on the Vendure EventBus (`OrderDispatched`, `ReturnProcessed`, `OrderReturned`, `OrderDelivered`, `StockMovementRecorded`); delivery code never calls them. `StockMovementRecorded` is defined by P6.S1. A collection sends no event: P6.S4 reads finance's tables (D6347).
 - Subscribers are idempotent (dedupe on event id + order id) so a replayed event never double-moves stock or money.
 - Every entity carries `businessId` (+ `storeId` when store-scoped); every endpoint passes the tenant guard. Money is stored as integer minor-safe decimals in the wallet currency; DZD amounts use the precision 0 money strategy (ADR 0004: 9 100 DZD stored as 9100); DZD is the reporting currency.
 - Plan gates call `requireFeature('<feature>')` from `packages/shared` (a no-op until P9.S1): tracked-items limit in inventory, full finance in finance.
@@ -178,7 +178,7 @@ link and stop without merging.
 | **Branch** | `feat/p6-s3-wallets` |
 | **GitHub issue** | `P6.S3 Wallets ledger & carrier collections` (label `phase-6`, milestone `P6 Inventory & finance`) |
 | **Prerequisites** | P6.S1 |
-| **Parallel-safe** | Yes with P6.S2, P6.S5. Owns `plugins/finance/**` (wallets, collections, outlook), `packages/shared/events/carrier-collection-recorded.ts`. |
+| **Parallel-safe** | Yes with P6.S2, P6.S5. Owns `plugins/finance/**` (wallets, collections, outlook). |
 | **Model / size** | Opus · L |
 | **External needs** | None. |
 
@@ -202,7 +202,7 @@ link and stop without merging.
 1. Entities `Wallet` (name, currency DZD/USD/EUR, archived; default "Cash" auto-created) and append-only `WalletTransaction` ledger (type, subject, pot, actor, amount, refs); balance derived from ledger; `requireFeature` hook → commit `feat(finance): wallets and ledger`
 2. Wallet operations: add cash, spend, move money (same-currency, paired entries), correct balance ("Record what you actually have"), rename, archive, capital add/reduce; ledger filters (pots, types, In/Out) and totals Money in / out / Net → commit `feat(finance): wallet operations and ledger filters`
 3. Event subscribers: `StockMovementRecorded` with reason `received` and a price → "Stock purchase" (one per variant); `parcel.status_changed` to `returned` → "Return fee" on the carrier's balance, not in a wallet (default DZD 200 per returned parcel, configurable per business; user's ruling, 2026-12-28; never from `OrderReturned`, which a lost parcel's order also sends, P6.S1 D6126); "Carrier payout" (+) in the collection's own transaction → commit `feat(finance): automatic ledger entries from events`
-4. Carrier cash held per carrier (cash really collected on delivered orders, less open return fees for the balance), `POST /finance/cashout/delivery {deliveryAgentId, walletId, note, amount?}` creating `Collection` (expected vs received, `difference`, `differenceCategory`, `orderCount`, `isOpeningBalance`), emits `CarrierCollectionRecorded`; payouts list (the refresh hook is an issue, `after-roadmap`: no carrier reports payouts) → commit `feat(finance): carrier cash held and collections`
+4. Carrier cash held per carrier (cash really collected on delivered orders, less open return fees for the balance), `POST /finance/cashout/delivery {deliveryAgentId, walletId, note, amount?}` creating `Collection` (expected vs received, `difference`, `differenceCategory`, `orderCount`, `isOpeningBalance`); payouts list (the refresh hook is an issue, `after-roadmap`: no carrier reports payouts) → commit `feat(finance): carrier cash held and collections`
 5. Dashboard: Finance → Wallets tab (pots, New wallet, Add cash, Spend, ledger), Record collection dialog (held per carrier, amount defaults to all held, More options: into wallet / not into a wallet, note, "Record DZD N"), overdrawn warning → commit `feat(finance): wallets and collection screens`
 6. "What's coming" forecast (7/30/90 days: due expenses vs cash; nudge when none) and "Your money right now" (at carriers, on the road, in stock at buy price = working money, last collection) → commit `feat(finance): outlook and money-right-now`
 
@@ -213,7 +213,7 @@ link and stop without merging.
 - [ ] First access creates a default "Cash" DZD wallet; balances equal the sum of ledger entries; entries are append-only (corrections are new entries).
 - [ ] Adding stock at a buy price posts one "Stock purchase" per variant to the default wallet; replayed events do not duplicate.
 - [ ] A returned parcel charges a Return fee (default 200 DZD, editable in settings; per carrier account when set) to that carrier's balance once per parcel, and to no wallet: 7 000 held less a 200 fee = 6 800 expected. Profit counts it on the day of the return (user's ruling, 2026-12-28; it replaces the wallet entry).
-- [ ] Held cash per carrier equals the cash really collected on delivered, not yet collected orders; Record collection defaults to all held less the return fees still open on the carrier's balance (user's ruling, 2026-12-28); recording creates a `Collection` with `expectedAmount`, `difference` and `differenceCategory`, a "Carrier payout" ledger entry, and emits `CarrierCollectionRecorded`; "Not into a wallet" records without ledger entry. Toast "Collection from <carrier> recorded".
+- [ ] Held cash per carrier equals the cash really collected on delivered, not yet collected orders; Record collection defaults to all held less the return fees still open on the carrier's balance (user's ruling, 2026-12-28); recording creates a `Collection` with `expectedAmount`, `difference` and `differenceCategory`, and a "Carrier payout" ledger entry; "Not into a wallet" records without ledger entry. Toast "Collection from <carrier> recorded".
 - [ ] Opening-balance collection is supported once per carrier and flagged `isOpeningBalance`.
 - [ ] Move money between wallets of different currencies is rejected; spend that overdraws shows the warning "usually because your starting cash was never recorded → Record what you actually have".
 - [ ] Forecast for 7/30/90 days sums due expenses against cash; empty state shows the nudge to add rent/salaries.

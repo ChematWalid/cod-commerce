@@ -11,6 +11,13 @@ export interface SeededCarriers extends CarrierRows {
   readonly accountName: string;
 }
 
+export interface CarriersSeed {
+  readonly app: ReturnType<IntakeWorldPorts['app']>;
+  readonly ports: IntakeWorldPorts;
+  readonly http: IsolationHttp;
+  readonly beforeDispatch?: (variantId: string) => Promise<void>;
+}
+
 const PHONES = ['0555020301', '0555020302'] as const;
 
 /** The owner's call on the first store. @throws Error on a refusal; answers the parsed body. */
@@ -30,9 +37,7 @@ export async function asOwner(
 
 /** Two Confirmed orders of the first store, a courier account, and one of the orders dispatched with it. */
 export async function seedCarriers(
-  app: ReturnType<IntakeWorldPorts['app']>,
-  ports: IntakeWorldPorts,
-  http: IsolationHttp,
+  { app, ports, http, beforeDispatch }: CarriersSeed,
   business: BusinessWorld,
 ): Promise<SeededCarriers> {
   const store = business.stores[0];
@@ -60,6 +65,7 @@ export async function seedCarriers(
     body: connectBody(memberId, accountName),
   });
   const accountId = String(account['id']);
+  await beforeDispatch?.(variantId);
   const batch = await asOwner(http, business, 'POST', {
     path: DISPATCH_ROUTES.dispatch,
     body: { ids: [dispatchedOrderId], agentId: accountId },

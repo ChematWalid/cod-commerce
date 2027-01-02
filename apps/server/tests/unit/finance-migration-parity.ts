@@ -5,12 +5,18 @@ type EntityClass = abstract new (...args: never[]) => object;
 
 const storage = getMetadataArgsStorage();
 
-export async function statementsOf(migration: MigrationInterface): Promise<readonly string[]> {
+export async function statementsOf(
+  migration: MigrationInterface,
+  direction: 'up' | 'down' = 'up',
+): Promise<readonly string[]> {
   const statements: string[] = [];
   const runner = { query: (sql: string) => Promise.resolve(statements.push(sql)) } as unknown as QueryRunner;
-  await migration.up(runner);
+  await migration[direction](runner);
   return statements;
 }
+
+export const withoutConcurrently = (statements: readonly string[]): readonly string[] =>
+  statements.map((sql) => sql.replace('INDEX CONCURRENTLY', 'INDEX'));
 
 const tableOf = (target: unknown, tables: readonly string[]): string | undefined => {
   const registered = Reflect.getMetadata('entities', FinancePlugin) as EntityClass[];

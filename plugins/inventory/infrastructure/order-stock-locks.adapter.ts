@@ -1,7 +1,7 @@
 import { ParcelRepository } from '@cod/plugin-carriers';
 import { CodOrderReturnsReader, type ReturnableOrder, StockRowLocks } from '@cod/plugin-order-intake';
 import { ORDER_DISPATCH, type OrderDispatchPort } from '@cod/plugin-order-ops';
-import { goodsPlaceOf, type TenantScope } from '@cod/shared';
+import { goodsPlaceOf, reachedBuyer, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import type { DispatchedParcel } from '../domain/goods-out';
 import type { LockedOrderRow, OrderStockLocks, StockedOrder } from '../domain/ports/order-stock.port';
@@ -27,8 +27,9 @@ export class OrderStockLocksAdapter implements OrderStockLocks {
     const { codOrderId, storeId } = order;
     await this.dispatch.lock(scope, order);
     const row = await this.orders.find(scope, [storeId], codOrderId, { lock: true, names: true });
-    if (row === null) return { names: new Map(), lostEndId: null, place: 'away' };
-    return { names: namesOfGoods(row), lostEndId: lostEndIdOf(row), place: goodsPlaceOf(row) };
+    if (row === null) return { names: new Map(), lostEndId: null, place: 'away', hasReachedBuyer: false };
+    const standing = { place: goodsPlaceOf(row), hasReachedBuyer: reachedBuyer(row) };
+    return { names: namesOfGoods(row), lostEndId: lostEndIdOf(row), ...standing };
   }
 
   async dispatchedParcel(scope: TenantScope, { codOrderId }: StockedOrder): Promise<DispatchedParcel | null> {

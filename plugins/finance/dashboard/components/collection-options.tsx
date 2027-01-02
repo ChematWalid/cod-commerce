@@ -1,3 +1,4 @@
+import { DateField } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { HomeWallet } from '../hooks/use-home-wallet';
@@ -10,6 +11,7 @@ import { OrderTicks } from './held-order-picker';
 interface CollectionOptionsProps extends CollectionPartProps {
   readonly wallet: HomeWallet;
   readonly openCharges: string;
+  readonly today: string;
 }
 
 type ChargesProps = Pick<CollectionOptionsProps, 'form' | 'problems' | 'openCharges' | 'onChange'>;
@@ -49,7 +51,7 @@ function OrdersInIt({ form, held, onChange }: Pick<CollectionPartProps, 'form' |
 
 export function CollectionOptions(props: CollectionOptionsProps): ReactNode {
   const { i18n } = useLingui();
-  const { form, wallet, onChange } = props;
+  const { form, wallet, today, onChange } = props;
   return (
     <details>
       <summary className="flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">
@@ -63,6 +65,14 @@ export function CollectionOptions(props: CollectionOptionsProps): ReactNode {
           chosen={wallet.chosen}
           onChange={(walletId) => {
             onChange({ walletId });
+          }}
+        />
+        <DateField
+          label={i18n._('finance.received-on')}
+          value={form.receivedOn}
+          max={today}
+          onChange={(receivedOn = today) => {
+            onChange({ receivedOn });
           }}
         />
         <ChargesField {...props} />

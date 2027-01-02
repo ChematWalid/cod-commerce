@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"449-BJ7c7HmLji1MzpTYEeKVE/E7Jw4"
-date: Tue, 29 Dec 2026 11:18:17 GMT
+etag: W/"449-mylcoorc9FY9ZLovBKOnhyw0q10"
+date: Sat, 02 Jan 2027 01:22:02 GMT
 
 {
   "items": [
@@ -22,11 +22,11 @@ date: Tue, 29 Dec 2026 11:18:17 GMT
       "title": "Synthetic linen bag",
       "variants": [
         {
-          "id": "263626028071522304",
+          "id": "264925158647533568",
           "variantId": "73",
-          "onHand": 19,
+          "onHand": 18,
           "allocated": 0,
-          "sellable": 19,
+          "sellable": 18,
           "damaged": 1,
           "lowQuantity": null,
           "price": null,
@@ -39,22 +39,22 @@ date: Tue, 29 Dec 2026 11:18:17 GMT
             {
               "locationId": "<STORE_DEMO>",
               "name": "Demo Store",
-              "quantity": 11
+              "quantity": 10
             },
             {
-              "locationId": "263626029178818560",
+              "locationId": "264925159498977280",
               "name": "Oran depot",
               "quantity": 8
             },
             {
-              "locationId": "263626029711495168",
+              "locationId": "264925160056819712",
               "name": "محل باب الوادي",
               "quantity": 0
             }
           ]
         },
         {
-          "id": "263626028188962816",
+          "id": "264925158748196864",
           "variantId": "74",
           "onHand": 10,
           "allocated": 0,
@@ -74,12 +74,12 @@ date: Tue, 29 Dec 2026 11:18:17 GMT
               "quantity": 7
             },
             {
-              "locationId": "263626029178818560",
+              "locationId": "264925159498977280",
               "name": "Oran depot",
               "quantity": 0
             },
             {
-              "locationId": "263626029711495168",
+              "locationId": "264925160056819712",
               "name": "محل باب الوادي",
               "quantity": 3
             }
@@ -106,8 +106,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"25a-7QGRcVDbwXZAHpAo++rAIY2anHo"
-date: Tue, 29 Dec 2026 11:18:17 GMT
+etag: W/"25a-KxXimV7vWE4rlStrjeGAEttL7Eo"
+date: Sat, 02 Jan 2027 01:22:03 GMT
 
 {
   "items": [
@@ -117,11 +117,11 @@ date: Tue, 29 Dec 2026 11:18:17 GMT
       "title": "Synthetic linen bag",
       "variants": [
         {
-          "id": "263626028071522304",
+          "id": "264925158647533568",
           "variantId": "73",
-          "onHand": 19,
+          "onHand": 18,
           "allocated": 0,
-          "sellable": 19,
+          "sellable": 18,
           "damaged": 1,
           "lowQuantity": null,
           "name": "Synthetic linen bag - Red",
@@ -131,7 +131,7 @@ date: Tue, 29 Dec 2026 11:18:17 GMT
           "isOut": false
         },
         {
-          "id": "263626028188962816",
+          "id": "264925158748196864",
           "variantId": "74",
           "onHand": 10,
           "allocated": 0,
@@ -166,7 +166,7 @@ vendure-token: [REDACTED]
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"69-4x9o2SxvxMRgsZiVWa63wktb8WQ"
-date: Tue, 29 Dec 2026 11:18:17 GMT
+date: Sat, 02 Jan 2027 01:22:03 GMT
 
 {
   "items": [],

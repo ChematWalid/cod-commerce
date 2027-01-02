@@ -5,14 +5,17 @@ import {
   INVENTORY_ERROR_CODES as C,
   INVENTORY_ROUTES as R,
   LOCATION_ROUTES as L,
+  PACKAGING_ROUTES as P,
 } from '@cod/shared';
 import { type CarrierRows, type Refusal, type SweptCarrierRoute, UNKNOWN_ROWS } from './carriers-sweep';
 
 export interface InventoryRows extends CarrierRows {
   readonly itemId: string;
   readonly variantId: string;
+  readonly productId: string;
   readonly storeId: string;
   readonly locationId: string;
+  readonly packagingId: string;
   readonly sheetId: string;
   readonly missingId: string;
   readonly soldVariantId: string;
@@ -22,8 +25,10 @@ export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
   ...UNKNOWN_ROWS,
   itemId: '9007199254740901',
   variantId: '999999992',
+  productId: '999999993',
   storeId: '9007199254740903',
   locationId: '9007199254740905',
+  packagingId: '9007199254740911',
   sheetId: '9007199254740907',
   missingId: '9007199254740909',
   soldVariantId: '999999993',
@@ -38,6 +43,8 @@ const NO_ITEM: Refusal = { status: 404, code: C.ITEM_NOT_FOUND };
 const NO_MISSING_UNITS: Refusal = { status: 404, code: C.MISSING_NOT_FOUND };
 const NO_SOLD_GOODS: Refusal = { status: 404, code: C.ORDER_COSTS_NOT_FOUND };
 const NO_LOCATION: Refusal = { status: 404, code: C.LOCATION_NOT_FOUND };
+const NO_PACKAGING: Refusal = { status: 404, code: C.PACKAGING_NOT_FOUND };
+const NO_PACKAGED_PRODUCT: Refusal = { status: 404, code: C.PACKAGING_PRODUCT_NOT_FOUND };
 const NOT_A_FIELD: Refusal = { status: 422, code: C.INVALID_INPUT };
 
 export const keyed = () => ({ headers: { [IDEMPOTENCY_KEY_HEADER]: randomUUID() } });
@@ -188,6 +195,38 @@ const LOCATION_SWEEP: readonly Route[] = [
   byLocation('POST', L.reopen),
 ];
 
+const ofPackaging = (method: Route['method'], route: string, body: Readonly<Record<string, unknown>>): Route => {
+  const call = ({ packagingId }: InventoryRows) => ({ path: route.replace(':id', packagingId), body, ...keyed() });
+  return {
+    method,
+    route,
+    call,
+    foreign: [{ label: 'their packaging', call: (_own, theirs) => call(theirs), refusal: NO_PACKAGING }],
+    secondStoreMember: NO_PACKAGING,
+  };
+};
+
+export const packagingFor = (productId: string) => ({
+  name: 'Small box',
+  price: 50,
+  quantity: 5,
+  productIds: [productId],
+});
+const packing = ({ productId }: InventoryRows) => ({ path: P.all, body: packagingFor(productId), ...keyed() });
+
+const PACKAGING_SWEEP: readonly Route[] = [
+  { method: 'GET', route: P.all, call: () => ({ path: P.all }), foreign: [], secondStoreMember: null },
+  {
+    method: 'POST',
+    route: P.all,
+    call: packing,
+    foreign: [{ label: 'their product', call: (_own, theirs) => packing(theirs), refusal: NO_PACKAGED_PRODUCT }],
+    secondStoreMember: NO_PACKAGED_PRODUCT,
+  },
+  ofPackaging('PATCH', P.one, { name: 'Taken over' }),
+  ofPackaging('POST', P.adjust, { delta: 1, reason: 'correction' }),
+];
+
 export const INVENTORY_SWEEP: readonly Route[] = [
   ofStore(R.list),
   ofStore(R.summary),
@@ -229,4 +268,5 @@ export const INVENTORY_SWEEP: readonly Route[] = [
   ...TRANSFER_SWEEP,
   ...MISSING_SWEEP,
   ...ORDER_COSTS_SWEEP,
+  ...PACKAGING_SWEEP,
 ];

@@ -2,11 +2,16 @@ import { COD_ORDER_ROUTES, formatAmount } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { PLAINTEXT_STYLE } from './address-text';
 import { LtrRun } from './ltr-run';
 
 /** A name someone typed, in its own direction inside any text. */
 export function NameText({ children }: { readonly children: string }): ReactNode {
-  return <bdi className="[overflow-wrap:anywhere]">{children}</bdi>;
+  return (
+    <bdi style={PLAINTEXT_STYLE} className="[overflow-wrap:anywhere]">
+      {children}
+    </bdi>
+  );
 }
 
 /** A count in the display language; `sign` stands before it. */

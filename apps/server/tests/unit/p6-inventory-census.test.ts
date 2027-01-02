@@ -43,6 +43,7 @@ describe('the inventory isolation sweep', () => {
       'GET /inventory/export',
       'POST /inventory/imports',
       'GET /inventory/locations',
+      'GET /inventory/packages',
     ]);
   });
 });

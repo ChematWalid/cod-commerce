@@ -1,17 +1,12 @@
 import { TRACKING_ROUTES } from '@cod/shared';
 import { type CarrierCall, type CarrierRows } from '../carriers-sweep';
-import { asOwner, seedCarriers } from '../carriers-world';
-import type { IsolationHttp } from '../http';
-import type { IntakeWorldPorts } from '../intake-world';
+import { asOwner, type CarriersSeed, seedCarriers } from '../carriers-world';
 import { ownChannel } from '../matrix';
 import type { TrackingRows } from '../tracking-operations';
 import type { BusinessWorld } from '../world';
 
 /** What seeding one business's tracking rows runs through. */
-export interface TrackingSeed {
-  readonly app: ReturnType<IntakeWorldPorts['app']>;
-  readonly ports: IntakeWorldPorts;
-  readonly http: IsolationHttp;
+export interface TrackingSeed extends CarriersSeed {
   readonly sql: <T>(statement: string, parameters?: unknown[]) => Promise<T>;
 }
 
@@ -47,7 +42,7 @@ async function labelStatusOf({ http }: TrackingSeed, business: BusinessWorld): P
 
 /** The carriers rows, then a history row, a label status, a parcel request and a label PDF. */
 export async function seedTracking(seed: TrackingSeed, business: BusinessWorld): Promise<TrackingRows> {
-  const carriers: CarrierRows = await seedCarriers(seed.app, seed.ports, seed.http, business);
+  const carriers: CarrierRows = await seedCarriers(seed, business);
   // The dispatch worker settles the parcel in its own time; a staff update before that answers busy.
   const moved: CarrierCall = {
     path: TRACKING_ROUTES.parcel.replace(':id', carriers.dispatchedOrderId),

@@ -1,7 +1,6 @@
 import { LtrRun, ErrorText, OrderTextLink } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, type WalletCurrency } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { useWords } from '../hooks/use-words';
 import { HOME_CURRENCY, type Sign, signOf, sizeOf } from '../model/amount';
@@ -50,8 +49,8 @@ export const MONEY_FLOW: Readonly<Record<Sign, string>> = {
 };
 
 export function Day({ at }: { readonly at: string }): ReactNode {
-  const { formatDate } = useLocalFormat();
-  return <time dateTime={at}>{formatDate(at, { dateStyle: 'medium' })}</time>;
+  const { day } = useWords();
+  return <time dateTime={at}>{day(at)}</time>;
 }
 
 export function OrderLink({ id, number }: { readonly id: string; readonly number: string | null }): ReactNode {

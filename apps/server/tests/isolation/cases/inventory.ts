@@ -7,6 +7,7 @@ import {
   IMPORT_CONTENT_TYPE_OF_FORMAT,
   INVENTORY_ROUTES,
   LOCATION_ROUTES,
+  PACKAGING_ROUTES,
   RETURN_ROUTES,
   type StockItemView,
   toBusinessId,
@@ -15,7 +16,7 @@ import {
 import { RequestContextService } from '@vendure/core';
 import { asOwner } from '../carriers-world';
 import { aVariant } from '../intake-world';
-import { type InventoryRows, keyed, NEW_LOCATION } from '../inventory-operations';
+import { type InventoryRows, keyed, NEW_LOCATION, packagingFor } from '../inventory-operations';
 import type { BusinessWorld } from '../world';
 import { seedReturns } from './returns';
 import type { TrackingSeed } from './tracking';
@@ -35,8 +36,33 @@ async function seedMissingUnits(seed: TrackingSeed, business: BusinessWorld) {
   return { ...carriers, missingId: missing.id, soldVariantId: variantId };
 }
 
+async function productIdOf({ sql }: TrackingSeed, variantId: string): Promise<string> {
+  const [variant] = await sql<{ productId: string }[]>(
+    'SELECT "productId"::text AS "productId" FROM product_variant WHERE id = $1',
+    [variantId],
+  );
+  if (variant === undefined) throw new Error(`no product has variant ${variantId}`);
+  return variant.productId;
+}
+
+async function seedUsedPackaging(seed: TrackingSeed, business: BusinessWorld) {
+  let packagingId = '';
+  const beforeDispatch = async (variantId: string): Promise<void> => {
+    const packaging = await asOwner(seed.http, business, 'POST', {
+      path: PACKAGING_ROUTES.all,
+      body: packagingFor(await productIdOf(seed, variantId)),
+      ...keyed(),
+    });
+    packagingId = String(packaging['id']);
+  };
+  const carriers = await seedMissingUnits({ ...seed, beforeDispatch }, business);
+  const used = await seed.sql<unknown[]>('SELECT 1 FROM packaging_use WHERE "packagingId" = $1', [packagingId]);
+  if (used.length === 0) throw new Error('the dispatched order uses no packaging');
+  return { ...carriers, packagingId };
+}
+
 export async function seedInventory(seed: TrackingSeed, business: BusinessWorld): Promise<InventoryRows> {
-  const carriers = await seedMissingUnits(seed, business);
+  const carriers = await seedUsedPackaging(seed, business);
   const { channelToken, id: storeId } = business.stores[0];
   const ctx = await seed.app.get(RequestContextService).create({ apiType: 'admin', channelOrToken: channelToken });
   const variantId = await aVariant(seed.app, Number(ctx.channelId), `Counted${business.label}`, 3000);
@@ -52,6 +78,7 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
     body: NEW_LOCATION,
     ...keyed(),
   });
+  const productId = await productIdOf(seed, variantId);
   const sheetId = String(SHEET_ID_BASE + BigInt(variantId));
   const sheet = new TextEncoder().encode(`variant_id,quantity\n${variantId},9`);
   await seed.app
@@ -61,5 +88,6 @@ export async function seedInventory(seed: TrackingSeed, business: BusinessWorld)
       sheet,
       IMPORT_CONTENT_TYPE_OF_FORMAT.csv,
     );
-  return { ...carriers, itemId: item.id, variantId, storeId, sheetId, locationId: String(location['id']) };
+  const locationId = String(location['id']);
+  return { ...carriers, itemId: item.id, variantId, productId, storeId, sheetId, locationId };
 }

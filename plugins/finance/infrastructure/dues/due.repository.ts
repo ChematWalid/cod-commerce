@@ -14,6 +14,7 @@ import { CompensationParcelMissingError, DueMissingError } from '../../domain/du
 import { FinanceTransactionRequiredError } from '../../domain/errors';
 import type { PageWindow } from '../../domain/page';
 import type {
+  AddedUpState,
   CompensationsAsked,
   CompensationsFound,
   Dues,
@@ -25,7 +26,7 @@ import { COMPENSATION_STANDINGS_SQL, COMPENSATION_STATE_SQL } from './compensati
 import { type DueFacts, DueSignals } from './due.signals';
 import { FinanceDueEntryEntity } from './finance-due-entry.entity';
 import { FinanceDueEntity } from './finance-due.entity';
-import { REFUND_STANDINGS_SQL, REFUND_STATE_SQL } from './refund-standings.sql';
+import { ADDED_UP_ONCE_SQL, REFUND_STANDINGS_SQL, REFUND_STATE_SQL } from './refund-standings.sql';
 
 const REFUND = 'buyer-refund';
 const COMPENSATION = 'carrier-compensation';
@@ -67,8 +68,13 @@ function oldestIn(
   );
 }
 
-async function leftOf(listed: SelectQueryBuilder<FinanceDueEntity>): Promise<bigint> {
-  const sum = await listed.select('COALESCE(SUM(standing."left"), 0)', 'left').getRawOne<{ readonly left: string }>();
+async function sumOf(
+  listed: SelectQueryBuilder<FinanceDueEntity>,
+  column: 'left' | 'leftInAll' = 'left',
+): Promise<bigint> {
+  const sum = await listed
+    .select(`COALESCE(SUM(standing."${column}"), 0)`, 'left')
+    .getRawOne<{ readonly left: string }>();
   return BigInt(sum?.left ?? 0);
 }
 
@@ -84,6 +90,11 @@ export class DueRepository implements Dues, OwedRefunds {
   ) {
     this.dues = repositories.for(FinanceDueEntity);
     this.entries = repositories.for(FinanceDueEntryEntity);
+  }
+
+  async findRefund(scope: TenantScope, id: string): Promise<Due | null> {
+    const row = await this.refunds(scope).andWhere('due.id = :id', { id }).getOne();
+    return row === null ? null : dueOf(row);
   }
 
   async lockRefund(tx: TenantScope, id: string): Promise<Due | null> {
@@ -136,12 +147,17 @@ export class DueRepository implements Dues, OwedRefunds {
   }
 
   async oldestFirst(scope: TenantScope, state: RefundState, window: PageWindow): Promise<RefundsFound> {
-    const refunds = await oldestIn(this.listed(scope, state), window).getMany();
-    return { refunds: refunds.map(dueOf), entries: await this.entriesOfAll(scope, refunds) };
+    const listed = this.standing(scope).andWhere(REFUND_STATE_SQL[state]);
+    return this.found(scope, await oldestIn(listed, window).getMany());
   }
 
-  leftIn(scope: TenantScope, state: RefundState): Promise<bigint> {
-    return leftOf(this.listed(scope, state));
+  async refundsOfOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<RefundsFound> {
+    const ofOrders = this.refunds(scope).andWhere('due.codOrderId = ANY(:codOrderIds)', { codOrderIds });
+    return this.found(scope, await ofOrders.getMany());
+  }
+
+  leftIn(scope: TenantScope, state: AddedUpState): Promise<bigint> {
+    return sumOf(this.standing(scope).andWhere(ADDED_UP_ONCE_SQL[state]), 'leftInAll');
   }
 
   owedCount(scope: TenantScope, { from, before, storeId }: DueWindow): Promise<number> {
@@ -186,7 +202,11 @@ export class DueRepository implements Dues, OwedRefunds {
   }
 
   leftInCompensations(scope: TenantScope, asked: CompensationsAsked): Promise<bigint> {
-    return leftOf(this.listedCompensations(scope, asked));
+    return sumOf(this.listedCompensations(scope, asked));
+  }
+
+  private async found(scope: TenantScope, refunds: readonly FinanceDueEntity[]): Promise<RefundsFound> {
+    return { refunds: refunds.map(dueOf), entries: await this.entriesOfAll(scope, refunds) };
   }
 
   private async entriesOfAll(scope: TenantScope, dues: readonly FinanceDueEntity[]): Promise<readonly DueEntry[]> {
@@ -215,10 +235,9 @@ export class DueRepository implements Dues, OwedRefunds {
       : listed.andWhere(COMPENSATION_STATE_SQL[asked.state]);
   }
 
-  private listed(scope: TenantScope, state: RefundState): SelectQueryBuilder<FinanceDueEntity> {
+  private standing(scope: TenantScope): SelectQueryBuilder<FinanceDueEntity> {
     return this.refunds(scope)
       .innerJoin(REFUND_STANDINGS_SQL, 'standing', 'standing."dueId" = due.id')
-      .andWhere(REFUND_STATE_SQL[state])
       .setParameters({ standingBusinessId: scope.businessId });
   }
 

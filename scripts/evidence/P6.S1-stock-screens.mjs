@@ -1,6 +1,15 @@
 /* global Buffer, process */
 import { readFileSync } from 'node:fs';
-import { byTestId, chromium, finding, poCatalogue, shoot, signedIn, visible } from './lib/dashboard-shots.mjs';
+import {
+  byTestId,
+  chromium,
+  finding,
+  poCatalogue,
+  shoot,
+  signedIn,
+  switchOff,
+  visible,
+} from './lib/dashboard-shots.mjs';
 import { fail } from './lib/p3-s4-browser.mjs';
 
 const [base, outDir, factsFile, tag, group] = process.argv.slice(2);
@@ -95,11 +104,7 @@ async function adjust(page) {
   await snap(page, 'adjust');
 }
 
-async function switchWalletOff(scope) {
-  const wallet = scope.getByRole('switch', { name: t('inventory.from-wallet'), exact: true });
-  await wallet.click();
-  if (await wallet.isChecked()) fail('the wallet switch stays on');
-}
+const switchWalletOff = (scope) => switchOff(scope, t('inventory.from-wallet'));
 
 async function adjustPaid(page) {
   await openJackets(page);

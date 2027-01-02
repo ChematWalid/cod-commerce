@@ -30,7 +30,6 @@ export const OUTBOX_TOPICS = [
   DOMAIN_EVENT_NAMES.OrderFulfilmentChanged,
   DOMAIN_EVENT_NAMES.ParcelEndCorrected,
   DOMAIN_EVENT_NAMES.ReturnReversed,
-  DOMAIN_EVENT_NAMES.CarrierCollectionRecorded,
   DOMAIN_EVENT_NAMES.OrderAcceptanceChanged,
   DOMAIN_EVENT_NAMES.ReturnStandingChanged,
   DOMAIN_EVENT_NAMES.ReturnMissingSettled,
