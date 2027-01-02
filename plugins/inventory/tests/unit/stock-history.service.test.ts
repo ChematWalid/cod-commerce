@@ -19,6 +19,8 @@ const SENT: HistoryEntry = {
   direction: 'out',
   quantity: 2,
   unitCost: 900,
+  shelfCounts: null,
+  correctedUnits: null,
   isAlreadyPaid: false,
   previousUnitCost: null,
   note: null,
@@ -45,8 +47,10 @@ const entryOf = (id: string, more: Partial<HistoryEntry> = {}): HistoryEntry => 
 const pageOf = (
   entries: readonly HistoryEntry[],
   { visible = ['70'], priced = ['5'], limit = 50, placed = ['5'], locations = [DEPOT, SHOP] } = {},
+  correctedUnits: ReadonlyMap<string, number> = new Map(),
 ) =>
   new StockHistoryService({
+    entries: { correctedUnitsOf: () => Promise.resolve(correctedUnits) },
     history: {
       newestFirst: (_scope, _filter, page) => Promise.resolve(entries.slice(0, page.limit)),
       sidesOf: (_scope, asked) =>
@@ -68,6 +72,7 @@ const pageOf = (
 
 describe('what an entry of the stock history says', () => {
   it.each([
+    ['a corrected entry that left the shelf alone', 'entry_corrected', 'shelf-unchanged'],
     ['a price change', 'price_change', 'price'],
     ['a first count of 0', 'received', 'counted-none'],
     ['a count that agrees with the books, or a start again at 0', 'stock_count', 'counted'],
@@ -135,6 +140,39 @@ describe('a page of the stock history', () => {
 
     expect(items.map(({ id }) => id)).toEqual(['3', '2']);
     expect(pageInfo).toMatchObject({ endCursor: '1970-01-01T00:00:00.002Z_2', hasNextPage: true });
+  });
+});
+
+describe('what stands of a stock entry in the history', () => {
+  const entry = { reason: 'received', direction: 'in', quantity: 100, locationId: '1', shelfCounts: 0 } as const;
+
+  it('is the units it was entered with and every correction since', async () => {
+    const { items } = await pageOf([entryOf('2', entry), entryOf('1', entry)], {}, new Map([['1', -90]]));
+
+    expect(items.map(({ quantity, arrivedUnits }) => [quantity, arrivedUnits])).toEqual([
+      [100, 100],
+      [100, 10],
+    ]);
+  });
+
+  it('is told of a correction as what changed in the purchase, also when no unit moved', async () => {
+    const correction = { reason: 'entry_corrected', direction: 'none', quantity: 0, correctedUnits: -90 } as const;
+
+    const { items } = await pageOf([entryOf('1', correction)]);
+
+    expect(items[0]).toMatchObject({ quantity: null, correctedUnits: -90 });
+    expect(items[0]).not.toHaveProperty('arrivedUnits');
+  });
+
+  it.each([
+    ['an entry from before the counts were kept', { ...entry, shelfCounts: null }],
+    ['a packaging', { ...entry, shelfCounts: null, variantId: null, itemSku: null, packagingId: '9' }],
+    ['another movement', { reason: 'correction' }],
+  ] as const)('is not said of %s', async (_case, change) => {
+    const { items } = await pageOf([entryOf('1', change)]);
+
+    expect(items[0]).not.toHaveProperty('arrivedUnits');
+    expect(items[0]).not.toHaveProperty('correctedUnits');
   });
 });
 

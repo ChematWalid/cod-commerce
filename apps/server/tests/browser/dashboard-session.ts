@@ -108,6 +108,14 @@ export async function setDisplayLanguage(page: Page, language: DocumentLang): Pr
   else await chooseDisplayLanguage(page, language);
 }
 
+export async function isOnScreen(page: Page, part: Locator): Promise<boolean> {
+  const box = await part.boundingBox();
+  const screen = page.viewportSize();
+  if (box === null || screen === null) return false;
+  const { x, y, width, height } = box;
+  return x >= 0 && y >= 0 && x + width <= screen.width && y + height <= screen.height;
+}
+
 /** Opens the account menu → Language → the radio of `language`; leaves the menu closed. */
 async function chooseLanguageInAccountMenu(page: Page, language: DocumentLang): Promise<void> {
   await accountMenuTrigger(page).click();

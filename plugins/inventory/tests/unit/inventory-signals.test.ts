@@ -101,6 +101,20 @@ describe('inventory signals', () => {
     ]);
   });
 
+  it('counts a corrected entry by its reason and logs which entry it was, and by how much', async () => {
+    const { signals, commit } = booted();
+    const corrects = { movementId: '7', recordedAt: new Date(0), units: -90, isAlreadyPaid: false };
+
+    await signals.recorded(SCOPE, {
+      ...MOVEMENT,
+      ...{ reason: 'entry_corrected', direction: 'none', quantity: 0, corrects },
+    });
+    commit();
+
+    expect(added.map(([, , on]) => on)).toEqual([{ item: 'variant', reason: 'entry_corrected', direction: 'none' }]);
+    expect(lines).toMatchObject([{ reason: 'entry_corrected', correctsMovementId: '7', correctedUnits: -90 }]);
+  });
+
   it('counts the answers of a count after the commit, and names the orders by their ids', async () => {
     const { signals, commit } = booted();
     const countedShipments = [

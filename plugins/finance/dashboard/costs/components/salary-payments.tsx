@@ -1,9 +1,8 @@
-import { Day, NameText, type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { ActionButton, Day, NameText, type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { FINANCE_ROUTES, type MemberNamesView, type SalariesView, type SalaryPaymentRowView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
-import { ActionButton } from '../../components/action-button';
 import { NothingHere, PagedList } from '../../components/list-states';
 import { SALARY_PAYMENT_TEST_ID } from '../../constants';
 import { useWords } from '../../hooks/use-words';

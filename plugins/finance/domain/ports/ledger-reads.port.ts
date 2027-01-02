@@ -23,6 +23,7 @@ export interface SalaryDay {
 
 export interface LedgerReads {
   newestFirst(scope: TenantScope, filter: LedgerFilter, window: PageWindow): Promise<readonly LedgerRow[]>;
+  purchaseTimes(scope: TenantScope, ids: readonly string[]): Promise<ReadonlyMap<string, Date>>;
   salaryDays(scope: TenantScope, filter: SalaryDaysFilter): Promise<readonly SalaryDay[]>;
   flows(scope: TenantScope, filter: LedgerFilter): Promise<readonly WalletFlow[]>;
 }

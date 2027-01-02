@@ -2537,6 +2537,25 @@ tests:
         alertname: FinanceEventsFailing
         exp_alerts: []
 
+  - name: FinanceEventsFailing notifies when the correction of a stock entry is given up
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="finance-stock-correction", result="failed"}'
+        values: '0x10 1x100'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: FinanceEventsFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: FinanceEventsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: finance-stock-correction
+            exp_annotations:
+              summary: A money entry may be missing
+              description: 'The wallets, what a carrier owes, a refund or a lost parcel is behind. See docs/ops/runbook.md "Finance".'
+
   - name: ParcelOrderNotReopened notifies at the first order left behind by a correction
     interval: 1m
     input_series:

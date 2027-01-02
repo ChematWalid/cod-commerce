@@ -1,7 +1,8 @@
+import { keepFocusIn } from '@cod/plugin-merchant-shell/shell-api';
 import { PAGE_ELEMENT_ID } from './constants';
 
 export function keepFocusOnPage(): void {
   requestAnimationFrame(() => {
-    if (document.activeElement === document.body) document.getElementById(PAGE_ELEMENT_ID)?.focus();
+    keepFocusIn(document.getElementById(PAGE_ELEMENT_ID));
   });
 }

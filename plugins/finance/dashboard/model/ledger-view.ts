@@ -2,6 +2,7 @@ import type { LedgerDirection, LedgerType } from '@cod/shared';
 
 export const LEDGER_TYPE_IDS: Readonly<Record<LedgerType, string>> = {
   'stock-purchase': 'finance.type-stock-purchase',
+  'stock-purchase-correction': 'finance.type-stock-purchase-correction',
   'carrier-payout': 'finance.type-carrier-payout',
   'carrier-charge-paid': 'finance.type-carrier-charge-paid',
   'add-cash': 'finance.type-add-cash',

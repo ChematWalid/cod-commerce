@@ -48,6 +48,15 @@ export class LedgerListQuery implements LedgerReads {
     return (await newestFirst(this.matching(scope, filter), window).getMany()).map(rowOf);
   }
 
+  async purchaseTimes(scope: TenantScope, ids: readonly string[]): Promise<ReadonlyMap<string, Date>> {
+    const purchases = await this.matching(scope, { types: ['stock-purchase'] })
+      .select('entry.id', 'id')
+      .addSelect('entry.occurredAt', 'occurredAt')
+      .andWhere('entry.id = ANY(:ids)', { ids })
+      .getRawMany<{ id: string; occurredAt: Date }>();
+    return new Map(purchases.map(({ id, occurredAt }) => [id, occurredAt]));
+  }
+
   async salaryDays(scope: TenantScope, { walletIds, from, before }: SalaryDaysFilter): Promise<readonly SalaryDay[]> {
     const days = await this.matching(scope, { walletIds, from, before, types: SALARY_TYPES })
       .select('entry.walletId', 'walletId')

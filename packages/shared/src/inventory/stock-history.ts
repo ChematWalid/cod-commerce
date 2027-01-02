@@ -34,8 +34,8 @@ export const stockHistoryQuerySchema = z
   .refine(asksOneWay)
   .refine(({ from, to }) => from === undefined || to === undefined || from <= to);
 
-/** `counted-none`: counting began at 0. `counted`: any later count or start that booked no unit. `counted-since`: a correction left a later count as it was. */
-export type StockEntryKind = 'units' | 'price' | 'counted-none' | 'counted' | 'counted-since';
+/** `counted-none`: counting began at 0. `counted`: any later count or start that booked no unit. `counted-since`: a correction left a later count as it was. `shelf-unchanged`: a corrected stock entry moved no unit. */
+export type StockEntryKind = 'units' | 'price' | 'counted-none' | 'counted' | 'counted-since' | 'shelf-unchanged';
 
 export interface StockEntryOrder {
   readonly id: string;
@@ -57,7 +57,7 @@ export interface StockEntryShipment {
   readonly isCounted: boolean;
 }
 
-/** An entry is of a variant or, with `inventory.packaging.view`, of a packaging. `location` needs `inventory.locations.view` and a store with two locations. `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. */
+/** An entry is of a variant or, with `inventory.packaging.view`, of a packaging. `location` needs `inventory.locations.view` and a store with two locations. `quantity` is null unless `kind` is `units`, `order` for one the member may not see; prices and `isAlreadyPaid` need `inventory.buy-prices`. `arrivedUnits` is what stands of a stock entry that can be corrected, `correctedUnits` what a correction changed in it. */
 export interface StockEntryView {
   readonly id: string;
   readonly recordedAt: string;
@@ -80,6 +80,8 @@ export interface StockEntryView {
   readonly price?: number | null;
   readonly previousPrice?: number | null;
   readonly isAlreadyPaid?: boolean;
+  readonly arrivedUnits?: number;
+  readonly correctedUnits?: number;
 }
 
 export interface StockHistoryPage {

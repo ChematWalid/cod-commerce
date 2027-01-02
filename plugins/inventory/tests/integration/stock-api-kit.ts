@@ -38,6 +38,7 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
   const calls = {
     batch: (inventories: Rows, key?: string, more: object = {}) => once(R.batch, { inventories, ...more }, key),
     add: (id: string, body: object, key?: string) => once(pathOf(R.add, id), body, key),
+    correctEntry: (id: string, body: object, key?: string) => once(pathOf(R.correctEntry, id), body, key),
     adjust: (id: string, body: object, key?: string) => once(pathOf(R.adjust, id), body, key),
     countOf: (id: string, { locationId }: { readonly locationId?: string } = {}) =>
       rest('GET', `${pathOf(R.count, id)}${locationId === undefined ? '' : `?locationId=${locationId}`}`),

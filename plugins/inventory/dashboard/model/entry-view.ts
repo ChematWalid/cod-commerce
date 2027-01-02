@@ -27,6 +27,7 @@ export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   missing_damaged: 'inventory.reason-missing-damaged',
   missing_written_off: 'inventory.reason-missing-written-off',
   transfer: 'inventory.reason-transfer',
+  entry_corrected: 'inventory.reason-entry-corrected',
   found_after_count: 'inventory.reason-found-after-count',
 };
 
@@ -68,6 +69,7 @@ export type EntryChange =
 const inWords = (id: string): EntryChange => ({ kind: 'words', words: { id } });
 
 export function changeOf({ kind, quantity, price, previousPrice }: StockEntryView): EntryChange {
+  if (kind === 'shelf-unchanged') return inWords('inventory.entry-shelf-unchanged');
   if (kind === 'counted-since') return inWords('inventory.entry-counted-since');
   if (kind === 'counted-none') return inWords('inventory.entry-counted-none');
   if (kind === 'counted') return inWords('inventory.entry-counted');

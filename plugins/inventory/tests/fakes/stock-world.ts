@@ -61,7 +61,8 @@ export class StockWorld {
     },
     this.parcels,
   );
-  protected readonly writer = new StockItemWriter(this.ports, this.recorder());
+  protected readonly movementRecorder = this.recorder();
+  protected readonly writer = new StockItemWriter(this.ports, this.movementRecorder);
   protected readonly counting = new CountStockService(this.ports, this.writer);
   private readonly adjusting = new AdjustStockService(this.ports, this.writer);
   readonly views = new StockItemViews(this.ports, new DoubtedUnits(this.ports));
@@ -267,6 +268,7 @@ export class StockWorld {
       shelf: this.ports.shelf,
       items: {
         counted: this.ports.items.counted,
+        countsOf: (_scope, { variantId }) => Promise.resolve(wholeCounts(this.itemOf(variantId).shelfCounts)),
         has: (_scope, { variantId }) =>
           Promise.resolve([...this.items.values()].some((item) => item.variantId === variantId)),
         mended: (_scope, { variantId }, { locationId, units }) => {

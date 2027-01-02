@@ -40,8 +40,16 @@ export class MovementJournalRepository implements MovementJournal {
     );
   }
 
-  async append(scope: TenantScope, { item, links, ...movement }: JournalledMovement): Promise<void> {
+  async append(scope: TenantScope, { item, links, corrects, ...movement }: JournalledMovement): Promise<void> {
     const { storeId, name: itemName } = item;
-    await this.movements.insert(scope, { ...movement, ...links, ...identityOf(item), storeId, itemName });
+    const correction = { correctsMovementId: corrects?.movementId ?? null, correctedUnits: corrects?.units ?? null };
+    await this.movements.insert(scope, {
+      ...movement,
+      ...links,
+      ...correction,
+      ...identityOf(item),
+      storeId,
+      itemName,
+    });
   }
 }

@@ -16,8 +16,8 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S3 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=26
-SCREEN_COUNT=112
+TRANSCRIPT_COUNT=27
+SCREEN_COUNT=124
 ev_stack_env
 
 trap on_exit EXIT
@@ -42,6 +42,8 @@ for tag in ar-desktop ar-mobile en-desktop en-mobile; do
     "$work/shots" "$work/facts.json" "$tag" >>"$work/shots.txt" 2> >(command tee -a "$work/screens.log" >&2) || echo "evidence: $tag had failures" >&2
   command cp -f "$work"/shots/*.png "$out/screens/" || echo "evidence: no picture yet after $tag" >&2
 done
+every_wallet
+remember_keys
 
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
@@ -55,7 +57,7 @@ if command grep 'px of horizontal overflow' "$work/screens.log"; then fail "a sc
 # Evidence for P6.S3 (wallets, collections, refunds and lost parcels)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S3.sh\` (with
-\`P6.S3-api.sh\`, \`P6.S3-dues.sh\`, \`P6.S3-cash.sh\`, \`P6.S3-screens.mjs\`, the order helpers of \`P6.S6-api.sh\`, and \`scripts/evidence/lib/*\`). Data is
+\`P6.S3-api.sh\`, \`P6.S3-dues.sh\`, \`P6.S3-cash.sh\`, \`P6.S3-stock.sh\`, \`P6.S3-screens.mjs\`, \`P6.S3-stock-screens.mjs\`, the order helpers of \`P6.S6-api.sh\`, and \`scripts/evidence/lib/*\`). Data is
 synthetic.
 
 **No carrier was called.** The parcels go with the browser tests' made-up carrier
@@ -66,7 +68,7 @@ database, so that an opening balance has something to settle.
 
 ## API transcripts
 
-One per finance route: what it answers, the refusals that matter, a member without the permission (403), and another
+One per finance route, and the correction of a stock entry: what it answers, the refusals that matter, a member without the permission (403), and another
 business where the route names a row (404).
 
 | File | Endpoint |
@@ -92,6 +94,9 @@ $(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basenam
 | \`lost-received\`, \`lost-found-again\` | A compensation received, and one to give back since the parcel was found (\`lost-parcels\` lists one still expected) |
 | \`return-refunds-link\`, \`exchange-refunds-link\` | The links to the refunds from a return and from an exchange |
 | \`stock-already-paid\` | Goods that were paid already, on the stock entry form |
+| \`stock-entry-correct\` | Correcting a stock entry: how many units really came |
+| \`stock-entry-corrected\` | Two corrected entries: 90 units left the shelf, and a shelf counted since was left as it was |
+| \`stock-entry-ledger\` | The purchase, and the money its correction brought back |
 | \`role-cash-keys\`, \`role-due-keys\` | The finance permissions in the role editor |
 | \`empty-tab\`, \`no-permission\` | A tab with nothing in it, and the page for a member without a finance permission |
 | \`tracking-payout-refused\`, \`tracking-payout-cleared\` | A saved tracking link with \`payout=\`, opened by a member without \`finance.carrier-cash.view\`, then with the filter cleared |

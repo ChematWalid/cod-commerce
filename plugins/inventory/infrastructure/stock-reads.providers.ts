@@ -10,6 +10,7 @@ import { LocationBook } from '../application/locations/location-book.service';
 import { InventoryTotalsReader } from './inventory-totals.reader';
 import { StoreLocationsRepository } from './locations/store-locations.repository';
 import { OpenShipmentsQuery } from './open-shipments.query';
+import { StockEntriesQuery } from './stock-entries.query';
 import { StockHistoryQuery } from './stock-history.query';
 import { StockRowsQuery } from './stock-rows.query';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
@@ -22,6 +23,7 @@ type HistoryDependencies = [
   VendureAdministratorNames,
   StoreLocationsRepository,
   CodOrderRefundsReader,
+  StockEntriesQuery,
 ];
 
 export const STOCK_READS_PROVIDERS: Provider[] = [
@@ -55,14 +57,15 @@ export const STOCK_READS_PROVIDERS: Provider[] = [
   },
   {
     provide: StockHistoryService,
-    useFactory: (...[history, visibleOrders, members, locations, orders]: HistoryDependencies) =>
-      new StockHistoryService({ history, visibleOrders, members, locations, orders }),
+    useFactory: (...[history, visibleOrders, members, locations, orders, entries]: HistoryDependencies) =>
+      new StockHistoryService({ history, visibleOrders, members, locations, orders, entries }),
     inject: [
       StockHistoryQuery,
       VisibleOrdersAdapter,
       VendureAdministratorNames,
       StoreLocationsRepository,
       CodOrderRefundsReader,
+      StockEntriesQuery,
     ],
   },
 ];

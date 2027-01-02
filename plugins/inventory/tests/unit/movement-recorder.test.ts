@@ -7,10 +7,12 @@ import {
   StockItemNotFoundError,
   StockTransactionRequiredError,
 } from '../../domain/errors';
+import { wholeCounts } from '../fakes/bucket-counts';
 import { NOTHING_ASKED } from '../fakes/count-books';
 import type { MovementDraft, RecordedMovement } from '../../domain/ports/movement-recorder.port';
 
 const scope = { businessId: toBusinessId('7') };
+const COUNTS = 6;
 const NOW = new Date('2026-12-28T10:00:00.000Z');
 const received: MovementDraft = {
   item: { storeId: '5', variantId: '42', name: 'Kaftan', sku: 'KAF-1' },
@@ -36,6 +38,7 @@ function recorderOver({ inTransaction = true, hasItem = true, isCounted = true, 
     basis: NOTHING_ASKED,
     items: {
       has: () => Promise.resolve(hasItem),
+      countsOf: () => Promise.resolve(wholeCounts(COUNTS)),
       changeDamaged: (_scope, { variantId }, change) => {
         writes.push(['damaged', variantId, change]);
         return Promise.resolve();
@@ -100,7 +103,10 @@ describe('recording a stock movement', () => {
 
     await recorder.record(scope, received);
 
-    const movement: RecordedMovement = { ...received, isAlreadyPaid: false, id: '99', productId: '8', recordedAt: NOW };
+    const movement: RecordedMovement = {
+      ...received,
+      ...{ isAlreadyPaid: false, shelfCounts: COUNTS, id: '99', productId: '8', recordedAt: NOW },
+    };
     expect(writes).toEqual([
       ['shelf', '42', 3],
       ['place', '42', '5', 3],
@@ -157,6 +163,8 @@ describe('recording a stock movement', () => {
     ['correction', {}, true],
     ['received', {}, false],
     ['theft_or_loss', {}, false],
+    ['entry_corrected', {}, false],
+    ['entry_corrected', { quantity: 0, direction: 'none' }, false],
     ['return_restocked', {}, false],
   ] as const)('remembers that "%s" says what is on the shelf: %j, %s', async (reason, change, isCount) => {
     const { recorder, writes } = recorderOver();
@@ -166,6 +174,21 @@ describe('recording a stock movement', () => {
     expect(writes.filter((write) => (write as unknown[])[0] === 'counted')).toEqual(
       isCount ? [['counted', '42', { locationId: '5' }]] : [],
     );
+  });
+
+  it.each([
+    ['units received at a price', {}, COUNTS],
+    ['units received without a price', { unitCost: null }, COUNTS],
+    ['a first count of 0', { quantity: 0, direction: 'none' }, null],
+    ['units counted', { reason: 'stock_count' }, null],
+    ['units of a return', { reason: 'return_restocked' }, null],
+    ['a corrected entry', { reason: 'entry_corrected' }, null],
+  ] as const)('keeps how often the shelf was counted before %s: %j, %s', async (_case, change, shelfCounts) => {
+    const { recorder, writes } = recorderOver();
+
+    await recorder.record(scope, { ...received, ...change });
+
+    expect(writes).toContainEqual(['journal', expect.objectContaining({ shelfCounts })]);
   });
 
   it('keeps the moment its caller gives two movements of one act', async () => {
@@ -213,6 +236,7 @@ describe('recording a stock movement', () => {
   it.each([
     ['goods that left', { reason: 'order_dispatched', direction: 'out' }],
     ['goods that came back undispatched', { reason: 'dispatch_cancelled' }],
+    ['a corrected purchase', { reason: 'entry_corrected', direction: 'none', quantity: 0 }],
     ['units a carrier lost', { reason: 'parcel_lost', bucket: 'carrier', direction: 'out' }],
   ] as const)('journals %s of a variant that is no longer counted, without a count', async (_case, change) => {
     const { recorder, writes } = recorderOver({ isCounted: false });
@@ -227,6 +251,12 @@ describe('recording a stock movement', () => {
     ['a variant that has no inventory in that store', { hasItem: false }, {}, StockItemNotFoundError],
     ['a variant that is no longer counted', { isCounted: false }, {}, StockItemNotFoundError],
     ['damaged goods of one', { isCounted: false }, { reason: 'damaged', bucket: 'damaged' }, StockItemNotFoundError],
+    [
+      'corrected units of one',
+      { isCounted: false },
+      { reason: 'entry_corrected', direction: 'out' },
+      StockItemNotFoundError,
+    ],
     ['units that name no location', {}, { links: {} }, MovementPlaceRequiredError],
     [
       'a count that names no location',

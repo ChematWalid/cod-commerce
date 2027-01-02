@@ -84,6 +84,7 @@ export {
 export { ErrorText } from './components/error-text';
 export { CountText, NameText, OrderTextLink } from './components/inline-texts';
 export { TextAreaField } from './components/text-area-field';
+export { keepFocusIn } from './model/keep-focus-in';
 export { useIsShown } from './hooks/use-is-shown';
 export { useRequestKey } from './hooks/use-request-key';
 export { useSay } from './hooks/use-say';
@@ -92,6 +93,7 @@ export { useSettled } from './hooks/use-settled';
 export { type ChangeUrl, type UrlState, useUrlState } from './hooks/use-url-state';
 export { ChoiceGroup } from './components/choice-group';
 export { TabBar } from './components/tab-bar';
+export { ActionButton } from './components/action-button';
 export { SwitchRow } from './components/switch-row';
 export { TapButton } from './components/tap-button';
 export { Fact } from './components/fact';
