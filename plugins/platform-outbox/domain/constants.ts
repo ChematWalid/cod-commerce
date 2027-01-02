@@ -71,7 +71,7 @@ export const OUTBOX_SWEEP_BATCH_SIZE = 500;
 export const OUTBOX_SWEEP_BUDGET_MS = 40_000;
 
 /** A delivery of a removed consumer ends once nobody has written its row for this long (D6360). */
-export const REMOVED_CONSUMER_QUIET_MS = DAY_MS;
+export const REMOVED_CONSUMER_QUIET_MS = 2 * DAY_MS;
 /** How long one run keeps ending them: the sweeper's task has 60 s and the sweep before it takes up to 40. */
 export const REMOVED_CONSUMER_BUDGET_MS = 10_000;
 export const REMOVED_CONSUMER_ERROR = 'consumer unknown';

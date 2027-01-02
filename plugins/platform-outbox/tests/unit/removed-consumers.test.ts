@@ -5,12 +5,18 @@ import { RemovedConsumers } from '../../application/removed-consumers';
 import { OUTBOX_SWEEP_BATCH_SIZE, REMOVED_CONSUMER_BUDGET_MS, REMOVED_CONSUMER_QUIET_MS } from '../../domain/constants';
 
 const NOW = new Date('2027-01-02T10:00:00.000Z');
-const A_DAY_AGO = new Date('2027-01-01T10:00:00.000Z');
+const DAY_MS = 86_400_000;
+const TWO_DAYS_AGO = new Date('2026-12-31T10:00:00.000Z');
 type Finish = OutboxStorePort['finishDelivery'];
 
 function removedOver(rows: number, finish: Finish = () => Promise.resolve(true), names = ['capi']) {
   const open = Array.from({ length: rows }, (_, index) => ({
-    ...{ createdAt: A_DAY_AGO, outboxId: String(index + 1), consumer: 'gone', businessId: index % 2 === 0 ? '1' : '2' },
+    ...{
+      createdAt: TWO_DAYS_AGO,
+      outboxId: String(index + 1),
+      consumer: 'gone',
+      businessId: index % 2 === 0 ? '1' : '2',
+    },
   }));
   const asked: RemovedConsumerQuery[] = [];
   const ends: string[] = [];
@@ -57,9 +63,12 @@ describe('the events of a consumer that no longer exists', () => {
 
     // Assert
     expect(result).toEqual({ ended: 2 });
-    expect(world.asked).toMatchObject([{ known: ['capi'], untouchedSince: A_DAY_AGO }]);
+    expect(world.asked).toMatchObject([{ known: ['capi'], untouchedSince: TWO_DAYS_AGO }]);
     expect(world.ends).toEqual(['1:1', '2:2']);
-    expect(outcomes[0]).toEqual([{ status: 'failed', lastError: 'consumer unknown', untouchedSince: A_DAY_AGO }, NOW]);
+    expect(outcomes[0]).toEqual([
+      { status: 'failed', lastError: 'consumer unknown', untouchedSince: TWO_DAYS_AGO },
+      NOW,
+    ]);
     expect(world.counted).toEqual(['unknown:failed', 'unknown:failed']);
     expect(world.logs[0]).toEqual({
       ...{ event: 'outbox.delivery.consumer_unknown', businessId: '1', outboxId: '1', consumer: 'gone' },
@@ -124,13 +133,16 @@ describe('the events of a consumer that no longer exists', () => {
     expect(asked).toEqual([]);
   });
 
-  it.each(Object.entries(QUEUES))('wait longer than all the waits between the tries of %s together', (_name, spec) => {
-    // Act
-    const waits = Array.from({ length: spec.attempts - 1 }, (_, index) =>
-      spec.backoff.type === 'fixed' ? spec.backoff.delayMs : spec.backoff.delayMs * 2 ** index,
-    );
+  it.each(Object.entries(QUEUES))(
+    'wait at least a day longer than all the waits between the tries of %s together',
+    (_name, spec) => {
+      // Act
+      const waits = Array.from({ length: spec.attempts - 1 }, (_, index) =>
+        spec.backoff.type === 'fixed' ? spec.backoff.delayMs : spec.backoff.delayMs * 2 ** index,
+      );
 
-    // Assert
-    expect(waits.reduce((sum, wait) => sum + wait, 0)).toBeLessThan(REMOVED_CONSUMER_QUIET_MS);
-  });
+      // Assert
+      expect(REMOVED_CONSUMER_QUIET_MS - waits.reduce((sum, wait) => sum + wait, 0)).toBeGreaterThanOrEqual(DAY_MS);
+    },
+  );
 });

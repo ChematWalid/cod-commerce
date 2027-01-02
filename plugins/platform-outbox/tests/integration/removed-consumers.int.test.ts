@@ -51,12 +51,12 @@ describe('the events of a consumer removed in a deploy', () => {
     await server.destroy();
   });
 
-  it('end as failed after a day without a write, once, and are counted as unknown', async () => {
+  it('end as failed after two days without a write, once, and are counted as unknown', async () => {
     // Arrange
     const [queued, pending] = [await seed(GONE), await seed(GONE, 'a', 'pending')];
 
     // Act
-    const runs = [await end(23), await end(25), await end(26)];
+    const runs = [await end(47), await end(49), await end(50)];
 
     // Assert
     expect(runs).toEqual([{ ended: 0 }, { ended: 2 }, { ended: 0 }]);
@@ -78,9 +78,9 @@ describe('the events of a consumer removed in a deploy', () => {
     await store.recordAttempt(scope, key, hoursLater(20));
 
     // Act
-    const swept = await end(25);
+    const swept = await end(49);
     const outcome = { status: 'failed', lastError: null, untouchedSince: hoursLater(1) } as const;
-    const endedAfterTheScan = await store.finishDelivery(scope, key, outcome, hoursLater(25));
+    const endedAfterTheScan = await store.finishDelivery(scope, key, outcome, hoursLater(49));
 
     // Assert
     expect(swept).toEqual({ ended: 0 });
@@ -93,7 +93,7 @@ describe('the events of a consumer removed in a deploy', () => {
     const [known, parked] = [await seed(KNOWN), await seed(GONE, 'a', 'parked')];
 
     // Act
-    const swept = await end(48);
+    const swept = await end(72);
 
     // Assert
     expect(swept).toEqual({ ended: 0 });
@@ -112,7 +112,7 @@ describe('the events of a consumer removed in a deploy', () => {
 
     // Act
     const byB = await server.app.get<OutboxStorePort>(OUTBOX_STORE).finishDelivery(foreign, key, outcome, T);
-    const swept = await end(25);
+    const swept = await end(49);
 
     // Assert
     expect(byB).toBe(false);
