@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 
-FOUND_ORDER_SCREEN_COUNT=32
+FOUND_ORDER_SCREEN_COUNT=36
 FOUND_ORDER_BUYER='Mounir Belkacem'
 BY_HAND_NOTE='The company lost the box'
 
@@ -18,6 +18,17 @@ found_and_cancelled() {
   expect_status "cancel the order after never sent" 200
 }
 
+counted_since_setup() {
+  local divider divider_product
+  new_product 'Synthetic divider'
+  divider=$VARIANT_ID divider_product=$PRODUCT_ID
+  ALSO_VARIANT=$divider found_and_cancelled shelved 'Mounir Saidi' 'Synthetic bookend' 'Elogistia Tlemcen'
+  rest POST "$(adjust_path shelved)" '{"delta":-1,"reason":"stock_count"}' "$owner" "$demo" "$(new_key)"
+  expect_status "count the bookend without the unit that is still away" 200
+  rest DELETE "/catalog/products/$divider_product" - "$owner" "$demo"
+  expect_status "delete the other product of that parcel" 200
+}
+
 by_hand_setup() {
   found_and_cancelled byhand 'Mounir Boudiaf' 'Synthetic shelf' 'Elogistia Setif'
   rest DELETE "/catalog/products/$PRODUCT_ID" - "$owner" "$demo"
@@ -27,8 +38,8 @@ by_hand_setup() {
 found_order_screens() {
   local group=$1 tag
   mkdir -p "$work/found-order-shots"
-  printf '{"channelToken":"%s","owner":"%s","customer":"%s","orders":{"first":"%s","made":"%s","byHand":"%s"},"note":"%s"}' \
-    "$demo" "$OWNER" "${IDS[found_buyer]:-}" "${IDS[apart]}" "${IDS[made]:-}" "${IDS[byhand]:-}" "$BY_HAND_NOTE" \
+  printf '{"channelToken":"%s","owner":"%s","customer":"%s","orders":{"first":"%s","made":"%s","byHand":"%s","shelved":"%s"},"note":"%s"}' \
+    "$demo" "$OWNER" "${IDS[found_buyer]:-}" "${IDS[apart]}" "${IDS[made]:-}" "${IDS[byhand]:-}" "${IDS[shelved]:-}" "$BY_HAND_NOTE" \
     >"$work/found-order.json"
   for tag in "${DOUBT_TAGS[@]}"; do
     reset_limits
@@ -96,6 +107,28 @@ by_hand_api() {
   step "$f" "Its delivery account can be deleted now" DELETE "/delivery/carriers/$FOUND_ACCOUNT" - 204
 }
 
+shelved_body() { vars "{parcelId:'${DOUBT_PARCELS[shelved]}',answer:'handledByHand',areGoodsBack:true$1}"; }
+
+counted_since_api() {
+  local f="$out/api/parcel-by-hand-counted.md" counted
+  begin "$f" "POST /orders/:id/parcel-doubts/settle, a product counted since" "A product of the parcel was counted after its units were left out of the stock. Who says that the goods came back also says whether they were back at that count. \`countedAt\` names the count. Needs \`orders.parcels.settle-doubt\`."
+  as_owner
+  doubt_figures "$f" "Counted without the unit that was away" shelved 'Cancelled' 4 0
+  step "$f" "The parcel names the product and its last count" GET "$(doubts_path shelved)" - 200 \
+    "b[0].countedSince.length===1&&b[0].countedSince[0].variantId==='${VARIANTS[shelved]}'"
+  counted=$(js 'b[0].countedSince[0].countedAt' "$work/b")
+  step "$f" "Back, without that answer: 409 with the question" POST "$(settle_path shelved)" "$(shelved_body '')" 409 \
+    'b.code==="carriers.parcel-counted-since"&&b.countedSince.length===1'
+  step "$f" "About an older count: 409 too" POST "$(settle_path shelved)" \
+    "$(shelved_body ",wereBackAtCount:[{variantId:'${VARIANTS[shelved]}',countedAt:'2026-01-01T00:00:00.000Z',wasBack:true}]")" 409 \
+    'b.code==="carriers.parcel-counted-since"'
+  doubt_figures "$f" "Nothing was written" shelved 'Cancelled' 4 0
+  step "$f" "It came back after the count" POST "$(settle_path shelved)" \
+    "$(shelved_body ",wereBackAtCount:[{variantId:'${VARIANTS[shelved]}',countedAt:'$counted',wasBack:false}]")" 200 \
+    'b.outcome==="handledByHand"'
+  doubt_figures "$f" "Its unit is on the shelf again" shelved 'Cancelled' 5 0
+}
+
 found_order_cash_arrives() {
   local deadline=$((SECONDS + FIGURES_WAIT_SECONDS))
   rest POST "$(lost_path made)" "$(lost_body)" "$owner" "$demo"
@@ -134,9 +167,11 @@ found_order_customer_api() {
 found_order_evidence() {
   local shots
   found_and_cancelled apart "$FOUND_ORDER_BUYER" 'Synthetic bench' 'Elogistia Annaba'
+  counted_since_setup
   by_hand_setup
   found_order_screens before
   by_hand_api
+  counted_since_api
   found_order_api
   found_order_screens after
   found_order_customer_api

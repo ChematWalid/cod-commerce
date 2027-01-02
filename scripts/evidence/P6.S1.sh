@@ -16,7 +16,7 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S1 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=41
+TRANSCRIPT_COUNT=42
 ev_stack_env
 export S3_PUBLIC_ENDPOINT=http://127.0.0.1:$GARAGE_S3_HOST_PORT
 
@@ -108,9 +108,9 @@ Set by SQL, because a run can't wait for it:
 - one stock total, to reach the largest countable figure;
 - the last report of two parcels, $SILENT_FOR_DAYS days back in one statement, so that their carrier has been silent long enough;
 - the day some units went missing, $MISSING_FOR_DAYS days back;
-- the number a carrier found for three parcels, because the synthetic carrier can't be asked about a parcel by our reference.
+- the number a carrier found for four parcels, because the synthetic carrier can't be asked about a parcel by our reference.
 
-**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered and gives no answer for twelve. The other parcels go with a courier of the business, whose ends staff record.
+**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (\`P5.S7-carrier-stub.mjs\`), which reports three parcels delivered and gives no answer for thirteen. The other parcels go with a courier of the business, whose ends staff record.
 
 ## Operations
 
@@ -173,6 +173,7 @@ The order of a found parcel, \`screens/found-order-<screen>-{ar,en}-{desktop,mob
 | --- | --- |
 | \`notice\`, \`dialog\` | A cancelled order whose parcel the carrier has after all, and the question before an order is made for it |
 | \`by-hand-notice\`, \`by-hand-dialog\` | A parcel no order can follow, because its product was deleted: the way to deal with it by hand, and the question whether the goods came back |
+| \`by-hand-counted\` | The same dialog when a product was counted since: was it back at that count already? |
 | \`by-hand-history\` | The order's history afterwards: the answer, who gave it, when, and the note |
 | \`first\`, \`made\` | The first order and the order made for the parcel, each with the way to the other |
 | \`customer\` | The buyer's page once that parcel was paid for: how much of "Spent" came from it, and the way to its order |
