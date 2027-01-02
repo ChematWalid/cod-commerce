@@ -1,5 +1,5 @@
 import { costLinesSql, financeLinesSql } from '@cod/plugin-finance';
-import { goodsCostSql, stockLostSql } from '@cod/plugin-inventory';
+import { goodsCostSql, packagingCostSql, stockLostSql } from '@cod/plugin-inventory';
 import { soldGoodsSql } from '@cod/plugin-order-intake';
 import type { ProfitParameters } from '@cod/shared';
 
@@ -7,6 +7,7 @@ const SOURCES: readonly ((parameters: ProfitParameters) => string)[] = [
   soldGoodsSql,
   goodsCostSql,
   stockLostSql,
+  packagingCostSql,
   financeLinesSql,
   costLinesSql,
 ];

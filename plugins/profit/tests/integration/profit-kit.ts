@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { TenantTransaction } from '@cod/plugin-tenancy';
 import {
   BUSINESS_TIME_ZONE,
   dayOf,
@@ -12,7 +13,9 @@ import {
   type ProfitHealthView,
   type ReturnKind,
   type StockItemView,
+  toBusinessId,
 } from '@cod/shared';
+import { Channel, RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { BusinessFixture, StoreFixture, StoreRestAnswer } from '@cod/testing';
 import { beforeAll, expect } from 'vitest';
 import { financeApiKit } from '../../../finance/tests/integration/finance-api-kit';
@@ -55,6 +58,7 @@ export const groupIn = ({ groups }: Pnl, key: ProfitGroup) => groups.find((group
 type FinanceApiKit = ReturnType<typeof financeApiKit>;
 
 export interface ProfitKit extends FinanceApiKit {
+  readonly inSnapshot: <T>(statement: string, parameters?: readonly unknown[]) => Promise<T>;
   readonly askReport: (query?: Query) => Promise<StoreRestAnswer>;
   readonly askHealth: (query?: Query) => Promise<StoreRestAnswer>;
   readonly askChanges: (query?: Query) => Promise<StoreRestAnswer>;
@@ -65,6 +69,7 @@ export interface ProfitKit extends FinanceApiKit {
   readonly sold: (order: SoldOrder) => Promise<string>;
   readonly sentOf: (orderId: string, variantId: string, units: number, unitCost: number) => Promise<unknown>;
   readonly cameBack: (orderId: string, back: CameBack) => Promise<void>;
+  readonly packedIn: (orderId: string, boxPrice: number | null) => Promise<void>;
   readonly madeProduct: (title: string) => Promise<string>;
   readonly counted: (variantId: string, price?: number) => Promise<string>;
   readonly editPrice: (itemId: string, price: number) => Promise<void>;
@@ -173,6 +178,20 @@ export function profitKit(snowflakeWorkerId: number): ProfitKit {
     );
   };
 
+  const packedIn = async (orderId: string, boxPrice: number | null): Promise<void> => {
+    const boxId = kit.newId();
+    await kit.sql(
+      `INSERT INTO packaging (id, "businessId", "storeId", name)
+         SELECT $2, "businessId", "storeId", 'Box' FROM cod_order WHERE id = $1`,
+      [orderId, boxId],
+    );
+    await kit.sql(
+      `INSERT INTO packaging_use (id, "businessId", "storeId", "codOrderId", "packagingId", "isWanted", "unitCost")
+         SELECT $2, "businessId", "storeId", id, $2, true, $3::int FROM cod_order WHERE id = $1`,
+      [orderId, boxId, boxPrice],
+    );
+  };
+
   const stock = async (path: string, body: object): Promise<unknown> => {
     const headers = { 'Content-Type': 'application/json', [IDEMPOTENCY_KEY_HEADER]: randomUUID() };
     const answer = await kit.store().restRaw('POST', path, new TextEncoder().encode(JSON.stringify(body)), headers);
@@ -205,6 +224,18 @@ export function profitKit(snowflakeWorkerId: number): ProfitKit {
     return answer.body as ProfitChangesView;
   };
 
-  const reads = { askReport, askHealth, askChanges, report, health, changes };
-  return { ...kit, ...reads, placed, sold, sentOf, cameBack, madeProduct, counted, editPrice, firstVariant, stolen };
+  const inSnapshot = async <T>(statement: string, parameters: readonly unknown[] = []): Promise<T> => {
+    const ctx = await kit.app().get(RequestContextService).create({ apiType: 'admin' });
+    const connection = kit.app().get(TransactionalConnection);
+    return kit
+      .app()
+      .get(TenantTransaction)
+      .snapshot(ctx, { businessId: toBusinessId(kit.a().businessId) }, (tx) =>
+        connection.getRepository(tx, Channel).query<T>(statement, [...parameters]),
+      );
+  };
+
+  const reads = { inSnapshot, askReport, askHealth, askChanges, report, health, changes };
+  const orderRows = { placed, sold, sentOf, cameBack, packedIn };
+  return { ...kit, ...reads, ...orderRows, madeProduct, counted, editPrice, firstVariant, stolen };
 }

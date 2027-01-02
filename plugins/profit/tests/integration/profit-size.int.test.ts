@@ -4,6 +4,7 @@ import { CHANGE_COUNT_SQL } from '../../infrastructure/profit-changes.sql';
 import { REPORT_ROWS_SQL } from '../../infrastructure/report-rows.sql';
 import {
   BIG_TABLES,
+  BOX,
   CARRIER_FEE,
   COMPENSATION,
   copyOrder,
@@ -16,7 +17,7 @@ import {
 import { DELIVERY, GOODS, profitKit } from './profit-kit';
 
 const kit = profitKit(1014);
-const { a, b, cameBack, changes, placed, report, sql, store } = kit;
+const { a, b, cameBack, changes, inSnapshot, placed, report, sql, store } = kit;
 
 const [ORDERS, ORDERS_OF_B, UNIT_COST] = [30_000, 120_000, 700];
 const SLOWEST_MS = 3_000;
@@ -64,8 +65,9 @@ it('reports 30 000 orders with their costs and payouts, among 150 000 of two bus
   const pnl = await timed('the profit', () => report(RANGE));
   const { rows } = await timed('the changes', () => changes(RANGE));
 
-  const ofDelivered = delivered * (GOODS + DELIVERY - 2 * UNIT_COST - CARRIER_FEE - REFUND) - costsOf(delivered);
-  expect(pnl.netProfit.amount).toBe(ofDelivered + back * (COMPENSATION - RETURN_FEE));
+  const ofOneDelivered = GOODS + DELIVERY - 2 * UNIT_COST - BOX - CARRIER_FEE - REFUND;
+  const ofOneBack = COMPENSATION - RETURN_FEE;
+  expect(pnl.netProfit.amount).toBe(delivered * ofOneDelivered - costsOf(delivered) + back * ofOneBack);
   expect(pnl.deliveryRate).toEqual({ percent: 75, count: delivered, of: ORDERS });
   expect([rows, pnl.changedSince]).toEqual([[], 0]);
 }, 60_000);
@@ -74,7 +76,7 @@ it.each([
   ['the amounts', REPORT_ROWS_SQL],
   ['the count of changes', CHANGE_COUNT_SQL],
 ])('%s are read without going through the rows of every business', async (what, statement) => {
-  const plan = await sql<Record<'QUERY PLAN', string>>(`EXPLAIN (ANALYZE, COSTS OFF) ${statement}`, [
+  const plan = await inSnapshot<Record<'QUERY PLAN', string>[]>(`EXPLAIN (ANALYZE, COSTS OFF) ${statement}`, [
     ...[a().businessId, INSTANTS.from, INSTANTS.before, null],
   ]);
   const lines = plan.map((row) => row['QUERY PLAN']);

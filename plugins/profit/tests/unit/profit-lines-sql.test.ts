@@ -1,5 +1,5 @@
 import { costLinesSql, financeLinesSql } from '@cod/plugin-finance';
-import { goodsCostSql, stockLostSql } from '@cod/plugin-inventory';
+import { goodsCostSql, packagingCostSql, stockLostSql } from '@cod/plugin-inventory';
 import { soldGoodsSql } from '@cod/plugin-order-intake';
 import { describe, expect, it } from 'vitest';
 import { profitLinesSql } from '../../infrastructure/profit-lines.sql';
@@ -11,6 +11,7 @@ describe('the one list of amounts', () => {
     ['what buyers paid', soldGoodsSql],
     ['what the goods cost', goodsCostSql],
     ['stock lost or given away', stockLostSql],
+    ['packaging used for good', packagingCostSql],
     ['what carriers and buyers were paid or kept', financeLinesSql],
     ['what was spent', costLinesSql],
   ])('holds %s exactly once', (_, linesSql) => {

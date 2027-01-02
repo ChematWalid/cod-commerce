@@ -17,7 +17,7 @@ const PER_ORDER_COSTS = 10;
 const COST_RISES_ON = '2026-11-16';
 const DAYS_BEFORE_IT_RISES = 6;
 const [COST_BEFORE, COST_AFTER] = [5, 7];
-export const [CARRIER_FEE, RETURN_FEE, REFUND, COMPENSATION] = [450, 200, 300, 1_000];
+export const [CARRIER_FEE, RETURN_FEE, REFUND, COMPENSATION, BOX] = [450, 200, 300, 1_000, 20];
 
 export const costsOf = (orders: number): number => {
   const daily = DAYS_BEFORE_IT_RISES * COST_BEFORE + (DAYS_WITH_ORDERS - DAYS_BEFORE_IT_RISES) * COST_AFTER;
@@ -33,11 +33,11 @@ const COPIES = [
   { table: 'goods_back', ownIds: ['id', 'codOrderId', 'returnId'], from: 'codOrderId' },
 ] as const;
 
-const ROWS_PER_ORDER = ['parcel', 'parcel_end', 'carrier_collection_order', 'carrier_charge_entry', 'finance_due'];
+const ROWS_PER_ORDER = ['parcel', 'parcel_end', 'packaging_use', 'carrier_collection_order', 'carrier_charge_entry'];
 
 export const BIG_TABLES: readonly string[] = [
   ...COPIES.map(({ table }) => table),
-  ...[...ROWS_PER_ORDER, 'finance_due_entry'],
+  ...[...ROWS_PER_ORDER, 'finance_due', 'finance_due_entry'],
 ];
 export const SMALL_TABLES = ['carrier_collection', 'carrier_collection_difference', 'expense', 'expense_amount'];
 
@@ -74,11 +74,20 @@ const ENDS = `INSERT INTO parcel_end (id, "businessId", "storeId", "codOrderId",
   SELECT o.id, o."businessId", o."storeId", o.id, o.id, lower(o.status), ${ENDED_AT}, ${ENDED_AT}, 'carrier', 'in-transit'
   FROM ${ORDERS_OF_RANGE}`;
 
+const BOXES = `WITH box AS (
+    INSERT INTO packaging (id, "businessId", "storeId", name)
+    SELECT MIN(o.id), $1, o."storeId", 'Box' FROM ${ORDERS_OF_RANGE} GROUP BY o."storeId"
+    RETURNING id, "storeId"
+  )
+  INSERT INTO packaging_use (id, "businessId", "storeId", "codOrderId", "packagingId", "isWanted", "unitCost")
+  SELECT o.id, o."businessId", o."storeId", o.id, box.id, true, ${String(BOX)}
+  FROM cod_order o JOIN box ON box."storeId" = o."storeId" WHERE o."businessId" = $1`;
+
 const PAYOUTS = `WITH made AS (
     INSERT INTO carrier_collection (id, "businessId", "carrierAccountId", "walletId", "coveredAmount", charges,
-      "expectedAmount", "receivedAmount", difference, "orderCount", "isOpeningBalance", "createdAt")
+      "expectedAmount", "receivedAmount", difference, "orderCount", "isOpeningBalance", "occurredAt", "createdAt")
     SELECT MIN(o.id), $1, 1, 1, SUM(o.total), 0, SUM(o.total), SUM(o.total) - COUNT(*) * ${String(CARRIER_FEE)},
-      -COUNT(*) * ${String(CARRIER_FEE)}, COUNT(*), false, o."deliveredAt"
+      -COUNT(*) * ${String(CARRIER_FEE)}, COUNT(*), false, o."deliveredAt", o."deliveredAt"
     FROM ${ORDERS_OF_RANGE} AND o."deliveredAt" IS NOT NULL
     GROUP BY o."deliveredAt"
     RETURNING id, difference, "createdAt"
@@ -129,6 +138,7 @@ const COSTS = `WITH made AS (
     AS valid (place, day, amount)`;
 
 export async function moneyOfOrders(sql: Sql, { businessId, from, before }: SeededRange, firstCostId: number) {
-  for (const statement of [PARCELS, ENDS, PAYOUTS, RETURN_FEES, DUES]) await sql(statement, [businessId, from, before]);
+  for (const statement of [PARCELS, ENDS, BOXES, PAYOUTS, RETURN_FEES, DUES])
+    await sql(statement, [businessId, from, before]);
   await sql(COSTS, [businessId, firstCostId]);
 }

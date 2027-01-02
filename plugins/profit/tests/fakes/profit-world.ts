@@ -12,7 +12,7 @@ import { type GoodsEnd, orderGoodsRows, returnIdOf } from '../../../inventory/te
 import type { GivenRows } from '../../../order-intake/tests/integration/given-rows-kit';
 
 export const [ORDER, UNITS, UNIT_PRICE] = ['1', 3, 1_000];
-const [VARIANT, LINE] = ['7', 1];
+const [VARIANT, LINE, BOX_COST] = ['7', 1, 50];
 
 export type Mutable<T> = {
   -readonly [K in keyof T]: T[K] extends readonly (infer U)[] | undefined ? Mutable<U>[] : T[K];
@@ -91,6 +91,7 @@ const toldRows = ({ ends, acceptancesSaidAt, returns }: ProfitWorld): GivenRows 
     settledAt === undefined ? [] : [{ ...IN_STORE, returnId: returnIdOf(ORDER, index), settledAt }],
   ),
   inventory_movement: [],
+  packaging_use: [{ ...IN_STORE, codOrderId: ORDER, isWanted: true, unitCost: BOX_COST }],
 });
 
 export const profitRows = (world: ProfitWorld): GivenRows =>

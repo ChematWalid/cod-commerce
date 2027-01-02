@@ -1,13 +1,10 @@
-import { TenantTransaction } from '@cod/plugin-tenancy';
-import { toBusinessId } from '@cod/shared';
-import { Channel, RequestContextService, TransactionalConnection } from '@vendure/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { costsKit, dayFromToday } from '../../../finance/tests/integration/costs-kit';
 import { endedParcelsKit } from '../../../finance/tests/integration/ended-parcels-kit';
 import { AROUND_NOW, DECEMBER, DELIVERY, GOODS, groupIn, profitKit } from './profit-kit';
 
 const kit = profitKit(1003);
-const { a, b, cameBack, health, placed, report, stolen, store } = kit;
+const { a, b, cameBack, health, inSnapshot, packedIn, placed, report, stolen, store } = kit;
 const { hearReturn, parcelOf } = endedParcelsKit(kit);
 
 const BACK_AT = '2026-05-13T10:00:00Z';
@@ -55,6 +52,29 @@ describe('the amounts of the profit report', () => {
       missingCount: 1,
     });
     expect(pnl.series.map(({ net }) => net)).toEqual([0, 0, 5_620, -200]);
+  });
+
+  it('hold the box a buyer got, and are incomplete, with a reason to read, when its price is unknown', async () => {
+    const [known, unknown] = ['2026-03-10', '2026-03-12'];
+    for (const [day, boxPrice] of [
+      [known, 50],
+      [unknown, null],
+    ] as const) {
+      const set = deliveredAt(`${day}T10:00:00Z`);
+      await packedIn(await placed(a(), { at: '2026-03-01T10:00:00Z', unitCost: 2_000, set }), boxPrice);
+    }
+
+    const [priced, unpriced] = [await onDay(known), await onDay(unknown)];
+
+    const boxesIn = (pnl: typeof priced) =>
+      groupIn(pnl, 'goods')?.parts.find(({ line }) => line === 'packaging-used')?.amount;
+    expect([boxesIn(priced), boxesIn(unpriced)]).toEqual([-50, 0]);
+    expect(priced).toMatchObject({
+      perDelivered: { state: 'known', amount: GOODS + DELIVERY - 4_000 - 50 },
+      missingCount: 0,
+    });
+    expect(unpriced).toMatchObject({ perDelivered: { state: 'incomplete' }, missingCount: 1 });
+    expect((await health({ from: unknown, to: unknown })).items).toEqual([{ key: 'buy-prices', count: 1 }]);
   });
 
   it('are a loss without a percentage when units were stolen and nothing was sold', async () => {
@@ -188,21 +208,13 @@ describe('the rates of the profit report', () => {
 
 describe('the transaction a report reads in', () => {
   it('shows one moment and refuses a write', async () => {
-    const ctx = await kit.app().get(RequestContextService).create({ apiType: 'admin' });
-    const scope = { businessId: toBusinessId(a().businessId) };
-    const inSnapshot = (statement: string): Promise<unknown> =>
-      kit
-        .app()
-        .get(TenantTransaction)
-        .snapshot(ctx, scope, (tx) => {
-          const connection = kit.app().get(TransactionalConnection);
-          return connection.getRepository(tx, Channel).query(statement);
-        });
-
     expect(
-      await inSnapshot(`SELECT current_setting('transaction_isolation') AS isolation,
-        current_setting('transaction_read_only') AS "readOnly", current_setting('app.business_id') AS business`),
-    ).toEqual([{ isolation: 'repeatable read', readOnly: 'on', business: a().businessId }]);
+      await inSnapshot(
+        `SELECT current_setting('transaction_isolation') AS isolation,
+        current_setting('transaction_read_only') AS "readOnly", current_setting('app.business_id') AS business,
+        current_setting('jit') AS compiles`,
+      ),
+    ).toEqual([{ isolation: 'repeatable read', readOnly: 'on', business: a().businessId, compiles: 'off' }]);
     await expect(inSnapshot('UPDATE cod_order SET total = 0')).rejects.toThrow('read-only transaction');
   });
 });

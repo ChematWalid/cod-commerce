@@ -48,7 +48,7 @@ export function packagingKit(kit: ReturnType<typeof orderStockKit>, stock: Retur
     const rows = await kit.sql<Record<string, unknown>>(`SELECT * FROM (${COST_SQL}) cost WHERE "codOrderId" = $4`, [
       ...[businessId, from, before, codOrderId],
     ]);
-    return rows.map(({ day, amount, isUnknown, returnId }) => ({ day, amount, isUnknown, returnId }));
+    return rows.map(({ day, amount, isUnknown, returnId }) => ({ day, amount: Number(amount), isUnknown, returnId }));
   };
   const amountsOf = async (order: ConfirmedOrder) => (await costsOf(order)).map(({ amount }) => amount);
 

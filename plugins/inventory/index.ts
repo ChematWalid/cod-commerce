@@ -11,7 +11,7 @@ export { missingUnitsSql } from './infrastructure/profit/missing-units.sql';
 export { neverFoundSql } from './infrastructure/profit/never-found.sql';
 export { stockChangesSql } from './infrastructure/profit/stock-changes.sql';
 export { stockLostSql } from './infrastructure/profit/stock-lost.sql';
-export { packagingCostSql, type ProfitParameters } from './infrastructure/packaging/packaging-cost.sql';
+export { packagingCostSql } from './infrastructure/packaging/packaging-cost.sql';
 export { StockItemLookup } from './infrastructure/stock-item.lookup';
 export {
   MISSING_PAGE_TEST_ID as INVENTORY_MISSING_PAGE_TEST_ID,
