@@ -7,7 +7,6 @@ import type {
   OrderCommentStore,
 } from '../../domain/ports/order-comment-store.port';
 import type {
-  MergedOrderLookup,
   NewOrderEvent,
   OrderEventQuery,
   OrderEventRow,
@@ -21,7 +20,7 @@ interface Kept<T> {
 }
 
 /** The comment and timeline stores in memory, per business, with administrator 7 as every comment's author. */
-export class InMemoryNotes implements OrderCommentStore, OrderEventStore, ActingAdministratorPort, MergedOrderLookup {
+export class InMemoryNotes implements OrderCommentStore, OrderEventStore, ActingAdministratorPort {
   readonly comments: Kept<OrderCommentRow>[] = [];
   readonly events: Kept<OrderEventRow>[] = [];
   private lastId = 5000;
@@ -80,14 +79,6 @@ export class InMemoryNotes implements OrderCommentStore, OrderEventStore, Acting
       .filter((row) => storeIds.includes(row.storeId) && (kind === undefined || row.kind === kind))
       .sort((left, right) => left.occurredAt.getTime() - right.occurredAt.getTime());
     return Promise.resolve(rows.slice(-limit));
-  }
-
-  isMergedAway(scope: TenantScope, codOrderId: string): Promise<boolean> {
-    const linked = this.events.some(
-      ({ businessId, row }) =>
-        businessId === scope.businessId && row.codOrderId === codOrderId && row.payload?.['mergedInto'] !== undefined,
-    );
-    return Promise.resolve(linked);
   }
 
   private nextId(): string {

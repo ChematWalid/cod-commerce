@@ -17,14 +17,6 @@ export class OrderMergeNotPendingError extends DomainError {
   }
 }
 
-/** The order was merged into another: restoring it would sell its goods twice (D4810, 409). */
-export class OrderMergeRestoreRefusedError extends DomainError {
-  readonly code = ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED;
-  constructor() {
-    super('This order was merged into another and cannot be restored');
-  }
-}
-
 /** Both carts summed go over the quote bounds (D2429, 422); nothing was written. */
 export class OrderMergeTooLargeError extends DomainError {
   readonly code = ORDER_OPS_ERROR_CODES.ORDER_MERGE_TOO_LARGE;

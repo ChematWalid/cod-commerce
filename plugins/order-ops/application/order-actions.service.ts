@@ -12,7 +12,6 @@ import {
   toSnowflake,
 } from '@cod/shared';
 import { BLOCK_CANCEL, type CancelMode, STAFF_CANCEL } from '../domain/cancel-policy';
-import { OrderMergeRestoreRefusedError } from '../domain/merge/errors';
 import { editEntryOf } from '../domain/changed-fields';
 import {
   IllegalTransitionError,
@@ -25,7 +24,7 @@ import {
 import type { CancelReasonStore } from '../domain/ports/cancel-reason-store.port';
 import type { CustomStatusStore } from '../domain/ports/custom-status-store.port';
 import type { ActingAdministratorPort } from '../domain/ports/order-comment-store.port';
-import type { MergedOrderLookup, OrderTimelineWriter } from '../domain/ports/order-event-store.port';
+import type { OrderTimelineWriter } from '../domain/ports/order-event-store.port';
 import {
   type ActionOrder,
   type ActionOrderReader,
@@ -39,7 +38,6 @@ import {
 } from '../domain/ports/order-actions.port';
 import type { OrderSettingsStore } from '../domain/ports/order-settings-store.port';
 import type { PreConfirmWarning } from '../domain/pre-confirm';
-import { assertMayBeRestored } from '../domain/restore-bar';
 import { transitionStep } from '../domain/transitions';
 import { type ActionCaller, callerOrderOf } from './action-caller';
 import { blockCancelPolicyOf, cancelDetailsOf } from './cancel-details';
@@ -80,7 +78,6 @@ export interface OrderActionsPorts {
   readonly timeline: OrderTimelineWriter;
   /** The administrator behind the request, named on an edit's timeline row. */
   readonly administrator: ActingAdministratorPort;
-  readonly merges: MergedOrderLookup;
 }
 
 /** An order after an action, as the lists show it (ADR 0003: the public id, never Vendure's). */
@@ -224,10 +221,6 @@ export class OrderActionsService {
     const order = await this.orderOf(caller, id);
     if (order.status === 'Pending') return this.resultOf(caller, id);
     if (order.status !== from) throw new IllegalTransitionError(order.status, 'Pending');
-    if (from === 'Cancelled' && (await this.ports.merges.isMergedAway(caller.scope, order.id))) {
-      throw new OrderMergeRestoreRefusedError();
-    }
-    if (from === 'Cancelled') assertMayBeRestored(order);
     await this.move(caller.scope, order, 'Pending', { details: {}, changed: ['status'] });
     return this.resultOf(caller, id);
   }
