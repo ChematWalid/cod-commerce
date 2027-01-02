@@ -11,13 +11,16 @@ const PARTITION = 'inventory_movement_p202701';
 const COLUMNS = '("businessId", "storeId", "correctsMovementId") WHERE "correctsMovementId" IS NOT NULL';
 const LOOKUP = partitionsWithoutIndexSql({ table: TABLE, index: INDEX });
 
+const REFUSAL = 'Cannot revert StockEntryCorrections1800500000000';
+
 const onOneLine = (sql: string): string => sql.replaceAll(/\s+/g, ' ').replaceAll('( ', '(').replaceAll(' )', ')');
 const CREATED = onOneLine(INVENTORY_MOVEMENT_SCHEMA.createSql);
 
-function runnerThatListens() {
+function runnerThatListens({ holdsCorrections = false } = {}) {
   const statements: string[] = [];
   const query = (sql: string) => {
     statements.push(sql);
+    if (holdsCorrections && sql.includes(REFUSAL)) return Promise.reject(new Error(REFUSAL));
     return Promise.resolve(sql === LOOKUP ? [{ name: PARTITION }] : []);
   };
   return { statements, runner: { query } as unknown as QueryRunner };
@@ -67,12 +70,35 @@ describe('the migrations of corrected stock entries', () => {
 
     expect(statements).toEqual([
       `DROP INDEX "${INDEX}"`,
+      expect.stringContaining(REFUSAL),
       `ALTER TABLE "${TABLE}" DROP CONSTRAINT "CHK_inventory_movement_corrects"`,
       expect.stringMatching(/'found_after_count', 'never_sent_after_count'\)\) NOT VALID$/),
       expect.stringMatching(
         /DROP COLUMN "correctedUnits".*DROP COLUMN "correctsMovementId".*DROP COLUMN "shelfCounts"/,
       ),
     ]);
-    expect(statements[2]).not.toContain('entry_corrected');
+    expect(statements[3]).not.toContain('entry_corrected');
+  });
+
+  it('refuse to go back while an entry was corrected, before they change a check or a column', async () => {
+    const { statements, runner } = runnerThatListens({ holdsCorrections: true });
+
+    await expect(new StockEntryCorrections1800500000000().down(runner)).rejects.toThrow(REFUSAL);
+
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toContain(`FROM "${TABLE}" WHERE "reason" = 'entry_corrected'`);
+  });
+
+  it('can be applied again after a refusal, which leaves only the index gone', async () => {
+    const { statements, runner } = runnerThatListens({ holdsCorrections: true });
+    const checked = new StockEntryCorrectionsChecked1800500000001();
+    await checked.down(runner);
+    await expect(new StockEntryCorrections1800500000000().down(runner)).rejects.toThrow(REFUSAL);
+    statements.length = 0;
+
+    await checked.up(runner);
+
+    expect(statements).toContain(`DROP INDEX IF EXISTS "${INDEX}"`);
+    expect(statements).toContain(`CREATE INDEX "${INDEX}" ON ONLY "${TABLE}" ${COLUMNS}`);
   });
 });

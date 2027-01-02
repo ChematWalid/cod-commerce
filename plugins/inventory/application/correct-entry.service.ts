@@ -15,11 +15,14 @@ export interface CorrectEntryPorts extends Pick<StockDeskPorts, 'requests' | 'pl
   readonly entries: StockEntries;
   readonly recorder: Pick<MovementRecorder, 'record'>;
   readonly writer: Pick<StockItemWriter, 'adjusted'>;
+  readonly now: () => Date;
 }
 
 export interface UnitsThatCame {
   readonly units: number;
 }
+
+const laterOf = (one: Date, other: Date): Date => (one > other ? one : other);
 
 export class CorrectEntryService {
   constructor(private readonly ports: CorrectEntryPorts) {}
@@ -56,6 +59,7 @@ export class CorrectEntryService {
       links: { locationId },
       corrects: { movementId, recordedAt, units: correctedUnits, isAlreadyPaid },
       actorId: caller.actorId,
+      recordedAt: laterOf(this.ports.now(), recordedAt),
     });
     await this.ports.writer.adjusted(caller, { variantId, name }, movement.reason);
   }

@@ -96,7 +96,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   {
     provide: CorrectEntryService,
     useFactory: (...[{ requests, shelf, places }, items, entries, recorder, writer]: CorrectEntryDependencies) =>
-      new CorrectEntryService({ requests, shelf, places, items, entries, recorder, writer }),
+      new CorrectEntryService({ requests, shelf, places, items, entries, recorder, writer, now: () => new Date() }),
     inject: [STOCK_DESK_PORTS, InventoryItemRepository, StockEntriesQuery, MovementRecorder, StockItemWriter],
   },
   {

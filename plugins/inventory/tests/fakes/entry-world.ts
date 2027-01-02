@@ -5,6 +5,7 @@ import { wholeCounts } from './bucket-counts';
 import { CALLER, StockWorld } from './stock-world';
 
 export class EntryWorld extends StockWorld {
+  now = new Date(0);
   private readonly entries: StockEntries = {
     find: (_store, { id }) => {
       const entry = this.movements.find((movement) => movement.id === id && movement.reason === 'received');
@@ -22,6 +23,7 @@ export class EntryWorld extends StockWorld {
     entries: this.entries,
     recorder: this.movementRecorder,
     writer: this.writer,
+    now: () => this.now,
   });
   private requestCount = 0;
 

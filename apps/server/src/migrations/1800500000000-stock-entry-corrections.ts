@@ -15,6 +15,11 @@ export class StockEntryCorrections1800500000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM "inventory_movement" WHERE "reason" = 'entry_corrected') THEN
+        RAISE EXCEPTION 'Cannot revert StockEntryCorrections1800500000000: which stock entries were corrected, and by how much, would be lost';
+      END IF;
+    END $$`);
     await queryRunner.query(`ALTER TABLE "inventory_movement" DROP CONSTRAINT "CHK_inventory_movement_corrects"`);
     await this.allow(queryRunner, REASONS_BEFORE);
     await queryRunner.query(

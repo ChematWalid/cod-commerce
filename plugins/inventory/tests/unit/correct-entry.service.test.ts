@@ -44,6 +44,17 @@ describe('correcting a stock entry', () => {
     expect([onHand(), world.activities.length]).toEqual([12, 2]);
   });
 
+  it.each([
+    ['its own time', '1970-01-01T00:00:05.000Z', '1970-01-01T00:00:05.000Z'],
+    ['the time of the entry when its clock is behind', '1969-12-31T23:59:57.000Z', '1970-01-01T00:00:00.000Z'],
+  ])('is recorded at %s', async (_case, now, recordedAt) => {
+    world.now = new Date(now);
+
+    await world.correct(ENTRY_ID, 10);
+
+    expect(world.movements.at(-1)?.recordedAt.toISOString()).toBe(recordedAt);
+  });
+
   it('corrects a product that was deleted since', async () => {
     world.remove(variantId);
 
