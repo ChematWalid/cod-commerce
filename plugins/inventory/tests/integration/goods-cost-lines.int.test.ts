@@ -118,6 +118,16 @@ describe('what the goods of real orders cost', { timeout: TEST_TIMEOUT_MS }, () 
     ]);
   });
 
+  it('of a lost parcel whose goods are on no record is unknown, in profit as for the compensation', async () => {
+    const { variantId } = await kit.counted('Lost without a record');
+    const { order, parcelId } = await kit.sentAndHeard(variantId, 2);
+    await lost(order, parcelId);
+    await kit.sql('DELETE FROM goods_move WHERE "codOrderId" = $1', [order.codOrderId]);
+    await kit.sql('DELETE FROM goods_out WHERE "codOrderId" = $1', [order.codOrderId]);
+
+    expect([await costOf(order), await kit.costsOf(order)]).toEqual([[['goods-lost', 0]], []]);
+  });
+
   it('is the same when the shelf was counted again before the parcel was lost', async () => {
     const { variantId, itemId } = await kit.counted('Cancelled, counted, then lost');
     const { order, parcelId } = await cancelledWhileSent(variantId);

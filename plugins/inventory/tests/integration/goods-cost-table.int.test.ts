@@ -202,6 +202,7 @@ describe('what the goods of orders cost, from their rows', { timeout: TEST_TIMEO
     ['kept', order({ costs: { [SHIRT]: null } })],
     ['kept without a record of what left', order({ hasNoGoodsOut: true })],
     ['lost', order({ end: 'lost', costs: { [SHIRT]: null } })],
+    ['lost without any record of them', order({ end: 'lost', hasNoMoves: true, hasNoGoodsOut: true })],
     ['damaged', { ...unsold({ damaged: 2 }), costs: { [SHIRT]: null } }],
   ])('goods %s whose price nobody knows cost 0, and say so', async (_case, one) => {
     expect((await rowsOf(one)).map(({ amount, isUnknown }) => [amount, isUnknown])).toEqual([['0', true]]);

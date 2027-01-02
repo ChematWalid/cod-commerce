@@ -3,7 +3,9 @@ import type { GivenRows } from '../../../order-intake/tests/integration/given-ro
 
 export const [BUSINESS, OTHER_BUSINESS, STORE] = ['1', '9', '2'];
 export const ENDED_AT = '2026-12-10T10:00:00.000Z';
+export const MARKED_AT = '2026-12-12T10:00:00.000Z';
 export const PROCESSED_AT = '2026-12-20T10:00:00.000Z';
+export const OTHER_STORE = '3';
 export const [FROM, BEFORE] = ['2026-12-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z'];
 
 export interface GoodsLine {
@@ -44,22 +46,25 @@ export interface GoodsOrder {
   readonly isCancelled?: boolean;
   readonly hasNoFulfilment?: boolean;
   readonly hasNoGoodsOut?: boolean;
+  readonly hasNoMoves?: boolean;
+  readonly storeId?: string;
+  readonly endedAt?: string;
+  readonly cash?: Readonly<Partial<Record<'total' | 'exchangeCredit' | 'returnedCash', number>>>;
   readonly filledAt?: string;
   readonly returns?: readonly GoodsReturn[];
 }
 
-const ENDS: Readonly<Record<GoodsEnd, object>> = {
-  delivered: { status: 'Delivered', deliveredAt: ENDED_AT },
-  'marked-delivered': { status: 'Delivered' },
-  away: { status: 'Shipped' },
-  returned: { status: 'Returned', returnedAt: ENDED_AT },
-  lost: { status: 'Returned', lostAt: ENDED_AT, endId: '77' },
+const ENDS: Readonly<Record<GoodsEnd, (at: string) => object>> = {
+  delivered: (deliveredAt) => ({ status: 'Delivered', deliveredAt }),
+  'marked-delivered': () => ({ status: 'Delivered' }),
+  away: () => ({ status: 'Shipped' }),
+  returned: (returnedAt) => ({ status: 'Returned', returnedAt }),
+  lost: (lostAt) => ({ status: 'Returned', lostAt, endId: '77' }),
 };
 
 const PACK_VARIANT = '99';
 const itemIdOf = (orderId: string, line: number): string => `${orderId}0${String(line)}`;
 const packedIdOf = (itemId: string): string => `${itemId}7`;
-/** The line, from 1, that an item id of these rows stands for. */
 export const lineOfItem = (itemId: string): number => Number(itemId.slice(-1));
 
 const variantsIn = ({ lines }: GoodsOrder): string[] => [...new Set(lines.map(({ variantId }) => variantId))];
@@ -89,6 +94,7 @@ const packedOf = ({ order, id, scope }: Numbered) =>
 
 const movesOf = ({ order, id: codOrderId, scope }: Numbered) =>
   order.lines.flatMap(({ variantId, quantity }, index) => {
+    if (order.hasNoMoves === true) return [];
     const [fulfilmentId, unitCost] = [codOrderId, order.costs[variantId] ?? null];
     const move = { ...scope, codOrderId, variantId, fulfilmentId, unitCost, isCounted: true };
     const sale = { ...move, movementId: `${codOrderId}1${String(index)}`, units: quantity };
@@ -107,7 +113,6 @@ const outOf = ({ order, id: codOrderId, scope }: Numbered) =>
         outQty: order.isCancelled === true ? 0 : unitsOf(order, variantId),
       }));
 
-/** The id of the return at `index` of an order of these rows. */
 export const returnIdOf = (orderId: string, index = 0): string => `${orderId}5${String(index + 1)}`;
 const returnsOf = ({ order, id: codOrderId, scope }: Numbered) =>
   (order.returns ?? []).map((came, index) => ({
@@ -136,19 +141,20 @@ const backOf = ({ came, row, codOrderId }: NumberedReturn) =>
     ...{ writtenOffQty: writtenOff, reversedAt: came.reversedAt ?? null },
   }));
 
-/** Every table the cost of goods is read from, for `orders` numbered from 1. */
 export function orderGoodsRows(orders: readonly GoodsOrder[], businessId: string = BUSINESS): GivenRows {
-  const scope = { businessId, storeId: STORE };
-  const numbered = orders.map((order, index): Numbered => ({ order, id: String(index + 1), scope }));
+  const numbered = orders.map((order, index): Numbered => {
+    const scope = { businessId, storeId: order.storeId ?? STORE };
+    return { order, id: String(index + 1), scope };
+  });
   const returns = numbered.flatMap(returnsOf);
   return {
-    cod_order: numbered.map(({ order, id }) => ({
-      ...{ ...scope, ...ENDS[order.end], id, statusSince: ENDED_AT },
+    cod_order: numbered.map(({ order, id, scope }) => ({
+      ...{ ...scope, ...ENDS[order.end](order.endedAt ?? ENDED_AT), id, statusSince: MARKED_AT, ...order.cash },
       ...(order.isCancelled === true ? { status: 'Cancelled' } : {}),
     })),
     cod_order_item: numbered.flatMap(itemsOf),
     cod_order_item_component: numbered.flatMap(packedOf),
-    parcel: numbered.map(({ order, id }) => ({
+    parcel: numbered.map(({ order, id, scope }) => ({
       ...{ ...scope, id, codOrderId: id, state: 'dispatched' },
       fulfilmentId: order.hasNoFulfilment === true ? null : id,
     })),
@@ -160,6 +166,5 @@ export function orderGoodsRows(orders: readonly GoodsOrder[], businessId: string
   };
 }
 
-/** The rows of two businesses in the same tables. */
 export const together = (ours: GivenRows, theirs: GivenRows): GivenRows =>
   Object.fromEntries(Object.entries(ours).map(([table, rows]) => [table, [...rows, ...(theirs[table] ?? [])]]));

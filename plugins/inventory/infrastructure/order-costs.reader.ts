@@ -27,7 +27,7 @@ const LOST_SQL = `
   SELECT lost."codOrderId"::text AS "codOrderId", lost."variantId"::text AS "variantId", lost.units AS "lostQty",
     lost."lostEndId"::text AS "lostEndId", lost."isCounted", lost."unitCost"
   FROM (${lostUnitsSql({ business: '$1' })}) lost
-  WHERE lost."codOrderId" = ANY($2::bigint[])
+  WHERE lost."codOrderId" = ANY($2::bigint[]) AND lost.units > 0
   ORDER BY lost."codOrderId", lost."variantId"`;
 
 const NOTHING_LOST = { lostQty: 0, lostEndId: null } as const;
