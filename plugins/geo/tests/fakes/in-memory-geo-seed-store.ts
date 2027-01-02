@@ -9,6 +9,6 @@ export class InMemoryGeoSeedStore implements GeoSeedStore {
   upsert(seed: GeoSeed): Promise<GeoSeedCounts> {
     for (const province of seed.provinces) this.provinces.set(province.code, province);
     for (const town of seed.towns) this.towns.set(town.codeOns, town);
-    return Promise.resolve({ provinces: seed.provinces.length, towns: seed.towns.length });
+    return Promise.resolve({ provinces: seed.provinces.length, towns: seed.towns.length, switchedOff: 0 });
   }
 }

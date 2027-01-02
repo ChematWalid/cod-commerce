@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
-import type { EntityManager, ObjectLiteral } from 'typeorm';
+import { type EntityManager, In, Not, type ObjectLiteral } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { GEO_SEED_CHUNK_SIZE } from '../domain/constants';
 import type { GeoSeed, GeoSeedCounts } from '../domain/geo-seed';
@@ -25,7 +25,7 @@ const PROVINCES: UpsertTarget<GeoProvinceEntity> = {
 const TOWNS: UpsertTarget<GeoTownEntity> = {
   entity: GeoTownEntity,
   key: 'codeOns',
-  updated: ['provinceCode', 'name', 'arabicName', 'names', 'isStopdesk', 'isHomeDelivery'],
+  updated: ['provinceCode', 'name', 'arabicName', 'names', 'isStopdesk', 'isHomeDelivery', 'isActive'],
 };
 
 /**
@@ -43,9 +43,16 @@ export class TypeOrmGeoSeedStore implements GeoSeedStore {
         await upsertRows(manager, PROVINCES, rows);
       }
       for (const rows of chunksOf(seed.towns, GEO_SEED_CHUNK_SIZE)) {
-        await upsertRows(manager, TOWNS, rows);
+        await upsertRows(
+          manager,
+          TOWNS,
+          rows.map((town) => ({ ...town, isActive: true })),
+        );
       }
-      return { provinces: seed.provinces.length, towns: seed.towns.length };
+      const kept = seed.towns.map(({ codeOns }) => codeOns);
+      const former = { codeOns: Not(In(kept)), isActive: true };
+      const { affected } = await manager.update(GeoTownEntity, former, { isActive: false });
+      return { provinces: seed.provinces.length, towns: seed.towns.length, switchedOff: affected ?? 0 };
     });
   }
 }

@@ -4,13 +4,14 @@
 // kept in part, as the carrier says it; any other has no history yet.
 // A create for a buyer whose first name is Mounir gets a 504, which says nothing about the parcel.
 //
-//   node P5.S7-carrier-stub.mjs <port> <geo-seed.json>
+//   node P5.S7-carrier-stub.mjs <port> <geo-seed.json> <wilayas.json>
 /* global process, URL, Buffer */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
-const [port, geoFile] = process.argv.slice(2);
-const geo = JSON.parse(readFileSync(geoFile, 'utf8'));
+const [port, ...files] = process.argv.slice(2);
+const [geo, wilayaNames] = files.map((file) => JSON.parse(readFileSync(file, 'utf8')));
+geo.provinces = Object.entries(wilayaNames).map(([code, { fr }]) => ({ code, name: fr }));
 const parcels = new Map();
 const STATUSES_OF = {
   Nour: ['Ramassée', 'En transit', 'Livrée'],

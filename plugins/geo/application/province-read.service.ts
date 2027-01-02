@@ -88,6 +88,10 @@ export class ProvinceReadService implements TownDirectory {
     return province?.towns?.find((town) => town.codeOns === codeOns);
   }
 
+  async townNamed(codeOns: number): Promise<Town | undefined> {
+    return (await this.catalogOnce()).townNamed(codeOns);
+  }
+
   /**
    * The served store of the query. The signed `x-store-id` header must be present and name the same store; a missing
    * or different one is refused like an unknown store (D3135), so a signature never reads a store it does not name.

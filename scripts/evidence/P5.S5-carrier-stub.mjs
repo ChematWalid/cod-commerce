@@ -3,13 +3,14 @@
 // P5.S4-carrier-http.cjs puts first in the path and ignores it. The token decides: `synthetic-token` works, any other
 // is refused.
 //
-//   node P5.S5-carrier-stub.mjs <port> <geo-seed.json>
+//   node P5.S5-carrier-stub.mjs <port> <geo-seed.json> <wilayas.json>
 /* global process, URL, Buffer */
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
-const [port, geoFile] = process.argv.slice(2);
-const geo = JSON.parse(readFileSync(geoFile, 'utf8'));
+const [port, ...files] = process.argv.slice(2);
+const [geo, wilayaNames] = files.map((file) => JSON.parse(readFileSync(file, 'utf8')));
+geo.provinces = Object.entries(wilayaNames).map(([code, { fr }]) => ({ code, name: fr }));
 const TOKEN = 'synthetic-token';
 /** Three wilayas, so a price sync fits in one run. */
 const WILAYAS = [9, 16, 31];

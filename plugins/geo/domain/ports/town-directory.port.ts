@@ -12,4 +12,6 @@ export interface TownDirectory {
    * (D3125); `undefined` for an unknown code or a commune of another wilaya.
    */
   townOf(provinceCode: WilayaCode, codeOns: number): Promise<Town | undefined>;
+  /** The commune `codeOns` to name on an order, also one that moved to another wilaya or is no longer offered. */
+  townNamed(codeOns: number): Promise<Town | undefined>;
 }

@@ -20,10 +20,13 @@ export class GeoSeedService {
     private readonly logger: GeoLogger,
   ) {}
 
-  /** Upserts every wilaya and commune of the seed; rows that left the seed stay. */
+  /** Upserts every wilaya and commune of the seed; a commune that left the seed stays, switched off. */
   async converge(): Promise<GeoSeedReport> {
     const report = await this.store.upsert(this.seed);
-    this.logger.info(`Geo seed: ${String(report.provinces)} wilayas and ${String(report.towns)} communes converged`);
+    this.logger.info(
+      `Geo seed: ${String(report.provinces)} wilayas and ${String(report.towns)} communes converged, ` +
+        `${String(report.switchedOff)} communes switched off`,
+    );
     return report;
   }
 }

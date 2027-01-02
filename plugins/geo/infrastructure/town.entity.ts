@@ -36,4 +36,7 @@ export class GeoTownEntity {
 
   @Column({ type: 'boolean' })
   isHomeDelivery!: boolean;
+
+  @Column({ type: 'boolean', default: true })
+  isActive!: boolean;
 }

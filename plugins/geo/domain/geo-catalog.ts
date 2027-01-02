@@ -1,5 +1,5 @@
 import type { Province, Town, WilayaCode } from '@cod/shared';
-import type { GeoSeed, ProvinceSeed, TownSeed } from './geo-seed';
+import type { GeoReference, ProvinceSeed, TownSeed } from './geo-seed';
 import type { TownAvailability } from './ports/town-availability.port';
 
 /** A commune in the API shape: its `id` is its stringified ONS code. */
@@ -18,8 +18,9 @@ const byOns = (left: TownSeed, right: TownSeed): number => left.codeOns - right.
 export class GeoCatalog {
   private readonly provinces: readonly Province[];
   private readonly detailed: ReadonlyMap<WilayaCode, Province>;
+  private readonly named: ReadonlyMap<number, Town>;
 
-  constructor(reference: GeoSeed) {
+  constructor(reference: GeoReference) {
     const sorted = [...reference.provinces].sort(byCode);
     const towns = [...reference.towns].sort(byOns);
     this.provinces = sorted.map(toProvince);
@@ -29,6 +30,7 @@ export class GeoCatalog {
         { ...toProvince(province), towns: towns.filter((town) => town.provinceCode === province.code).map(toTown) },
       ]),
     );
+    this.named = new Map([...reference.formerTowns, ...towns].map((town) => [town.codeOns, toTown(town)]));
   }
 
   /** Every wilaya, ordered by code, without communes. */
@@ -39,6 +41,11 @@ export class GeoCatalog {
   /** The wilaya with its communes, or `undefined` when the reference data does not hold it. */
   withTowns(code: WilayaCode): Province | undefined {
     return this.detailed.get(code);
+  }
+
+  /** The commune of an ONS code wherever it is today, also one no longer offered. */
+  townNamed(codeOns: number): Town | undefined {
+    return this.named.get(codeOns);
   }
 }
 

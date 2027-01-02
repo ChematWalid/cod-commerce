@@ -149,7 +149,7 @@ export class OrderDetailService {
     const found = isMasked
       ? undefined
       : (await this.ports.ban.standingsOf(scope, [buyer.phoneE164])).get(buyer.phoneE164);
-    const communeName = await this.ports.communes.nameOf(buyer.wilayaCode, buyer.communeOns);
+    const communeName = await this.ports.communes.nameOf(buyer.communeOns);
     return {
       buyer: buyerViewOf(buyer, isMasked, communeName),
       standing:
