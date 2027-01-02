@@ -430,3 +430,203 @@ msgstr "Ad spend was recorded or corrected"
 #. js-lingui-explicit-id
 msgid "profit.change-rate-changed"
 msgstr "An exchange rate was set or changed"
+
+#. js-lingui-explicit-id
+msgid "profit.products-title"
+msgstr "Profit per product"
+
+#. js-lingui-explicit-id
+msgid "profit.wilayas-title"
+msgstr "Profit per wilaya"
+
+#. js-lingui-explicit-id
+msgid "profit.ads-title"
+msgstr "Profit per ad"
+
+#. js-lingui-explicit-id
+msgid "profit.see-products"
+msgstr "Profit per product"
+
+#. js-lingui-explicit-id
+msgid "profit.see-report"
+msgstr "See the report"
+
+#. js-lingui-explicit-id
+msgid "profit.see-wilayas"
+msgstr "Wilayas"
+
+#. js-lingui-explicit-id
+msgid "profit.see-ads"
+msgstr "Ads"
+
+#. js-lingui-explicit-id
+msgid "profit.link-of"
+msgstr "{label}: {name}"
+
+#. js-lingui-explicit-id
+msgid "profit.product-not-found"
+msgstr "This product is not among yours. Choose another one."
+
+#. js-lingui-explicit-id
+msgid "profit.sort"
+msgstr "Sort by"
+
+#. js-lingui-explicit-id
+msgid "profit.sort-collected"
+msgstr "Most collected"
+
+#. js-lingui-explicit-id
+msgid "profit.sort-profit"
+msgstr "Most profit"
+
+#. js-lingui-explicit-id
+msgid "profit.sort-lowest-rate"
+msgstr "Lowest delivery rate"
+
+#. js-lingui-explicit-id
+msgid "profit.show"
+msgstr "Show"
+
+#. js-lingui-explicit-id
+msgid "profit.all-products"
+msgstr "All products"
+
+#. js-lingui-explicit-id
+msgid "profit.losing"
+msgstr "Losing money"
+
+#. js-lingui-explicit-id
+msgid "profit.spread"
+msgstr "Spread shared costs"
+
+#. js-lingui-explicit-id
+msgid "profit.spread-note"
+msgstr "Shares rent, salaries and other costs tied to no product over your products: the more a product collected, the more it bears. Costs of one store go to the products sold in that store only."
+
+#. js-lingui-explicit-id
+msgid "profit.needs-buy-prices"
+msgstr "Profit, costs and the break-even show only with the permission “{permission}”."
+
+#. js-lingui-explicit-id
+msgid "profit.incomplete-profits"
+msgstr "“Incomplete” means that a buy price is missing and counts as 0, so the real profit is lower."
+
+#. js-lingui-explicit-id
+msgid "profit.unknown-product"
+msgstr "Unknown product, from older orders"
+
+#. js-lingui-explicit-id
+msgid "profit.no-products"
+msgstr "Nothing was sold or spent on a product on these days. Choose other days."
+
+#. js-lingui-explicit-id
+msgid "profit.none-losing"
+msgstr "No product lost money on these days."
+
+#. js-lingui-explicit-id
+msgid "profit.col-product"
+msgstr "Product"
+
+#. js-lingui-explicit-id
+msgid "profit.col-profit"
+msgstr "Profit"
+
+#. js-lingui-explicit-id
+msgid "profit.tied-to-none"
+msgstr "Tied to no product"
+
+#. js-lingui-explicit-id
+msgid "profit.tied-to-none-note"
+msgstr "Rent, salaries and other costs of your business or of a store, ads recorded without a product, and the part of an exchange’s credit that paid for delivery."
+
+#. js-lingui-explicit-id
+msgid "profit.tied-to-none-spread"
+msgstr "What is left once shared costs are spread: costs that no sold product could bear, and the part of an exchange’s credit that paid for delivery."
+
+#. js-lingui-explicit-id
+msgid "profit.tied-to-none-collected"
+msgstr "Money that belongs to no single product, such as the part of an exchange’s credit that paid for delivery."
+
+#. js-lingui-explicit-id
+msgid "profit.adds-up"
+msgstr "All your products and this together make what the report says."
+
+#. js-lingui-explicit-id
+msgid "profit.choose-product"
+msgstr "Choose a product"
+
+#. js-lingui-explicit-id
+msgid "profit.choose-product-note"
+msgstr "These are the products of the days and the store above."
+
+#. js-lingui-explicit-id
+msgid "profit.choose-another"
+msgstr "Choose another product"
+
+#. js-lingui-explicit-id
+msgid "profit.col-wilaya"
+msgstr "Wilaya"
+
+#. js-lingui-explicit-id
+msgid "profit.before-ads"
+msgstr "Profit before ads"
+
+#. js-lingui-explicit-id
+msgid "profit.per-delivered-before-ads"
+msgstr "Per delivered order, before ads"
+
+#. js-lingui-explicit-id
+msgid "profit.no-wilayas"
+msgstr "No order of this product on these days. Choose other days."
+
+#. js-lingui-explicit-id
+msgid "profit.without-order"
+msgstr "Tied to no order"
+
+#. js-lingui-explicit-id
+msgid "profit.without-order-before-ads"
+msgstr "Costs recorded for this product itself, and its stock that was lost, damaged or given away. They belong to no wilaya. All wilayas and this together make the product’s profit before ads."
+
+#. js-lingui-explicit-id
+msgid "profit.without-order-note"
+msgstr "Costs recorded for this product itself, its stock that was lost, damaged or given away, and ads recorded for it without saying which ad. All ads and this together make the product’s profit."
+
+#. js-lingui-explicit-id
+msgid "profit.not-from-an-ad"
+msgstr "Not from an ad"
+
+#. js-lingui-explicit-id
+msgid "profit.no-spend"
+msgstr "No spend recorded"
+
+#. js-lingui-explicit-id
+msgid "profit.cost-per-order"
+msgstr "{amount} per order"
+
+#. js-lingui-explicit-id
+msgid "profit.col-ad"
+msgstr "Ad"
+
+#. js-lingui-explicit-id
+msgid "profit.col-orders"
+msgstr "Orders placed"
+
+#. js-lingui-explicit-id
+msgid "profit.col-ad-cost"
+msgstr "Ad cost"
+
+#. js-lingui-explicit-id
+msgid "profit.after-ads"
+msgstr "Profit after ads"
+
+#. js-lingui-explicit-id
+msgid "profit.no-ads"
+msgstr "No order of this product and no ad spend on these days. Choose other days."
+
+#. js-lingui-explicit-id
+msgid "profit.break-even"
+msgstr "Break-even cost per order"
+
+#. js-lingui-explicit-id
+msgid "profit.break-even-note"
+msgstr "The most one order may cost you in ads before this product loses money."

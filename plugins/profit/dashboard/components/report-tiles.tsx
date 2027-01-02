@@ -1,21 +1,17 @@
-import { FigureTile, Money, SignedMoney } from '@cod/plugin-merchant-shell/shell-api';
+import { FigureTile, Money } from '@cod/plugin-merchant-shell/shell-api';
 import type { PerDelivered, Pnl, Rate } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { PROFIT_TILES_TEST_ID } from '../constants';
-import { PER_DELIVERED_IDS } from '../model/report-view';
-import { Percent, PROFIT_OR_LOSS } from './flow';
+import { Percent } from './flow';
+import { PerDeliveredText } from './row-figures';
 
 function ProfitPerDelivered({ per }: { readonly per: PerDelivered }): ReactNode {
   const { i18n } = useLingui();
   const note = per.state === 'incomplete' ? i18n._('profit.incomplete-note') : undefined;
   return (
     <FigureTile labelId="profit.per-delivered" note={note}>
-      {per.state === 'known' ? (
-        <SignedMoney amount={per.amount} words={PROFIT_OR_LOSS} />
-      ) : (
-        i18n._(PER_DELIVERED_IDS[per.state])
-      )}
+      <PerDeliveredText per={per} />
     </FigureTile>
   );
 }

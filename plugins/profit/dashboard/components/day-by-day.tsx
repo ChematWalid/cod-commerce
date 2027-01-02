@@ -14,11 +14,10 @@ import {
   stepsOf,
 } from '../model/day-chart';
 import { flowTextOf } from '../model/report-view';
-import { PROFIT_OR_LOSS } from './flow';
+import { BELOW_ZERO, PROFIT_OR_LOSS } from './flow';
 
 const COSTS_DASH = '8 5';
 const LTR = { direction: 'ltr' } as const;
-const COSTS_WORDS = { plus: '', minus: 'profit.below-zero-by', none: '' } as const;
 
 interface StepsProps {
   readonly steps: readonly ChartStep[];
@@ -140,7 +139,7 @@ function StepRow({ step }: { readonly step: ChartStep }): ReactNode {
         <Money amount={step.collected} />
       </TableCell>
       <TableCell className="text-end">
-        <SignedMoney amount={step.costs} words={COSTS_WORDS} />
+        <SignedMoney amount={step.costs} words={BELOW_ZERO} />
       </TableCell>
       <TableCell className="text-end">
         <SignedMoney amount={step.net} words={PROFIT_OR_LOSS} />

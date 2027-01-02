@@ -13,6 +13,7 @@ export class ProfitApiError extends Error {
 const CODE_IDS: Readonly<Record<string, string>> = {
   [FINANCE_ERROR_CODES.INVALID_INPUT]: 'profit.days-invalid',
   [FINANCE_ERROR_CODES.STORE_NOT_FOUND]: 'profit.store-not-found',
+  [FINANCE_ERROR_CODES.PRODUCT_NOT_FOUND]: 'profit.product-not-found',
 };
 
 const codeOf = (error: unknown): string => (error instanceof ProfitApiError ? (error.code ?? '') : '');

@@ -1,5 +1,13 @@
 import { type StoreScope, storeQuery, useStorePages } from '@cod/plugin-merchant-shell/shell-api';
-import { type Pnl, PROFIT_ROUTES, type ProfitChangesView, type ProfitHealthView } from '@cod/shared';
+import {
+  type AdProfitsView,
+  type Pnl,
+  type ProductProfitsView,
+  PROFIT_ROUTES,
+  type ProfitChangesView,
+  type ProfitHealthView,
+  type WilayaProfitsView,
+} from '@cod/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { profitRequest } from './api';
 import { PROFIT_QUERY_KEY } from './constants';
@@ -21,6 +29,17 @@ export const useProfitChanges = (scope: StoreScope | null, params: ReportParams)
   useStorePages<ProfitChangesView>({
     ...{ scope, queryKey: PROFIT_QUERY_KEY, request: profitRequest, path: PROFIT_ROUTES.changes, params },
   });
+
+export const useProductProfits = (scope: StoreScope | null, params: ReportParams) =>
+  useStorePages<ProductProfitsView>({
+    ...{ scope, queryKey: PROFIT_QUERY_KEY, request: profitRequest, path: PROFIT_ROUTES.products, params },
+  });
+
+export const useWilayaProfits = (scope: StoreScope | null, product: string, params: ReportParams) =>
+  useQuery(readOf<WilayaProfitsView>(scope, PROFIT_ROUTES.wilayas.replace(':id', product), params));
+
+export const useAdProfits = (scope: StoreScope | null, product: string, params: ReportParams) =>
+  useQuery(readOf<AdProfitsView>(scope, PROFIT_ROUTES.ads.replace(':id', product), params));
 
 export function useRefreshProfit(): () => Promise<void> {
   const client = useQueryClient();

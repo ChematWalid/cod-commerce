@@ -20,4 +20,5 @@ export function Percent({ percent }: { readonly percent: number }): ReactNode {
   );
 }
 
+export const BELOW_ZERO = { plus: '', minus: 'profit.below-zero-by', none: '' } as const;
 export const PROFIT_OR_LOSS = { plus: '', minus: 'profit.loss', none: '' } as const;

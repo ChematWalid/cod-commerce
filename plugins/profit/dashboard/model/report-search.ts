@@ -25,16 +25,19 @@ export interface ReportSearch {
   readonly store?: string;
 }
 
-const READERS: UrlReaders<ReportSearch> = {
+export const urlId = urlMatching(/^[1-9]\d{0,18}$/);
+
+export const RANGE_READERS: UrlReaders<ReportSearch> = {
   days: urlOneOf(DAYS_CHOICES),
   from: urlDay,
   to: urlDay,
-  store: urlMatching(/^[1-9]\d{0,18}$/),
+  store: urlId,
 };
 
-export const parseReportSearch = (raw: Readonly<Record<string, unknown>>): ReportSearch => readUrlState(READERS, raw);
+export const parseReportSearch = (raw: Readonly<Record<string, unknown>>): ReportSearch =>
+  readUrlState(RANGE_READERS, raw);
 
-export const withReportChange = (search: ReportSearch, change: Partial<ReportSearch>): ReportSearch => ({
+export const withReportChange = <S extends ReportSearch>(search: S, change: Partial<S>): S => ({
   ...search,
   ...change,
 });

@@ -7,14 +7,9 @@ import { profitRequest } from '../api';
 import { REPORT_ELEMENT_ID } from '../constants';
 import { errorIdOf } from '../model/errors';
 import { useRefreshProfit } from '../queries';
+import { keepFocusOn } from './keep-focus';
 
 const NONE: FixedCostsView = { none: true };
-
-const keepFocusOnPage = (): void => {
-  requestAnimationFrame(() => {
-    if (document.activeElement === document.body) document.getElementById(REPORT_ELEMENT_ID)?.focus();
-  });
-};
 
 export function useNoFixedCosts(scope: StoreScope | null) {
   const { i18n } = useLingui();
@@ -31,7 +26,10 @@ export function useNoFixedCosts(scope: StoreScope | null) {
         profitRequest<FixedCostsView>(FINANCE_ROUTES.fixedCosts, { method: 'PUT', body: NONE }),
       ),
     ...ends,
-    onSettled: () => void refresh().then(keepFocusOnPage),
+    onSettled: () =>
+      void refresh().then(() => {
+        keepFocusOn(REPORT_ELEMENT_ID);
+      }),
   });
   const tell = (): void => {
     if (!saving.isPending) saving.mutate();

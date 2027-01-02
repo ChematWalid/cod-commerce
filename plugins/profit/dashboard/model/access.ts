@@ -6,6 +6,7 @@ const KEYS_OF = {
   opensAdSpend: [K.viewAdSpend],
   opensRefunds: [K.viewRefunds],
   opensOrders: ['orders.view'],
+  seesBuyPrices: [K.viewBuyPrices],
   addsBuyPrices: ['inventory.stock.view', 'inventory.buy-prices', 'inventory.buy-prices.edit'],
   opensMissingUnits: ['inventory.missing.view'],
 } as const satisfies Record<string, readonly PermissionKey[]>;
