@@ -126,4 +126,13 @@ describe('a product', () => {
 
     expect(refusalOf(await askProducts({ ...DECEMBER, cursor: 'bm90IG9uZQ' }))).toEqual([422, 'finance.invalid-input']);
   });
+
+  it('is refused a cursor made for another sort', async () => {
+    await store().asOwner(a());
+    const { nextCursor: cursor } = await products({ ...DECEMBER, limit: '1', sort: 'profit' });
+    const asked = { ...DECEMBER, limit: '1', cursor: String(cursor) };
+
+    expect(refusalOf(await askProducts({ ...asked, sort: 'collected' }))).toEqual([422, 'finance.invalid-input']);
+    expect((await askProducts({ ...asked, sort: 'profit' })).status).toBe(200);
+  });
 });
