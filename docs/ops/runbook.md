@@ -526,6 +526,12 @@ The correction of a stock entry waits for its purchase: until `finance-stock-pur
 fails with `finance.stock-purchase-not-posted`, 8 tries in about 2 minutes. When it is given up, put the delivery of the
 purchase back first, then that of the correction.
 
+A purchase that ended `parked`, or whose event is older than 6 days, can't be put back, so its corrections can't be posted
+either. Leave all these deliveries as they are. Instead, have what the units that really came cost (their number after the
+last correction, at the price of the entry) entered by hand as money spent from the default wallet, which would have paid.
+Nothing when none came. A later correction of the same entry fails too: enter its difference by hand as well. Note it in
+the incident log. Nothing is counted twice, since neither delivery can post any more.
+
 `finance_events_total{source,outcome}` counts every attempt: `failed` includes attempts that succeed later, so the alert
 reads the outbox's own count of deliveries given up. `finance_ledger_entries_total{type}`, `finance_collections_total{outcome}`
 and `finance_due_entries_total{kind,entry}` count entries after their commit.
@@ -540,7 +546,7 @@ was open; the merchant sees the new figures) and `.parcel-end-unknown`, `finance
 
 | Alert | What it means | Do |
 |---|---|---|
-| `FinanceEventsFailing` (notify) | `consumer` gave up on an event in the last hour, after all its attempts. A money entry of one business may be missing, and will not come by itself. A malformed event is `OutboxDeliveriesParked`. | 1. Find the event in the worker logs: `Outbox delivery <outbox id>:<consumer> of business <business id> failed (<code>)`, or `failed: attempts exhausted` when the worker died in the attempt, is always written when a delivery is given up. Search `finance.event.failed` with that `outboxId` for the cause: `source`, `topic`, `aggregateId` and the error class (`failure`), once per failed attempt. That second line is missing when the attempt failed outside finance's own code: the worker died, the database could not be reached before it began, or the commit failed after it. Then read `lastError` of the delivery (step 3 of [Put a failed delivery back](#put-a-failed-delivery-back)). 2. Fix the cause. 3. [Put the delivery back](#put-a-failed-delivery-back) before the event is 6 days old. This is safe: what was already written is not written again. 4. Check that the delivery ended `done`. Never type the entry by hand in a wallet: the event sent again would then count the money twice. |
+| `FinanceEventsFailing` (notify) | `consumer` gave up on an event in the last hour, after all its attempts. A money entry of one business may be missing, and will not come by itself. A malformed event is `OutboxDeliveriesParked`. | 1. Find the event in the worker logs: `Outbox delivery <outbox id>:<consumer> of business <business id> failed (<code>)`, or `failed: attempts exhausted` when the worker died in the attempt, is always written when a delivery is given up. Search `finance.event.failed` with that `outboxId` for the cause: `source`, `topic`, `aggregateId` and the error class (`failure`), once per failed attempt. That second line is missing when the attempt failed outside finance's own code: the worker died, the database could not be reached before it began, or the commit failed after it. Then read `lastError` of the delivery (step 3 of [Put a failed delivery back](#put-a-failed-delivery-back)). 2. Fix the cause. 3. [Put the delivery back](#put-a-failed-delivery-back) before the event is 6 days old. This is safe: what was already written is not written again. 4. Check that the delivery ended `done`. Never type the entry by hand in a wallet while its delivery can be put back: the event sent again would then count the money twice. For a stock purchase that can't be put back any more, see the correction of a stock entry above. |
 
 ## Stock counts differ
 

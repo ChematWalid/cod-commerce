@@ -6,7 +6,7 @@ import {
   type LedgerTotalView,
   type TenantScope,
 } from '@cod/shared';
-import { WalletNotFoundError } from '../../domain/errors';
+import { LedgerGroupMissingError, WalletNotFoundError } from '../../domain/errors';
 import { newestOf, pageOf, type PagePosition, type PageWindow } from '../../domain/page';
 import type { LedgerFilter, LedgerRow } from '../../domain/ports/ledger-reads.port';
 import {
@@ -72,8 +72,11 @@ export class LedgerListService {
     if (ids.length === 0) return rows.map(rowView);
     const times = await this.ports.reads.purchaseTimes(scope, [...new Set(ids)]);
     return rows.map((row) => {
-      const purchasedAt = times.get(correctedPurchaseOf(row) ?? '');
-      return { ...rowView(row), ...(purchasedAt && { correctsPurchaseOf: purchasedAt.toISOString() }) };
+      const purchaseId = correctedPurchaseOf(row);
+      if (purchaseId === null) return rowView(row);
+      const purchasedAt = times.get(purchaseId);
+      if (purchasedAt === undefined) throw new LedgerGroupMissingError();
+      return { ...rowView(row), correctsPurchaseOf: purchasedAt.toISOString() };
     });
   }
 
