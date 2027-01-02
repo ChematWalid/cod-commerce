@@ -120,8 +120,11 @@ export interface StockRequests {
   claim(caller: StockCaller, request: StockRequest): Promise<ClaimedKey>;
 }
 
+export type ShipmentsAsked = readonly [scope: TenantScope, storeIds: readonly string[], variantIds: readonly string[]];
+
 export interface OpenShipments {
-  ofVariants(caller: StockCaller, variantIds: readonly string[]): Promise<readonly OpenShipment[]>;
+  ofVariants(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]>;
+  inDoubtOf(...asked: ShipmentsAsked): Promise<readonly OpenShipment[]>;
 }
 
 /** Which of the orders the caller may see in the order list. */

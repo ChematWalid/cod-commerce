@@ -6,12 +6,11 @@ import { StockListService } from '../application/stock-list.service';
 import { StockSummaryService } from '../application/stock-summary.service';
 import type { ListLocationPorts } from '../application/list-locations';
 import { LocationBook } from '../application/locations/location-book.service';
-import type { UnitsInDoubtReads } from '../domain/ports/units-in-doubt.port';
 import { InventoryTotalsReader } from './inventory-totals.reader';
 import { StoreLocationsRepository } from './locations/store-locations.repository';
+import { OpenShipmentsQuery } from './open-shipments.query';
 import { StockHistoryQuery } from './stock-history.query';
 import { StockRowsQuery } from './stock-rows.query';
-import { UnitsInDoubtQuery } from './units-in-doubt.query';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
 
 const LIST_LOCATION_PORTS = Symbol('LIST_LOCATION_PORTS');
@@ -20,12 +19,11 @@ export const STOCK_READS_PROVIDERS: Provider[] = [
   StockRowsQuery,
   StockHistoryQuery,
   VendureAdministratorNames,
-  UnitsInDoubtQuery,
   {
     provide: DoubtedUnits,
-    useFactory: (reads: UnitsInDoubtReads, visibleOrders: VisibleOrdersAdapter) =>
-      new DoubtedUnits({ reads, visibleOrders }),
-    inject: [UnitsInDoubtQuery, VisibleOrdersAdapter],
+    useFactory: (shipments: OpenShipmentsQuery, visibleOrders: VisibleOrdersAdapter) =>
+      new DoubtedUnits({ shipments, visibleOrders }),
+    inject: [OpenShipmentsQuery, VisibleOrdersAdapter],
   },
   {
     provide: LIST_LOCATION_PORTS,

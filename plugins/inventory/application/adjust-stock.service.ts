@@ -2,7 +2,7 @@ import { ACTIVITY_ACTIONS, type AdjustStockBody } from '@cod/shared';
 import { assertReceivedIfPaid, assertShelfHolds, movementsOfAdjustment } from '../domain/adjustment';
 import type { StockCaller, StockDeskPorts, StockRequest } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
-import { assertNoOpenShipment } from './no-open-shipment';
+import { assertNoOpenShipment } from './open-shipments';
 import { isRepeated } from './repeated-request';
 import type { StockItemWriter } from './stock-item-writer';
 

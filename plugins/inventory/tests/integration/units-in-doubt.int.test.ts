@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
-import { UnitsInDoubtQuery } from '../../infrastructure/units-in-doubt.query';
+import { OpenShipmentsQuery, SHIPMENTS_IN_DOUBT_SQL } from '../../infrastructure/open-shipments.query';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { parcelDoubtKit } from './parcel-doubt-kit';
+import { planOf, rowsRead } from './plan-kit';
 import { stockApiKit } from './stock-api-kit';
 import { stockReadsKit } from './stock-reads-kit';
 
@@ -17,6 +18,7 @@ const stock = stockApiKit(dispatching);
 const reads = stockReadsKit(dispatching);
 const { settle, inDoubt } = parcelDoubtKit(suite, dispatching, kit);
 
+const SOLD_BEFORE = 5_000;
 const VIEW_STOCK: PermissionKey = 'inventory.stock.view';
 const numberOf = async (order: ConfirmedOrder) => String((await dispatching.orderRowOf(order))['orderNumber']);
 
@@ -66,15 +68,47 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     expect(answer.text).not.toContain(await numberOf(order));
   });
 
+  it('are found without reading every sale of a product often sold', async () => {
+    const { variantId, order } = await inDoubt('Often sold');
+    const copied = (id: string) => `'id', 1000000000 + n, '${id}', 1000000000 + n`;
+    await kit.sql(`
+      SET LOCAL session_replication_role = replica;
+      INSERT INTO order_line SELECT (jsonb_populate_record(l, jsonb_build_object(${copied('orderId')}))).*
+        FROM order_line l, generate_series(1, ${String(SOLD_BEFORE)}) n WHERE l."productVariantId" = ${variantId};
+      INSERT INTO order_line_reference SELECT (jsonb_populate_record(r, jsonb_build_object(${copied('orderLineId')},
+        'fulfillmentId', 1000000000 + n))).*
+        FROM order_line_reference r, generate_series(1, ${String(SOLD_BEFORE)}) n
+        WHERE r."orderLineId" IN (SELECT id FROM order_line WHERE "orderId" = ${order.orderId});
+      INSERT INTO fulfillment SELECT (jsonb_populate_record(f, jsonb_build_object('id', 1000000000 + n,
+        'state', 'Delivered'))).*
+        FROM fulfillment f, generate_series(1, ${String(SOLD_BEFORE)}) n WHERE f.id = (SELECT max(id) FROM fulfillment);
+      ANALYZE order_line;
+      ANALYZE order_line_reference;
+      ANALYZE fulfillment;`);
+
+    const plan = await planOf(kit.sql, [
+      SHIPMENTS_IN_DOUBT_SQL,
+      [kit.a().businessId, [kit.storeOf(kit.a()).id], [variantId]],
+    ]);
+
+    expect((await listed(variantId))?.inDoubt).toMatchObject([{ units: 2 }]);
+    expect(rowsRead(plan, 'order_line')).toBeLessThan(200);
+    expect(rowsRead(plan, 'fulfillment')).toBeLessThan(200);
+  });
+
   it('are never told to another business', async () => {
-    const { variantId } = await inDoubt('Theirs');
-    const query = suite.app.get(UnitsInDoubtQuery);
+    const { variantId, order } = await inDoubt('Theirs');
+    const query = suite.app.get(OpenShipmentsQuery);
     const askedAs = async (business: ReturnType<typeof kit.a>) => {
       const scope = await dispatching.api().scopeOf(business);
       return query.ofVariants(scope, [kit.storeOf(kit.a()).id], [variantId]);
     };
 
-    expect(await askedAs(kit.a())).toHaveLength(1);
-    expect(await askedAs(kit.b())).toEqual([]);
+    expect(await askedAs(kit.a())).toMatchObject([
+      { variantId, units: 2, codOrderId: order.codOrderId, isInDoubt: true, parcel: { company: expect.any(String) as string } },
+    ]);
+    expect(await askedAs(kit.b())).toMatchObject([
+      { codOrderId: null, orderNumber: null, isInDoubt: false, isBeingSent: false, parcel: null },
+    ]);
   });
 });

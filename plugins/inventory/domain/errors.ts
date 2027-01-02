@@ -1,6 +1,6 @@
 import { DomainError, INVENTORY_ERROR_CODES as C } from '@cod/shared';
 import type { Movement } from './movement-types';
-import type { OpenShipment } from './open-shipment';
+import type { ShipmentState } from './open-shipment';
 
 export class MovementNotAllowedError extends DomainError {
   readonly code = 'inventory.movement-not-allowed';
@@ -97,7 +97,7 @@ export class IdempotencyKeyReusedError extends DomainError {
   }
 }
 
-function codeOfShipment({ isBeingSent, isWaitingItsTurn, isInDoubt }: Omit<OpenShipment, 'codOrderId'>): string {
+function codeOfShipment({ isBeingSent, isWaitingItsTurn, isInDoubt }: ShipmentState): string {
   if (isBeingSent) return C.ORDER_BEING_SENT;
   if (isWaitingItsTurn) return C.ORDER_WAITING;
   return isInDoubt ? C.ORDER_IN_DOUBT : C.SHIPMENT_UNFINISHED;
@@ -106,7 +106,7 @@ function codeOfShipment({ isBeingSent, isWaitingItsTurn, isInDoubt }: Omit<OpenS
 export class ShipmentOpenError extends DomainError {
   readonly code: string;
 
-  constructor(readonly shipment: Omit<OpenShipment, 'codOrderId'>) {
+  constructor(readonly shipment: ShipmentState) {
     super('An order of the variant has a shipment nobody has answered for');
     this.code = codeOfShipment(shipment);
   }
