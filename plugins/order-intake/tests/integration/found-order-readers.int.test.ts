@@ -111,9 +111,7 @@ describe('an order made for a found parcel, next to the one the buyer placed', (
     expect(page.items.map(({ id }) => id)).toEqual([first.id]);
     const foreign = await kit.scopeOf(b);
     expect(await buyers().madeForParcelsOf(foreign, [a.stores[0].id], phone, ['Delivered'])).toEqual([]);
-    expect(paid).toEqual([
-      { id: made.id, storeId: a.stores[0].id, orderNumber: expect.any(String) as string, collected: 1_200 },
-    ]);
+    expect(paid).toEqual([{ id: made.id, storeId: a.stores[0].id, orderNumber: null, collected: 1_200 }]);
     expect(await buyers().paidForParcelsOf(foreign, phone)).toEqual([]);
     expect(madeForParcels).toMatchObject([[{ storeId: a.stores[0].id }], []]);
     expect(addresses).toHaveLength(1);

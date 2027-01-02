@@ -341,7 +341,7 @@ msgstr "المبالغ المحصّلة"
 
 #. js-lingui-explicit-id
 msgid "customers.kpi-spent-found"
-msgstr "{count, plural, one {منها {amount} من طرد تم العثور عليه} two {منها {amount} من طردين تم العثور عليهما} few {منها {amount} من # طرود تم العثور عليها} many {منها {amount} من # طردًا تم العثور عليه} other {منها {amount} من # طرد تم العثور عليه}}"
+msgstr "{count, plural, zero {لا شيء من طرود تم العثور عليها} one {منها {amount} من طرد تم العثور عليه} two {منها {amount} من طردين تم العثور عليهما} few {منها {amount} من # طرود تم العثور عليها} many {منها {amount} من # طردًا تم العثور عليه} other {منها {amount} من # طرد تم العثور عليه}}"
 
 #. js-lingui-explicit-id
 msgid "customers.in-progress"
