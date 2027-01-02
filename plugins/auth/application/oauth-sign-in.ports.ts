@@ -27,7 +27,7 @@ export interface OAuthSignInPorts extends ProviderLinkPorts {
   >;
   readonly external: ExternalIdentityPort;
   readonly claims: EmailClaimPort;
-  readonly tokens: Pick<AccountTokenService, 'issue' | 'consumeBound' | 'peekBound' | 'voidOpen'>;
+  readonly tokens: Pick<AccountTokenService, 'issue' | 'consumeBound' | 'peekBound' | 'lockAccount' | 'voidOpen'>;
   readonly terminator: Pick<SessionTerminatorPort, 'endOthers' | 'flushCache'>;
   readonly hasher: SecretHasherPort;
   readonly clock: ClockPort;

@@ -11,7 +11,9 @@ export interface AccountTokenRepositoryPort {
 
   addBesideOpen(ctx: OperationContext, token: NewAccountToken): Promise<void>;
 
-  /** Marks the open, unexpired token with this hash used. `undefined` when no such token, or another caller won. */
+  lockAccount(ctx: OperationContext, userId: number): Promise<void>;
+
+  /** Locks the token's account, then marks the open, unexpired token with this hash used. `undefined` when no such token, or another caller won. */
   consumeByHash(
     ctx: OperationContext,
     purpose: AccountTokenPurpose,

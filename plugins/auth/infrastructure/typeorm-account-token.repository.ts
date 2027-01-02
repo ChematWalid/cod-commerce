@@ -51,6 +51,12 @@ const VOID_OPEN_SQL = `
 /** Held to the end of the transaction, so it is safe behind PgBouncer's transaction pooling (ADR 0016 §6). */
 const LOCK_USER_PURPOSE_SQL = `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`;
 
+const lockAccountSql = (userId: string): string =>
+  `pg_advisory_xact_lock(hashtextextended('account:' || ${userId}, 0))`;
+const LOCK_ACCOUNT_SQL = `SELECT ${lockAccountSql('$1::text')}`;
+const LOCK_ACCOUNT_OF_TOKEN_SQL = `
+  SELECT ${lockAccountSql('"userId"::text')} FROM "account_token" WHERE "tokenHash" = $1 AND "purpose" = $2`;
+
 function requestContextOf(ctx: OperationContext): RequestContext {
   return ctx as unknown as RequestContext;
 }
@@ -83,13 +89,19 @@ export class TypeOrmAccountTokenRepository implements AccountTokenRepositoryPort
     await this.managerOf(ctx).insert(AccountTokenEntity, token as QueryDeepPartialEntity<AccountTokenEntity>);
   }
 
-  consumeByHash(
+  async lockAccount(ctx: OperationContext, userId: number): Promise<void> {
+    await this.managerOf(ctx).query(LOCK_ACCOUNT_SQL, [String(userId)]);
+  }
+
+  async consumeByHash(
     ctx: OperationContext,
     purpose: AccountTokenPurpose,
     tokenHash: string,
     now: Date,
   ): Promise<AccountToken | undefined> {
-    return this.firstReturned(this.managerOf(ctx), CONSUME_BY_HASH_SQL, [now, tokenHash, purpose]);
+    const manager = this.managerOf(ctx);
+    await manager.query(LOCK_ACCOUNT_OF_TOKEN_SQL, [tokenHash, purpose]);
+    return this.firstReturned(manager, CONSUME_BY_HASH_SQL, [now, tokenHash, purpose]);
   }
 
   async findOpenByHash(

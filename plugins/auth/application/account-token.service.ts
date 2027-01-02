@@ -174,6 +174,10 @@ export class AccountTokenService {
     return consumed;
   }
 
+  async lockAccount(ctx: OperationContext, userId: number): Promise<void> {
+    await this.tokens.lockAccount(ctx, userId);
+  }
+
   /** Ends the user's open tokens of these purposes. */
   async voidOpen(ctx: OperationContext, userId: number, purposes: readonly AccountTokenPurpose[]): Promise<void> {
     await this.tokens.voidOpen(ctx, userId, purposes, this.clock.now());

@@ -12,7 +12,7 @@ export interface ChangePasswordPorts {
   readonly passwords: Pick<AccountPasswordsPort, 'change'>;
   readonly terminator: Pick<SessionTerminatorPort, 'endOthers' | 'flushCache'>;
   readonly throttle: Pick<AccountThrottlePort, 'spendForUser'>;
-  readonly tokens: Pick<AccountTokenService, 'voidOpen'>;
+  readonly tokens: Pick<AccountTokenService, 'lockAccount' | 'voidOpen'>;
   readonly emails: Pick<AuthEmailService, 'enqueue'>;
 }
 
@@ -45,6 +45,7 @@ export class ChangePasswordService {
   private async apply(ctx: OperationContext, command: ChangePasswordCommand): Promise<string[]> {
     const { identity, passwords, terminator, tokens, emails } = this.ports;
     const { userId, currentPassword, newPassword, keepSessionToken } = command;
+    await tokens.lockAccount(ctx, userId);
     const account: AccountRecord | undefined = await identity.findByUserId(ctx, userId);
     if (account === undefined) {
       throw new InvalidTokenError();

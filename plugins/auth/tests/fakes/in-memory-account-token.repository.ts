@@ -29,6 +29,10 @@ export class InMemoryAccountTokenRepository implements AccountTokenRepositoryPor
     return Promise.resolve();
   }
 
+  lockAccount(): Promise<void> {
+    return Promise.resolve();
+  }
+
   findOpen(_ctx: unknown, userId: number, purpose: AccountTokenPurpose, now: Date): Promise<AccountToken | undefined> {
     return Promise.resolve(
       this.rows.findLast(
