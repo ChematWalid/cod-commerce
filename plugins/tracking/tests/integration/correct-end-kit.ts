@@ -44,7 +44,7 @@ export function correctEndKit(suite: IntakeSuite, kit: ReturnType<typeof dispatc
   const correctionsOf = ({ parcelId }: EndedParcel) =>
     sql('SELECT * FROM parcel_end_correction WHERE "parcelId" = $1 ORDER BY id', [parcelId]);
 
-  const silentFor = ({ parcelId }: EndedParcel, days: number) =>
+  const silentFor = ({ parcelId }: Pick<EndedParcel, 'parcelId'>, days: number) =>
     sql(`UPDATE parcel SET "lastReportedAt" = now() - $2 * interval '1 day' WHERE id = $1`, [parcelId, days]);
 
   const standingOf = async (made: EndedParcel) => {
