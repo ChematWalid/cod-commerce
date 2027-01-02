@@ -44,7 +44,7 @@ describe('an exchange rate', () => {
       422,
     );
 
-    expect(spend.body).toMatchObject({ code: C.RATE_MISSING, details: { setWithAnyOf: ['correct'] } });
+    expect(spend.body).toMatchObject({ code: C.RATE_MISSING, setWithAnyOf: ['correct'] });
     await refusedWithoutAWrite(() => setRate(usd(24_000, spentOn)), 403);
   });
 
