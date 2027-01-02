@@ -131,7 +131,7 @@ Ansible), sized from what the keys can hold (#356):
 
 | Keys | At most | Guard |
 |---|---|---|
-| Intake spool (D3487) | ~60 MB full of typical entries, ~1.53 GB full of worst-case ones (30 000 × 51 KB; 1 750 MiB budget) | count cap, 5 000 per store; never shed |
+| Intake spool (D3487) | ~60 MB full of typical entries, ~1.52 GB full of worst-case ones (24 000 × 66 KB; 1 750 MiB budget) | count cap, 5 000 per store; never shed |
 | BullMQ queues, rate limits, replay cache, sessions | ~200 MB | — |
 | Visitor stream (`visitors:beacon`) | 16 000 entries × 3.75 KB ≈ 61 MB (64 MiB budget) | byte-bounded fields; no visitor write above 50 % of `maxmemory` |
 | Storefront shared cache (ADR 0006) | up to 60 % of `maxmemory` | no cache write above 60 % |
@@ -139,9 +139,9 @@ Ansible), sized from what the keys can hold (#356):
 The order of giving way is fixed: visitor writes stop at 50 %, cache writes at 60 %, and the remaining 40 % (800 MB)
 plus whatever the cache frees as its entries expire (≤ 6 h) is left to the spool and the queues. The worst-case spool,
 the queues and the visitor stream together (~1.8 GB) fit under 2 GB. **The true worst case does not**: beside a cache
-already at 60 % (1.2 GB, its entries not yet expired) there is room for about 10 000 worst-case entries, and past that
+already at 60 % (1.2 GB, its entries not yet expired) there is room for about 7 700 worst-case entries, and past that
 Valkey refuses writes. A worst-case entry has the longest token, name, address and note, and 200 products in packs,
-each sent twice; a full spool needs six stores with 5 000 such orders each. `VisitorWritesShed` notifies once visitor
+each sent twice; a full spool needs five stores with 5 000 such orders each. `VisitorWritesShed` notifies once visitor
 writes stop, `ValkeyMemoryHigh` notifies at 60 % and `ValkeyMemoryCritical` pages at 80 % (`ops/alerts/rules.yml`),
 which is the time to drain or raise it. **Host RAM**: an AOF rewrite forks Valkey, and copy-on-write can briefly need
 up to about twice the data in memory, so size the host for Postgres, the app containers and up to 2 × `maxmemory` (4
