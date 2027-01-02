@@ -9,6 +9,8 @@ export interface AccountTokenRepositoryPort {
    */
   replaceOpen(ctx: OperationContext, token: NewAccountToken, notIssuedSince?: Date): Promise<boolean>;
 
+  addBesideOpen(ctx: OperationContext, token: NewAccountToken): Promise<void>;
+
   /** Marks the open, unexpired token with this hash used. `undefined` when no such token, or another caller won. */
   consumeByHash(
     ctx: OperationContext,

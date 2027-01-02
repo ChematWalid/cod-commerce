@@ -18,14 +18,14 @@ const SUCCESS: SuccessResult = { success: true };
  * Shadows the Shop API `requestPasswordReset` (D21). For an administrator the stock one stores a plaintext token,
  * publishes `PasswordResetEvent` and then fails for want of a customer, which also reveals that the email exists.
  * An administrator's email now gets the answer of an unknown one; customers keep the stock behaviour. Every email
- * also spends its `reset-account` bucket, as on the Admin side (#149, D3421).
+ * also spends the limits of a reset request, as on the Admin side (#149, D3421).
  */
 @Resolver()
 export class ShopPasswordResetGuardResolver {
   constructor(
     private readonly customers: CustomerService,
     @Inject(ACCOUNT_IDENTITY) private readonly identity: Pick<AccountIdentityPort, 'findByEmail'>,
-    @Inject(ACCOUNT_THROTTLE) private readonly throttle: Pick<AccountThrottlePort, 'spendForEmail'>,
+    @Inject(ACCOUNT_THROTTLE) private readonly throttle: Pick<AccountThrottlePort, 'spendResetRequest'>,
   ) {}
 
   /** Starts a customer's password reset. Always answers success. */
@@ -38,7 +38,7 @@ export class ShopPasswordResetGuardResolver {
     @Args('emailAddress') emailAddress: string,
   ): Promise<SuccessResult> {
     const email = normalizeEmail(emailAddress);
-    await this.throttle.spendForEmail('reset-account', email);
+    await this.throttle.spendResetRequest(operationOf(ctx), email);
     const administrator = await this.identity.findByEmail(operationOf(ctx), email);
     if (administrator === undefined) {
       await this.customers.requestPasswordReset(ctx, emailAddress);

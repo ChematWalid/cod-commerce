@@ -9,7 +9,7 @@ import { STOCK_SHOP_AUTH, type StockShopAuthHolder, type StockShopAuthResolver }
 
 type HttpRequest = Parameters<StockShopAuthResolver['resetPassword']>[2];
 type HttpResponse = Parameters<StockShopAuthResolver['resetPassword']>[3];
-type Throttle = Pick<AccountThrottlePort, 'spendForEmail' | 'clearLoginLockout'>;
+type Throttle = Pick<AccountThrottlePort, 'spendResetRequest' | 'clearLoginLockout'>;
 
 /**
  * Shadows the Shop API mutations that spend an emailed token, send one or create an account, which the stock
@@ -76,7 +76,7 @@ export class ShopTokenGuardResolver {
     return this.stock.updateCustomerEmailAddress(ctx, args);
   }
 
-  /** Sends a new verification email. Always answers success; the email's `reset-account` bucket also limits it. */
+  /** Sends a new verification email. Always answers success; the limits of a reset request apply too. */
   @Transaction()
   @Mutation()
   @Allow(Permission.Public)
@@ -85,7 +85,7 @@ export class ShopTokenGuardResolver {
     @Ctx() ctx: RequestContext,
     @Args() args: Parameters<StockShopAuthResolver['refreshCustomerVerification']>[1],
   ): ReturnType<StockShopAuthResolver['refreshCustomerVerification']> {
-    await this.throttle.spendForEmail('reset-account', args.emailAddress);
+    await this.throttle.spendResetRequest(operationOf(ctx), args.emailAddress);
     return this.stock.refreshCustomerVerification(ctx, args);
   }
 

@@ -45,6 +45,12 @@ export class AccountTokenService {
     return secrets;
   }
 
+  async issueBesideOpen(ctx: OperationContext, command: IssueAccountTokenCommand): Promise<IssuedAccountToken> {
+    const { row, secrets } = this.newRow(command, this.clock.now());
+    await this.tokens.addBesideOpen(ctx, row);
+    return secrets;
+  }
+
   /**
    * {@link issue}, unless the user's latest token of that purpose is younger than `cooldownMs`. Checked under the
    * lock that serializes issuing, so a double click sends one email.

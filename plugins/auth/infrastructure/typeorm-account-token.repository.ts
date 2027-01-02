@@ -79,6 +79,10 @@ export class TypeOrmAccountTokenRepository implements AccountTokenRepositoryPort
     });
   }
 
+  async addBesideOpen(ctx: OperationContext, token: NewAccountToken): Promise<void> {
+    await this.managerOf(ctx).insert(AccountTokenEntity, token as QueryDeepPartialEntity<AccountTokenEntity>);
+  }
+
   consumeByHash(
     ctx: OperationContext,
     purpose: AccountTokenPurpose,

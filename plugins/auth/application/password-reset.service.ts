@@ -30,8 +30,8 @@ export interface PasswordResetPorts {
   readonly terminator: Pick<SessionTerminatorPort, 'endOthers' | 'flushCache'>;
   readonly queue: PasswordResetQueuePort;
   readonly sealer: PayloadSealerPort;
-  readonly throttle: Pick<AccountThrottlePort, 'spendForEmail' | 'clearLoginLockout'>;
-  readonly tokens: Pick<AccountTokenService, 'issue' | 'consume' | 'voidOpen'>;
+  readonly throttle: Pick<AccountThrottlePort, 'spendResetRequest' | 'clearLoginLockout'>;
+  readonly tokens: Pick<AccountTokenService, 'issueBesideOpen' | 'consume' | 'voidOpen'>;
   readonly emails: Pick<AuthEmailService, 'enqueue'>;
   readonly clock: ClockPort;
   readonly dashboardUrl: string;
@@ -57,7 +57,7 @@ export class PasswordResetService {
    */
   async request(ctx: OperationContext, rawEmail: string): Promise<void> {
     const email = normalizeEmail(rawEmail);
-    await this.ports.throttle.spendForEmail('reset-account', email);
+    await this.ports.throttle.spendResetRequest(ctx, email);
     await this.ports.queue.enqueueResetRequest(ctx, this.ports.sealer.seal({ email }));
   }
 
@@ -92,7 +92,7 @@ export class PasswordResetService {
 
   private async mailLink(ctx: OperationContext, account: AccountRecord): Promise<void> {
     const { tokens, emails, dashboardUrl } = this.ports;
-    const { token } = await tokens.issue(ctx, {
+    const { token } = await tokens.issueBesideOpen(ctx, {
       userId: account.userId,
       purpose: 'password-reset',
       ttlMs: RESET_TOKEN_TTL_MS,
