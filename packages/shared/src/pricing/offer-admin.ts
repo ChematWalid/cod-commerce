@@ -119,11 +119,11 @@ export type OfferPreviewCommand = z.output<typeof offerPreviewInputSchema>;
 
 /** What an offer brought, from the orders that applied it (D2514); all zero before any order. */
 export interface OfferPerformance {
-  /** Orders holding the offer, voided ones excluded. */
+  /** Orders holding the offer, cancelled ones excluded. */
   orders: number;
-  /** Total of the delivered orders holding the offer, in DZD. */
+  /** Cash really collected on those orders, in DZD. */
   deliveredRevenue: number;
-  /** The offer's discount over the orders holding it, voided ones excluded, in DZD. */
+  /** What the offer took off those orders, in DZD. */
   discountGiven: number;
 }
 

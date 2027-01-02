@@ -33,8 +33,7 @@ const UNREGISTERED_ORDER_ADDON_TARGET: OrderAddonTarget = {
   appendLine: () => Promise.reject(new OrderAddonUnavailableError()),
 };
 
-/** No order exists before P3.S4 registers its order source, so every offer's stats are zeros (D2514). */
-const NO_ORDER_FACTS: OfferPerformanceSource = { factsOf: () => Promise.resolve([]) };
+const NO_ORDERS: OfferPerformanceSource = { performanceOf: () => Promise.resolve(new Map()) };
 
 /** The collection membership seam, answering no memberships until P2.S3 registers. */
 export const newCollectionMembershipRegistry = (): SingleSourceRegistry<CollectionMembership> =>
@@ -56,6 +55,5 @@ export const newOfferUsageRegistry = (): SingleSourceRegistry<OfferUsageCounts> 
 export const newOrderAddonTargetRegistry = (): SingleSourceRegistry<OrderAddonTarget> =>
   new SingleSourceRegistry('order add-on target', UNREGISTERED_ORDER_ADDON_TARGET);
 
-/** The order facts of the offer stats, answering no order until P3.S4 registers (D2514). */
 export const newOfferPerformanceRegistry = (): SingleSourceRegistry<OfferPerformanceSource> =>
-  new SingleSourceRegistry('offer performance source', NO_ORDER_FACTS);
+  new SingleSourceRegistry('offer performance source', NO_ORDERS);

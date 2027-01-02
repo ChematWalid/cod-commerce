@@ -19,12 +19,8 @@ import { CodOrderHistoryRepository } from './cod-order-history.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { IntakeHoldEntity } from './intake-hold.entity';
 import { PgOrderCounter } from './pg-order-counter';
-import { toRequestContext } from './request-context';
+import { requestScope, toRequestContext } from './request-context';
 import { VariantNamesReader } from './vendure/variant-names.reader';
-
-/** The scope of a repository call that joins the transaction `ctx` carries. */
-const tenantScopeOf = (ctx: OperationContext, scope: IntakeScope): RequestTenantScope =>
-  new RequestTenantScope(toRequestContext(ctx), scope.businessId);
 
 /**
  * {@link CodOrderStore} over the read-model tables through `TenantRepository` (ADR 0002): every read and write names
@@ -52,7 +48,7 @@ export class TypeOrmCodOrderStore implements CodOrderStore {
   async findClaim(ctx: OperationContext, scope: IntakeScope, quoteHash: string | null): Promise<IntakeClaim | null> {
     // A null hash claims nothing (D4108); passed to `findOne` it would drop the condition and match any order.
     if (quoteHash === null) return null;
-    const tenant = tenantScopeOf(ctx, scope);
+    const tenant = requestScope(ctx, scope);
     const order = await this.orders.findOne(tenant, { storeId: scope.storeId, quoteHash });
     if (order !== null) {
       const { id, orderNumber, deviceId, createdAt } = order;
