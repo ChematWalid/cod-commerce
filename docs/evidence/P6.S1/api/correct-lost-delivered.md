@@ -12,13 +12,13 @@ Content-Type: application/json
 
 {
   "reason": "The van was robbed",
-  "lostAt": "2027-01-01"
+  "lostAt": "2027-01-02"
 }
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"50b-jRdQjqZIlj5yJOnFwRBvFE1kYuU"
-date: Fri, 01 Jan 2027 12:55:02 GMT
+etag: W/"566-MWKXXo829IS08dXrpx3vhNeLN4M"
+date: Sat, 02 Jan 2027 09:55:04 GMT
 
 {
   "id": "<ORDER_FOUND>",
@@ -31,6 +31,7 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 0,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic kettle",
@@ -44,21 +45,23 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
   "trackingNumber": "#00000007",
   "trackingStatus": "lost",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:02.310Z",
-  "dispatchedAt": "2027-01-01T12:53:22.786Z",
+  "trackingStatusSince": "2027-01-02T09:55:03.992Z",
+  "dispatchedAt": "2027-01-02T09:53:52.914Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": null,
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "lost",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:02.310Z",
+      "occurredAt": "2027-01-02T09:55:03.992Z",
       "source": "staff",
       "seconds": null
     }
@@ -68,7 +71,7 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
     "id": "<END_OF_FOUND>",
     "end": "lost",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:02.310Z",
+    "endedAt": "2027-01-02T09:55:03.992Z",
     "source": "staff",
     "reason": "The van was robbed",
     "isDisputed": false,
@@ -84,6 +87,7 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": false,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,
@@ -118,8 +122,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"609-GGu1sPhq9bv3rvqhbgXpCrKuEdM"
-date: Fri, 01 Jan 2027 12:55:02 GMT
+etag: W/"663-TkatTUIpcxui7bw7syu6hULwVog"
+date: Sat, 02 Jan 2027 09:55:04 GMT
 
 {
   "id": "<ORDER_FOUND>",
@@ -132,6 +136,7 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 3000,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic kettle",
@@ -145,38 +150,40 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
   "trackingNumber": "#00000007",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:02.631Z",
-  "dispatchedAt": "2027-01-01T12:53:22.786Z",
+  "trackingStatusSince": "2027-01-02T09:55:04.503Z",
+  "dispatchedAt": "2027-01-02T09:53:52.914Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": "awaiting",
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "lost",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:02.310Z",
+      "occurredAt": "2027-01-02T09:55:03.992Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:02.631Z",
+      "occurredAt": "2027-01-02T09:55:04.503Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "264738188457676800",
+    "id": "265055285595344897",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:02.631Z",
+    "endedAt": "2027-01-02T09:55:04.503Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -193,7 +200,7 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
       "by": "Demo Owner",
       "note": null,
       "countedSince": [],
-      "correctedAt": "2027-01-01T12:55:02.631Z"
+      "correctedAt": "2027-01-02T09:55:04.503Z"
     }
   ],
   "isEndRepeated": false,
@@ -202,6 +209,7 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": true,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,
