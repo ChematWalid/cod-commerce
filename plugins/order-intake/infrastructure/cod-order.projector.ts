@@ -26,6 +26,7 @@ import { CodOrderEntity } from './cod-order.entity';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { PgOrderCounter } from './pg-order-counter';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
+import { VariantNamesReader } from './vendure/variant-names.reader';
 import { VendureOrderWriter } from './vendure-order-writer';
 
 /** The cancel an order enters; null on a projection clears it (a restore). */
@@ -123,6 +124,7 @@ export class CodOrderProjector {
     private readonly counter: PgOrderCounter,
     private readonly channels: TenancyStoreChannels,
     private readonly writer: VendureOrderWriter,
+    private readonly names: VariantNamesReader,
     @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
   ) {
     this.orders = repositories.for(CodOrderEntity);
@@ -187,9 +189,14 @@ export class CodOrderProjector {
       await this.orders.update(tenant, { id: row.id }, editPatchOf(row.orderNumber, fields, items, productNames));
       if (items === null) return true;
       await this.items.delete(tenant, { codOrderId: row.id });
+      const nameOf = await this.names.of(
+        ctx,
+        items.map(({ variantId }) => variantId),
+      );
       for (const item of items) {
         await this.items.insert(tenant, {
           ...editItemOf(item),
+          variantName: nameOf(item.variantId),
           offerIds: [...item.offerIds],
           id: item.id,
           storeId: row.storeId,

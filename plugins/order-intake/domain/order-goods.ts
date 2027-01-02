@@ -107,15 +107,25 @@ type StoredComponent = Pick<CodOrderItemComponentRow, 'variantId' | 'productId' 
 
 type Accepted = Pick<PaidItem, 'acceptedQuantity'>;
 
-export interface CodOrderStoredItem extends CodOrderEditItem, Pick<GoodsLine, 'contents'>, RefusedUnits {
-  readonly packed: readonly (StoredComponent & RefusedUnits)[];
+/** The name of the variant when the line was written; absent on a line from before names were kept. */
+export interface Named {
+  readonly variantName?: string | null;
 }
 
-type StoredLine = CodOrderEditItem & Accepted & { readonly components: readonly (StoredComponent & Accepted)[] };
+export interface CodOrderStoredItem extends CodOrderEditItem, Pick<GoodsLine, 'contents'>, RefusedUnits, Named {
+  readonly packed: readonly (StoredComponent & RefusedUnits & Named)[];
+}
+
+const nameKeptOf = ({ variantName }: Named): Named => (typeof variantName === 'string' ? { variantName } : {});
+
+type StoredLine = CodOrderEditItem &
+  Accepted &
+  Named & { readonly components: readonly (StoredComponent & Accepted & Named)[] };
 
 export const storedItemOf = (item: StoredLine): CodOrderStoredItem => ({
   ...editItemOf(item),
   ...refusedUnitsOf(item),
+  ...nameKeptOf(item),
   contents: contentsOf(item),
   packed: item.components.map((packed) => ({
     variantId: packed.variantId,
@@ -123,5 +133,6 @@ export const storedItemOf = (item: StoredLine): CodOrderStoredItem => ({
     shareTotal: packed.shareTotal,
     quantity: packed.quantity / item.quantity,
     ...refusedUnitsOf(packed),
+    ...nameKeptOf(packed),
   })),
 });

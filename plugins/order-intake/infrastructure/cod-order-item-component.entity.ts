@@ -38,6 +38,9 @@ export class CodOrderItemComponentEntity extends TenantEntity {
   @Column({ type: 'integer' })
   shareTotal!: number;
 
+  @Column({ type: 'text', nullable: true })
+  variantName!: string | null;
+
   @ManyToOne(() => CodOrderItemEntity, { onDelete: 'CASCADE', nullable: false, deferrable: 'INITIALLY DEFERRED' })
   @JoinColumn([
     { name: 'businessId', referencedColumnName: 'businessId' },

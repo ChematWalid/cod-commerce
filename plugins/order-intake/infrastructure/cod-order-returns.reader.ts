@@ -83,16 +83,23 @@ const orderOf = (
 
 type StoredLine = CodOrderItemEntity & { readonly components: readonly CodOrderItemComponentEntity[] };
 
+const savedNamesOf = (line: StoredLine): ReadonlyMap<string, string | null> =>
+  new Map([line, ...line.components].map(({ variantId, variantName }) => [variantId, variantName]));
+
 const soldPackOf = (line: StoredLine, variants: ReadonlyMap<string, VariantFacts>): SoldPack | null => {
   const contents = contentsOf(line);
   if (contents === null) return null;
   const { storeId, quantity } = line;
   const { variantId, label } = namedGoodsOf(line, variants);
+  const saved = savedNamesOf(line);
   return {
     ...{ variantId, label, packs: quantity },
     contents: contents.map((packed) => ({
       ...packed,
-      label: namedGoodsOf({ ...packed, storeId, productId: null }, variants).label,
+      label: namedGoodsOf(
+        { ...packed, storeId, productId: null, variantName: saved.get(packed.variantId) ?? null },
+        variants,
+      ).label,
     })),
   };
 };
@@ -104,9 +111,10 @@ const returnableItemsOf = (
   lines.flatMap((line) => {
     const { storeId } = line;
     const pack = soldPackOf(line, variants);
+    const saved = savedNamesOf(line);
     return orderUnitsOf([line]).map((unit) => ({
       ...unit,
-      ...namedGoodsOf({ ...unit, storeId }, variants),
+      ...namedGoodsOf({ ...unit, storeId, variantName: saved.get(unit.variantId) ?? null }, variants),
       pack: unit.componentId === null ? null : pack,
     }));
   });
@@ -130,7 +138,7 @@ export class CodOrderReturnsReader {
    * The business's order `id` with its lines in placement order; null when it is unknown or not in one of `storeIds`
    * (the caller's reachable stores). With `lock` it stays locked for the rest of the caller's transaction, which it needs.
    * Pass `names` only to show them: it loads every line's variant, else only those of lines with no product id, and the
-   * other lines' `label` is null.
+   * `label` of another line from before names were kept is null.
    */
   async find(
     scope: TenantScope,
