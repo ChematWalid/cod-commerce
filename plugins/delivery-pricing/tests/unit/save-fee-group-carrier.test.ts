@@ -60,6 +60,34 @@ describe('SaveFeeGroupService with a carrier (issue 622)', () => {
     expect(carrier.held).toEqual([]);
   });
 
+  it("drops the last carrier's prices when the carrier changes, and keeps what the merchant set", async () => {
+    // Arrange
+    const { saving, groups } = carrierWorld();
+    const group = await saving.create(ctx, STORE_A1, groupInput({ carrierId: OWN }, null));
+    const [adrar, ...others] = group.rates.map((row) => ({ ...row, baseHome: 600, baseDesk: 350 }));
+    if (adrar === undefined) throw new Error('the group has no wilaya row');
+    const rates = [{ ...adrar, overrideHome: 990 }, ...others];
+    await groups.update(ctx, STORE_A1, group.id, { settings: group, rates });
+    const town = { provinceCode: '16' as const, baseHome: 600, baseDesk: 350, overrideHome: null, overrideDesk: null };
+    const inherits = { deliveryEnabled: null, deskEnabled: null };
+    groups.seedCommuneRow(STORE_A1, group.id, { ...town, ...inherits, codeOns: 1601 });
+    groups.seedCommuneRow(STORE_A1, group.id, { ...town, ...inherits, codeOns: 1652, overrideHome: 700 });
+    const sent = groupInput({}, null).rates.map((rate) =>
+      rate.provinceCode === '01' ? { ...rate, homePrice: 990 } : rate,
+    );
+
+    // Act
+    const switched = await saving.update(ctx, STORE_A1, group.id, groupInput({ carrierId: null, rates: sent }));
+
+    // Assert
+    const rowOf = (code: string) => switched.rates.find((row) => row.provinceCode === code);
+    expect(rowOf('16')).toMatchObject({ baseHome: 500, baseDesk: 400, overrideHome: null });
+    expect(rowOf('01')).toMatchObject({ baseHome: 1100, baseDesk: 600, overrideHome: 990 });
+    expect(switched.communeRates).toEqual([
+      expect.objectContaining({ codeOns: 1652, baseHome: null, baseDesk: null, overrideHome: 700 }),
+    ]);
+  });
+
   it("holds the account in the save's own transaction", async () => {
     // Arrange
     const { ports, carrier } = carrierWorld();

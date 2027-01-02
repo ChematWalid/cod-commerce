@@ -14,6 +14,7 @@ export interface LockedGroupTarget {
   readonly ctx: OperationContext;
   readonly scope: StoreScope;
   readonly rawId: string;
+  readonly expectedUpdatedAt?: string | null | undefined;
 }
 
 /**
@@ -22,25 +23,21 @@ export interface LockedGroupTarget {
  *
  * @throws {StaleFeeGroupError} when `expectedUpdatedAt` is sent and is not the group's.
  */
-export function assertCurrent(locked: FeeGroupHeader, expectedUpdatedAt: string | null | undefined): void {
+function assertCurrent(locked: FeeGroupHeader, expectedUpdatedAt: string | null | undefined): void {
   if (expectedUpdatedAt === undefined || expectedUpdatedAt === null) return;
   if (Date.parse(expectedUpdatedAt) !== locked.updatedAt.getTime()) throw new StaleFeeGroupError(locked.id);
 }
 
-/**
- * Runs `work` on the store's group `rawId` in one transaction, the group row locked `FOR UPDATE` first, then answers
- * the group as written.
- *
- * @throws {DeliveryFeeGroupNotFoundError} for an unknown, foreign, other-store or malformed id, checked first.
- */
 export async function withLockedGroup(
-  { ports, ctx, scope, rawId }: LockedGroupTarget,
+  { ports, ctx, scope, rawId, expectedUpdatedAt }: LockedGroupTarget,
   work: LockedGroupWork,
 ): Promise<FeeGroupRecord> {
   const id = groupIdOf(rawId);
   if (id === undefined) throw new DeliveryFeeGroupNotFoundError();
   return ports.transaction.run(ctx, scope, async (tx) => {
-    if ((await ports.groups.lock(tx, scope, id)) === undefined) throw new DeliveryFeeGroupNotFoundError();
+    const locked = await ports.groups.lock(tx, scope, id);
+    if (locked === undefined) throw new DeliveryFeeGroupNotFoundError();
+    assertCurrent(locked, expectedUpdatedAt);
     const group = await ports.groups.find(tx, scope, id);
     if (group === undefined) throw new DeliveryFeeGroupNotFoundError();
     await work(tx, group);

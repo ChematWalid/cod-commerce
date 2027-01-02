@@ -1,13 +1,14 @@
 import { type DeliveryFeeGroupInput, isSnowflake, type Snowflake } from '@cod/shared';
+import { withoutCarrierPrices } from '../domain/carrier-prices';
+import { isEmptyCommuneChange } from '../domain/commune-rows';
 import { DeliveryCarrierNotFoundError, DeliveryFeeGroupNotFoundError } from '../domain/errors';
 import { type FeeGroupRecord, settingsOfGroup, type WilayaRateRow } from '../domain/fee-group';
-import { groupIdOf } from '../domain/group-id';
 import { wilayaRowsOf } from '../domain/override-rules';
 import type { CarrierPriceSyncPort } from '../domain/ports/carrier-price-sync.port';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
 import type { FeeGroupPorts } from './fee-group-ports';
-import { assertCurrent } from './locked-group';
+import { withLockedGroup } from './locked-group';
 
 export class SaveFeeGroupService {
   constructor(
@@ -29,31 +30,27 @@ export class SaveFeeGroupService {
     });
   }
 
-  /**
-   * Replaces the settings and wilaya rows of the store's group `rawId`, locked for the edit.
-   * @throws {DeliveryFeeGroupNotFoundError} for an unknown, foreign, other-store or malformed id, checked first.
-   * @throws {StaleFeeGroupError} when the group was written since `input.expectedUpdatedAt`; nothing is written.
-   * @throws {DeliveryCarrierNotFoundError} for a new carrier that is not a live account of the business.
-   */
-  async update(
+  update(
     ctx: OperationContext,
     scope: StoreScope,
     rawId: string,
     input: DeliveryFeeGroupInput,
   ): Promise<FeeGroupRecord> {
-    const id = groupIdOf(rawId);
-    if (id === undefined) throw new DeliveryFeeGroupNotFoundError();
-    return this.ports.transaction.run(ctx, scope, async (tx) => {
-      const locked = await this.ports.groups.lock(tx, scope, id);
-      if (locked === undefined) throw new DeliveryFeeGroupNotFoundError();
-      assertCurrent(locked, input.expectedUpdatedAt);
-      const carrierId = await this.carrierOf(tx, scope, input.carrierId, locked.carrierId);
+    const target = { ports: this.ports, ctx, scope, rawId, expectedUpdatedAt: input.expectedUpdatedAt };
+    return withLockedGroup(target, async (tx, group) => {
+      const carrierId = await this.carrierOf(tx, scope, input.carrierId, group.carrierId);
+      const isCarrierKept = carrierId === group.carrierId;
       const settings = settingsOfGroup({ ...input, carrierId });
-      const stored = await this.reread(tx, scope, id);
-      const rates = wilayaRowsOf(input.rates, stored.rates);
-      await this.ports.groups.update(tx, scope, id, { settings, rates });
-      return this.reread(tx, scope, id);
+      const rates = wilayaRowsOf(input.rates, isCarrierKept ? group.rates : []);
+      await this.ports.groups.update(tx, scope, group.id, { settings, rates });
+      if (!isCarrierKept) await this.dropCarrierPrices(tx, scope, group);
     });
+  }
+
+  private async dropCarrierPrices(tx: OperationContext, scope: StoreScope, group: FeeGroupRecord): Promise<void> {
+    const change = withoutCarrierPrices(group.communeRates);
+    if (isEmptyCommuneChange(change)) return;
+    await this.ports.groups.writeCommuneRows(tx, scope, group.id, change);
   }
 
   private async defaultRatesOf(tx: OperationContext, scope: StoreScope): Promise<readonly WilayaRateRow[]> {
