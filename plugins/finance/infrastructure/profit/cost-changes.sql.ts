@@ -75,6 +75,10 @@ const ratesSql = (parameters: ProfitParameters): string => {
     SELECT MIN(spend."spentOn") AS day FROM ad_spend spend
     WHERE spend."businessId" = rate."businessId" AND spend.currency = rate.currency
       AND spend."spentOn" >= rate."validFrom" AND ${inRangeSql(parameters, SPENT.at)}
+      AND NOT EXISTS (
+        SELECT FROM exchange_rate later
+        WHERE later."businessId" = rate."businessId" AND later.currency = rate.currency
+          AND later."validFrom" > rate."validFrom" AND later."validFrom" <= spend."spentOn")
   ) reached
   WHERE rate."businessId" = ${parameters.business} AND ${changedSinceSql(parameters, changed)}`;
 };

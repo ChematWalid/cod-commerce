@@ -6,7 +6,7 @@ import {
   type ProfitParameters,
 } from '@cod/shared';
 import { receivedAtSql } from '../collections/collected-at.sql';
-import { COLLECTION_OF_CORRECTION } from './collection-lines.sql';
+import { COLLECTION_OF_CORRECTION, COVERAGE_OF_CORRECTION, IS_OWED_BACK_CORRECTION } from './collection-lines.sql';
 import { countedDueEntriesSql, IS_RETURN_FEE } from './finance-lines.sql';
 
 const RECEIVED_AT = receivedAtSql('collection');
@@ -28,6 +28,13 @@ const dueChangesSql = (parameters: ProfitParameters, kind: ProfitChangeKind, due
 const HAS_DIFFERENCES = `EXISTS (
     SELECT FROM carrier_collection_difference difference
     WHERE difference."businessId" = collection."businessId" AND difference."collectionId" = collection.id)`;
+
+const countedSomethingSql = ({ business }: ProfitParameters): string => `NOT collection."isOpeningBalance"
+    AND (${HAS_DIFFERENCES} OR EXISTS (
+      SELECT FROM carrier_charge_entry correction
+      ${COVERAGE_OF_CORRECTION}
+      WHERE correction."businessId" = ${business} AND ${IS_OWED_BACK_CORRECTION}
+        AND covered."collectionId" = collection.id))`;
 
 const collectionSql = (
   parameters: ProfitParameters,
@@ -63,7 +70,7 @@ const leftWithYouSql = (parameters: ProfitParameters): string => `
   })}
   FROM carrier_charge_entry correction
   ${COLLECTION_OF_CORRECTION}
-  WHERE correction."businessId" = ${parameters.business} AND correction.kind = 'payout-owed-back-correction'
+  WHERE correction."businessId" = ${parameters.business} AND ${IS_OWED_BACK_CORRECTION}
     AND ${changedSinceSql(parameters, LEFT_WITH_YOU)}`;
 
 export const moneyChangesSql = (parameters: ProfitParameters): string =>
@@ -72,7 +79,7 @@ export const moneyChangesSql = (parameters: ProfitParameters): string =>
     dueChangesSql(parameters, 'refund-changed', 'buyer-refund'),
     dueChangesSql(parameters, 'compensation-changed', 'carrier-compensation'),
     collectionSql(parameters, 'collection-told-late', 'collection."createdAt"', HAS_DIFFERENCES),
-    collectionSql(parameters, 'collection-undone', 'collection."undoneAt"', 'NOT collection."isOpeningBalance"'),
+    collectionSql(parameters, 'collection-undone', 'collection."undoneAt"', countedSomethingSql(parameters)),
     releasedSql(parameters),
     leftWithYouSql(parameters),
   ].join('\n  UNION ALL');
