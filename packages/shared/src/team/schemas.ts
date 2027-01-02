@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { emailSchema, passwordSchema } from '../auth/schemas';
+import { monthSchema } from '../finance/fields';
 import { isSnowflake } from '../ids/snowflake';
 import {
   COMMISSION_BASES,
@@ -86,10 +87,14 @@ export const acceptInvitationSchema = z.object({
 export type AcceptInvitationInput = z.input<typeof acceptInvitationSchema>;
 export type AcceptInvitationCommand = z.output<typeof acceptInvitationSchema>;
 
-/** "Pay salary": a client key, so a repeated click books one payment (D212). */
+/** "Pay salary": `afterPaymentId` names the last payment of that month the payer was shown and pays on top of. */
 export const payMemberSchema = z.object({
   idempotencyKey: z.string().min(1).max(IDEMPOTENCY_KEY_MAX_LENGTH),
+  month: monthSchema.nullish(),
+  afterPaymentId: idSchema.nullish(),
 });
+
+export const lastSalaryPaymentSchema = z.object({ month: monthSchema });
 
 export type PayMemberCommand = z.output<typeof payMemberSchema>;
 

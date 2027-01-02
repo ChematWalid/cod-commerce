@@ -332,6 +332,22 @@ msgid "team.pay-placeholder-note"
 msgstr "The payment is recorded once, even if you click twice."
 
 #. js-lingui-explicit-id
+msgid "team.salary-month"
+msgstr "Salary of"
+
+#. js-lingui-explicit-id
+msgid "team.already-paid"
+msgstr "Already paid for {month}: {amount} on {day}."
+
+#. js-lingui-explicit-id
+msgid "team.already-paid-hidden"
+msgstr "Already paid for {month} on {day}."
+
+#. js-lingui-explicit-id
+msgid "team.pay-again"
+msgstr "Pay again for this month"
+
+#. js-lingui-explicit-id
 msgid "team.pay-confirm"
 msgstr "Pay salary"
 
@@ -522,3 +538,7 @@ msgstr "You are not allowed to change this. Ask the owner for the permission."
 #. js-lingui-explicit-id
 msgid "team.salary-not-set"
 msgstr "This member has no salary yet. Set one before paying it."
+
+#. js-lingui-explicit-id
+msgid "team.salary-already-paid"
+msgstr "This member was already paid for this month. Look at that payment before paying again."

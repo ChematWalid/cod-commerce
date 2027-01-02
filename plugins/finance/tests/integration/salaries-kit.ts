@@ -29,7 +29,10 @@ export function salariesKit(kit: ReturnType<typeof financeApiKit>) {
     return member;
   };
   const pay = async ({ memberId }: Employee): Promise<OutboxDelivery> => {
-    const answer = await store().rest('POST', `/employees/${memberId}/pay`, { idempotencyKey: randomUUID() });
+    const before = await store().rest('GET', `/employees/${memberId}/last-salary-payment?month=${thisMonth()}`);
+    const { payment } = before.body as { readonly payment: { readonly id: string } | null };
+    const body = { idempotencyKey: randomUUID(), afterPaymentId: payment?.id };
+    const answer = await store().rest('POST', `/employees/${memberId}/pay`, body);
     expect(answer.status, answer.text).toBe(200);
     const { id: paymentId } = answer.body as { readonly id: string };
     const [event] = await sql<Pick<OutboxDelivery, 'outboxId' | 'createdAt' | 'businessId' | 'payload'>>(

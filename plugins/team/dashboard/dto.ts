@@ -41,6 +41,12 @@ export interface TeamMemberPageDto {
   readonly canPaySalaries: boolean;
 }
 
+export interface SalaryPaymentDto {
+  readonly id: string;
+  readonly amount: number | null;
+  readonly paidAt: string;
+}
+
 /** A Business Role the invite and edit dialogs offer. */
 export interface RoleOptionDto {
   readonly id: string;

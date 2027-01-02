@@ -20,6 +20,7 @@ export const TEAM_ERROR_CODES = {
   TOO_MANY_PENDING: 'team.too-many-pending',
   FORBIDDEN: 'team.forbidden',
   SALARY_NOT_SET: 'team.salary-not-set',
+  SALARY_ALREADY_PAID: 'team.salary-already-paid',
 } as const;
 
 /** One of the {@link TEAM_ERROR_CODES} values. */

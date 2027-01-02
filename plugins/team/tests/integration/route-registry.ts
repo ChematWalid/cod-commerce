@@ -5,6 +5,7 @@ import {
   IDEMPOTENCY_KEY,
   inviteInput,
   type RouteEntry,
+  SALARY_MONTH,
   type TargetIds,
   UNKNOWN_TOKEN,
 } from './registry-calls';
@@ -103,6 +104,13 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
     foreign: 'not-found',
     url: memberUrl('/pay'),
     body: () => ({ idempotencyKey: IDEMPOTENCY_KEY }),
+  },
+  {
+    method: 'GET',
+    route: '/employees/:id/last-salary-payment',
+    access: 'team.salaries.pay',
+    foreign: 'not-found',
+    url: memberUrl(`/last-salary-payment?month=${SALARY_MONTH}`),
   },
   {
     method: 'GET',

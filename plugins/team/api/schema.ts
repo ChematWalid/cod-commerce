@@ -122,6 +122,8 @@ export const teamAdminApiSchema = gql`
     memberId: String!
     "Whole DZD: the member's base salary when paid; null for a caller without team.salaries.view."
     amount: Int
+    "The month paid, YYYY-MM."
+    month: String!
     idempotencyKey: String!
     paidByAdministratorId: String!
     paidAt: DateTime!
@@ -197,6 +199,8 @@ export const teamAdminApiSchema = gql`
     teamCommissionConfig(id: String!): TeamCommissionConfig!
     "What a commission can be earned on, labelled in Arabic and English."
     teamCommissionBases: [TeamCommissionBasisOption!]!
+    "The member's last salary payment of a month (YYYY-MM), if any; needs team.salaries.pay on every store."
+    teamMemberLastSalaryPayment(id: String!, month: String!): TeamSalaryPayment
   }
 
   extend type Mutation {
@@ -218,8 +222,11 @@ export const teamAdminApiSchema = gql`
     reactivateTeamMember(id: String!): TeamMember!
     "Removes the member and its account; an invited member's invitation is revoked."
     removeTeamMember(id: String!): Boolean!
-    "Books one payment of the member's base salary per idempotency key; needs team.salaries.pay on every store."
-    payTeamMember(id: String!, idempotencyKey: String!): TeamSalaryPayment!
+    """
+    Books one payment of the member's base salary per idempotency key; needs team.salaries.pay on every store. The month
+    is the current one when left out; a month already paid is refused unless afterPaymentId names its last payment.
+    """
+    payTeamMember(id: String!, idempotencyKey: String!, month: String, afterPaymentId: String): TeamSalaryPayment!
     "Adds a commission config; its name is unique in the business, whatever its case."
     createTeamCommissionConfig(input: TeamCommissionConfigInput!): TeamCommissionConfig!
     "Changes a commission config; not one given to the caller's own member row."

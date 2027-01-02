@@ -59,6 +59,7 @@ export const FOREIGN_ROLE_REFUSAL: readonly string[] = [RBAC_ERROR_CODES.ROLE_NO
 export const FOREIGN_STORE_REFUSAL: readonly string[] = [TEAM_ERROR_CODES.INVALID_INPUT];
 
 export const IDEMPOTENCY_KEY = 'synthetic-key';
+export const SALARY_MONTH = '2026-11';
 /** A token no invitation holds. */
 export const UNKNOWN_TOKEN = 'synthetic-token';
 export const NO_IDS = (): Call => ({});

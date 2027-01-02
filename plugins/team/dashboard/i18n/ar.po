@@ -332,6 +332,22 @@ msgid "team.pay-placeholder-note"
 msgstr "تُسجَّل الدفعة مرة واحدة، حتى لو نقرت مرتين."
 
 #. js-lingui-explicit-id
+msgid "team.salary-month"
+msgstr "راتب شهر"
+
+#. js-lingui-explicit-id
+msgid "team.already-paid"
+msgstr "سبق دفع راتب {month}: {amount} في {day}."
+
+#. js-lingui-explicit-id
+msgid "team.already-paid-hidden"
+msgstr "سبق دفع راتب {month} في {day}."
+
+#. js-lingui-explicit-id
+msgid "team.pay-again"
+msgstr "دفع راتب هذا الشهر مرة أخرى"
+
+#. js-lingui-explicit-id
 msgid "team.pay-confirm"
 msgstr "دفع الراتب"
 
@@ -522,3 +538,7 @@ msgstr "لا يُسمح لك بتغيير هذا. اطلب الصلاحية من
 #. js-lingui-explicit-id
 msgid "team.salary-not-set"
 msgstr "لم يُحدَّد راتب لهذا العضو بعد. حدّده قبل دفعه."
+
+#. js-lingui-explicit-id
+msgid "team.salary-already-paid"
+msgstr "سبق دفع راتب هذا الشهر لهذا العضو. راجع تلك الدفعة قبل الدفع مرة أخرى."

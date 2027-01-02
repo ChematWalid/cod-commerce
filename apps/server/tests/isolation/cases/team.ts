@@ -41,6 +41,7 @@ const DEACTIVATE = 'mutation ($id: String!) { deactivateTeamMember(id: $id) { id
 const REACTIVATE = 'mutation ($id: String!) { reactivateTeamMember(id: $id) { id } }';
 const REMOVE = 'mutation ($id: String!) { removeTeamMember(id: $id) }';
 const PAY = `mutation ($id: String!) { payTeamMember(id: $id, idempotencyKey: "${PAY_KEY}") { id amount } }`;
+const LAST_PAYMENT = `query ($id: String!) { teamMemberLastSalaryPayment(id: $id, month: "2026-11") { id amount } }`;
 const RESEND = 'mutation ($id: String!) { resendInvitation(memberId: $id) { id email } }';
 const REVOKE = 'mutation ($id: String!) { revokeInvitation(memberId: $id) }';
 const UPDATE_COMMISSION = `mutation ($id: String!, $input: UpdateTeamCommissionConfigInput!) {
@@ -175,6 +176,14 @@ const FOREIGN_CALLS: readonly ForeignCall[] = [
   ['team-member.reactivate', 'owner', REACTIVATE, 'POST /employees/:id/reactivate'],
   ['team-member.remove', 'owner', REMOVE, 'DELETE /employees/:id'],
   ['salary.pay', 'owner', PAY, 'POST /employees/:id/pay', { idempotencyKey: PAY_KEY }, { entity: SALARY }],
+  [
+    'salary.last',
+    'owner',
+    LAST_PAYMENT,
+    'GET /employees/:id/last-salary-payment?month=2026-11',
+    undefined,
+    { entity: SALARY },
+  ],
   ['invitation.resend', 'invited', RESEND, 'POST /employees/resend-invitation', { memberId: '' }, { reverse: true }],
   ['invitation.revoke', 'invited', REVOKE, 'POST /employees/:id/revoke-invitation'],
   ['commission.update', 'commission', UPDATE_COMMISSION, 'PATCH /commissions/configs/:id', { value: 2 }],

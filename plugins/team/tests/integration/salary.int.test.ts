@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { AuthPlugin } from '@cod/plugin-auth';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import {
+  BUSINESS_TIME_ZONE,
+  dayOf,
   DOMAIN_EVENT_NAMES,
   type salaryPaidPayloadSchema,
   teamMemberActivityDiffSchema,
@@ -72,8 +74,11 @@ describe('paying a salary (D212)', () => {
 
     // Act
     const [first, second] = await Promise.all([pay('click-1'), pay('click-1')]);
-    const other = await pay('click-2');
-    const repeated = await pay('click-2');
+    const afterPaymentId = (first.body as PaymentAnswer).id;
+    const payAgain = () =>
+      kit.rest('POST', `/employees/${member.memberId}/pay`, { idempotencyKey: 'click-2', afterPaymentId });
+    const other = await payAgain();
+    const repeated = await payAgain();
 
     // Assert
     expect([first.status, second.status, other.status, repeated.status]).toEqual([200, 200, 200, 200]);
@@ -87,6 +92,24 @@ describe('paying a salary (D212)', () => {
     expect(events.map((event) => event.payload.paymentId).sort()).toEqual(rows.map((row) => row.id).sort());
     expect(events.every((event) => event.businessId === businesses.a.businessId)).toBe(true);
     expect(events[0]?.payload).toMatchObject({ amount: OLD_SALARY, administratorId: member.administratorId });
+  });
+
+  it('books one payment when two managers pay one member for one month at once, and shows it to the other', async () => {
+    // Arrange
+    const member = await paidMember(OLD_SALARY);
+    const pay = (key: string) => kit.rest('POST', `/employees/${member.memberId}/pay`, { idempotencyKey: key });
+
+    // Act
+    const answers = await Promise.all([pay('manager-1'), pay('manager-2')]);
+
+    // Assert
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(answers.find(({ status }) => status === 409)?.body).toMatchObject({ code: 'team.salary-already-paid' });
+    const [row, ...others] = await paymentRows(member.memberId);
+    expect(others).toEqual([]);
+    const month = dayOf(new Date(), BUSINESS_TIME_ZONE).slice(0, 'YYYY-MM'.length);
+    const last = await kit.rest('GET', `/employees/${member.memberId}/last-salary-payment?month=${month}`);
+    expect(last.body).toMatchObject({ payment: { id: row?.id, amount: OLD_SALARY, month } });
   });
 
   it('pays the amount it stores, whichever of a parallel salary edit and the pay commits first', async () => {

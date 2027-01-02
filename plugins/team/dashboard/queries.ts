@@ -9,7 +9,14 @@ import {
   ROLE_OPTIONS_QUERY_KEY,
   STORE_OPTIONS_QUERY_KEY,
 } from './constants';
-import type { CommissionBasisDto, CommissionConfigDto, RoleOptionDto, StoreOptionDto, TeamMemberPageDto } from './dto';
+import type {
+  CommissionBasisDto,
+  CommissionConfigDto,
+  RoleOptionDto,
+  SalaryPaymentDto,
+  StoreOptionDto,
+  TeamMemberPageDto,
+} from './dto';
 
 const MEMBERS_QUERY = /* GraphQL */ `
   query TeamMembers($input: TeamMembersInput) {
@@ -102,6 +109,16 @@ const COMMISSION_BASES_QUERY = /* GraphQL */ `
   }
 `;
 
+const LAST_SALARY_PAYMENT_QUERY = /* GraphQL */ `
+  query TeamLastSalaryPayment($id: String!, $month: String!) {
+    teamMemberLastSalaryPayment(id: $id, month: $month) {
+      id
+      amount
+      paidAt
+    }
+  }
+`;
+
 const MEMBER_ID_FIELDS = 'id status';
 
 /** One mutation per member action; each answers the changed member, which the list is refetched for. */
@@ -118,8 +135,8 @@ const MUTATIONS = {
   deactivate: `mutation TeamDeactivate($id: String!) { deactivateTeamMember(id: $id) { ${MEMBER_ID_FIELDS} } }`,
   reactivate: `mutation TeamReactivate($id: String!) { reactivateTeamMember(id: $id) { ${MEMBER_ID_FIELDS} } }`,
   remove: 'mutation TeamRemove($id: String!) { removeTeamMember(id: $id) }',
-  pay: `mutation TeamPay($id: String!, $key: String!) {
-    payTeamMember(id: $id, idempotencyKey: $key) { id amount paidAt } }`,
+  pay: `mutation TeamPay($id: String!, $key: String!, $month: String!, $afterPaymentId: String) {
+    payTeamMember(id: $id, idempotencyKey: $key, month: $month, afterPaymentId: $afterPaymentId) { id } }`,
   createCommission: `mutation TeamCreateCommission($input: TeamCommissionConfigInput!) {
     createTeamCommissionConfig(input: $input) { id name basis valueKind value } }`,
 } as const;
@@ -195,6 +212,23 @@ export function useCommissionBases(enabled: boolean): ReturnType<typeof useQuery
   });
 }
 
+export function useLastSalaryPayment(
+  memberId: string,
+  month: string,
+): ReturnType<typeof useQuery<SalaryPaymentDto | null>> {
+  return useQuery({
+    queryKey: [...MEMBERS_QUERY_KEY, memberId, 'last-salary-payment', month],
+    queryFn: async () =>
+      (
+        await api.query<{ readonly teamMemberLastSalaryPayment: SalaryPaymentDto | null }>(LAST_SALARY_PAYMENT_QUERY, {
+          id: memberId,
+          month,
+        })
+      ).teamMemberLastSalaryPayment,
+    retry: false,
+  });
+}
+
 export const inviteMember = (input: InviteMemberInput): Promise<unknown> => api.mutate(MUTATIONS.invite, { input });
 export const resendInvitation = (id: string): Promise<unknown> => api.mutate(MUTATIONS.resend, { id });
 export const revokeInvitation = (id: string): Promise<unknown> => api.mutate(MUTATIONS.revoke, { id });
@@ -207,8 +241,14 @@ export const setMemberReceiving = (id: string, on: boolean): Promise<unknown> =>
 export const deactivateMember = (id: string): Promise<unknown> => api.mutate(MUTATIONS.deactivate, { id });
 export const reactivateMember = (id: string): Promise<unknown> => api.mutate(MUTATIONS.reactivate, { id });
 export const removeMember = (id: string): Promise<unknown> => api.mutate(MUTATIONS.remove, { id });
-/** One payment per `key`: a repeated click with the same key answers the first payment (D212). */
-export const payMember = (id: string, key: string): Promise<unknown> => api.mutate(MUTATIONS.pay, { id, key });
+
+export interface PayMemberRequest {
+  readonly month: string;
+  readonly afterPaymentId: string | null;
+}
+
+export const payMember = (id: string, key: string, request: PayMemberRequest): Promise<unknown> =>
+  api.mutate(MUTATIONS.pay, { id, key, ...request });
 
 export async function createCommissionConfig(input: CommissionConfigInput): Promise<CommissionConfigDto> {
   const answer = (await api.mutate(MUTATIONS.createCommission, { input })) as {
