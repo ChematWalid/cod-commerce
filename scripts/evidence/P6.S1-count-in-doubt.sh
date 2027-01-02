@@ -16,7 +16,11 @@ count_setup() {
 
 count_path() { printf '/inventory/%s/count' "${ITEMS[$1]}"; }
 adjust_path() { printf '/inventory/adjust/%s' "${ITEMS[$1]}"; }
-count_body() { vars "{delta:$1,reason:'stock_count'${2:+,shipments:[{shipmentId:'$COUNT_SHIPMENT',isCounted:$2}]}}"; }
+count_body() {
+  local answer=''
+  (($# == 1)) || answer=",shipments:[{shipmentId:'$COUNT_SHIPMENT',isCounted:$2}]"
+  vars "{delta:$1,reason:'stock_count'$answer}"
+}
 
 as_counter() {
   INVENTORY_KEYS="$INVENTORY_KEYS orders.view-all" as_member "$@"
