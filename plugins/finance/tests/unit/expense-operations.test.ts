@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AddedExpense, AddExpenseService } from '../../application/costs/add-expense.service';
 import { BookDueExpenses } from '../../application/costs/book-due-expenses.service';
 import { ChangeExpenseService, type ExpenseChanges } from '../../application/costs/change-expense.service';
-import type { ChangeRight, RequireRight } from '../../domain/costs/expense';
+import type { ChangeRight, RequireRight } from '../../domain/costs/rights';
 import { costWorld } from '../fakes/cost-world';
 import { BUSINESS, CALLER, newRequest } from '../fakes/wallet-world';
 

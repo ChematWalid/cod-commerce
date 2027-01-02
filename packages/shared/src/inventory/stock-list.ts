@@ -27,6 +27,13 @@ interface AskedPage {
 
 export const asksOneWay = ({ after, before }: AskedPage): boolean => after === undefined || before === undefined;
 
+/** The store of a row that may also be of an archived store. */
+export interface RowStoreView {
+  readonly storeId: string;
+  readonly storeName: string;
+  readonly isStoreArchived: boolean;
+}
+
 export interface StockPageInfo {
   readonly startCursor: string | null;
   readonly endCursor: string | null;

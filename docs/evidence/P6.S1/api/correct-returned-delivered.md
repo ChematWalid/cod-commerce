@@ -12,8 +12,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"509-VDr7DX2unZXoJsycXSjd7jzjM0k"
-date: Fri, 01 Jan 2027 12:55:03 GMT
+etag: W/"563-I3+kuW5OLb9axVaG45CKVNKfCXM"
+date: Sat, 02 Jan 2027 09:55:05 GMT
 
 {
   "id": "<ORDER_UNDONE>",
@@ -26,6 +26,7 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 0,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic mirror",
@@ -39,21 +40,23 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
   "trackingNumber": "#00000009",
   "trackingStatus": "returned",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:03.689Z",
-  "dispatchedAt": "2027-01-01T12:53:22.804Z",
+  "trackingStatusSince": "2027-01-02T09:55:05.891Z",
+  "dispatchedAt": "2027-01-02T09:53:52.932Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": null,
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:03.689Z",
+      "occurredAt": "2027-01-02T09:55:05.891Z",
       "source": "staff",
       "seconds": null
     }
@@ -63,7 +66,7 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
     "id": "<END_OF_UNDONE>",
     "end": "returned",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:03.689Z",
+    "endedAt": "2027-01-02T09:55:05.891Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -79,6 +82,7 @@ date: Fri, 01 Jan 2027 12:55:03 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": true,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,
@@ -118,8 +122,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"77-5tJBvyS0DFBQcQYKc2HvyhFTj6Q"
-date: Fri, 01 Jan 2027 12:55:04 GMT
+etag: W/"77-r78ggYx14gzXvQZnE8ta3WJzgsQ"
+date: Sat, 02 Jan 2027 09:55:06 GMT
 
 {
   "id": "<RETURN_OF_UNDONE>",
@@ -161,8 +165,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"17b-4pGEo1FFB5xOmclX2CH8gVZXS0Y"
-date: Fri, 01 Jan 2027 12:55:04 GMT
+etag: W/"17b-ZGFdvbyp9svM4cy6TCU4+i7Tbuo"
+date: Sat, 02 Jan 2027 09:55:06 GMT
 
 {
   "statusCode": 409,
@@ -207,8 +211,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"613-kJiqS7uMumjkROLzGztM0pQw1Ec"
-date: Fri, 01 Jan 2027 12:55:04 GMT
+etag: W/"66d-6E11SIp0pzqw3S8iBiRss2iOw+4"
+date: Sat, 02 Jan 2027 09:55:07 GMT
 
 {
   "id": "<ORDER_UNDONE>",
@@ -221,6 +225,7 @@ date: Fri, 01 Jan 2027 12:55:04 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 3000,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic mirror",
@@ -234,38 +239,40 @@ date: Fri, 01 Jan 2027 12:55:04 GMT
   "trackingNumber": "#00000009",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:04.350Z",
-  "dispatchedAt": "2027-01-01T12:53:22.804Z",
+  "trackingStatusSince": "2027-01-02T09:55:06.872Z",
+  "dispatchedAt": "2027-01-02T09:53:52.932Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": "awaiting",
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:03.689Z",
+      "occurredAt": "2027-01-02T09:55:05.891Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:04.350Z",
+      "occurredAt": "2027-01-02T09:55:06.872Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "264738195457970177",
+    "id": "265055295464542209",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:04.350Z",
+    "endedAt": "2027-01-02T09:55:06.872Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -282,7 +289,7 @@ date: Fri, 01 Jan 2027 12:55:04 GMT
       "by": "Demo Owner",
       "note": null,
       "countedSince": [],
-      "correctedAt": "2027-01-01T12:55:04.350Z"
+      "correctedAt": "2027-01-02T09:55:06.872Z"
     }
   ],
   "isEndRepeated": false,
@@ -291,6 +298,7 @@ date: Fri, 01 Jan 2027 12:55:04 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": true,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,
@@ -326,7 +334,7 @@ Content-Type: application/json
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"83-uKynEMC6uuMPs/g8MA0FspGXBuk"
-date: Fri, 01 Jan 2027 12:55:04 GMT
+date: Sat, 02 Jan 2027 09:55:07 GMT
 
 {
   "statusCode": 409,

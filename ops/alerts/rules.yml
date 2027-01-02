@@ -877,6 +877,17 @@ groups:
         annotations:
           summary: The daily booking of costs has never succeeded
           description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+      - alert: ProfitReportSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le, view) (increase(profit_report_duration_seconds_bucket[6h]))) > 3
+          and
+          sum by (view) (increase(profit_report_duration_seconds_count[6h])) >= 20
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: The {{ $labels.view }} view of the profit report is often over its 3 s target
+          description: Merchants wait for their figures, and a busy database waits with them. See docs/ops/runbook.md "Profit report".
       - alert: ParcelOrderNotReopened
         expr: sum(increase(parcel_orders_not_reopened_total[1h])) > 0
         labels:

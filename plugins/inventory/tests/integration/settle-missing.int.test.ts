@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
+import { toSnowflake } from '@cod/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
-import { LOCK_LEVEL_SQL } from './dispatch-places-kit';
+import { LocationBook } from '../../application/locations/location-book.service';
+import { dispatchPlacesKit, LOCK_LEVEL_SQL } from './dispatch-places-kit';
 import { codeOf, missingUnitsKit } from './missing-units-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { returnStockKit } from './return-stock-kit';
+import { stockKit } from './stock-kit';
 
 const suite = orderStockSuite(896);
 const orders = orderEditKit(suite);
@@ -15,6 +18,9 @@ const goods = orderStockKit(suite, dispatching, orders);
 const returns = returnStockKit(suite, dispatching, goods);
 const kit = { ...goods, ...returns, ...missingUnitsKit(dispatching, goods, returns) };
 const { stock } = kit;
+const { inTransaction } = stockKit(suite, dispatching);
+const bookOf = () => suite.app.get(LocationBook);
+const places = dispatchPlacesKit({ dispatching, kit: goods, stock, inTransaction, bookOf });
 
 const anId = expect.stringMatching(/^\d+$/u) as string;
 const anInstant = expect.any(String) as string;
@@ -158,6 +164,39 @@ describe('settling the missing units of a return', { timeout: TEST_TIMEOUT_MS },
     await kit.settled(await kit.idOf(returnId), { seen: 1 });
 
     expect([whileMissing, (await kit.levelOf(variantId)).onHand]).toEqual([4, 5]);
+    await kit.expectBooksToAgree(variantId);
+  });
+
+  it.each([
+    ['where its parcel left from', 'open', 1],
+    ['in the default location once that one is closed', 'closed', 0],
+  ] as const)('puts a unit found for an archived store back %s', async (_where, depotIs, atDepot) => {
+    const [first, second] = kit.a().stores;
+    const { variantId } = await kit.counted(`Found after the store closed, ${depotIs}`);
+    const [main, depot] = [await places.defaultId(), await places.depotWith(variantId, 3)];
+    const order = await kit.ordered(variantId, 3);
+    const parcelId = await places.sent(order, depot);
+    await kit.consume(order);
+    await kit.hear(parcelId, 'returned', { source: 'staff', actorId: 1 });
+    const id = await kit.idOf(await kit.cameBack(order, 3, { arrived: 1, locationId: main }));
+    await stock.asOwnerOf(kit.a());
+    if (depotIs === 'closed') expect((await stock.closeLocation(depot)).status).toBeLessThan(300);
+    const [onHand, { [main]: atMain = 0 }] = [(await kit.levelOf(variantId)).onHand, await places.placesOf(variantId)];
+
+    await kit.whileArchived(first, async () => {
+      await stock.asOwnerOf(kit.a(), second);
+      await kit.settled(id, { storeId: toSnowflake(first.id) });
+    });
+    await stock.asOwnerOf(kit.a());
+
+    expect(await kit.lastMoveOf(order)).toMatchObject({
+      ...{ reason: 'missing_found', quantity: 1, locationId: atDepot === 1 ? depot : main },
+    });
+    expect((await kit.levelOf(variantId)).onHand).toBe(onHand + 1);
+    expect(await places.placesOf(variantId)).toEqual({
+      ...{ [main]: atMain + 1 - atDepot },
+      ...(atDepot === 1 ? { [depot]: 1 } : {}),
+    });
     await kit.expectBooksToAgree(variantId);
   });
 

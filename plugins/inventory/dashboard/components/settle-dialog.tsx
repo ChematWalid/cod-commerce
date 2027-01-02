@@ -64,7 +64,7 @@ function SettleFields({ form, open, places, isAsked, onChange }: SettleFieldsPro
           onChange({ ...form, units: event.target.value });
         }}
       />
-      {asksLocation(form) && <LocationPickField {...places} unpickedId="inventory.location-origin" />}
+      {asksLocation(form, open) && <LocationPickField {...places} unpickedId="inventory.location-origin" />}
       <NoteField
         note={form.note}
         onChange={(note) => {
@@ -97,11 +97,12 @@ function useSettlement({ scope, held, from, opened, now, onClose }: SettleDialog
     onClose();
   });
   const units = unitsToSettle({ seen, listed: now?.units }, error);
-  const open = units === undefined ? null : { from, units };
+  const open = units === undefined ? null : { from, units, isStoreArchived: opened.isStoreArchived };
   const submit = (): void => {
     setIsAsked(true);
-    const body = open && settleBodyOf(form, open, places.location);
-    if (body === null) return;
+    const settlement = open && settleBodyOf(form, open, places.location);
+    if (settlement === null) return;
+    const body = { ...settlement, storeId: opened.storeId };
     setSeen(body.seen);
     save({ path: routeOf(INVENTORY_ROUTES.settleMissing, opened.id), body, idempotencyKey: keyOf(body) });
   };

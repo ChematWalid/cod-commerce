@@ -12,18 +12,18 @@ Content-Type: application/json
 
 {
   "reason": "The van was robbed",
-  "lostAt": "2027-01-01"
+  "lostAt": "2027-01-02"
 }
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"92-zeR9bWx4WwHJ2C7sNV9az2hrMK8"
-date: Fri, 01 Jan 2027 12:55:01 GMT
+etag: W/"92-JWJry7ep4/Y+nplunSEyuTnW4Jw"
+date: Sat, 02 Jan 2027 09:55:03 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-01T12:55:01.719Z",
+  "timestamp": "2027-01-02T09:55:03.063Z",
   "path": "/orders/tracking/<ORDER_LOST>/lost"
 }
 ```
@@ -38,13 +38,13 @@ Content-Type: application/json
 
 {
   "reason": "The van was robbed",
-  "lostAt": "2027-01-01"
+  "lostAt": "2027-01-02"
 }
 
 HTTP/1.1 404 Not Found
 content-type: application/json; charset=utf-8
 etag: W/"55-/O8Iekn5HUL6iaf6X36gfBDMcSs"
-date: Fri, 01 Jan 2027 12:55:01 GMT
+date: Sat, 02 Jan 2027 09:55:03 GMT
 
 {
   "statusCode": 404,
@@ -74,13 +74,13 @@ Content-Type: application/json
 
 {
   "reason": "The van was robbed",
-  "lostAt": "2027-01-01"
+  "lostAt": "2027-01-02"
 }
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"511-968I5WSAVQDdnUtCnPfzVLMfnZY"
-date: Fri, 01 Jan 2027 12:55:02 GMT
+etag: W/"56c-Ad2TRb6jJtIbYvngyYCv5ByfIPA"
+date: Sat, 02 Jan 2027 09:55:03 GMT
 
 {
   "id": "<ORDER_LOST>",
@@ -93,6 +93,7 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 0,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic lantern",
@@ -106,31 +107,33 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
   "trackingNumber": "#00000006",
   "trackingStatus": "lost",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:01.958Z",
-  "dispatchedAt": "2027-01-01T12:53:23.203Z",
+  "trackingStatusSince": "2027-01-02T09:55:03.426Z",
+  "dispatchedAt": "2027-01-02T09:53:54.094Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": null,
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "lost",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:01.958Z",
+      "occurredAt": "2027-01-02T09:55:03.426Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "264738185299365889",
+    "id": "265055280880947200",
     "end": "lost",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:01.958Z",
+    "endedAt": "2027-01-02T09:55:03.426Z",
     "source": "staff",
     "reason": "The van was robbed",
     "isDisputed": false,
@@ -146,6 +149,7 @@ date: Fri, 01 Jan 2027 12:55:02 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": false,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,
@@ -175,13 +179,13 @@ Content-Type: application/json
 
 {
   "reason": "The van was robbed",
-  "lostAt": "2027-01-01"
+  "lostAt": "2027-01-02"
 }
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
 etag: W/"61-9SE92j1pUE61MZp/nghmPsODOGc"
-date: Fri, 01 Jan 2027 12:55:02 GMT
+date: Sat, 02 Jan 2027 09:55:03 GMT
 
 {
   "statusCode": 409,

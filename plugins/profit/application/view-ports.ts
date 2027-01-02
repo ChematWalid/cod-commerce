@@ -1,6 +1,6 @@
 import type { TenantScope } from '@cod/shared';
 import type { ViewFigures } from '../domain/view-figures';
-import type { ReportRange, ReportSignals, Stores } from './report-ports';
+import type { ReportRange, ReportRuns, Stores } from './report-ports';
 
 export interface ViewReads {
   ofProducts(scope: TenantScope, range: ReportRange, isSpread: boolean): Promise<readonly ViewFigures[]>;
@@ -16,7 +16,7 @@ export interface ViewPorts {
   readonly views: ViewReads;
   readonly names: ProductNames;
   readonly stores: Stores;
-  readonly signals: ReportSignals;
+  readonly runs: ReportRuns;
 }
 
 export interface ViewSight {

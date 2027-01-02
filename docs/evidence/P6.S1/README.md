@@ -8,15 +8,15 @@ Set by SQL, because a run can't wait for it:
 - one stock total, to reach the largest countable figure;
 - the last report of two parcels, 20 days back in one statement, so that their carrier has been silent long enough;
 - the day some units went missing, 12 days back;
-- the number a carrier found for two parcels, because the synthetic carrier can't be asked about a parcel by our reference.
+- the number a carrier found for four parcels, because the synthetic carrier can't be asked about a parcel by our reference.
 
-**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (`P5.S7-carrier-stub.mjs`), which reports three parcels delivered and gives no answer for eleven. The other parcels go with a courier of the business, whose ends staff record.
+**No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (`P5.S7-carrier-stub.mjs`), which reports three parcels delivered and gives no answer for thirteen. The other parcels go with a courier of the business, whose ends staff record.
 
 ## Operations
 
 [`ops/outbox-retry.md`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
-- Image tagged `cod-platform:evidence-e693fc40`, last image-relevant commit `e693fc40fa8b802c475565d6a2e072a4961bb1a1`.
+- Image tagged `cod-platform:evidence-974c70cb`, last image-relevant commit `974c70cb32464a5c0f4fd3f2a368d3ca31dc0e61`.
 
 ## Screens
 
@@ -72,6 +72,9 @@ The order of a found parcel, `screens/found-order-<screen>-{ar,en}-{desktop,mobi
 | Screen | What it shows |
 | --- | --- |
 | `notice`, `dialog` | A cancelled order whose parcel the carrier has after all, and the question before an order is made for it |
+| `by-hand-notice`, `by-hand-dialog` | A parcel no order can follow, because its product was deleted: the way to deal with it by hand, and the question whether the goods came back |
+| `by-hand-counted` | The same dialog when a product was counted since: was it back at that count already? |
+| `by-hand-history` | The order's history afterwards: the answer, who gave it, when, and the note |
 | `first`, `made` | The first order and the order made for the parcel, each with the way to the other |
 | `customer` | The buyer's page once that parcel was paid for: how much of "Spent" came from it, and the way to its order |
 
@@ -98,6 +101,7 @@ Missing units, `screens/missing-<screen>-{ar,en}-{desktop,mobile}.png`, desktop 
 | `list`, `by-carrier` | The units per delivery company and every row, then the rows of one company |
 | `written-off` | What was written off |
 | `dialog`, `dialog-asks` | Settling units, and the same saved without saying what happened |
+| `dialog-location` | Found units put in another location than the one the parcel left from |
 | `changed` | The refusal after a colleague settled one unit meanwhile: the new count, with the number and the note as typed |
 | `empty` | A business with nothing missing |
 | `view-only` | The list for a member who may only see it: no price and no way to settle |
@@ -139,6 +143,8 @@ After each correction the transcripts read the order, its payments, returns, sto
 | [`api/order-list-in-doubt.md`](api/order-list-in-doubt.md) | GET /orders?parcel=in-doubt |
 | [`api/order-list-short.md`](api/order-list-short.md) | GET /orders?stock=short |
 | [`api/order-stock.md`](api/order-stock.md) | GET /orders/:id/stock |
+| [`api/parcel-by-hand-counted.md`](api/parcel-by-hand-counted.md) | POST /orders/:id/parcel-doubts/settle, a product counted since |
+| [`api/parcel-by-hand.md`](api/parcel-by-hand.md) | POST /orders/:id/parcel-doubts/settle, dealt with by hand |
 | [`api/parcel-doubts.md`](api/parcel-doubts.md) | GET /orders/:id/parcel-doubts |
 | [`api/parcel-lost.md`](api/parcel-lost.md) | POST /orders/tracking/:id/lost |
 | [`api/settle-doubt.md`](api/settle-doubt.md) | POST /orders/:id/parcel-doubts/settle |

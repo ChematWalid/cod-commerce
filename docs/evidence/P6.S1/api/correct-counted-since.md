@@ -12,8 +12,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"50a-tcIs7LC5VtXVN6Ex/aWrfN1ehT8"
-date: Fri, 01 Jan 2027 12:55:04 GMT
+etag: W/"564-ow84G0Bpqf8bpvUNYW6+c2STAsc"
+date: Sat, 02 Jan 2027 09:55:07 GMT
 
 {
   "id": "<ORDER_COUNTED>",
@@ -26,6 +26,7 @@ date: Fri, 01 Jan 2027 12:55:04 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 0,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic basket",
@@ -39,21 +40,23 @@ date: Fri, 01 Jan 2027 12:55:04 GMT
   "trackingNumber": "#00000010",
   "trackingStatus": "returned",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:04.812Z",
-  "dispatchedAt": "2027-01-01T12:53:22.733Z",
+  "trackingStatusSince": "2027-01-02T09:55:07.541Z",
+  "dispatchedAt": "2027-01-02T09:53:52.881Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": null,
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:04.812Z",
+      "occurredAt": "2027-01-02T09:55:07.541Z",
       "source": "staff",
       "seconds": null
     }
@@ -63,7 +66,7 @@ date: Fri, 01 Jan 2027 12:55:04 GMT
     "id": "<END_OF_COUNTED>",
     "end": "returned",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:04.812Z",
+    "endedAt": "2027-01-02T09:55:07.541Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -79,6 +82,7 @@ date: Fri, 01 Jan 2027 12:55:04 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": true,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,
@@ -118,8 +122,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"77-Uu7n2MjJX00L47vKlHENYBQHLMg"
-date: Fri, 01 Jan 2027 12:55:05 GMT
+etag: W/"77-+ko/ydWRM9iZO/zFggDD5Z9pLQI"
+date: Sat, 02 Jan 2027 09:55:08 GMT
 
 {
   "id": "<RETURN_OF_COUNTED>",
@@ -149,11 +153,11 @@ stock: 5 on the shelf, 0 damaged, 0 reserved
 ### The shelf is counted: 4 units, not 5
 
 ```http
-POST http://127.0.0.1:23100/inventory/adjust/264737760005328896
+POST http://127.0.0.1:23100/inventory/adjust/265054970116575232
 Authorization: Bearer [REDACTED]
 vendure-token: [REDACTED]
 Content-Type: application/json
-Idempotency-Key: 39869e0e-aa94-4b80-9dae-7431817273f8
+Idempotency-Key: fd18088b-7ecd-4261-b278-5382beae1162
 
 {
   "delta": -1,
@@ -162,11 +166,11 @@ Idempotency-Key: 39869e0e-aa94-4b80-9dae-7431817273f8
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"7b-Fvn+VxmIr/LStuGKFG33+D/VXnM"
-date: Fri, 01 Jan 2027 12:55:05 GMT
+etag: W/"7b-+ze1AceHwH117K7fQfnW1vQZsHs"
+date: Sat, 02 Jan 2027 09:55:08 GMT
 
 {
-  "id": "264737760005328896",
+  "id": "265054970116575232",
   "variantId": "109",
   "onHand": 4,
   "allocated": 0,
@@ -192,8 +196,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"16c-OMT/RG3OHCEB7PQAkEooUUrhh9M"
-date: Fri, 01 Jan 2027 12:55:05 GMT
+etag: W/"16c-uFrUXG+TyYTYR8gKt/k43qyXOd0"
+date: Sat, 02 Jan 2027 09:55:08 GMT
 
 {
   "statusCode": 409,
@@ -237,8 +241,8 @@ Content-Type: application/json
 
 HTTP/1.1 201 Created
 content-type: application/json; charset=utf-8
-etag: W/"640-1y1RdvkW0gQNfFw0wmsaNvQb/qA"
-date: Fri, 01 Jan 2027 12:55:05 GMT
+etag: W/"69a-BMRmnWGiHxKkYnPh88gcYU/7pUU"
+date: Sat, 02 Jan 2027 09:55:08 GMT
 
 {
   "id": "<ORDER_COUNTED>",
@@ -251,6 +255,7 @@ date: Fri, 01 Jan 2027 12:55:05 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 3000,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic basket",
@@ -264,38 +269,40 @@ date: Fri, 01 Jan 2027 12:55:05 GMT
   "trackingNumber": "#00000010",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:05.539Z",
-  "dispatchedAt": "2027-01-01T12:53:22.733Z",
+  "trackingStatusSince": "2027-01-02T09:55:08.623Z",
+  "dispatchedAt": "2027-01-02T09:53:52.881Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": "awaiting",
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:04.812Z",
+      "occurredAt": "2027-01-02T09:55:07.541Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:05.539Z",
+      "occurredAt": "2027-01-02T09:55:08.623Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "264738200474357761",
+    "id": "265055302838128640",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:05.539Z",
+    "endedAt": "2027-01-02T09:55:08.623Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -317,7 +324,7 @@ date: Fri, 01 Jan 2027 12:55:05 GMT
           "bucket": "shelf"
         }
       ],
-      "correctedAt": "2027-01-01T12:55:05.539Z"
+      "correctedAt": "2027-01-02T09:55:08.623Z"
     }
   ],
   "isEndRepeated": false,
@@ -326,6 +333,7 @@ date: Fri, 01 Jan 2027 12:55:05 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": true,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,
@@ -354,8 +362,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"640-1y1RdvkW0gQNfFw0wmsaNvQb/qA"
-date: Fri, 01 Jan 2027 12:55:05 GMT
+etag: W/"69a-BMRmnWGiHxKkYnPh88gcYU/7pUU"
+date: Sat, 02 Jan 2027 09:55:09 GMT
 
 {
   "id": "<ORDER_COUNTED>",
@@ -368,6 +376,7 @@ date: Fri, 01 Jan 2027 12:55:05 GMT
   "communeOns": 1601,
   "deliveryType": "home",
   "total": 3000,
+  "orderTotal": 3000,
   "products": [
     {
       "label": "Synthetic basket",
@@ -381,38 +390,40 @@ date: Fri, 01 Jan 2027 12:55:05 GMT
   "trackingNumber": "#00000010",
   "trackingStatus": "delivered",
   "rawTrackingStatus": null,
-  "trackingStatusSince": "2027-01-01T12:55:05.539Z",
-  "dispatchedAt": "2027-01-01T12:53:22.733Z",
+  "trackingStatusSince": "2027-01-02T09:55:08.623Z",
+  "dispatchedAt": "2027-01-02T09:53:52.881Z",
   "late": false,
   "hasCourierNotes": false,
+  "saysPartlyAccepted": false,
   "payoutState": "awaiting",
   "carrierDeletedAt": null,
   "labelStatus": null,
   "address": "1 Rue Didouche Mourad",
   "buyerNote": null,
   "check": null,
+  "acceptance": null,
   "history": [
     {
       "status": "returned",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:04.812Z",
+      "occurredAt": "2027-01-02T09:55:07.541Z",
       "source": "staff",
       "seconds": null
     },
     {
       "status": "delivered",
       "rawStatus": null,
-      "occurredAt": "2027-01-01T12:55:05.539Z",
+      "occurredAt": "2027-01-02T09:55:08.623Z",
       "source": "staff",
       "seconds": null
     }
   ],
   "notes": [],
   "end": {
-    "id": "264738200474357761",
+    "id": "265055302838128640",
     "end": "delivered",
     "stageBefore": "to-desk",
-    "endedAt": "2027-01-01T12:55:05.539Z",
+    "endedAt": "2027-01-02T09:55:08.623Z",
     "source": "staff",
     "reason": null,
     "isDisputed": false,
@@ -434,7 +445,7 @@ date: Fri, 01 Jan 2027 12:55:05 GMT
           "bucket": "shelf"
         }
       ],
-      "correctedAt": "2027-01-01T12:55:05.539Z"
+      "correctedAt": "2027-01-02T09:55:08.623Z"
     }
   ],
   "isEndRepeated": false,
@@ -443,6 +454,7 @@ date: Fri, 01 Jan 2027 12:55:05 GMT
   "canReturn": false,
   "canMarkLost": false,
   "unheard": null,
+  "canRecordAcceptance": true,
   "canCloseOrder": false,
   "canPrint": true,
   "canUndispatch": false,

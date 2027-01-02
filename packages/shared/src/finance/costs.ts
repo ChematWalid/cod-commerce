@@ -3,7 +3,7 @@ import { isCleanLine } from '../collections/fields';
 import { coreIdSchema, idSchema } from '../ids/id-schema';
 import { isPerOrder, type Schedule, SCHEDULES } from './due-days';
 import categories from './expense-categories.json';
-import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
+import { amountOrNoneSchema, amountSchema, daySchema, monthSchema, noteSchema, once, pageFields } from './fields';
 import { EXPENSE_NAME_MAX } from './limits';
 import type { MemberNamesView } from './members';
 import { outlookWindowSchema } from './outlook-window';
@@ -37,7 +37,7 @@ export const newExpenseBodySchema = z
     category: categorySchema,
     name: nameSchema,
     amount: amountSchema,
-    startsOn: z.iso.date(),
+    startsOn: daySchema,
     storeId: idSchema.optional(),
     productId: coreIdSchema.optional(),
     walletId: idSchema.optional(),
@@ -53,14 +53,14 @@ export const expenseChangeBodySchema = z
     category: categorySchema.optional(),
     walletId: idSchema.nullable().optional(),
     amount: amountSchema.optional(),
-    validFrom: z.iso.date().optional(),
+    validFrom: daySchema.optional(),
     ...once,
   })
   .refine(({ amount, validFrom }) => (amount === undefined) === (validFrom === undefined))
   .refine((body) => Object.keys(body).length > Object.keys(once).length);
 
 /** `endsOn` is the last day the cost may still count. */
-export const expenseStopBodySchema = z.strictObject({ endsOn: z.iso.date(), ...once });
+export const expenseStopBodySchema = z.strictObject({ endsOn: daySchema, ...once });
 
 /** `amount` is what a booked cost or ad spend really was, 0 to cancel it. */
 export const bookedCorrectionBodySchema = z.strictObject({ amount: amountOrNoneSchema, note: noteSchema, ...once });
@@ -72,7 +72,7 @@ export const expensesQuerySchema = z.strictObject({
   ...pageFields,
 });
 
-const bookedDays = { from: z.iso.date().optional(), to: z.iso.date().optional() };
+const bookedDays = { from: daySchema.optional(), to: daySchema.optional() };
 const areInOrder = ({ from, to }: { readonly from?: string; readonly to?: string }): boolean =>
   from === undefined || to === undefined || from <= to;
 
@@ -83,8 +83,6 @@ export const bookedDaysQuerySchema = z.strictObject({ ...bookedDays, ...pageFiel
 export const expenseEntriesQuerySchema = z
   .strictObject({ ...bookedDays, expenseId: idSchema.optional(), ...pageFields })
   .refine(areInOrder);
-
-const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/);
 
 /** The salaries paid in one month, `YYYY-MM`. */
 export const salariesQuerySchema = z.strictObject({ month: monthSchema, ...pageFields });

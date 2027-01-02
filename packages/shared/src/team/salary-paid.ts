@@ -9,5 +9,3 @@ export const salaryPaidPayloadSchema = z.object({
   paymentId: idSchema,
   paidAt: z.iso.datetime({ offset: true }),
 });
-
-export type SalaryPaidPayload = z.output<typeof salaryPaidPayloadSchema>;

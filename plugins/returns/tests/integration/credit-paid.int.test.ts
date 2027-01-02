@@ -19,7 +19,9 @@ const kit = { ...dispatching, ...returns, ...exchangeKit(suite, orders, dispatch
 
 const [BUSINESS, OTHER_BUSINESS] = ['1', '9'];
 const CREDIT = 1_000;
-const SQL = creditPaidSql({ business: '$1' });
+const SQL = creditPaidSql({
+  ...{ business: '$1::bigint', exchanges: 'SELECT id AS "codOrderId" FROM cod_order WHERE "businessId" = $1::bigint' },
+});
 const NEVER = { deliveredAt: null, returnedAt: null, lostAt: null } as const;
 const DELIVERED: GoodsFacts = { ...NEVER, status: 'Delivered', deliveredAt: NOW };
 const ON_THE_WAY: GoodsFacts = { ...NEVER, status: 'Shipped' };

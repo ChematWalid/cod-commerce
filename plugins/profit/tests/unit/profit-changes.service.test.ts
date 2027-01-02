@@ -24,7 +24,7 @@ function desk() {
     orders: { numbersOf: () => Promise.resolve(new Map([['5', '#1005']])) },
     expenses: { namesOf },
     stores: { has: (_scope, storeId) => Promise.resolve(storeId === '7') },
-    signals: { measured: (_view, _scope, work) => work() },
+    runs: { run: (_view, _scope, work) => work() },
   });
   return { service, newestFirst, namesOf };
 }
@@ -54,10 +54,11 @@ it('names the order and the cost of a change, and when it was told', async () =>
 });
 
 it('neither names nor looks up a cost for who may not see costs', async () => {
-  const { service, namesOf } = desk();
+  const { service, namesOf, newestFirst } = desk();
 
   const { rows } = await service.list(SCOPE, DECEMBER, WINDOW, { seesExpenses: false });
 
+  expect(newestFirst).toHaveBeenCalledWith(SCOPE, expect.anything(), WINDOW, { seesExpenses: false });
   expect(JSON.stringify(rows)).not.toMatch(/expenseName|Rent/);
   expect(namesOf).not.toHaveBeenCalled();
 });

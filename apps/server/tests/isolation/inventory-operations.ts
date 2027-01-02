@@ -1,6 +1,6 @@
 import { IMPORT_CONTENT_TYPE_OF_FORMAT, INVENTORY_ROUTES as R, LOCATION_ROUTES as L } from '@cod/shared';
+import type { InventoryRows } from './inventory-rows';
 import {
-  type InventoryRows,
   keyed,
   NOT_THEIR_STORE,
   NOTHING,
@@ -135,13 +135,22 @@ const fillingCosts = ({ soldVariantId: variantId }: InventoryRows) => ({
   ...keyed(),
 });
 
+const fillingBoxCosts = ({ packagingId }: InventoryRows) => ({
+  path: R.fillOrderCosts,
+  body: { packagingId, unitCost: 40, seen: 1 },
+  ...keyed(),
+});
+
 const ORDER_COSTS_SWEEP: readonly Route[] = [
   ofStore(R.missingOrderCosts),
   {
     method: 'POST',
     route: R.fillOrderCosts,
     call: fillingCosts,
-    foreign: [{ label: 'their sold goods', call: (_own, theirs) => fillingCosts(theirs), refusal: NO_SOLD_GOODS }],
+    foreign: [
+      { label: 'their sold goods', call: (_own, theirs) => fillingCosts(theirs), refusal: NO_SOLD_GOODS },
+      { label: 'their packaging', call: (_own, theirs) => fillingBoxCosts(theirs), refusal: NO_SOLD_GOODS },
+    ],
     secondStoreMember: NO_SOLD_GOODS,
   },
 ];

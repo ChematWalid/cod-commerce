@@ -2483,6 +2483,47 @@ tests:
               summary: The daily booking of costs has never succeeded
               description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
 
+  - name: ProfitReportSlow names a view that is often over 3 s, not a quick one or one slow answer
+    interval: 1m
+    input_series:
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="products", le="3"}'
+        values: '0+1x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="products", le="5"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="products", le="+Inf"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_count{job="cod/cod-api", view="products"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="report", le="2"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="report", le="3"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="report", le="+Inf"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_count{job="cod/cod-api", view="report"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="ads", le="3"}'
+        values: '0x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="ads", le="5"}'
+        values: '0x10 1x110'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="ads", le="+Inf"}'
+        values: '0x10 1x110'
+      - series: 'profit_report_duration_seconds_count{job="cod/cod-api", view="ads"}'
+        values: '0x10 1x110'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ProfitReportSlow
+        exp_alerts: []
+      - eval_time: 1h
+        alertname: ProfitReportSlow
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              view: products
+            exp_annotations:
+              summary: The products view of the profit report is often over its 3 s target
+              description: Merchants wait for their figures, and a busy database waits with them. See docs/ops/runbook.md "Profit report".
+
   - name: StockEventsFailing notifies at the first delivery given up, never at a retry
     interval: 1m
     input_series:

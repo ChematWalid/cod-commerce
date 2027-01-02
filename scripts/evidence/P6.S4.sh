@@ -16,9 +16,9 @@ cd "$(dirname "$0")/../.."
 
 export EV_SESSION=P6.S4 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
-TRANSCRIPT_COUNT=3
-SCREEN_COUNT=188
-SCREEN_PARTS=(team costs report views)
+TRANSCRIPT_COUNT=29
+SCREEN_COUNT=216
+SCREEN_PARTS=(team costs report views prices archived)
 ev_stack_env
 
 trap on_exit EXIT
@@ -39,6 +39,12 @@ ev_signins
 . scripts/evidence/P6.S4-costs-data.sh
 # shellcheck source=P6.S4-views-data.sh
 . scripts/evidence/P6.S4-views-data.sh
+# shellcheck source=P6.S4-prices-data.sh
+. scripts/evidence/P6.S4-prices-data.sh
+# shellcheck source=P6.S4-finance-api.sh
+. scripts/evidence/P6.S4-finance-api.sh
+
+no_mismatch() { ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"; }
 
 reset_limits
 team_setup
@@ -46,9 +52,11 @@ team_api
 costs_setup
 report_setup
 views_setup
-((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
+prices_setup
+no_mismatch
 
 for part in "${SCREEN_PARTS[@]}"; do
+  [[ "$part" != archived ]] || archive_demo_store
   for tag in ar-desktop ar-mobile en-desktop en-mobile; do
     reset_limits
     timeout 1500 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "scripts/evidence/P6.S4-$part-screens.mjs" "$api/dashboard" \
@@ -56,6 +64,10 @@ for part in "${SCREEN_PARTS[@]}"; do
     command cp -f "$work"/shots/*.png "$out/screens/"
   done
 done
+reopen_demo_store
+shelf_prices_api
+finance_api
+no_mismatch
 
 transcripts=$(command ls "$out"/api/*.md | command wc -l)
 ((transcripts == TRANSCRIPT_COUNT)) || fail "$transcripts transcripts, wanted $TRANSCRIPT_COUNT"
@@ -68,7 +80,7 @@ if command grep 'px of horizontal overflow' "$work/screens.log"; then fail "a sc
 # Evidence for P6.S4 (profit report, costs and ad spend)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S4.sh\` (with
-\`P6.S4-*-api.sh\`, \`P6.S4-{costs,report,views}-data.sh\`, \`P6.S4-*-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+\`P6.S4-*-api.sh\`, \`P6.S4-{costs,report,views,prices}-data.sh\`, \`P6.S4-*-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
 
 **No carrier was called.** The parcels go with the browser tests' made-up carrier
 (\`apps/server/tests/browser/exchange-carrier.cjs\`), whose ends staff record. One order was delivered two days back in the

@@ -5,6 +5,7 @@ import { MISSING_PAGE_TEST_ID, STOCK_KEYS } from '../constants';
 import { useMissingSearch } from '../hooks/use-search-state';
 import { useStockStores } from '../hooks/use-stock-stores';
 import { kindOf, missingParamsOf } from '../model/missing-search';
+import { ALL_STORES } from '../model/url-state';
 import { useMissingUnits } from '../queries';
 import { MissingBody } from './missing-body';
 import { MissingToolbar } from './missing-toolbar';
@@ -15,12 +16,11 @@ export function MissingScreen({ scope }: { readonly scope: StoreScope | null }):
   const state = useMissingSearch();
   const held = useHeldPermissions(scope);
   const stores = useStockStores(scope?.storeId, state.search.stores, STOCK_KEYS.viewMissing);
-  const { storeIds } = stores;
-  const page = useMissingUnits(scope, storeIds === null ? null : missingParamsOf(state.search, storeIds));
+  const page = useMissingUnits(scope, missingParamsOf(state.search, scope?.storeId));
   return (
     <div data-testid={MISSING_PAGE_TEST_ID} className="@container grid grid-cols-1 gap-4">
       <p className="text-muted-foreground max-w-prose text-sm">{i18n._('inventory.missing-hint')}</p>
-      <MissingToolbar {...state} stores={stores} />
+      <MissingToolbar {...state} stores={stores} storeCount={page.data?.storeCount} />
       <MissingTotals {...state} totals={page.data?.totals ?? []} />
       <MissingBody
         key={kindOf(state.search)}
@@ -30,7 +30,7 @@ export function MissingScreen({ scope }: { readonly scope: StoreScope | null }):
         page={page}
         actions={{
           reach: { activeStoreId: scope?.storeId, held, heldElsewhere: stores.heldElsewhere },
-          storeNameOf: stores.nameOf,
+          showsStores: state.search.stores === ALL_STORES,
           onSwitch: stores.switchTo,
         }}
       />

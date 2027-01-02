@@ -1,5 +1,6 @@
 import { PACKAGING_ROUTES as P } from '@cod/shared';
-import { type InventoryRows, keyed, NO_PACKAGED_PRODUCT, NO_PACKAGING, type Route } from './inventory-sweep';
+import type { InventoryRows } from './inventory-rows';
+import { keyed, NO_PACKAGED_PRODUCT, NO_PACKAGING, type Route } from './inventory-sweep';
 
 const ofPackaging = (method: Route['method'], route: string, body: Readonly<Record<string, unknown>>): Route => {
   const call = ({ packagingId }: InventoryRows) => ({ path: route.replace(':id', packagingId), body, ...keyed() });

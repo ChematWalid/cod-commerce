@@ -6,6 +6,7 @@ import { CATALOG_IMPORT_PAGE_TEST_ID } from '@cod/plugin-catalog-import';
 import { TRACKING_PAGE_TEST_ID } from '@cod/plugin-tracking';
 import { RETURNS_PAGE_TEST_ID } from '@cod/plugin-returns';
 import {
+  INVENTORY_BUY_PRICES_PAGE_TEST_ID,
   INVENTORY_MISSING_PAGE_TEST_ID,
   INVENTORY_MOVEMENTS_PAGE_TEST_ID,
   INVENTORY_PACKAGING_PAGE_TEST_ID,
@@ -58,6 +59,7 @@ export const DASHBOARD_PAGES_UNDER_TEST: readonly DashboardPageUnderTest[] = [
   { path: '/inventory/movements', readyTestId: INVENTORY_MOVEMENTS_PAGE_TEST_ID, slug: 'inventory-movements' },
   { path: '/inventory/packaging', readyTestId: INVENTORY_PACKAGING_PAGE_TEST_ID, slug: 'inventory-packaging' },
   { path: '/inventory/missing', readyTestId: INVENTORY_MISSING_PAGE_TEST_ID, slug: 'inventory-missing' },
+  { path: '/inventory/buy-prices', readyTestId: INVENTORY_BUY_PRICES_PAGE_TEST_ID, slug: 'inventory-buy-prices' },
   { path: '/finance', readyTestId: PROFIT_REPORT_PAGE_TEST_ID, slug: 'profit-report' },
   { path: '/finance/products', readyTestId: PROFIT_PRODUCTS_PAGE.testId, slug: 'profit-products' },
   { path: '/finance/wilayas', readyTestId: PROFIT_WILAYAS_PAGE.testId, slug: 'profit-wilayas' },

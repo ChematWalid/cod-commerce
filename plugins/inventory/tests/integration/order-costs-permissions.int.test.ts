@@ -24,8 +24,11 @@ describe('who sees and completes orders without a buy price', { timeout: TEST_TI
   const asMember = (keys: readonly PermissionKey[], store = a().stores[0]) =>
     dispatching.api().asMember(a(), keys, [store]);
   let variantId = '';
+  let packagingId = '';
 
   const fill = (id = variantId) => stock.fillCosts({ variantId: id, unitCost: 700, seen: 1 });
+  const fillBox = () => stock.fillCosts({ packagingId, unitCost: 40, seen: 1 });
+  const fillIn = (storeId: string) => stock.fillCosts({ variantId, unitCost: 700, seen: 1, storeId });
   const listed = () => reads.ask('/inventory/order-costs/missing', { storeIds: a().stores[0].id });
   const pricesKept = () => kit.sql('SELECT "movementId", "unitCost" FROM goods_move ORDER BY "movementId"');
   const refused = async (status: number, ask: () => Promise<RestAnswer> = fill): Promise<RestAnswer> => {
@@ -42,6 +45,9 @@ describe('who sees and completes orders without a buy price', { timeout: TEST_TI
     const order = await kit.ordered(variantId, 1);
     await kit.handed(order);
     await kit.consume(order);
+    packagingId = await stock.packaged({ name: 'Whose box', price: undefined });
+    const lost = await stock.adjustPackaging(packagingId, { delta: -1, reason: 'theft_or_loss' });
+    expect(lost.status, lost.text).toBe(204);
   });
 
   it('refuses a caller who is not signed in', async () => {
@@ -55,6 +61,8 @@ describe('who sees and completes orders without a buy price', { timeout: TEST_TI
     await asMember(without(key));
 
     await refused(403);
+    await refused(403, fillBox);
+    await refused(403, () => fillIn(a().stores[0].id));
   });
 
   it('lists for a member with just its key, and refuses one with every other', async () => {
@@ -69,8 +77,10 @@ describe('who sees and completes orders without a buy price', { timeout: TEST_TI
     await asMember(EVERY_KEY, a().stores[1]);
 
     await refused(404);
+    await refused(404, fillBox);
+    await refused(403, () => fillIn(a().stores[0].id));
     expect((await listed()).status).toBe(403);
-    expect((await reads.missingCosts()).items).toEqual([]);
+    expect(await reads.missingCosts()).toMatchObject({ items: [], packagings: [] });
   });
 
   it('answers another business as for an unknown variant, and lists it nothing', async () => {
@@ -79,14 +89,25 @@ describe('who sees and completes orders without a buy price', { timeout: TEST_TI
     const foreign = await refused(404);
     const unknown = await refused(404, () => fill(UNKNOWN_VARIANT));
 
+    await refused(404, fillBox);
+    await refused(403, () => fillIn(a().stores[0].id));
+
     expect(foreign.body).toEqual(unknown.body);
     expect((await listed()).status).toBe(403);
-    expect((await reads.missingCosts()).items).toEqual([]);
+    expect(await reads.missingCosts()).toMatchObject({ items: [], packagings: [] });
+  });
+
+  it('tells a member who may only see the prices that they fill in none', async () => {
+    await asMember([VIEW]);
+
+    const { items, packagings } = await reads.missingCosts();
+
+    expect([...items, ...packagings].map(({ mayFill }) => mayFill)).toEqual([false, false]);
   });
 
   it('fills for a member with just the two keys', async () => {
     await asMember([VIEW, EDIT]);
 
-    expect((await fill()).status).toBe(204);
+    expect([(await fill()).status, (await fillBox()).status]).toEqual([204, 204]);
   });
 });

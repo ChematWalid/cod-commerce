@@ -1,4 +1,5 @@
 import {
+  ADS_LISTED_MAX,
   type AdProfitsView,
   deliveryRateOf,
   type ProfitRangeQuery,
@@ -27,13 +28,16 @@ export class AdProfitsService {
     asked: ProfitRangeQuery,
     { seesBuyPrices }: ViewSight,
   ): Promise<AdProfitsView> {
-    return this.ports.signals.measured('ads', scope, async () => {
+    return this.ports.runs.run('ads', scope, async () => {
       const range = await ownRangeOf(this.ports.stores, scope, asked);
       const productName = await nameOfOwnProduct(this.ports.names, scope, productId);
       const split = splitOf(await this.ports.views.ofAds(scope, range, productId));
+      const ranked = rankedByOrders(split.inside);
+      const listed = ranked.filter(({ key }, at) => key === null || at < ADS_LISTED_MAX);
       return {
         productName,
-        rows: rankedByOrders(split.inside).map((row) => ({
+        unlisted: ranked.length - listed.length,
+        rows: listed.map((row) => ({
           adId: row.key,
           campaign: row.campaign ?? null,
           orders: row.placed,

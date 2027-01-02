@@ -1468,6 +1468,10 @@ msgid "finance.code-product-not-found"
 msgstr "This product was not found."
 
 #. js-lingui-explicit-id
+msgid "finance.code-range-too-large"
+msgstr "This period holds too many orders to work out at once. Choose a shorter one."
+
+#. js-lingui-explicit-id
 msgid "finance.code-product-of-another-store"
 msgstr "This product isn't in the store you chose. Choose its store, or another product."
 
@@ -1502,6 +1506,10 @@ msgstr "This cost has ended, so nothing of it is still to come. Add a new one in
 #. js-lingui-explicit-id
 msgid "finance.code-ad-spend-not-found"
 msgstr "This ad spend was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-ad-spend-too-old"
+msgstr "Ad spend can be recorded at most one year back. Choose a later day."
 
 #. js-lingui-explicit-id
 msgid "finance.code-ad-not-of-product"
@@ -1904,6 +1912,10 @@ msgid "finance.every-ad-of-product"
 msgstr "All ads of this product"
 
 #. js-lingui-explicit-id
+msgid "finance.more-ads-of-product"
+msgstr "Only the {count} ads that brought the most orders are listed."
+
+#. js-lingui-explicit-id
 msgid "finance.no-ads-of-product"
 msgstr "No order of this product came from an ad yet, so it counts for the product as a whole."
 
@@ -1926,6 +1938,10 @@ msgstr "1 {currency} in dinars"
 #. js-lingui-explicit-id
 msgid "finance.rate-needed"
 msgstr "Enter the rate in digits, such as 245.50."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-not-yours"
+msgstr "The exchange rate of {day} is missing. Setting it needs the permission “{permission}”."
 
 #. js-lingui-explicit-id
 msgid "finance.rate-from-day"

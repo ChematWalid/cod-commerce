@@ -23,7 +23,7 @@ export class ProductProfitsService {
     window: RankWindow,
     { seesBuyPrices }: ViewSight,
   ): Promise<ListedProducts> {
-    return this.ports.signals.measured('products', scope, async () => {
+    return this.ports.runs.run('products', scope, async () => {
       const range = await ownRangeOf(this.ports.stores, scope, asked);
       const { inside, outside } = splitOf(await this.ports.views.ofProducts(scope, range, spread));
       const listed = view === 'losing' ? inside.filter(({ profit }) => profit < 0) : inside;

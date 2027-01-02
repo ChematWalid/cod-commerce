@@ -44,6 +44,7 @@ Rules that hold for every procedure:
 | `FinanceEventsFailing` | [Finance](#finance) |
 | `InventoryHoldMismatch`, `InventoryHoldCheckStalled`, `InventoryHoldCheckNeverRan` | [Stock counts differ](#stock-counts-differ) |
 | `FinanceExpensesFailing`, `FinanceExpensesStalled`, `FinanceExpensesNeverRan` | [Costs that fall due](#costs-that-fall-due) |
+| `ProfitReportSlow` | [Profit report](#profit-report) |
 | Vendure's admin refuses an order, payment or stock change | [Vendure's own order and stock operations](#vendures-own-order-and-stock-operations) |
 | Image vulnerabilities | `docs/ops/image-vulns.md` |
 
@@ -597,6 +598,39 @@ a day twice. A suspended business is passed over, which is no failure; its days 
 | `FinanceExpensesFailing` (notify) | A run of the last 26 hours could not book some costs. The others were booked. | `finance.expense.failed` in the worker logs names `businessId`, `expenseId` and the error class. `finance.wallet-archived` or `finance.wallet-not-found`: the wallet of the cost cannot pay, which archiving refuses while a cost uses it, so it is a fault of ours. Fix the cause and let the next run book what is missing, or run the task by hand in the job screen. Never insert an entry by hand. |
 | `FinanceExpensesStalled` (notify) | No run succeeded for 26 hours, also because one cost keeps failing. | `Scheduled task expenses-process-due failed: finance.expenses-not-booked` in the worker logs: as above. Another error class: often Postgres away. Without that line, check the scheduler (`SchedulerStalled`, `WorkerAbsent`). The next run makes up the missed days. |
 | `FinanceExpensesNeverRan` (notify) | No run has ever succeeded, a day after its first morning. | As above. |
+
+`finance_expenses_booked_total{schedule,outcome}` counts the days booked and the costs that could not be; the run is the span
+`finance.expenses.book_due`, and `finance.expense.booked` names each cost by its id. `finance_corrections_total{kind}` counts
+booked costs, salaries and ad spend put right, and rates changed for a past day. Their logs, `finance.expense.corrected` and
+`finance.rate.changed_in_past`, hold ids, the currency and the day, never an amount, a name or a note.
+
+## Profit report
+
+Every view (`report`, `health`, `changes`, `products`, `wilayas`, `ads`) is worked out from the orders and entries of its
+range when it is opened; nothing is stored. The target is 3 s (D6403). `profit_reports_total{view,outcome}` counts them,
+`refused` being a wrong request or a fourth view of one business at the same time (429), `too-large` a range stopped after
+20 s (below), and `profit_report_duration_seconds{view}` times the answered ones; each is a span
+`profit.report`. A view that failed is `profit.report.failed` in the api logs, with `view`, `businessId` and the error class;
+many of them also raise `ApiServerErrorRate`.
+
+**A merchant reads "This period holds too many orders to work out at once".** A statement of the view took over 20 s
+(D6452) and Postgres stopped it: `profit.report.too-large` in the api logs, with `view` and `businessId`. Nothing is
+broken and no figure is wrong. Tell them to choose a shorter period, a quarter or a month instead of the year, and to
+add the profits of the parts up; asking again for the same one ends the same way. 100 000 orders in the period took 9 s
+when measured, so with far fewer the database was busy or a statement lost its plan: follow `ProfitReportSlow` from step
+2. **"Too many requests"** (429) on these pages: the business already has three views being worked out, or the member
+asked 60 times in a minute. Both pass by themselves within seconds.
+
+| Alert | What it means | Do |
+|---|---|---|
+| `ProfitReportSlow` (notify) | Over the last 6 hours more than one answer in twenty of `view` took over 3 s, among at least 20. The figures are right, only late. | 1. `profit.report.slow` in the api logs names `businessId`, `view` and `seconds`. 2. Many businesses at once: the database is busy, so look at the Postgres panels of the dashboard "Data tier" and its alerts first. 3. One business: count the orders of the range it asks for, a year at most (below). Only these make a report slow; older orders do not (300 000 of them changed no time, D6447). Far over 30 000 is more than the target was set for: note the count and the seconds in an issue, since a faster report then needs stored daily totals (D6403), which is a decision, not a repair. 4. Fewer orders than that: a statement lost its plan and reads the whole history. Check that the indexes `cod_order_collected_day`, `cod_order_lost_day`, `cod_order_ad` and `return_record_processed_day` are there and valid (below), run `ANALYZE` on `cod_order`, `cod_order_item`, `parcel_end`, `return_record` and `goods_move`, and compare with the alert's start whether a deploy or a migration came just before. |
+
+```sql
+SELECT count(*) FROM cod_order WHERE "businessId" = <businessId> AND "createdAt" >= '<from>' AND "createdAt" < '<to>';
+SELECT indexrelid::regclass AS index, indisvalid FROM pg_index
+WHERE indexrelid::regclass::text IN
+  ('cod_order_collected_day', 'cod_order_lost_day', 'cod_order_ad', 'return_record_processed_day');
+```
 
 ## Vendure's own order and stock operations
 

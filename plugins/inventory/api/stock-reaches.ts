@@ -1,8 +1,15 @@
-import { asOperationContext, PlatformStoreLookup, storeActorOf, tenantOf } from '@cod/plugin-tenancy';
+import {
+  asOperationContext,
+  PlatformStoreLookup,
+  storeActorOf,
+  StoreNamesService,
+  tenantOf,
+} from '@cod/plugin-tenancy';
 import { type PermissionKey, vendurePermissionName } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { Permission, RequestContext } from '@vendure/core';
 import { EveryStoreNeededError, StoreStockForbiddenError } from '../domain/errors';
+import type { PastStores } from '../domain/ports/past-stores.port';
 import type { StockReach } from '../domain/ports/stock-reads.port';
 import { INVENTORY_KEYS as K } from './permissions';
 
@@ -10,9 +17,23 @@ interface MemberReach extends StockReach {
   readonly isEveryStore: boolean;
 }
 
+interface PastKeys {
+  readonly view: PermissionKey;
+  readonly change: PermissionKey;
+}
+
+interface PastReach extends Pick<StockReach, 'storeIds' | 'pricedStoreIds'>, PastStores {
+  readonly storeCount: number;
+}
+
+type StoreAccess = Awaited<ReturnType<PlatformStoreLookup['findStoreAccess']>>[number];
+
 @Injectable()
 export class StockReaches {
-  constructor(private readonly lookup: PlatformStoreLookup) {}
+  constructor(
+    private readonly lookup: PlatformStoreLookup,
+    private readonly names: StoreNamesService,
+  ) {}
 
   async listing(
     ctx: RequestContext,
@@ -35,14 +56,34 @@ export class StockReaches {
     return within(reach, named);
   }
 
-  private async reachOf(ctx: RequestContext, viewing: PermissionKey): Promise<MemberReach> {
-    const stores = await this.lookup.findStoreAccess(asOperationContext(ctx), tenantOf(ctx).businessId);
-    const live = stores.filter(({ status }) => status !== 'archived');
-    const holding = (key: PermissionKey): string[] => {
-      const { channelIds } = storeActorOf(ctx, vendurePermissionName(key) as unknown as Permission);
-      const channels = new Set(channelIds.map(String));
-      return live.filter(({ channelId }) => channels.has(String(channelId))).map(({ id }) => id);
+  async past(ctx: RequestContext, named: readonly string[] | undefined, keys: PastKeys): Promise<PastReach> {
+    const stores = await this.storesOf(ctx);
+    const storeIds = idsHolding(ctx, keys.view, stores);
+    assertAmong(storeIds, named);
+    return {
+      storeIds: named ?? storeIds,
+      storeCount: storeIds.length,
+      pricedStoreIds: new Set(idsHolding(ctx, K.viewPrices, stores)),
+      changeableStoreIds: new Set(holdsHere(ctx, keys.change) ? idsHolding(ctx, keys.change, stores) : []),
+      archivedStoreIds: new Set(stores.filter(isArchived).map(({ id }) => id)),
+      storeNames: await this.names.namesOf(asOperationContext(ctx), tenantOf(ctx).businessId),
     };
+  }
+
+  async changedStore(ctx: RequestContext, named: string | undefined, keys: readonly PermissionKey[]): Promise<string> {
+    if (named === undefined) return tenantOf(ctx).activeStoreId;
+    const stores = await this.storesOf(ctx);
+    for (const key of keys) assertAmong(idsHolding(ctx, key, stores), [named]);
+    return named;
+  }
+
+  private storesOf(ctx: RequestContext): Promise<readonly StoreAccess[]> {
+    return this.lookup.findStoreAccess(asOperationContext(ctx), tenantOf(ctx).businessId);
+  }
+
+  private async reachOf(ctx: RequestContext, viewing: PermissionKey): Promise<MemberReach> {
+    const live = (await this.storesOf(ctx)).filter((store) => !isArchived(store));
+    const holding = (key: PermissionKey): string[] => idsHolding(ctx, key, live);
     const storeIds = holding(viewing);
     return {
       storeIds,
@@ -54,9 +95,24 @@ export class StockReaches {
   }
 }
 
+const isArchived = ({ status }: StoreAccess): boolean => status === 'archived';
+
+const vendureKeyOf = (key: PermissionKey): Permission => vendurePermissionName(key) as unknown as Permission;
+
+const holdsHere = (ctx: RequestContext, key: PermissionKey): boolean => ctx.userHasPermissions([vendureKeyOf(key)]);
+
+function idsHolding(ctx: RequestContext, key: PermissionKey, stores: readonly StoreAccess[]): string[] {
+  const channels = new Set(storeActorOf(ctx, vendureKeyOf(key)).channelIds.map(String));
+  return stores.filter(({ channelId }) => channels.has(String(channelId))).map(({ id }) => id);
+}
+
+function assertAmong(storeIds: readonly string[], named: readonly string[] | undefined): void {
+  if (named?.every((storeId) => storeIds.includes(storeId)) === false) throw new StoreStockForbiddenError();
+}
+
 function within(reach: MemberReach, named: readonly string[] | undefined): StockReach {
   const { storeIds, pricedStoreIds, placedStoreIds, packagingStoreIds } = reach;
-  if (named?.every((storeId) => storeIds.includes(storeId)) === false) throw new StoreStockForbiddenError();
+  assertAmong(storeIds, named);
   const wanted = named === undefined ? storeIds : [...new Set(named)];
   return { storeIds: wanted, pricedStoreIds, placedStoreIds, packagingStoreIds };
 }

@@ -7,6 +7,7 @@ import {
 } from '@cod/plugin-tenancy';
 import { reachedBuyerSql, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { IsNull } from 'typeorm';
 import type { PackagingStage } from '../../domain/packaging/packaging-stage';
 import type { StockedOrder } from '../../domain/ports/order-stock.port';
 import type { PackagingAway, PackagingUse, PackagingUses, WantedPackaging } from '../../domain/ports/packaging.port';
@@ -59,10 +60,23 @@ export class PackagingUsesRepository implements PackagingUses {
     const known = new Set((await this.ofOrder(scope, order)).map(({ packagingId }) => packagingId));
     if (known.size > 0) await this.uses.update(scope, order, { isWanted: false });
     for (const { packagingId, unitPrice: unitCost } of packagings) {
-      const wanted = { isWanted: true, unitCost };
-      if (known.has(packagingId)) await this.uses.update(scope, { ...order, packagingId }, wanted);
-      else await this.uses.insert(scope, { ...order, ...wanted, id: this.ids.next(), packagingId });
+      const use = { ...order, packagingId };
+      if (known.has(packagingId)) await this.wantAgain(scope, use, unitCost);
+      else await this.uses.insert(scope, { ...use, id: this.ids.next(), isWanted: true, unitCost });
     }
+  }
+
+  private async wantAgain(
+    scope: TenantScope,
+    use: StockedOrder & Pick<PackagingUse, 'packagingId'>,
+    unitCost: number | null,
+  ): Promise<void> {
+    if (unitCost !== null) {
+      await this.uses.update(scope, use, { isWanted: true, unitCost, costFilledAt: null });
+      return;
+    }
+    await this.uses.update(scope, use, { isWanted: true });
+    await this.uses.update(scope, { ...use, costFilledAt: IsNull() }, { unitCost: null });
   }
 
   async journalled(

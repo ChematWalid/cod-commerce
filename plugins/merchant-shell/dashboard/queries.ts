@@ -7,11 +7,12 @@ import {
   STORE_CARRIERS_QUERY_KEY,
   STORE_FEE_GROUPS_QUERY_KEY,
   STORE_RECORD_QUERY_KEY,
+  STORES_EVER_OPENED_QUERY_KEY,
   SWITCHABLE_STORES_QUERY_KEY,
 } from './constants';
 import type { CarrierOption } from './model/default-carrier';
 import { type FeeGroupOption, type FeeGroupOptionPage, readAllFeeGroups } from './model/fee-group-field';
-import type { BusinessRecord, StoreRecord, SwitchableStoreView } from './model/types';
+import type { BusinessRecord, NamedStoreView, StoreRecord, SwitchableStoreView } from './model/types';
 import { readRequestToken } from './store-bound/store-query';
 
 const SWITCHABLE_STORES_QUERY = /* GraphQL */ `
@@ -45,6 +46,29 @@ export function useSwitchableStores(
     queryFn: async () =>
       (await api.query<{ readonly switchableStores: SwitchableStoresDto }>(SWITCHABLE_STORES_QUERY)).switchableStores,
     enabled: activeChannelId !== undefined,
+    retry: false,
+  });
+}
+
+const STORES_EVER_OPENED_QUERY = /* GraphQL */ `
+  query ShellStoresEverOpened {
+    stores {
+      id
+      name
+      status
+    }
+  }
+`;
+
+export function useStoresEverOpened(
+  activeChannelId: string | undefined,
+  enabled: boolean,
+): ReturnType<typeof useQuery<readonly NamedStoreView[]>> {
+  return useQuery({
+    queryKey: [...STORES_EVER_OPENED_QUERY_KEY, activeChannelId],
+    queryFn: async () =>
+      (await api.query<{ readonly stores: readonly NamedStoreView[] }>(STORES_EVER_OPENED_QUERY)).stores,
+    enabled: enabled && activeChannelId !== undefined,
     retry: false,
   });
 }
