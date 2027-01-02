@@ -150,10 +150,10 @@ Product shape: multi-tenant SaaS. Account → Business (billing, team, finance) 
 | [x] | Stock per variant: on shelf, at carrier, damaged, cost per unit; expand variants; filters store, stock status (low, out, at carrier) | C | `/inventory` |
 | [x] | Add stock (product picker), adjust stock, import stock sheet (xlsx/csv, preview), export | C | |
 | [x] | Auto movements: −1 on dispatch, +1 on restocked return, damaged bucket | C | |
-| [ ] | Movements history: type, item, direction, reason, note, price, date, link to order | C | `?tab=movements` |
+| [x] | Movements history: type, item, direction, reason, note, price, date, link to order | C | `?tab=movements` |
 | [x] | Packaging inventory: name, quantity, unit price, low-stock threshold, linked products; available/transit/delivered/damaged | S | `?tab=packaging` |
 | [x] | Stock locations: warehouse / shop / carrier hub, wilaya, address, ships from here | S | settings `?tab=locations` |
-| [ ] | Buy-price history (cost frozen at time of sale) | C | |
+| [x] | Buy-price history (cost frozen at time of sale) | C | |
 | [ ] | Plan gate: 25 tracked items on Starter/Basic | C | |
 
 ## 10. Finance
@@ -253,7 +253,7 @@ Details: [research/second-pass.md](research/second-pass.md) · data models and p
 | [x] | Cancel reasons seed set (7 Arabic reasons), "require a reason" toggle; custom status with colour; label statuses for tracking | C | Settings done in P4.S1; tracking use in P5.S2 (P5.S2 ticks) |
 | [x] | Inventory per variant with buy price and low-stock level; auto stock-out on dispatch; adjust with reasons (Received, Correction, Stock count, Damaged, Theft or loss, Promotion or gift); transfers between locations | C | Inventory |
 | [x] | Automatic wallet ledger: stock purchases, return fees, carrier payouts; overdrawn warning; "What's coming" cash forecast | S | Finance |
-| [ ] | Carrier collection with expected vs received and difference category | C | Finance |
+| [x] | Carrier collection with expected vs received and difference category | C | Finance |
 | [x] | P&L "at most" with missing-cost warnings; working money (carriers + road + stock) | C | Finance |
 | [ ] | Product types incl. Pack (bundle pricing/variant/weight modes); AI image clean-up; product store-page template | S | Products |
 | [x] | Offer engine: 7 kinds (quantity, free delivery, product discount, discount codes, buy X get Y, order discount, add-on pre/post order) with audience, channels, schedule, usage limits, combination rules, live Arabic preview, draft/publish, performance stats | C | Offers |
