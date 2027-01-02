@@ -7,7 +7,7 @@ import type { ReturnSettlement } from './return-settlement';
 
 export interface FoundExchangePorts {
   readonly orders: Pick<ReturnedOrders<never>, 'find'>;
-  readonly links: ExchangeLinks;
+  readonly links: Pick<ExchangeLinks, 'link'>;
   readonly journal: Pick<ReturnJournal, 'exchangeFound'>;
 }
 

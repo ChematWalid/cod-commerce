@@ -4,13 +4,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { pathOf, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
+import { packGoodsKit, packLine } from '../../../order-intake/tests/integration/pack-goods-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
 import { FoundExchangeService } from '../../application/found-exchange.service';
 import { ReturnRefunds } from '../../index';
 import { acceptanceKit } from './acceptance-kit';
 import { consumerKit } from './consumer-kit';
-import { exchangeKit, refusalOf } from './exchange-kit';
+import { exchangeKit, type NewLines, refusalOf } from './exchange-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
 
 const suite = returnsSuite(473);
@@ -27,6 +28,7 @@ type Exchanged = Awaited<ReturnType<typeof kit.confirmedExchange>>;
 type Found = Exchanged & { readonly found: ConfirmedOrder & { readonly parcelId: string } };
 
 const acceptance = acceptanceKit(dispatching);
+const goods = packGoodsKit(suite);
 
 const check = () => suite.app.get(ParcelTakeoverService).runDue();
 const provenNone = (parcelId: string) =>
@@ -40,8 +42,8 @@ const foundOrdersOf = ({ codOrderId }: ConfirmedOrder) =>
   );
 const cancelled = ({ exchange }: Exchanged) => kit.cancelAsStaff(exchange);
 
-const foundAfter = async (meanwhile: (made: Exchanged) => Promise<unknown>): Promise<Found> => {
-  const made = await kit.confirmedExchange();
+const foundAfter = async (meanwhile: (made: Exchanged) => Promise<unknown>, lines?: NewLines): Promise<Found> => {
+  const made = await kit.confirmedExchange(lines);
   const { parcelId } = await unconfirmed(true, made.exchange);
   await saidNeverSent(parcelId);
   await meanwhile(made);
@@ -152,6 +154,26 @@ describe('a found exchange parcel gets an exchange order of the same first order
     expect(await standingCreditsOf(made)).toEqual([exchange.codOrderId]);
   });
 
+  it('becomes the current one when the exchange sent again came back and it was delivered', async () => {
+    const again = { parcelId: '' };
+    const made = await foundAfter(async ({ exchange }) => {
+      again.parcelId = await kit.dispatched(exchange);
+    });
+    const { original, exchange, found } = made;
+    await heardTwice({ ...exchange, parcelId: again.parcelId }, 'returned');
+    const before = await exchangeOf(original);
+
+    await heardTwice(found, 'delivered');
+
+    expect(before).toMatchObject({ siblingOrderId: exchange.codOrderId });
+    expect(await exchangeOf(original)).toMatchObject({ siblingOrderId: found.codOrderId, conflictWith: null });
+    expect(await kit.statesOf(original)).toEqual([
+      ['exchange', 'void', 2],
+      ['exchange', 'open', 2],
+    ]);
+    expect(await standingCreditsOf(made)).toEqual([found.codOrderId]);
+  });
+
   it('takes the answer that the buyer kept everything as any exchange does', async () => {
     const { found, exchange } = await foundAfter(cancelled);
     await heardTwice(found, 'delivered');
@@ -161,6 +183,26 @@ describe('a found exchange parcel gets an exchange order of the same first order
     expect(await acceptance.storedOf(found.codOrderId)).toMatchObject({
       ...{ acceptedTotal: null, returnedCash: null, cash: exchange.amounts.collect },
     });
+  });
+
+  it('carries the contents of its pack, and takes the answer that the buyer kept only some of them', async () => {
+    const { pack, red, cap } = await goods.aShirtAndCap(suite.fixtures.a.stores[0], 'Found in a parcel');
+    const { found } = await foundAfter(cancelled, [packLine(pack, [red, cap])]);
+    await heardTwice(found, 'delivered');
+
+    const kept = await acceptance.keptOf(found.codOrderId, 1, 0);
+    const { refusedReturnId } = await acceptance.accepted(found.codOrderId, { kept });
+
+    expect((await goods.itemsOf(found.codOrderId)).flatMap(({ components }) => components)).toMatchObject([
+      { variantId: red, quantity: 1 },
+      { variantId: cap, quantity: 1 },
+    ]);
+    const stored = await acceptance.unitsOf(found.codOrderId);
+    expect(stored.reduce((sum, { acceptedQuantity }) => sum + (acceptedQuantity ?? 0), 0)).toBe(1);
+    expect(await acceptance.storedOf(found.codOrderId)).toMatchObject({
+      ...{ acceptedTotal: expect.any(Number) as number, returnedCash: null },
+    });
+    expect(refusedReturnId).not.toBeNull();
   });
 
   it.each([

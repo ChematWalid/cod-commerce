@@ -105,10 +105,10 @@ export function exchangeKit(
     return parcelId;
   };
 
-  const confirmedExchange = async () => {
+  const confirmedExchange = async (lines?: NewLines) => {
     const original = await returns.aDelivered(2);
     const itemId = await returns.lineOf(original.codOrderId);
-    const placed = await exchange(original.codOrderId, [{ itemId, quantity: 2 }]);
+    const placed = await exchange(original.codOrderId, [{ itemId, quantity: 2 }], lines);
     await confirm(placed);
     return { original, itemId, exchange: placed };
   };

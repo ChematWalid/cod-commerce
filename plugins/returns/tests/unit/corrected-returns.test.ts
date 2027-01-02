@@ -169,6 +169,17 @@ describe('the return of an exchange whose own end is corrected', () => {
   });
 
   it.each([
+    ['again on its way', 'void', ['6 of 5']],
+    ['still on its way', 'planned', []],
+  ] as const)('when it is %s, its original names it: %s before, %j', async (_when, before, named) => {
+    const { service, madeCurrent } = world([original, travelling], [aReturn('exchange', before, ofParcel)]);
+
+    await service.settle(TX, correction('6', 'on_the_way'));
+
+    expect(madeCurrent).toEqual(named);
+  });
+
+  it.each([
     ['on its way', travelling, 'on_the_way', 'planned'],
     ['back', cameBack, 'returned', 'void'],
   ] as const)('when it was processed and is %s, reverses it and puts another in its place', async (...given) => {
@@ -224,6 +235,7 @@ describe('a return that waited for others', () => {
           },
         },
         journal: { moved: () => Promise.resolve() },
+        links: { makeCurrent: () => Promise.resolve() },
         now: () => NOW,
       } as never).openWaiting(TX, original),
   });

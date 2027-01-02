@@ -59,6 +59,24 @@ describe('the order made for a found exchange parcel', () => {
     expect(links.link).toHaveBeenCalledWith(TX, expect.objectContaining({ isCurrent: false }));
   });
 
+  it.each([
+    ['came back', 'void', ['8 of 5']],
+    ['was delivered', 'open', []],
+  ] as const)(
+    'once delivered is the current one only if the exchange sent again %s',
+    async (_end, sentAgain, named) => {
+      const original = anOrder('5', DELIVERED);
+      const own = aReturn('exchange', 'void', { id: '2', exchangeOrderId: '8' });
+      const returns = [aReturn('exchange', sentAgain), own];
+      const delivered = anOrder('8', { ...DELIVERED, exchangeOfOrderId: '5' });
+      const { settlement, madeCurrent } = world([original, delivered], returns);
+
+      await settlement.reopenOrFlag(TX, original, returns, own);
+
+      expect(madeCurrent).toEqual(named);
+    },
+  );
+
   it('is refused, and nothing is written, for an order that is no exchange', async () => {
     const { follow, links, records } = followed({ exchangeOfOrderId: null }, []);
 

@@ -42,7 +42,15 @@ export class CorrectedReturnsService {
     private readonly ports: CorrectedReturnsPorts,
     private readonly settlement: Pick<
       ReturnSettlement,
-      'changed' | 'insert' | 'openWaiting' | 'exchangeOf' | 'forgetConflicts' | 'leaveOpen' | 'move' | 'reopenOrFlag'
+      | 'changed'
+      | 'insert'
+      | 'openWaiting'
+      | 'exchangeOf'
+      | 'forgetConflicts'
+      | 'leaveOpen'
+      | 'move'
+      | 'reopen'
+      | 'reopenOrFlag'
     >,
   ) {
     this.reversal = new ReturnReversal(ports, settlement);
@@ -138,8 +146,7 @@ export class CorrectedReturnsService {
     if (state === 'open') return this.settlement.reopenOrFlag(tx, original, returns, own);
     if (state !== 'planned') return;
     if (!canTakeAgain(original, returns, own)) return this.flag(tx, own);
-    await this.settlement.changed(tx, own, { state, conflictAt: null });
-    await this.ports.journal.moved(tx, { ...own, state });
+    await this.settlement.reopen(tx, own);
   }
 
   private async undone(tx: TenantScope, record: ReturnRecord, correction: SettledCorrection): Promise<boolean> {

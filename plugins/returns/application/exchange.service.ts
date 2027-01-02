@@ -35,7 +35,7 @@ export interface ExchangePorts<C> {
   readonly orders: ReturnedOrders<C>;
   readonly parcels: ExchangeParcels;
   readonly copies: OrderCopies;
-  readonly links: ExchangeLinks;
+  readonly links: Pick<ExchangeLinks, 'link'>;
   readonly credit: Pick<ExchangeCredit, 'of'>;
   readonly journal: Pick<ReturnJournal, 'exchanged'>;
   readonly signals: ExchangeSignals<C>;

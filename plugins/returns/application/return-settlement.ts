@@ -1,5 +1,6 @@
 import { exchangeOutcomeOf, goodsPlaceOf, type TenantScope } from '@cod/shared';
 import { canTakeAgain, newReturnOf, skipReasonOf } from '../domain/opening';
+import type { ExchangeLinks } from '../domain/ports/exchanges.port';
 import type { ReturnEvents } from '../domain/ports/return-processing.port';
 import type {
   OpenReturnSignals,
@@ -33,6 +34,7 @@ export class ReturnSettlement {
   constructor(
     private readonly ports: Omit<OpenReturnPorts<never>, 'orders'> & {
       readonly orders: Pick<ReturnedOrders<never>, 'find'>;
+      readonly links: Pick<ExchangeLinks, 'makeCurrent'>;
     },
   ) {}
 
@@ -166,13 +168,16 @@ export class ReturnSettlement {
     await this.ports.returns.change(scope, record.id, 'open', { parcelId });
   }
 
-  private async reopen(scope: TenantScope, record: ReturnRecord): Promise<boolean> {
+  /** Brings the void `record` back as its exchange now stands, and names that exchange on the original again. */
+  async reopen(scope: TenantScope, record: ReturnRecord): Promise<boolean> {
     const exchange = await this.exchangeOf(scope, record);
     const state = exchange === null ? 'open' : PLANNED_BECOMES[exchangeOutcomeOf(exchange)];
     const openedAt = state === 'open' ? (exchange?.deliveredAt ?? this.ports.now()) : null;
     const reopened = { state, openedAt, parcelId: record.parcelId, conflictAt: null } as const;
     await this.changed(scope, record, state === 'void' ? { conflictAt: null } : reopened);
     if (state === 'void') return false;
+    const { codOrderId: originalId, exchangeOrderId: exchangeId } = record;
+    if (exchangeId !== null) await this.ports.links.makeCurrent(scope, { originalId, exchangeId });
     await this.ports.journal.moved(scope, { ...record, ...reopened });
     return true;
   }
