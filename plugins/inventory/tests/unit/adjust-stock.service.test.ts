@@ -39,11 +39,11 @@ describe('adjusting stock', () => {
   );
 
   it.each(['correction', 'stock_count'] as const)(
-    'takes a "%s" that agrees with the shelf as a count, without a movement',
+    'takes a "%s" that agrees with the shelf as a count, with a line that moves no units',
     async (reason) => {
       await world.adjust(itemId, { delta: 0, reason });
 
-      expect([world.movements, world.counted]).toEqual([[], ['42 at 5']]);
+      expect([world.told(), world.counted]).toEqual([[[reason, 'shelf', 'none', 0]], ['42 at 5']]);
       expect(world.activities).toEqual([expect.objectContaining({ action: A.STOCK_ADJUSTED, reason })]);
     },
   );

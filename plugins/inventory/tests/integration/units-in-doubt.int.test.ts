@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { type ConfirmedOrder, dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
-import { UnitsInDoubtQuery } from '../../infrastructure/units-in-doubt.query';
+import { OpenShipmentsQuery, openShipmentsStatement } from '../../infrastructure/open-shipments.query';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { parcelDoubtKit } from './parcel-doubt-kit';
+import { mostRowsInAStep, planOf, stepsOf } from './plan-kit';
 import { stockApiKit } from './stock-api-kit';
 import { stockReadsKit } from './stock-reads-kit';
 
@@ -17,6 +18,10 @@ const stock = stockApiKit(dispatching);
 const reads = stockReadsKit(dispatching);
 const { settle, inDoubt } = parcelDoubtKit(suite, dispatching, kit);
 
+const SOLD_BEFORE = 50_000;
+const FIRST_COPY = '1000000000';
+const NOT_FINISHED = 20;
+const FEW_ROWS = 200;
 const VIEW_STOCK: PermissionKey = 'inventory.stock.view';
 const numberOf = async (order: ConfirmedOrder) => String((await dispatching.orderRowOf(order))['orderNumber']);
 
@@ -44,10 +49,10 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     expect(await listed(variantId)).not.toHaveProperty('inDoubt');
   });
 
-  it('come with the answer of a count', async () => {
+  it('come with the answer of an adjustment', async () => {
     const { itemId, order } = await inDoubt('Counted in doubt');
 
-    const counted = await stock.adjust(itemId, { delta: -1, reason: 'stock_count' });
+    const counted = await stock.adjust(itemId, { delta: -1, reason: 'theft_or_loss' });
 
     expect(counted.body).toMatchObject({ onHand: 2, inDoubt: [{ units: 2, orderNumber: await numberOf(order) }] });
   });
@@ -66,15 +71,58 @@ describe('the units a carrier may have, on the stock page (D6145)', { timeout: T
     expect(answer.text).not.toContain(await numberOf(order));
   });
 
+  it('are found, for the page and for a count, without reading every sale of a product often sold', async () => {
+    const { variantId, order } = await inDoubt('Often sold');
+    const copiesOf = (table: string, patch: string, which: string) => `
+      INSERT INTO ${table} SELECT copied.*
+        FROM ${table} one, generate_series(1, ${String(SOLD_BEFORE)}) n,
+          LATERAL jsonb_populate_record(one, jsonb_build_object('id', ${FIRST_COPY} + n, ${patch})) copied
+        WHERE ${which};`;
+    const status = `CASE WHEN n <= ${String(NOT_FINISHED)} THEN 'Confirmed' ELSE 'Delivered' END`;
+    await kit.sql(`
+      SET LOCAL session_replication_role = replica;
+      ${copiesOf(
+        'cod_order',
+        `'orderId', ${FIRST_COPY} + n, 'orderNumber', NULL, 'quoteHash', NULL, 'status', ${status}`,
+        `one.id = ${order.codOrderId}`,
+      )}
+      ${copiesOf(
+        'order_line_reference',
+        `'orderLineId', ${FIRST_COPY} + n, 'fulfillmentId', ${FIRST_COPY} + n`,
+        `one."orderLineId" IN (SELECT id FROM order_line WHERE "orderId" = ${order.orderId})`,
+      )}
+      ${copiesOf('order_line', `'orderId', ${FIRST_COPY} + n`, `one."orderId" = ${order.orderId}`)}
+      ${copiesOf('fulfillment', `'state', 'Delivered'`, 'one.id = (SELECT max(id) FROM fulfillment)')}
+      ANALYZE cod_order;
+      ANALYZE order_line;
+      ANALYZE order_line_reference;
+      ANALYZE fulfillment;`);
+
+    const scope = await dispatching.api().scopeOf(kit.a());
+    const plan = await planOf(kit.sql, openShipmentsStatement(scope, [kit.storeOf(kit.a()).id], [variantId]));
+
+    expect((await listed(variantId))?.inDoubt).toMatchObject([{ units: 2 }]);
+    expect(mostRowsInAStep(plan), stepsOf(plan)).toBeGreaterThan(NOT_FINISHED);
+    expect(mostRowsInAStep(plan), stepsOf(plan)).toBeLessThan(FEW_ROWS);
+  });
+
   it('are never told to another business', async () => {
-    const { variantId } = await inDoubt('Theirs');
-    const query = suite.app.get(UnitsInDoubtQuery);
+    const { variantId, order } = await inDoubt('Theirs');
+    const query = suite.app.get(OpenShipmentsQuery);
     const askedAs = async (business: ReturnType<typeof kit.a>) => {
       const scope = await dispatching.api().scopeOf(business);
-      return query.ofVariants(scope, [kit.storeOf(kit.a()).id], [variantId]);
+      return query.openOrAnswered(scope, [kit.storeOf(kit.a()).id], [variantId]);
     };
 
-    expect(await askedAs(kit.a())).toHaveLength(1);
+    expect(await askedAs(kit.a())).toMatchObject([
+      {
+        variantId,
+        units: 2,
+        codOrderId: order.codOrderId,
+        isInDoubt: true,
+        parcel: { company: expect.any(String) as string },
+      },
+    ]);
     expect(await askedAs(kit.b())).toEqual([]);
   });
 });

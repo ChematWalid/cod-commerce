@@ -7,7 +7,8 @@ import {
   INVENTORY_MOVEMENT_TABLE,
 } from '../domain/constants';
 
-const REASON_LIST = STOCK_REASONS.map((reason) => `'${reason}'`).join(', ');
+const RETIRED_REASONS = ['never_sent_after_count'];
+const REASON_LIST = [...STOCK_REASONS, ...RETIRED_REASONS].map((reason) => `'${reason}'`).join(', ');
 
 /** The partitioned stock journal, for the servers and test suites that create it. */
 export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
@@ -39,6 +40,7 @@ export const INVENTORY_MOVEMENT_SCHEMA: PartitionedTableSchema = {
     "closedLocationId" bigint,
     "transferId" bigint,
     "packagingId" bigint,
+    "countedShipments" jsonb,
     CONSTRAINT "CHK_inventory_movement_store" CHECK ("storeId" IS NOT NULL),
     CONSTRAINT "CHK_inventory_movement_item" CHECK (
       num_nonnulls("variantId", "productId", "itemSku") = CASE WHEN "packagingId" IS NULL THEN 3 ELSE 0 END

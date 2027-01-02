@@ -70,35 +70,3 @@ describe('the units of a found parcel, against a count since they left', () => {
     expect([kept, outs]).toEqual([[], [['5', '71']]]);
   });
 });
-
-describe('the units of a parcel that never left, against a count while it was out', () => {
-  const BESIDE = { parcelId: '5', storeId: '11', codOrderId: '1001', originId: 'origin of 5' };
-  const silent = { id: '4', reference: 'r0', state: 'failed', callStartedAt: NOW } as const;
-
-  it.each(['member', 'carrier'] as const)('are judged once the %s says so, after they were given back', async (by) => {
-    const { doubts, neverLeft, steps } = settlementOf({});
-
-    await doubts.neverSent(SCOPE, '5', by);
-    await doubts.neverSent(SCOPE, '5', by);
-
-    expect(steps).toContain('release 70');
-    expect(neverLeft).toEqual([{ ...BESIDE, otherParcelIds: [] }]);
-  });
-
-  it('are judged against every other parcel that may have them, and not those that ended', async () => {
-    const ended = { ...silent, id: '3', reference: 'r9', callStartedAt: null };
-    const { doubts, neverLeft } = settlementOf({ parcels: [SECOND, silent, ended] });
-
-    await doubts.neverSent(SCOPE, '5', 'member');
-
-    expect(neverLeft).toEqual([{ ...BESIDE, otherParcelIds: ['6', '4'] }]);
-  });
-
-  it('are not judged when the parcel was found and got its own order', async () => {
-    const { doubts, neverLeft } = settlementOf(CANNOT_FOLLOW);
-
-    await doubts.carrierHasIt(SCOPE, '5', FOUND);
-
-    expect(neverLeft).toEqual([]);
-  });
-});

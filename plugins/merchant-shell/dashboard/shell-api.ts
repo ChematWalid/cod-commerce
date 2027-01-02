@@ -84,6 +84,7 @@ export { useSay } from './hooks/use-say';
 export { useSaveEnds } from './hooks/use-save-ends';
 export { useSettled } from './hooks/use-settled';
 export { type ChangeUrl, type UrlState, useUrlState } from './hooks/use-url-state';
+export { ChoiceGroup } from './components/choice-group';
 export { TabBar } from './components/tab-bar';
 export { TapButton } from './components/tap-button';
 export { Fact } from './components/fact';

@@ -45,6 +45,7 @@ const ROUTES: readonly Route[] = [
     keys: ['inventory.stock.adjust'],
     call: ({ id }) => stock.adjust(id, { delta: 1, reason: 'correction' }),
   },
+  { name: 'what a count asks', keys: ['inventory.stock.adjust'], call: ({ id }) => stock.countOf(id) },
   { name: 'edit the price', keys: ['inventory.buy-prices.edit'], call: ({ id }) => stock.edit(id, { price: 7 }) },
   {
     name: 'edit the low level',

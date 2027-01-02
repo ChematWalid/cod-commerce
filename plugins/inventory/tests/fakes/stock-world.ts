@@ -1,15 +1,15 @@
 import { type AddStockRow, type AdjustStockBody, toBusinessId, toSnowflake } from '@cod/shared';
 import { AdjustStockService } from '../../application/adjust-stock.service';
 import { CountStockService } from '../../application/count-stock.service';
+import { DoubtedUnits } from '../../application/doubted-units';
 import { LocationBook } from '../../application/locations/location-book.service';
 import { MovementRecorder } from '../../application/movement-recorder.service';
 import { StockItemViews } from '../../application/stock-item-views';
 import { StockItemWriter } from '../../application/stock-item-writer';
 import { damagedAfter, totalAfter } from '../../domain/movement';
 import type { OpenShipment } from '../../domain/open-shipment';
-import type { RecordedMovement } from '../../domain/ports/movement-recorder.port';
+import type { BucketCounts, RecordedMovement } from '../../domain/ports/movement-recorder.port';
 import type {
-  SkuHolder,
   StockActivity,
   StockCaller,
   StockDeskPorts,
@@ -17,10 +17,12 @@ import type {
   StockRequest,
   StockVariant,
 } from '../../domain/ports/stock-desk.port';
-import type { UnitsInDoubt } from '../../domain/ports/units-in-doubt.port';
-import { doubtedUnitsAmong } from './doubted-units';
+import { wholeCounts } from './bucket-counts';
+import { countBasisAmong, type RememberedParcel } from './count-books';
 import { LocationRows, MAIN_LOCATION } from './location-rows';
+import { shipmentsAmong } from './open-shipments';
 import { RequestKeys } from './request-keys';
+import { productsAmong } from './stock-products';
 
 interface ShelfRow {
   onHand: number;
@@ -45,15 +47,24 @@ export class StockWorld {
   private readonly requests = new RequestKeys('');
   readonly visibleOrderIds = new Set<string>();
   onProductLock: (productId: string) => void = () => undefined;
-  readonly openShipments = new Map<string, OpenShipment>();
+  readonly openShipments: OpenShipment[] = [];
+  readonly leftMeanwhile: OpenShipment[] = [];
   private readonly variants = new Map<string, StockVariant>();
   private readonly packs = new Map<string, readonly string[]>();
-  protected readonly ports: StockDeskPorts = this.portsOfDesk();
+  readonly ports: StockDeskPorts = this.portsOfDesk();
+  readonly parcels = new Map<string, RememberedParcel>();
+  readonly basis = countBasisAmong(
+    {
+      ...this.ports,
+      locations: this.rows.stored,
+      items: { countsOf: (_scope, { variantId }) => this.countsOf(variantId) },
+    },
+    this.parcels,
+  );
   protected readonly writer = new StockItemWriter(this.ports, this.recorder());
   protected readonly counting = new CountStockService(this.ports, this.writer);
   private readonly adjusting = new AdjustStockService(this.ports, this.writer);
-  readonly unitsInDoubt: UnitsInDoubt[] = [];
-  readonly views = new StockItemViews(this.ports, doubtedUnitsAmong(this.unitsInDoubt, this.ports.visibleOrders));
+  readonly views = new StockItemViews(this.ports, new DoubtedUnits(this.ports));
 
   variant(variantId: string, productId = `1${variantId}`, sku = `S${variantId}`): string {
     this.variants.set(variantId, { variantId, productId, isPack: false, name: `V${variantId}`, sku });
@@ -153,6 +164,10 @@ export class StockWorld {
     return row;
   }
 
+  private countsOf(variantId: string): Promise<BucketCounts> {
+    return Promise.resolve({ ...wholeCounts(), shelf: this.itemOf(variantId).shelfCounts });
+  }
+
   private changeItem(id: string, change: Partial<StockItem>): void {
     const item = this.items.get(id);
     if (item !== undefined) this.items.set(id, { ...item, ...change });
@@ -160,27 +175,14 @@ export class StockWorld {
 
   private portsOfDesk(): StockDeskPorts {
     return {
-      products: {
-        variantsOf: (_caller, ids) =>
-          Promise.resolve(new Map([...this.variants].filter(([variantId]) => ids.includes(variantId)))),
-        ofSkus: (_caller, skus) =>
-          Promise.resolve(
-            new Map<string, SkuHolder>(
-              skus.map((sku): [string, SkuHolder] => {
-                const [first, ...others] = [...this.variants.values()].filter((variant) => variant.sku === sku);
-                if (first === undefined) return [sku, { kind: 'none' }];
-                return [sku, others.length > 0 ? { kind: 'several' } : { kind: 'one', variantId: first.variantId }];
-              }),
-            ),
-          ),
-        productsInPack: (_caller, packId) =>
-          Promise.resolve((this.packs.get(packId) ?? []).map((productId) => ({ productId, name: `P${productId}` }))),
-        lockIfThere: (_caller, productId) => {
+      products: productsAmong({
+        variants: this.variants,
+        packs: this.packs,
+        onLock: (productId) => {
           this.calls.push(`product ${productId}`);
           this.onProductLock(productId);
-          return Promise.resolve();
         },
-      },
+      }),
       shelf: {
         lock: (_scope, ids) => {
           this.calls.push(`stock ${ids.join(',')}`);
@@ -248,9 +250,7 @@ export class StockWorld {
         },
       },
       visibleOrders: { among: () => Promise.resolve(this.visibleOrderIds) },
-      shipments: {
-        ofVariants: (_caller, ids) => Promise.resolve(ids.flatMap((id) => this.openShipments.get(id) ?? [])),
-      },
+      shipments: shipmentsAmong(this.openShipments, this.leftMeanwhile),
       activity: {
         record: (_caller, activity) => {
           this.activities.push(activity);
@@ -263,6 +263,7 @@ export class StockWorld {
   private recorder(): MovementRecorder {
     const silent = { recorded: () => Promise.resolve() };
     return new MovementRecorder({
+      basis: this.basis,
       shelf: this.ports.shelf,
       items: {
         counted: this.ports.items.counted,

@@ -2,7 +2,7 @@ import { type AddStockBatchBody, compareLockIds, FEATURE_KEYS, requireFeature } 
 import { type PackedProduct, PackNotCountedError, StockItemNotFoundError } from '../domain/errors';
 import type { StockCaller, StockDeskPorts, StockRequest, StockVariant } from '../domain/ports/stock-desk.port';
 import { lockCountedItem } from './counted-item';
-import { assertNoOpenShipment } from './no-open-shipment';
+import { assertNoOpenShipment } from './open-shipments';
 import { isRepeated } from './repeated-request';
 import type { GoodsReceived, StockItemWriter } from './stock-item-writer';
 

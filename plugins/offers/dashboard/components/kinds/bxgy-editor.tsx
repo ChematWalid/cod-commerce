@@ -1,9 +1,9 @@
+import { ChoiceGroup } from '@cod/plugin-merchant-shell/shell-api';
 import type { BxgyConfig, BxgyGetSource, BxgyGift } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { JSX } from 'react';
 import { DEFAULT_BXGY_CONFIG } from '../../model/default-configs';
 import { readConfig } from '../../model/kind-editors';
-import { ChoiceGroup } from '../choice-group';
 import type { KindEditorProps } from '../kind-editor-slot';
 import { NumberField } from '../number-field';
 import { SCOPE_IDS } from './product-discount-editor';

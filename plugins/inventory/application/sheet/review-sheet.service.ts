@@ -18,12 +18,19 @@ import {
 import { openShipmentsOf } from '../open-shipments';
 import { differsFrom, termsTakenWith, type VariantTerms, withoutTaken, changesNothing } from './sheet-figures';
 import { locationsOfRows } from './sheet-locations';
-import { heldUp, type NamedRow, namedRowOf, refusedByVerdict, refusedRow } from './sheet-outcome';
+import {
+  countInRow,
+  type CountInRow,
+  heldUp,
+  type NamedRow,
+  namedRowOf,
+  refusedByVerdict,
+  refusedRow,
+} from './sheet-outcome';
 import { resolvedRowsOf } from './sheet-variants';
 import { standingOf, versionOf } from './stock-now';
 
-export interface ReviewedChange extends NamedRow {
-  readonly isStart: boolean;
+export interface ReviewedChange extends NamedRow, CountInRow {
   readonly view: StockSheetChange;
 }
 
@@ -70,7 +77,7 @@ class JudgedRows {
     assertMayMake(change, this.rights);
     this.taken.set(variantId, termsTakenWith(taken, change));
     const view = changeViewOf(each, now, change, this.rights);
-    this.changes.push({ ...each, isStart: !now.isCounted, view });
+    this.changes.push({ ...each, ...countInRow(now, change), view });
   }
 }
 
@@ -82,7 +89,7 @@ export class ReviewSheetService {
     const heldUpRows = await this.heldUpAmong(caller, compared.changes);
     return {
       ...compared,
-      changes: compared.changes.filter(({ view }) => !heldUpRows.has(view.variantId)),
+      changes: compared.changes.filter(({ row }) => !heldUpRows.has(row.row)),
       problems: [...compared.problems, ...heldUpRows.values()].sort((one, other) => one.row - other.row),
     };
   }
@@ -106,19 +113,17 @@ export class ReviewSheetService {
   private async heldUpAmong(
     caller: StockCaller,
     changes: readonly ReviewedChange[],
-  ): Promise<ReadonlyMap<string, StockSheetProblem>> {
-    const starting = changes.filter(({ isStart }) => isStart);
-    if (starting.length === 0) return new Map();
-    await requireFeature(FEATURE_KEYS.TrackedItems, caller.scope);
+  ): Promise<ReadonlyMap<number, StockSheetProblem>> {
+    if (changes.some(({ isStart }) => isStart)) await requireFeature(FEATURE_KEYS.TrackedItems, caller.scope);
     const open = await openShipmentsOf(
       this.ports,
       caller,
-      starting.map(({ view }) => view.variantId),
+      changes.filter(({ countsUnits }) => countsUnits).map(({ view }) => view.variantId),
     );
     return new Map(
-      starting.flatMap((each) => {
-        const error = open.get(each.view.variantId);
-        return error === undefined ? [] : [[each.view.variantId, heldUp(each, error).problem] as const];
+      changes.flatMap((each) => {
+        const held = heldUp(each, open.get(each.view.variantId), each);
+        return held === undefined ? [] : [[each.row.row, held.problem] as const];
       }),
     );
   }

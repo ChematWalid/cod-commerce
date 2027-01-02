@@ -1,9 +1,11 @@
-import type { OutboxTopic, StockReason } from '@cod/shared';
+import type { OutboxTopic, StockReason, TrackingStatus } from '@cod/shared';
 
 export const INVENTORY_MOVEMENT_TABLE = 'inventory_movement';
 export const INVENTORY_MOVEMENT_PREMAKE_MONTHS = 3;
 export const INVENTORY_MOVEMENT_RETAIN_MONTHS = 24;
 export const INVENTORY_MOVEMENT_ARCHIVE_PENDING_REASON = 'inventory_movement has no archive yet';
+
+export const AWAITING_PICKUP_STATUSES: readonly TrackingStatus[] = ['awaiting-validation', 'to-desk'];
 
 export const LOCATIONS_PER_STORE_MAX = 50;
 export const CONSOLIDATED_MOVES_AT_ONCE_MAX = 50;
@@ -17,6 +19,7 @@ export const INVENTORY_METRICS = {
   packagingLow: 'packaging_low_total',
   holdMismatches: 'inventory_hold_mismatch_items',
   soldOutChanged: 'sold_out_changed_total',
+  countAnswers: 'inventory_count_answers_total',
   sheetRows: 'stock_sheet_rows_total',
   sheetDuration: 'stock_sheet_duration_seconds',
 } as const;
