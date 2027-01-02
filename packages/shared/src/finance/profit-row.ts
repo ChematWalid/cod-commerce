@@ -1,5 +1,5 @@
 import { BUSINESS_TIME_ZONE } from '../time';
-import type { ProfitLineKey } from './profit-lines';
+import type { ProfitLineKey } from './profit-line-rules';
 
 /** The names a statement gives its parameters: the business, and the instants a range starts at and ends before. */
 export interface ProfitParameters {

@@ -9,7 +9,7 @@ export * from './ledger';
 export * from './limits';
 export * from './money-map';
 export * from './outlook';
-export * from './profit-lines';
+export * from './profit-line-rules';
 export * from './profit-row';
 export * from './routes';
 export * from './settings';

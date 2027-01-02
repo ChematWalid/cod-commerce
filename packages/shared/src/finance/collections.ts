@@ -10,7 +10,7 @@ import {
   signedAmountSchema,
 } from './fields';
 import { COLLECTION_ORDER_IDS_MAX, HELD_KEY_MAX_LENGTH } from './limits';
-import type { ProfitLineKey } from './profit-lines';
+import type { ProfitLineKey } from './profit-line-rules';
 
 export type CollectionDifferenceCategory = keyof typeof differences;
 
