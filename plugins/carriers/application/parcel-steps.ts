@@ -7,7 +7,7 @@ import type {
   ParcelStore,
   ShippedOrder,
 } from '../domain/ports/dispatch-job.port';
-import type { DispatchOrigins } from '../domain/ports/dispatch-origins.port';
+import type { DispatchOrigins, FoundParcelUnits } from '../domain/ports/dispatch-origins.port';
 import type { ScopedTransactions } from '../domain/ports/scoped-transactions.port';
 import { holdingUnitsOf } from '../domain/unanswered';
 
@@ -15,7 +15,7 @@ export interface ParcelStepPorts {
   readonly transactions: ScopedTransactions;
   readonly parcels: ParcelStore & Pick<OrderParcels, 'ofOrders'>;
   readonly fulfilments: OrderFulfilments;
-  readonly origins: Pick<DispatchOrigins, 'originOf' | 'wentOut' | 'keepCounted'>;
+  readonly origins: Pick<DispatchOrigins, 'originOf' | 'wentOut' | 'keepCounted' | 'goneForGood'>;
   readonly announcer: DispatchAnnouncer;
   readonly now: () => Date;
 }
@@ -88,17 +88,30 @@ export class ParcelSteps {
   async keepCounted(
     tx: TenantScope,
     parcel: ParcelRecord,
-    { codOrderId, fulfilmentId }: Pick<SentParcel, 'codOrderId' | 'fulfilmentId'>,
+    taken: Pick<SentParcel, 'codOrderId' | 'fulfilmentId'>,
   ): Promise<readonly string[]> {
+    return this.ports.origins.keepCounted(tx, await this.unitsOf(tx, parcel, taken));
+  }
+
+  async goneForGood(tx: TenantScope, parcel: ParcelRecord, actorId: number | null): Promise<void> {
+    const { codOrderId, fulfilmentId } = parcel;
+    if (fulfilmentId === null) return;
+    const units = await this.unitsOf(tx, parcel, { codOrderId, fulfilmentId });
+    await this.ports.origins.goneForGood(tx, { ...units, actorId });
+  }
+
+  private async unitsOf(
+    tx: TenantScope,
+    parcel: ParcelRecord,
+    { codOrderId, fulfilmentId }: Pick<SentParcel, 'codOrderId' | 'fulfilmentId'>,
+  ): Promise<FoundParcelUnits> {
     const { id: parcelId, storeId } = parcel;
     const ofOrder = await this.ports.parcels.ofOrders(tx, [parcel.codOrderId]);
     const otherParcelIds = ofOrder
       .filter((other) => other.id !== parcelId && isKnownAtCarrier(other))
       .map(({ id }) => id);
     const originId = await this.ports.origins.originOf(tx, parcel);
-    return this.ports.origins.keepCounted(tx, {
-      ...{ parcelId, storeId, codOrderId, originId, otherParcelIds, fulfilmentId },
-    });
+    return { parcelId, storeId, codOrderId, originId, otherParcelIds, fulfilmentId };
   }
 
   async sendOff(tx: TenantScope, parcel: LeavingParcel): Promise<ShippedOrder> {

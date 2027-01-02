@@ -2,7 +2,7 @@ import type { TenantScope } from '@cod/shared';
 import { type NeverSentBy, OUTDATED_DETAIL } from '../domain/constants';
 import { isLiveParcel, type ParcelPatch, type ParcelRecord } from '../domain/parcel';
 import type { AcceptedParcel, ShippedOrder } from '../domain/ports/dispatch-job.port';
-import type { FollowJournal, UnitsAsSent } from '../domain/ports/doubt.port';
+import type { FollowJournal, GoodsSaid, UnitsAsSent } from '../domain/ports/doubt.port';
 import type { MadeOrder } from '../domain/ports/found-parcel-orders.port';
 import type { SharedAccounts } from '../domain/ports/order-carrier.port';
 import { holdingUnitsOf, unconfirmedOf } from '../domain/unanswered';
@@ -101,15 +101,20 @@ export class DoubtSettlement {
     });
   }
 
-  handledByHand(scope: TenantScope, parcelId: string): Promise<'settled' | 'notByHand' | null> {
-    const { ports } = this.ports.steps;
+  handledByHand(
+    scope: TenantScope,
+    parcelId: string,
+    { areGoodsBack, actorId }: GoodsSaid,
+  ): Promise<'settled' | 'notByHand' | null> {
+    const { steps } = this.ports;
     return this.withUnconfirmed(
       scope,
       { parcelId, lockBefore: this.lockExchanged },
       async (tx, parcel, ofOrder): Promise<'settled' | 'notByHand'> => {
         if (parcel.foundNumber === null) return 'notByHand';
         if (!noOrderCanEverFollow(await aheadOf(this.ports, tx, parcel, ofOrder))) return 'notByHand';
-        await ports.parcels.update(tx, parcel.id, { handledAt: ports.now(), sentOrder: null });
+        await steps.ports.parcels.update(tx, parcel.id, { handledAt: steps.ports.now(), sentOrder: null });
+        if (!areGoodsBack) await steps.goneForGood(tx, parcel, actorId);
         return 'settled';
       },
     );

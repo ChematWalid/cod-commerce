@@ -76,6 +76,7 @@ export function serviceOf({
         Promise.resolve()
       ),
     },
+    memberOf: () => Promise.resolve(3),
     shortItems: { of: () => Promise.resolve(new Set(short)) },
     signals: {
       doubtEnded: ({ result }) => ended.push(result),

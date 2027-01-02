@@ -32,6 +32,7 @@ export interface SettleDoubtPorts<Ctx> {
   readonly views: Pick<ParcelDoubtViews, 'of' | 'awaitAnswer'>;
   readonly version: Pick<SentVersion, 'isOutdated'>;
   readonly journal: DoubtJournal;
+  readonly memberOf: (scope: TenantScope) => Promise<number | null>;
   readonly shortItems: ShortItems;
   readonly signals: Pick<TakeoverSignals, 'doubtEnded' | 'takeoverFaulted'>;
   readonly isNumberTaken: (error: unknown) => boolean;
@@ -128,7 +129,8 @@ export class SettleDoubtService<Ctx> {
     { parcelId, answer, areGoodsBack, note = null }: ByHand,
   ): Promise<Settled> {
     const parcel = await this.parcelOf(scope, codOrderId, parcelId);
-    const settled = await this.ports.doubts.handledByHand(scope, parcelId);
+    const actorId = await this.ports.memberOf(scope);
+    const settled = await this.ports.doubts.handledByHand(scope, parcelId, { areGoodsBack, actorId });
     if (settled === null) throw await this.answeredAlready(scope, parcelId);
     if (settled === 'notByHand') throw new OrderCarrierRefusalError(C.PARCEL_NOT_BY_HAND);
     await this.ports.journal.answered(scope, parcel, { answer, areGoodsBack, note });

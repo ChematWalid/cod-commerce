@@ -1,56 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { FoundUnits } from '../../../application/locations/found-units.service';
 import type { ParcelOut } from '../../../domain/locations/parcel-out';
-import type { BucketCounts, MovementDraft } from '../../../domain/ports/movement-recorder.port';
-import type { PlacedMove } from '../../../domain/ports/placed-moves.port';
 import { countsAt, wholeCounts } from '../../fakes/bucket-counts';
+import { DEPOT, foundUnitsWorld, type Given, MAIN, moveOf, outWith } from '../../fakes/found-units-world';
 import { CALLER } from '../../fakes/stock-world';
 
-const MAIN = '5';
-const DEPOT = '8';
-const moveOf = (units: number, more: Partial<PlacedMove> = {}): PlacedMove => ({
-  ...{ movementId: '1', variantId: '42', units, isCounted: true, unitCost: 900, shelfCounts: 1 },
-  places: [{ locationId: DEPOT, units }],
-  ...more,
-});
-const outWith = (fulfilmentId: string, count = 0): ParcelOut => ({
-  fulfilmentId,
-  shelfCounts: { '42': count, '43': count },
-});
-
-interface Given {
-  readonly outs?: readonly ParcelOut[];
-  readonly others?: Readonly<Record<string, readonly ParcelOut[]>>;
-  readonly earlier?: readonly PlacedMove[];
-  readonly taken?: readonly PlacedMove[];
-  readonly counts?: BucketCounts;
-  readonly isCountedNow?: boolean;
-}
-
-function worldOf({ counts = countsAt({ [DEPOT]: 2 }), isCountedNow = true, others = {}, ...given }: Given) {
-  const { outs = [outWith('70')], earlier = [moveOf(2), moveOf(-2)], taken = [moveOf(2)] } = given;
-  const journal: MovementDraft[] = [];
-  const remembered = new Map(Object.entries({ '5': outs, ...others }));
-  const units = new FoundUnits({
-    placed: { ofFulfilment: (_store, id) => Promise.resolve(id === '70' ? earlier : taken) },
-    origins: {
-      lockedOutsOf: (_scope, ids) => Promise.resolve(new Map([...remembered].filter(([id]) => ids.includes(id)))),
-      setOuts: (_scope, id, next) => Promise.resolve(void remembered.set(id, next)),
-    },
-    locks: {
-      order: () =>
-        Promise.resolve({ names: new Map([['42', 'Shirt']]), lostEndId: null, place: 'away', hasReachedBuyer: false }),
-      stock: (_scope, ids) => Promise.resolve(new Map(ids.map((id) => [id, `SKU-${id}`]))),
-    },
-    items: { countsOf: (_scope, { variantId }) => Promise.resolve(variantId === '42' ? counts : wholeCounts()) },
-    shelf: { variantOf: () => Promise.resolve({ productId: '3', isCounted: isCountedNow }) },
-    movements: { record: (_scope, draft) => Promise.resolve(void journal.push(draft)) },
-  });
-  return { units, journal, remembered };
-}
-
 async function keptOf(given: Given, fulfilmentId = '90') {
-  const { units, journal } = worldOf(given);
+  const { units, journal } = foundUnitsWorld(given);
   const ids = { parcelId: '5', storeId: '11', codOrderId: '2001', fulfilmentId, originId: DEPOT };
   const variantIds = await units.keepCounted(CALLER.scope, {
     ...ids,
@@ -189,7 +144,7 @@ describe('units found after a count that was told they are in its number', () =>
 
 describe('what a parcel is out with', () => {
   it('is remembered once per fulfilment, with how often each product was counted by then', async () => {
-    const { units, remembered } = worldOf({ outs: [], counts: wholeCounts(3) });
+    const { units, remembered } = foundUnitsWorld({ outs: [], counts: wholeCounts(3) });
     const first = { parcelId: '5', storeId: '11', fulfilmentId: '70' };
 
     for (const fulfilmentId of ['70', '70', '71']) await units.wentOut(CALLER.scope, { ...first, fulfilmentId });

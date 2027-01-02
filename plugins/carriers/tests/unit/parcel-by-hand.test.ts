@@ -15,6 +15,18 @@ describe('a member deals by hand with a found parcel no order can follow', () =>
     expect(await service.doubts(null, ORDER_ID)).toEqual([]);
   });
 
+  it('takes its units off the shelf once, by the member, and only when they did not come back', async () => {
+    const lost = serviceOf({ ...DELETED, row: FOUND_ROW });
+    const back = serviceOf({ ...DELETED, row: FOUND_ROW });
+
+    await lost.settle(BY_HAND);
+    await back.settle({ ...BY_HAND, areGoodsBack: true });
+
+    const units = { parcelId: '5', storeId: '11', codOrderId: ORDER_ID, fulfilmentId: '70', otherParcelIds: [] };
+    expect([lost.gone, back.gone]).toEqual([[{ ...units, originId: 'origin of 5', actorId: 3 }], []]);
+    expect([lost.steps, back.steps]).toEqual(Array(2).fill([`lock exchanged by ${ORDER_ID}`, 'lock']));
+  });
+
   it('tells the second member it was dealt with, whatever they say of the goods', async () => {
     const { settle, byHand } = serviceOf({ ...DELETED, row: FOUND_ROW });
     await settle(BY_HAND);

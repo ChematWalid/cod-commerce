@@ -14,6 +14,10 @@ export interface HandledByHand {
   readonly note: string | null;
 }
 
+export interface GoodsSaid extends Pick<HandledByHand, 'areGoodsBack'> {
+  readonly actorId: number | null;
+}
+
 export type AnswerSaid = { readonly answer: Exclude<DoubtAnswer, 'handledByHand'> } | HandledByHand;
 
 export interface DoubtJournal {

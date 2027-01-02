@@ -12,7 +12,7 @@ export interface FoundGoodsOfVariant {
   readonly movesOf: (fulfilmentId: string) => readonly PlacedMove[];
   readonly counts: LastShelfCounts;
   readonly originId: string | null;
-  readonly sales: readonly PlacedMove[];
+  readonly sales: readonly Pick<PlacedMove, 'places'>[];
 }
 
 interface UnitsMissed {

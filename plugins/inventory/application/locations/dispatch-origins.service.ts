@@ -11,7 +11,7 @@ import type { StockLocation } from '../../domain/locations/stock-location';
 import { storePlacesOf } from '../../domain/locations/store-places';
 import type { StoreLocations } from '../../domain/ports/locations.port';
 import type { ParcelOrigins, PlacedMoves, RememberedOrigin } from '../../domain/ports/placed-moves.port';
-import type { FoundUnits, FoundUnitsOfParcel, ParcelOutWith } from './found-units.service';
+import type { FoundUnits, FoundUnitsOfParcel, GoneUnitsOfParcel, ParcelOutWith } from './found-units.service';
 import type { OriginStock } from './origin-stock';
 
 export interface DispatchOriginsPorts {
@@ -19,7 +19,7 @@ export interface DispatchOriginsPorts {
   readonly stock: Pick<OriginStock, 'of'>;
   readonly placed: Pick<PlacedMoves, 'ofFulfilment'>;
   readonly origins: Pick<ParcelOrigins, 'insert' | 'of'>;
-  readonly found: Pick<FoundUnits, 'keepCounted' | 'wentOut'>;
+  readonly found: Pick<FoundUnits, 'keepCounted' | 'wentOut' | 'goneForGood'>;
 }
 
 interface OrderGoods {
@@ -116,6 +116,10 @@ export class DispatchOriginsService {
 
   keepCounted(scope: TenantScope, parcel: FoundUnitsOfParcel): Promise<readonly string[]> {
     return this.ports.found.keepCounted(scope, parcel);
+  }
+
+  goneForGood(scope: TenantScope, parcel: GoneUnitsOfParcel): Promise<void> {
+    return this.ports.found.goneForGood(scope, parcel);
   }
 
   async openAt(

@@ -41,6 +41,10 @@ export class RegisteredDispatchOrigins implements DispatchOrigins, DispatchOrigi
     return (await this.origins?.keepCounted(...found)) ?? [];
   }
 
+  async goneForGood(...gone: Parameters<DispatchOrigins['goneForGood']>): Promise<void> {
+    await this.origins?.goneForGood(...gone);
+  }
+
   async openAt(
     ...asked: Parameters<DispatchOrigins['openAt']>
   ): Promise<ReadonlyMap<string, readonly DispatchOriginView[]>> {

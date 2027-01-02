@@ -9,8 +9,14 @@ import {
   type OrderTimelineWriter,
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
-import { requestContextOf, SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
-import { ACTIVITY_ACTIONS, ORDER_ACTIVITY_FIELDS, type PermissionKey, toSnowflake } from '@cod/shared';
+import { SNOWFLAKE_ID_GENERATOR, type SnowflakeIdGeneratorPort } from '@cod/plugin-tenancy';
+import {
+  ACTIVITY_ACTIONS,
+  ORDER_ACTIVITY_FIELDS,
+  type PermissionKey,
+  type TenantScope,
+  toSnowflake,
+} from '@cod/shared';
 import type { Provider } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
@@ -28,6 +34,7 @@ import { carrierSignals } from './carriers.signals';
 import { OutboxDispatchAnnouncer } from './dispatch-announcer';
 import { OrderOpsFulfilments } from './order-fulfilments.adapter';
 import { isTrackingNumberTaken, ParcelRepository } from './parcel.repository';
+import { contextOf } from './scope-context';
 import { TenantScopedTransactions } from './tenant-scoped-transactions';
 
 const SETTLE_DOUBT: PermissionKey = 'orders.parcels.settle-doubt';
@@ -56,17 +63,20 @@ function entryOf(said: AnswerSaid): JournalEntry {
   return said.areGoodsBack ? GOODS_BACK : GOODS_GONE;
 }
 
-const noteIn = (said: AnswerSaid): { readonly note?: string } =>
-  said.answer === 'handledByHand' && said.note !== null ? { note: said.note } : {};
+const noteIn = (said: AnswerSaid): { readonly byHandNote?: string } =>
+  said.answer === 'handledByHand' && said.note !== null ? { byHandNote: said.note } : {};
+
+const memberOf =
+  (administrators: AdministratorService) =>
+  (scope: TenantScope): Promise<number | null> =>
+    administratorIdOf(administrators, contextOf(scope));
 
 const journalOf = (
   timeline: OrderTimelineWriter,
   activity: SettingsActivityAdapter,
-  administrators: AdministratorService,
+  actorOf: (scope: TenantScope) => Promise<number | null>,
 ): DoubtJournal => ({
   answered: async (scope, { codOrderId, storeId }, said) => {
-    const ctx = requestContextOf(scope);
-    if (ctx === undefined) throw new Error('A member answers for a parcel through a request');
     const { field, summary } = entryOf(said);
     const changedFields = [field];
     await timeline.append(scope, {
@@ -74,7 +84,7 @@ const journalOf = (
       storeId,
       kind: 'edit',
       actorKind: 'staff',
-      actorId: await administratorIdOf(administrators, ctx),
+      actorId: await actorOf(scope),
       payload: { changedFields, ...noteIn(said) },
     });
     await activity.recordOrder(scope, {
@@ -208,11 +218,26 @@ type SettleDeps = [
 const SETTLE: Provider = {
   provide: SettleDoubtService,
   useFactory: (...deps: SettleDeps) => {
-    const [stores, orders, parcels, accounts, adapters, doubts, views, version, stock, ...journal] = deps;
+    const [
+      stores,
+      orders,
+      parcels,
+      accounts,
+      adapters,
+      doubts,
+      views,
+      version,
+      stock,
+      timeline,
+      activity,
+      administrators,
+    ] = deps;
+    const actorOf = memberOf(administrators);
     return new SettleDoubtService<RequestContext>({
       reach: { run: (ctx, work) => stores.run(ctx, SETTLE_DOUBT, work) },
       ...{ orders, parcels, accounts, adapters, doubts, views, version },
-      journal: journalOf(...journal),
+      journal: journalOf(timeline, activity, actorOf),
+      memberOf: actorOf,
       shortItems: shortItemsOf(stock),
       signals: carrierSignals,
       isNumberTaken: isTrackingNumberTaken,
