@@ -1566,3 +1566,395 @@ msgstr "لم نجد هذا الطرد المفقود."
 #. js-lingui-explicit-id
 msgid "finance.working-out"
 msgstr "جارٍ حساب المبلغ المتوقع…"
+
+#. js-lingui-explicit-id
+msgid "finance.costs-title"
+msgstr "التكاليف"
+
+#. js-lingui-explicit-id
+msgid "finance.costs-tabs"
+msgstr "أقسام التكاليف"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-costs"
+msgstr "التكاليف"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-ad-spend"
+msgstr "الإنفاق على الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-rates"
+msgstr "أسعار الصرف"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cost"
+msgstr "إضافة مصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cost-body"
+msgstr "ما تدفعه لتسيير نشاطك: الإيجار والهاتف والتغليف. الرواتب التي تدفعها من صفحة الفريق تُضاف وحدها."
+
+#. js-lingui-explicit-id
+msgid "finance.cost-added"
+msgstr "أُضيف المصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-saved"
+msgstr "تغيّر المصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-stopped"
+msgstr "أُوقف المصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-corrected"
+msgstr "صُحّح المبلغ"
+
+#. js-lingui-explicit-id
+msgid "finance.category"
+msgstr "سبب المصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.category-needed"
+msgstr "اختر سبب المصروف."
+
+#. js-lingui-explicit-id
+msgid "finance.packaging-note"
+msgstr "العلب والأكياس التي تحسبها في المخزون، ضمن مواد التغليف، تُخصم من ربحك وحدها حين تُستعمل في الطرود. أضف هنا فقط ما لا تحسبه هناك، مثل الشريط اللاصق."
+
+#. js-lingui-explicit-id
+msgid "finance.cost-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-name-hint"
+msgstr "مثال: إيجار المحل"
+
+#. js-lingui-explicit-id
+msgid "finance.how-often"
+msgstr "كم مرة"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-once"
+msgstr "مرة واحدة"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-weekly"
+msgstr "كل أسبوع"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-monthly"
+msgstr "كل شهر"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-yearly"
+msgstr "كل سنة"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-per-order"
+msgstr "مع كل طلب مُسلَّم"
+
+#. js-lingui-explicit-id
+msgid "finance.day"
+msgstr "اليوم"
+
+#. js-lingui-explicit-id
+msgid "finance.day-needed"
+msgstr "اختر يومًا."
+
+#. js-lingui-explicit-id
+msgid "finance.first-payment-on"
+msgstr "أول دفعة في"
+
+#. js-lingui-explicit-id
+msgid "finance.counts-from"
+msgstr "يُحسب ابتداءً من"
+
+#. js-lingui-explicit-id
+msgid "finance.payments-booked-now"
+msgstr "{count, plural, zero {لا تُسجَّل أي دفعة الآن.} one {تُسجَّل دفعة واحدة الآن.} two {تُسجَّل دفعتان الآن.} few {تُسجَّل # دفعات الآن.} many {تُسجَّل # دفعة الآن.} other {تُسجَّل # دفعة الآن.}}"
+
+#. js-lingui-explicit-id
+msgid "finance.per-order-note"
+msgstr "لا يخرج مال من أي محفظة. عندما تدفع، استعمل «صرف مال» في المحافظ."
+
+#. js-lingui-explicit-id
+msgid "finance.paid-from"
+msgstr "يُدفع من"
+
+#. js-lingui-explicit-id
+msgid "finance.without-wallet"
+msgstr "ليس من محفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.from-a-wallet"
+msgstr "من محفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.no-wallet-moves"
+msgstr "لا تتحرك أي محفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.recorded-without-wallet"
+msgstr "يُسجَّل دون إخراج مال من محفظة، فذلك يحتاج إلى صلاحية ليست لديك."
+
+#. js-lingui-explicit-id
+msgid "finance.counts-for"
+msgstr "يخص"
+
+#. js-lingui-explicit-id
+msgid "finance.whole-business"
+msgstr "النشاط كله"
+
+#. js-lingui-explicit-id
+msgid "finance.for-product-of"
+msgstr "منتج واحد من {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.a-store"
+msgstr "متجر"
+
+#. js-lingui-explicit-id
+msgid "finance.only-for"
+msgstr "لهذا المنتج فقط:"
+
+#. js-lingui-explicit-id
+msgid "finance.choose-product"
+msgstr "لمنتج واحد فقط"
+
+#. js-lingui-explicit-id
+msgid "finance.remove-product"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "finance.search-product"
+msgstr "ابحث عن منتج"
+
+#. js-lingui-explicit-id
+msgid "finance.products"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "finance.no-product"
+msgstr "لا يوجد منتج مطابق. جرّب اسمًا آخر."
+
+#. js-lingui-explicit-id
+msgid "finance.col-cost"
+msgstr "المصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.next-payment"
+msgstr "الدفعة القادمة"
+
+#. js-lingui-explicit-id
+msgid "finance.until"
+msgstr "حتى"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-ended"
+msgstr "انتهى"
+
+#. js-lingui-explicit-id
+msgid "finance.every-amount"
+msgstr "كل المبالغ"
+
+#. js-lingui-explicit-id
+msgid "finance.costs-empty"
+msgstr "لا توجد تكاليف بعد. أضف الإيجار والهاتف والتغليف ليحسبها ربحك."
+
+#. js-lingui-explicit-id
+msgid "finance.more-of"
+msgstr "إجراءات أخرى: {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.change-amount-of"
+msgstr "تغيير مبلغ {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.change-amount-body"
+msgstr "ما سُجّل من قبل يبقى كما هو. لتصحيح دفعة سابقة، استعمل «تصحيح» ضمن ما سُجّل."
+
+#. js-lingui-explicit-id
+msgid "finance.new-amount"
+msgstr "المبلغ الجديد"
+
+#. js-lingui-explicit-id
+msgid "finance.change-wallet"
+msgstr "تغيير المحفظة"
+
+#. js-lingui-explicit-id
+msgid "finance.change-wallet-of"
+msgstr "من أي محفظة يُدفع {name}؟"
+
+#. js-lingui-explicit-id
+msgid "finance.change-wallet-body"
+msgstr "يسري ابتداءً من الدفعة القادمة."
+
+#. js-lingui-explicit-id
+msgid "finance.change-category"
+msgstr "تغيير سبب المصروف"
+
+#. js-lingui-explicit-id
+msgid "finance.change-category-of"
+msgstr "ما سبب المصروف {name}؟"
+
+#. js-lingui-explicit-id
+msgid "finance.change-category-body"
+msgstr "ينتقل معه ما سُجّل من قبل، في التقارير السابقة أيضًا."
+
+#. js-lingui-explicit-id
+msgid "finance.stop-cost"
+msgstr "إيقاف"
+
+#. js-lingui-explicit-id
+msgid "finance.stop-of"
+msgstr "إيقاف {name}؟"
+
+#. js-lingui-explicit-id
+msgid "finance.stop-body"
+msgstr "لا يُسجَّل شيء بعد آخر يوم له. ما سُجّل من قبل يبقى."
+
+#. js-lingui-explicit-id
+msgid "finance.last-day"
+msgstr "آخر يوم يُحسب فيه"
+
+#. js-lingui-explicit-id
+msgid "finance.booked"
+msgstr "ما سُجّل"
+
+#. js-lingui-explicit-id
+msgid "finance.booked-empty"
+msgstr "لم يُسجَّل شيء بعد. تظهر هنا كل دفعة في يومها."
+
+#. js-lingui-explicit-id
+msgid "finance.correct-of"
+msgstr "تصحيح {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.correct-cost-body"
+msgstr "أدخل المبلغ الحقيقي، أو 0 لإلغائه. يبقى في يومه، فيتغير ربح ذلك اليوم. إن دُفع من محفظة، يدخل الفرق إليها أو يخرج منها."
+
+#. js-lingui-explicit-id
+msgid "finance.really-was"
+msgstr "المبلغ الحقيقي"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-cancelled"
+msgstr "أُلغي"
+
+#. js-lingui-explicit-id
+msgid "finance.corrections"
+msgstr "التصحيحات"
+
+#. js-lingui-explicit-id
+msgid "finance.first-recorded"
+msgstr "سُجّل أولًا:"
+
+#. js-lingui-explicit-id
+msgid "finance.correction-added"
+msgstr "تصحيح، أُضيف:"
+
+#. js-lingui-explicit-id
+msgid "finance.correction-taken-off"
+msgstr "تصحيح، خُصم:"
+
+#. js-lingui-explicit-id
+msgid "finance.salaries"
+msgstr "الرواتب"
+
+#. js-lingui-explicit-id
+msgid "finance.see-payments"
+msgstr "عرض الدفعات"
+
+#. js-lingui-explicit-id
+msgid "finance.hide-payments"
+msgstr "إخفاء الدفعات"
+
+#. js-lingui-explicit-id
+msgid "finance.salary-payments"
+msgstr "الرواتب المدفوعة"
+
+#. js-lingui-explicit-id
+msgid "finance.salaries-empty"
+msgstr "لم يُدفع أي راتب في هذا الشهر."
+
+#. js-lingui-explicit-id
+msgid "finance.record-ad-spend"
+msgstr "تسجيل إنفاق إعلاني"
+
+#. js-lingui-explicit-id
+msgid "finance.record-ad-spend-body"
+msgstr "ما دفعته على الإعلانات في يوم واحد. يُحسب في ربح ذلك اليوم."
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend-recorded"
+msgstr "سُجّل الإنفاق الإعلاني"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend-empty"
+msgstr "لا يوجد إنفاق إعلاني بعد. سجّل تكلفة إعلاناتك لتعرف ربحك الحقيقي."
+
+#. js-lingui-explicit-id
+msgid "finance.ad-platform"
+msgstr "أين ظهرت الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "finance.spent-on"
+msgstr "يوم الإنفاق"
+
+#. js-lingui-explicit-id
+msgid "finance.col-ads"
+msgstr "الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "finance.ad"
+msgstr "الإعلان"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-of"
+msgstr "الإعلان {ad}"
+
+#. js-lingui-explicit-id
+msgid "finance.every-ad-of-product"
+msgstr "كل إعلانات هذا المنتج"
+
+#. js-lingui-explicit-id
+msgid "finance.no-ads-of-product"
+msgstr "لم يأتِ أي طلب لهذا المنتج من إعلان بعد، لذلك يُحسب على المنتج كله."
+
+#. js-lingui-explicit-id
+msgid "finance.set-rate"
+msgstr "تحديد سعر صرف"
+
+#. js-lingui-explicit-id
+msgid "finance.set-rate-body"
+msgstr "تُحسب الإعلانات المدفوعة بهذه العملة بالدينار بهذا السعر، إلى أن تحدد سعرًا أحدث."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-saved"
+msgstr "حُفظ سعر الصرف"
+
+#. js-lingui-explicit-id
+msgid "finance.rate-for-one"
+msgstr "1 {currency} بالدينار"
+
+#. js-lingui-explicit-id
+msgid "finance.rate-needed"
+msgstr "أدخل السعر بالأرقام، مثل 245.50."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-from-day"
+msgstr "السعر ابتداءً من {day}"
+
+#. js-lingui-explicit-id
+msgid "finance.col-rate"
+msgstr "السعر"
+
+#. js-lingui-explicit-id
+msgid "finance.rate-line"
+msgstr "1 {currency} = {rate} د.ج"
+
+#. js-lingui-explicit-id
+msgid "finance.rates-empty"
+msgstr "لا يوجد سعر صرف بعد. تحتاج إليه فقط للإعلانات المدفوعة بالدولار أو اليورو."

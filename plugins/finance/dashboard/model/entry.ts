@@ -18,9 +18,11 @@ export interface EntryForm {
   readonly note: string;
   readonly name: string;
   readonly currency: WalletCurrency;
+  readonly day: string;
+  readonly category: string;
 }
 
-export interface Entry extends Pick<EntryForm, 'method' | 'name' | 'currency' | 'occurredAt'> {
+export interface Entry extends Pick<EntryForm, 'method' | 'name' | 'currency' | 'occurredAt' | 'day' | 'category'> {
   readonly amount: number;
   readonly walletId: string | null;
   readonly toWalletId: string;
@@ -28,14 +30,21 @@ export interface Entry extends Pick<EntryForm, 'method' | 'name' | 'currency' | 
 }
 
 export interface EntryFields {
-  readonly name?: string;
+  readonly name?: { readonly labelId: string; readonly initial: string };
+  readonly category?: { readonly initial: string };
   readonly currency?: true;
-  readonly wallet?: { readonly labelId: string; readonly isHomeOnly?: true; readonly noneId?: string };
+  readonly wallet?: {
+    readonly labelId: string;
+    readonly isHomeOnly?: true;
+    readonly noneId?: string;
+    readonly initial?: string;
+  };
   readonly target?: true;
   readonly amount?: { readonly labelId: string; readonly initial?: string; readonly mayBeZero?: true };
   readonly fixedCurrency?: WalletCurrency;
   readonly method?: true;
   readonly when?: true;
+  readonly day?: { readonly labelId: string; readonly initial: string; readonly min?: string; readonly max?: string };
   readonly note?: 'needed' | 'free';
 }
 
@@ -50,15 +59,28 @@ export interface EntrySpec {
 
 export const NO_WALLET = 'none';
 
-export const firstForm = ({ name = '', amount }: EntryFields, now: Date): EntryForm => ({
-  ...{ amount: amount?.initial ?? '', walletId: '', toWalletId: '', method: 'cash' },
-  ...{ occurredAt: localMinuteOf(now), note: '', name, currency: HOME_CURRENCY },
-});
+const NOTHING_YET = { initial: '' } as const;
+const EVERY_START = {
+  name: NOTHING_YET,
+  amount: NOTHING_YET,
+  wallet: NOTHING_YET,
+  day: NOTHING_YET,
+  category: NOTHING_YET,
+} as const;
 
-const openOnes = (wallets: readonly WalletView[]): readonly WalletView[] =>
+export const firstForm = (fields: EntryFields, now: Date): EntryForm => {
+  const { name, amount, wallet, day, category } = { ...EVERY_START, ...fields };
+  return {
+    ...{ name: name.initial, amount: amount.initial ?? '', walletId: wallet.initial ?? '', toWalletId: '' },
+    ...{ day: day.initial, category: category.initial, occurredAt: localMinuteOf(now) },
+    ...{ method: 'cash', currency: HOME_CURRENCY, note: '' },
+  };
+};
+
+export const openOnes = (wallets: readonly WalletView[]): readonly WalletView[] =>
   wallets.filter(({ isArchived }) => isArchived !== true);
 
-const chosenOf = (wallets: readonly WalletView[], id: string): WalletView | undefined =>
+export const chosenOf = (wallets: readonly WalletView[], id: string): WalletView | undefined =>
   wallets.find((wallet) => wallet.id === id) ?? wallets.find(({ isDefault }) => isDefault) ?? wallets[0];
 
 export interface WalletChoices {
@@ -81,7 +103,7 @@ export function walletChoicesOf(
   return { from, to, wallet, target: chosenOf(to, toWalletId), currency };
 }
 
-export type EntryProblems = Partial<Record<'name' | 'amount' | 'wallet' | 'target' | 'when' | 'note', string>>;
+export type EntryProblems = Partial<Record<'name' | 'amount' | 'wallet' | 'target' | 'when' | 'day' | 'note', string>>;
 
 export interface ReadEntry {
   readonly entry: Entry;
@@ -106,6 +128,7 @@ const CHECKS: Readonly<Record<keyof EntryProblems, Check>> = {
     when(fields.wallet !== undefined && walletId === null && form.walletId !== NO_WALLET, 'finance.wallet-needed'),
   target: (fields, { toWalletId }) => when(fields.target === true && toWalletId === '', 'finance.target-needed'),
   when: (fields, { occurredAt }) => when(fields.when === true && occurredAt === '', 'finance.when-needed'),
+  day: (fields, { day }) => when(fields.day !== undefined && day === '', 'finance.day-needed'),
   note: (fields, { note }) => when(fields.note === 'needed' && note === undefined, 'finance.note-needed'),
 };
 
@@ -115,10 +138,10 @@ function instantOf(local: string): string {
 }
 
 export function readEntry(fields: EntryFields, form: EntryForm, choices: WalletChoices): ReadEntry {
-  const { method, currency, walletId } = form;
+  const { method, currency, walletId, day, category } = form;
   const note = form.note.trim();
   const entry: Entry = {
-    ...{ method, currency, name: form.name.trim(), note: note === '' ? undefined : note },
+    ...{ method, currency, day, category, name: form.name.trim(), note: note === '' ? undefined : note },
     amount: typedAmountOf(form.amount, choices.currency) ?? 0,
     walletId: walletId === NO_WALLET ? null : (choices.wallet?.id ?? null),
     toWalletId: choices.target?.id ?? '',

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { HomeWallet } from '../hooks/use-home-wallet';
 import { isOrderLeftOut } from '../model/collection-form';
 import type { CollectionPartProps } from './collection-reasons';
-import { AmountField, NoteField, WalletField } from './entry-fields';
+import { AmountField, NoteField, WalletField } from './money-fields';
 import { OrderTicks } from './held-order-picker';
 
 interface CollectionOptionsProps extends CollectionPartProps {

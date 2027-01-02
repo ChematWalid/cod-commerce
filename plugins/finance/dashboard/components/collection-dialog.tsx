@@ -9,7 +9,7 @@ import { receivedAtOf } from '../model/collection-form';
 import { CollectionOptions } from './collection-options';
 import { CollectionReasons } from './collection-reasons';
 import { CollectionSummary, HeldChanged, WorkingOut } from './collection-summary';
-import { AmountField } from './entry-fields';
+import { AmountField } from './money-fields';
 import { LoadError } from './list-states';
 import { WorkedOutFailure } from './worked-out-failure';
 

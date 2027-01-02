@@ -8,7 +8,7 @@ import { isOrderLeftOut, leftOutIdsOf } from '../model/collection-form';
 import { CARRIER_CHARGES } from './atoms';
 import type { CarrierDialogProps } from './collection-dialog';
 import { HeldChanged, WorkingOut } from './collection-summary';
-import { NoteField } from './entry-fields';
+import { NoteField } from './money-fields';
 import { OrderTicks } from './held-order-picker';
 import { WorkedOutFailure } from './worked-out-failure';
 

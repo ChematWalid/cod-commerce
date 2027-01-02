@@ -11,7 +11,7 @@ import {
   isOrderLeftOut,
   reasonsFor,
 } from '../model/collection-form';
-import { AmountField } from './entry-fields';
+import { AmountField } from './money-fields';
 import { OrderTicks } from './held-order-picker';
 
 export interface CollectionPartProps {

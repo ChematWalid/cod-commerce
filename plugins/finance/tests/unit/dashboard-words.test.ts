@@ -22,14 +22,15 @@ const sources = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-
   cwd: DASHBOARD,
   encoding: 'utf8',
 }).split('\n');
+const PAGE_IDS = ['finance.wallets', 'finance.costs'];
 const used = new Set(
   sources
     .filter((file) => file !== '')
     .flatMap((file) => readFileSync(join(DASHBOARD, file), 'utf8').match(/(?<=['"])finance\.[\w.-]+(?=['"])/g) ?? [])
-    .filter((id) => id !== 'finance.wallets'),
+    .filter((id) => !PAGE_IDS.includes(id)),
 );
 
-describe('the words of the wallets page', () => {
+describe('the words of the wallets and costs pages', () => {
   it.each(['ar', 'en'])('are written for every id the page uses, and no other, in %s', (language) => {
     expect([...wordsIn(language).keys()].sort()).toEqual([...used].sort());
   });

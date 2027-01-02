@@ -94,6 +94,8 @@ export { Quiet, Section } from './components/section';
 export { type Column, RowList } from './components/row-list';
 export * from './components/list-parts';
 export { DayRangeFields } from './components/day-range-fields';
+export { BusinessPage } from './components/business-page';
+export { useBusinessStores } from './hooks/use-business-stores';
 export { RowMenu } from './components/row-menu';
 export { type PickedProduct, ProductPicker } from './components/product-picker';
 export { LoadError, LoadingRows, Pager } from './components/list-states';
