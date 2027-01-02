@@ -1,13 +1,13 @@
 # POST /orders/:id/parcel-doubts/settle, a product counted since
 
-A product of the parcel was counted after its units were left out of the stock. Who says that the goods came back also says whether they were back at that count. `countedAt` names the count. Needs `orders.parcels.settle-doubt`.
+The product of the parcel was counted at 0, then deleted in the catalogue, after its units were left out of the stock. Who says that the goods came back also says whether they were back at that count. `countedAt` names the count. Needs `orders.parcels.settle-doubt`.
 
 ### Counted without the unit that was away
 
 ```console
 $ select the order and its product's stock
 order: Cancelled
-stock: 4 on the shelf, 0 reserved
+stock: 0 on the shelf, 0 reserved
 ```
 
 ### The parcel names the product and its last count
@@ -19,8 +19,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"1fb-iLEhpeJkJxC0q9VEBe4HyDa6C34"
-date: Sat, 02 Jan 2027 10:06:45 GMT
+etag: W/"1fb-v4xNVjiZod1zOpEtPW0mvL+uN/8"
+date: Sat, 02 Jan 2027 14:37:35 GMT
 
 [
   {
@@ -32,21 +32,21 @@ date: Sat, 02 Jan 2027 10:06:45 GMT
     "leadsTo": null,
     "blockedBy": "productDeleted",
     "agent": {
-      "id": "265058025218248704",
+      "id": "265126179940335616",
       "name": "Elogistia Tlemcen",
       "system": "elogistia"
     },
-    "sentAt": "2027-01-02T10:05:57.987Z",
+    "sentAt": "2027-01-02T14:36:47.364Z",
     "foundNumber": "ELO-SYN-FOUND",
-    "neverSentAt": "2027-01-02T10:06:00.284Z",
+    "neverSentAt": "2027-01-02T14:36:49.668Z",
     "isCarrierStillAsked": false,
     "needsTrackingNumber": false,
     "needsCarrierParcelId": false,
     "countedSince": [
       {
-        "variantId": "128",
+        "variantId": "129",
         "name": "Synthetic bookend",
-        "countedAt": "2027-01-02T10:06:00.591Z"
+        "countedAt": "2027-01-02T14:36:49.994Z"
       }
     ]
   }
@@ -69,8 +69,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"15d-VImLogM0Gp/k1MII3s5Asm50gY0"
-date: Sat, 02 Jan 2027 10:06:45 GMT
+etag: W/"15d-8VoFMlzvuiGn6FxSrpeIceCtqMo"
+date: Sat, 02 Jan 2027 14:37:36 GMT
 
 {
   "statusCode": 409,
@@ -79,9 +79,9 @@ date: Sat, 02 Jan 2027 10:06:45 GMT
   "path": "/orders/<ORDER_SHELVED>/parcel-doubts/settle",
   "countedSince": [
     {
-      "variantId": "128",
+      "variantId": "129",
       "name": "Synthetic bookend",
-      "countedAt": "2027-01-02T10:06:00.591Z"
+      "countedAt": "2027-01-02T14:36:49.994Z"
     }
   ]
 }
@@ -101,7 +101,7 @@ Content-Type: application/json
   "areGoodsBack": true,
   "wereBackAtCount": [
     {
-      "variantId": "128",
+      "variantId": "129",
       "countedAt": "2026-01-01T00:00:00.000Z",
       "wasBack": true
     }
@@ -110,8 +110,8 @@ Content-Type: application/json
 
 HTTP/1.1 409 Conflict
 content-type: application/json; charset=utf-8
-etag: W/"15d-VImLogM0Gp/k1MII3s5Asm50gY0"
-date: Sat, 02 Jan 2027 10:06:45 GMT
+etag: W/"15d-8VoFMlzvuiGn6FxSrpeIceCtqMo"
+date: Sat, 02 Jan 2027 14:37:36 GMT
 
 {
   "statusCode": 409,
@@ -120,9 +120,9 @@ date: Sat, 02 Jan 2027 10:06:45 GMT
   "path": "/orders/<ORDER_SHELVED>/parcel-doubts/settle",
   "countedSince": [
     {
-      "variantId": "128",
+      "variantId": "129",
       "name": "Synthetic bookend",
-      "countedAt": "2027-01-02T10:06:00.591Z"
+      "countedAt": "2027-01-02T14:36:49.994Z"
     }
   ]
 }
@@ -133,7 +133,7 @@ date: Sat, 02 Jan 2027 10:06:45 GMT
 ```console
 $ select the order and its product's stock
 order: Cancelled
-stock: 4 on the shelf, 0 reserved
+stock: 0 on the shelf, 0 reserved
 ```
 
 ### It came back after the count
@@ -150,8 +150,8 @@ Content-Type: application/json
   "areGoodsBack": true,
   "wereBackAtCount": [
     {
-      "variantId": "128",
-      "countedAt": "2027-01-02T10:06:00.591Z",
+      "variantId": "129",
+      "countedAt": "2027-01-02T14:36:49.994Z",
       "wasBack": false
     }
   ]
@@ -160,7 +160,7 @@ Content-Type: application/json
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
 etag: W/"3b-jyBV/yLnN06jioKs/XHfE+CeNPk"
-date: Sat, 02 Jan 2027 10:06:46 GMT
+date: Sat, 02 Jan 2027 14:37:36 GMT
 
 {
   "shortItems": [],
@@ -174,6 +174,55 @@ date: Sat, 02 Jan 2027 10:06:46 GMT
 ```console
 $ select the order and its product's stock
 order: Cancelled
-stock: 5 on the shelf, 0 reserved
+stock: 1 on the shelf, 0 reserved
+```
+
+### It is in the stock list as a removed option, worth its buy price
+
+```http
+GET http://127.0.0.1:23100/inventory?q=Synthetic%20bookend
+Authorization: Bearer [REDACTED]
+vendure-token: [REDACTED]
+
+HTTP/1.1 200 OK
+content-type: application/json; charset=utf-8
+etag: W/"1c7-zvIZtv+ihsQqe9EpQ6l0MKYy6gQ"
+date: Sat, 02 Jan 2027 14:37:36 GMT
+
+{
+  "items": [
+    {
+      "storeId": "<STORE_DEMO>",
+      "productId": "95",
+      "title": "Synthetic bookend",
+      "variants": [
+        {
+          "id": "265126176777830400",
+          "variantId": "129",
+          "onHand": 1,
+          "allocated": 0,
+          "sellable": 0,
+          "damaged": 0,
+          "lowQuantity": 2,
+          "price": 900,
+          "productId": "95",
+          "name": "Synthetic bookend",
+          "sku": "",
+          "atCarrier": 0,
+          "isLow": false,
+          "isOut": false,
+          "isRemoved": true,
+          "hasOtherOptions": false
+        }
+      ]
+    }
+  ],
+  "pageInfo": {
+    "startCursor": "95",
+    "endCursor": "95",
+    "hasNextPage": false,
+    "hasPreviousPage": false
+  }
+}
 ```
 

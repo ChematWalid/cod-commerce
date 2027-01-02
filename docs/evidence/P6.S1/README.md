@@ -1,7 +1,7 @@
-# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, orders of a product no longer sold, parcels in doubt, orders of found parcels, missing units)
+# Evidence for P6.S1 (inventory: counting, adding, adjusting, editing, stop counting, list, tiles, history, stock sheet, sold out follows stock, lost parcels, corrected ends, short on stock, orders of a product no longer sold, parcels in doubt, orders of found parcels, missing units, changed options)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S1.sh` (with `P6.S1-api.sh`, `P6.S1-stock-reads.sh`, `P6.S1-stock-sheet.sh` and
-`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs`, `P6.S1-short-stock.sh`, `P6.S1-short-stock-screens.mjs`, `P6.S1-gone-products.sh`, `P6.S1-gone-products-screens.mjs`, `P6.S1-in-doubt.sh`, `P6.S1-count-in-doubt.sh`, `P6.S1-found-order.sh`, `P6.S1-found-order-screens.mjs`, `P6.S1-stock-screens.sh`, `P6.S1-stock-screens.mjs`, `P6.S1-in-doubt-screens.mjs`, `P6.S1-missing.sh`, `P6.S1-missing-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
+`P6.S1-outbox.sh`, `P6.S1-sold-out.sh`, `P6.S1-sold-out-screens.mjs`, `P6.S1-parcel-ends.sh`, `P6.S1-parcel-ends-screens.mjs`, `P6.S1-short-stock.sh`, `P6.S1-short-stock-screens.mjs`, `P6.S1-gone-products.sh`, `P6.S1-gone-products-screens.mjs`, `P6.S1-in-doubt.sh`, `P6.S1-count-in-doubt.sh`, `P6.S1-found-order.sh`, `P6.S1-found-order-screens.mjs`, `P6.S1-stock-screens.sh`, `P6.S1-stock-screens.mjs`, `P6.S1-in-doubt-screens.mjs`, `P6.S1-missing.sh`, `P6.S1-missing-screens.mjs`, `P6.S1-options.sh`, `P6.S1-options-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
 
 Set by SQL, because a run can't wait for it:
 
@@ -9,6 +9,7 @@ Set by SQL, because a run can't wait for it:
 - delivery to two wilayas, switched off and on again;
 - the last report of two parcels, 20 days back in one statement, so that their carrier has been silent long enough;
 - the day some units went missing, 12 days back;
+- one option removed and one product deleted while they have units, which no screen or API does any more;
 - the number a carrier found for four parcels, because the synthetic carrier can't be asked about a parcel by our reference.
 
 **No carrier was called.** The api and the worker run with their one way out to carriers replaced by a client that only speaks to a synthetic carrier (`P5.S7-carrier-stub.mjs`), which reports three parcels delivered and gives no answer for thirteen. The other parcels go with a courier of the business, whose ends staff record.
@@ -17,7 +18,7 @@ Set by SQL, because a run can't wait for it:
 
 [`ops/outbox-retry.md`](ops/outbox-retry.md): a failed stock event put back with the runbook's command.
 
-- Image tagged `cod-platform:evidence-f0f14ab9`, last image-relevant commit `f0f14ab96b356684fa84be9a67b3cc14be67198d`.
+- Image tagged `cod-platform:evidence-0f08256f`, last image-relevant commit `0f08256ff816678e4ae2e5791be8764799d50bc5`.
 
 ## Screens
 
@@ -82,9 +83,10 @@ The order of a found parcel, `screens/found-order-<screen>-{ar,en}-{desktop,mobi
 | Screen | What it shows |
 | --- | --- |
 | `notice`, `dialog` | A cancelled order whose parcel the carrier has after all, and the question before an order is made for it |
-| `by-hand-notice`, `by-hand-dialog` | A parcel no order can follow, because its product was deleted: the way to deal with it by hand, and the question whether the goods came back |
+| `by-hand-notice`, `by-hand-dialog` | A parcel no order can follow, because its product was deleted (in the database: the catalogue refuses it while there is stock): the way to deal with it by hand, and the question whether the goods came back |
 | `by-hand-counted` | The same dialog when a product was counted since: was it back at that count already? |
 | `by-hand-history` | The order's history afterwards: the answer, who gave it, when, and the note |
+| `by-hand-removed` | The stock list afterwards: the unit of a deleted product that came back, as a removed option |
 | `first`, `made` | The first order and the order made for the parcel, each with the way to the other |
 | `customer` | The buyer's page once that parcel was paid for: how much of "Spent" came from it, and the way to its order |
 
@@ -116,6 +118,16 @@ Missing units, `screens/missing-<screen>-{ar,en}-{desktop,mobile}.png`, desktop 
 | `empty` | A business with nothing missing |
 | `view-only` | The list for a member who may only see it: no price and no way to settle |
 | `no-key` | The page for a member without the key |
+
+Changed options, `screens/options-<screen>-{ar,en}-{desktop,mobile}.png`, desktop and 390 px. Nothing is saved while they are taken.
+
+| Screen | What it shows |
+| --- | --- |
+| `become` | A product with 40 in stock gets sizes: what is the old option now? |
+| `has-stock` | An option with stock that is taken away with nothing new: what is left, and where |
+| `move`, `move-refused` | Moving units to another option while an order holds 5 of them, and the refusal between two buy prices |
+| `removed` | An option removed before this check existed, whose units are still counted |
+| `movements` | The movements, with the other option of each |
 
 After each correction the transcripts read the order, its payments, returns, stock movements and stock from the database: no endpoint shows them together yet.
 
@@ -151,6 +163,8 @@ After each correction the transcripts read the order, its payments, returns, sto
 | [`api/list.md`](api/list.md) | GET /inventory |
 | [`api/missing-list.md`](api/missing-list.md) | GET /inventory/missing |
 | [`api/missing-settle.md`](api/missing-settle.md) | POST /inventory/missing/:id/settle |
+| [`api/option-becomes.md`](api/option-becomes.md) | PATCH /catalog/products/:id (becomes) |
+| [`api/option-move.md`](api/option-move.md) | POST /inventory/:id/move-to-option |
 | [`api/order-in-doubt.md`](api/order-in-doubt.md) | What waits while a parcel is in doubt |
 | [`api/order-list-in-doubt.md`](api/order-list-in-doubt.md) | GET /orders?parcel=in-doubt |
 | [`api/order-list-short.md`](api/order-list-short.md) | GET /orders?stock=short |
