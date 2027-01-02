@@ -1,11 +1,11 @@
 import { profitLinesSql } from './profit-lines.sql';
 import { ofStoreSql, PARAMETERS, STORE } from './report-parameters';
 
-const PRODUCT = `CASE WHEN entry."splitBy" = 'product' THEN entry.detail ELSE item."productId"::text END`;
+const PRODUCT = `COALESCE(entry."productId", item."productId")::text`;
 
 export const REPORT_ROWS_SQL = `
   SELECT entry.line, entry.day,
-    CASE WHEN entry."splitBy" IS NULL THEN entry.detail END AS category,
+    entry.detail AS category,
     (${STORE} IS NOT NULL AND entry."storeId" IS NULL) AS "isShared",
     SUM(entry.amount)::bigint AS amount,
     BOOL_OR(entry."isUnknown") AS "isUnknown",

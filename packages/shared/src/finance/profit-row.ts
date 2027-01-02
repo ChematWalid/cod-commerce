@@ -8,10 +8,10 @@ export interface ProfitParameters {
   readonly before: string;
 }
 
-/** How an amount is shared over products: `product`, whole, to the one whose id is the row's `detail`; `accepted` and `ordered`, over the lines of its order by the worth of those units. */
-export type ProfitSplit = 'product' | 'accepted' | 'ordered';
+/** How an amount that names no product is shared over those of its order: by the worth of the `accepted` or the `ordered` units, or of those that arrived with its `returned` goods (D6408). */
+export type ProfitSplit = 'accepted' | 'ordered' | 'returned';
 
-/** The SQL of each column of a profit row; `amount` is above 0 where it adds to profit, and `isUnknown` where a price is missing. */
+/** The SQL of each column of a profit row; `amount` is above 0 where it adds to profit, `productId` and `adId` what it belongs to as a whole, `detail` the cost category or ad platform, and `isUnknown` where a price is missing. */
 export interface ProfitRowColumns {
   readonly line: ProfitLineKey;
   readonly storeId: string;
@@ -20,6 +20,8 @@ export interface ProfitRowColumns {
   readonly codOrderId?: string;
   readonly itemId?: string;
   readonly returnId?: string;
+  readonly productId?: string;
+  readonly adId?: string;
   readonly splitBy?: ProfitSplit;
   readonly detail?: string;
   readonly isUnknown?: string;
@@ -38,11 +40,14 @@ export const profitRowSql = ({
   codOrderId = 'NULL',
   itemId = 'NULL',
   returnId = 'NULL',
+  productId = 'NULL',
+  adId = 'NULL',
   splitBy,
   detail = 'NULL',
   isUnknown = 'FALSE',
 }: ProfitRowColumns): string => `SELECT (${storeId})::bigint AS "storeId", (${codOrderId})::bigint AS "codOrderId",
-    (${itemId})::bigint AS "itemId", (${returnId})::bigint AS "returnId", '${line}'::text AS line,
+    (${itemId})::bigint AS "itemId", (${returnId})::bigint AS "returnId",
+    (${productId})::bigint AS "productId", (${adId})::text AS "adId", '${line}'::text AS line,
     (${day})::text AS day, (${amount})::bigint AS amount,
     ${splitBy === undefined ? 'NULL' : `'${splitBy}'`}::text AS "splitBy", (${detail})::text AS detail,
     (${isUnknown}) AS "isUnknown"`;

@@ -11,8 +11,7 @@ export const stockLostSql = ({ business, from, before }: ProfitParameters): stri
     day: businessDaySql('movement."recordedAt"'),
     amount: `(CASE movement.direction WHEN 'in' THEN movement.quantity ELSE -movement.quantity END)::bigint
       * COALESCE(movement."unitCost", 0)`,
-    splitBy: 'product',
-    detail: 'movement."productId"',
+    productId: 'movement."productId"',
     isUnknown: 'movement."unitCost" IS NULL',
   })}
   FROM inventory_movement movement

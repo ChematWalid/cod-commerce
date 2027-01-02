@@ -21,6 +21,7 @@ const HOUR_MS = 3_600_000;
 
 interface Line {
   readonly storeId: string;
+  readonly productId: string | null;
   readonly line: string;
   readonly day: string;
   readonly amount: string;
@@ -39,7 +40,7 @@ describe('stock lost or given away as a profit line', { timeout: TEST_TIMEOUT_MS
       ?.id ?? '';
   const linesOfVariant = async (variantId: string): Promise<Line[]> => {
     const productId = await productOf(variantId);
-    return (await linesOf(kit.a())).filter(({ detail }) => detail === productId);
+    return (await linesOf(kit.a())).filter((line) => line.productId === productId);
   };
   const amountsOf = async (variantId: string): Promise<number[]> =>
     (await linesOfVariant(variantId)).map(({ amount }) => Number(amount)).sort((one, other) => one - other);
@@ -72,9 +73,9 @@ describe('stock lost or given away as a profit line', { timeout: TEST_TIMEOUT_MS
 
     expect(await linesOfVariant(variantId)).toEqual([
       {
-        ...{ storeId: kit.a().stores[0].id, codOrderId: null, itemId: null, returnId: null },
+        ...{ storeId: kit.a().stores[0].id, codOrderId: null, itemId: null, returnId: null, adId: null },
         ...{ line: 'stock-lost', day: recorded?.day, amount: '-1800', isUnknown: false },
-        ...{ splitBy: 'product', detail: await productOf(variantId) },
+        ...{ productId: await productOf(variantId), splitBy: null, detail: null },
       },
     ]);
   });
@@ -113,7 +114,7 @@ describe('stock lost or given away as a profit line', { timeout: TEST_TIMEOUT_MS
     const at = row?.at.getTime() ?? 0;
     const productId = await productOf(variantId);
     const countIn = async (from: number, before: number) =>
-      (await linesOf(kit.a(), from, before)).filter(({ detail }) => detail === productId).length;
+      (await linesOf(kit.a(), from, before)).filter((line) => line.productId === productId).length;
 
     expect([await countIn(at, at + 1), await countIn(at - 1, at)]).toEqual([1, 0]);
   });
