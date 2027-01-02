@@ -10,7 +10,7 @@ import {
 import { Injectable } from '@nestjs/common';
 import { EventBus } from '@vendure/core';
 import type { FinanceCaller } from '../domain/finance-caller';
-import type { FinanceActivityLog, FinanceChange } from '../domain/ports/finance-activity.port';
+import type { ActivityAbout, FinanceActivityLog, FinanceChange } from '../domain/ports/finance-activity.port';
 import { contextOf } from './scope-context';
 
 interface ActivityText {
@@ -109,6 +109,11 @@ const TEXT_OF: Readonly<Record<FinanceChange, ActivityText>> = {
     entityType: T.FINANCE_SETTINGS,
     summary: 'Default return fee changed',
   },
+  'fixed-costs-told': {
+    action: A.FIXED_COSTS_TOLD,
+    entityType: T.FINANCE_SETTINGS,
+    summary: 'Said whether there are fixed costs',
+  },
   'expense-added': { action: A.EXPENSE_ADDED, entityType: T.EXPENSE, summary: 'Cost added' },
   'expense-changed': { action: A.EXPENSE_CHANGED, entityType: T.EXPENSE, summary: 'Cost changed' },
   'expense-stopped': { action: A.EXPENSE_STOPPED, entityType: T.EXPENSE, summary: 'Cost stopped' },
@@ -135,7 +140,7 @@ export class FinanceActivityAdapter implements FinanceActivityLog {
     { scope, actorId }: FinanceCaller,
     change: FinanceChange,
     changedId: string,
-    storeId?: string,
+    { storeId, note }: ActivityAbout = {},
   ): Promise<void> {
     const ctx = contextOf(scope);
     await this.events.publish(
@@ -145,7 +150,7 @@ export class FinanceActivityAdapter implements FinanceActivityLog {
           ...TEXT_OF[change],
           entityId: changedId,
           ...(storeId === undefined ? {} : { storeId: toStoreId(storeId) }),
-          diff: {},
+          diff: note === undefined ? {} : { note },
           actorAdministratorId: actorId ?? null,
           ...requestOrigin(ctx, this.ips),
         },

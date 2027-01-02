@@ -187,7 +187,7 @@ describe('stock follows dispatch, undispatch and cancel', { timeout: TEST_TIMEOU
     expect(await kit.costsOf(order)).toEqual([
       {
         ...{ codOrderId: order.codOrderId, variantId, dispatchedQty: 2, restockedQty: 0, damagedQty: 0 },
-        ...{ isCounted: true, unitCost: 900 },
+        ...{ lostQty: 0, lostEndId: null, isCounted: true, unitCost: 900 },
       },
     ]);
   });

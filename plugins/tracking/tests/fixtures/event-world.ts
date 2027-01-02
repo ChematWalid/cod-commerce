@@ -17,7 +17,7 @@ import type { HandMoves } from '../../domain/hand-moves';
 import type { ParcelHistoryRow, TrackedParcel } from '../../domain/ports/apply-parcel-event.port';
 import type { EndCorrection as AboutReturns, SettledCorrection } from '../../domain/ports/corrected-returns.port';
 import type { CorrectedStock } from '../../domain/ports/corrected-stock.port';
-import type { HeardWord, NewEndCorrection, NewParcelEnd, RecordedEnd } from '../../domain/ports/parcel-ends.port';
+import type { HeardRow, NewEndCorrection, NewParcelEnd, RecordedEnd } from '../../domain/ports/parcel-ends.port';
 
 export const SCOPE = { businessId: toBusinessId('9') };
 export const NOW = new Date('2026-12-28T12:00:00Z');
@@ -45,8 +45,6 @@ export const REPORTING: HandMoves = {
   ...{ manualStatus: false, loginRefused: false, accountDeleted: false },
   readsAsPartlyAccepted: () => false,
 };
-
-type HeardRow = ParcelHistoryRow & HeardWord;
 
 export const heardRow = (row: Partial<HeardRow>): HeardRow => ({
   parcelId: PARCEL.id,
@@ -113,8 +111,9 @@ export function eventWorld(known: Known = {}) {
     takeBackEnd: done<[TenantScope, string, Written]>(),
     reopen: done(),
     claim: vi.fn(() => Promise.resolve(true)),
-    append: done((_tx: TenantScope, row: ParcelHistoryRow) => {
+    append: vi.fn((_tx: TenantScope, row: ParcelHistoryRow) => {
       history.push({ ...row, recordedAt: NOW });
+      return Promise.resolve(NOW);
     }),
     record: vi.fn((_tx: TenantScope, end: NewParcelEnd) => {
       const id = String(700 + ends.length);

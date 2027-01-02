@@ -18,6 +18,7 @@ export interface InventoryRows extends CarrierRows {
   readonly packagingId: string;
   readonly sheetId: string;
   readonly missingId: string;
+  readonly soldVariantId: string;
 }
 
 export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
@@ -30,6 +31,7 @@ export const UNKNOWN_INVENTORY_ROWS: InventoryRows = {
   packagingId: '9007199254740911',
   sheetId: '9007199254740907',
   missingId: '9007199254740909',
+  soldVariantId: '999999993',
 };
 
 type Route = SweptCarrierRoute<InventoryRows>;
@@ -39,6 +41,7 @@ const NOTHING: Refusal = { status: 200, empty: true };
 const NO_SHEET: Refusal = { status: 404, code: C.SHEET_NOT_FOUND };
 const NO_ITEM: Refusal = { status: 404, code: C.ITEM_NOT_FOUND };
 const NO_MISSING_UNITS: Refusal = { status: 404, code: C.MISSING_NOT_FOUND };
+const NO_SOLD_GOODS: Refusal = { status: 404, code: C.ORDER_COSTS_NOT_FOUND };
 const NO_LOCATION: Refusal = { status: 404, code: C.LOCATION_NOT_FOUND };
 const NO_PACKAGING: Refusal = { status: 404, code: C.PACKAGING_NOT_FOUND };
 const NO_PACKAGED_PRODUCT: Refusal = { status: 404, code: C.PACKAGING_PRODUCT_NOT_FOUND };
@@ -132,6 +135,23 @@ const MISSING_SWEEP: readonly Route[] = [
     call: settling,
     foreign: [{ label: 'their missing units', call: (_own, theirs) => settling(theirs), refusal: NO_MISSING_UNITS }],
     secondStoreMember: NO_MISSING_UNITS,
+  },
+];
+
+const fillingCosts = ({ soldVariantId: variantId }: InventoryRows) => ({
+  path: R.fillOrderCosts,
+  body: { variantId, unitCost: 900, seen: 1 },
+  ...keyed(),
+});
+
+const ORDER_COSTS_SWEEP: readonly Route[] = [
+  ofStore(R.missingOrderCosts),
+  {
+    method: 'POST',
+    route: R.fillOrderCosts,
+    call: fillingCosts,
+    foreign: [{ label: 'their sold goods', call: (_own, theirs) => fillingCosts(theirs), refusal: NO_SOLD_GOODS }],
+    secondStoreMember: NO_SOLD_GOODS,
   },
 ];
 
@@ -249,5 +269,6 @@ export const INVENTORY_SWEEP: readonly Route[] = [
   ...LOCATION_SWEEP,
   ...TRANSFER_SWEEP,
   ...MISSING_SWEEP,
+  ...ORDER_COSTS_SWEEP,
   ...PACKAGING_SWEEP,
 ];

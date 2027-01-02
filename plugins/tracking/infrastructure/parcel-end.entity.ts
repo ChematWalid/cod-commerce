@@ -29,6 +29,9 @@ export class ParcelEndEntity extends TenantEntity {
   @Column({ type: 'timestamptz' })
   endedAt!: Date;
 
+  @Column({ type: 'timestamptz', default: () => 'now()' })
+  recordedAt!: Date;
+
   @Column({ type: 'text' })
   source!: ParcelEventSource;
 

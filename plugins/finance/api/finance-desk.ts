@@ -1,3 +1,4 @@
+import type { ThrottledMember } from '@cod/plugin-rate-limit';
 import { RequestTenantScope, TenantTransaction, tenantOf } from '@cod/plugin-tenancy';
 import { isLockConflict, type TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
@@ -8,6 +9,11 @@ import type { FinanceCaller } from '../domain/finance-caller';
 const NO_RELATIONS: never[] = [];
 
 export const scopeOf = (ctx: RequestContext): TenantScope => new RequestTenantScope(ctx, tenantOf(ctx).businessId);
+
+export const memberOf = (ctx: RequestContext): ThrottledMember => ({
+  businessId: tenantOf(ctx).businessId,
+  userId: String(ctx.activeUserId),
+});
 
 @Injectable()
 export class FinanceDesk {
@@ -26,6 +32,11 @@ export class FinanceDesk {
       if (!isLockConflict(error)) throw error;
       throw new FinanceConflictError();
     }
+  }
+
+  read<T>(ctx: RequestContext, work: (scope: TenantScope) => Promise<T>): Promise<T> {
+    const { businessId } = tenantOf(ctx);
+    return this.transactions.snapshot(ctx, { businessId }, (txCtx) => work(new RequestTenantScope(txCtx, businessId)));
   }
 
   private async actorIdOf(ctx: RequestContext): Promise<number | undefined> {

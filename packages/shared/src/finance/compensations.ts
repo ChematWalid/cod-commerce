@@ -71,7 +71,7 @@ export interface CompensationView {
   readonly kept: number;
   /** Still to receive, null while no amount was typed; once the parcel is not lost, still to give back or keep. */
   readonly left: number | null;
-  /** The buy price of the goods, null when unknown; absent without `inventory.buy-prices` and from a refusal. */
+  /** The buy price of the lost goods, null when it is unknown or nothing is lost; absent without `inventory.buy-prices` and from a refusal. */
   readonly goodsCost?: number | null;
   readonly entries: readonly DueEntryView[];
 }

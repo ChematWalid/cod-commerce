@@ -86,6 +86,8 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.MISSING_NOT_FOUND]: 'inventory.code-missing-not-found',
   [C.MISSING_CHANGED]: 'inventory.code-missing-changed',
   [C.MISSING_PARCEL_LOST]: 'inventory.code-missing-parcel-lost',
+  [C.ORDER_COSTS_NOT_FOUND]: 'inventory.code-order-costs-not-found',
+  [C.ORDER_COSTS_CHANGED]: 'inventory.code-order-costs-changed',
   [C.CONFLICT]: 'inventory.code-conflict',
 };
 

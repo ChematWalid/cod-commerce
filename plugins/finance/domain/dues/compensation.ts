@@ -50,16 +50,16 @@ export type AmountChange = 'raised' | 'lowered';
 export const amountChangeOf = (last: number | null, amount: number): AmountChange =>
   amount === 0 || (last !== null && amount < last) ? 'lowered' : 'raised';
 
-export interface DispatchedGoods {
-  readonly dispatchedQty: number;
+export interface LostGoods {
+  readonly lostQty: number;
   readonly unitCost: number | null;
 }
 
-export function goodsCostOf(goods: readonly DispatchedGoods[]): number | null {
-  const sent = goods.filter(({ dispatchedQty }) => dispatchedQty > 0);
-  if (sent.length === 0) return null;
-  return sent.reduce<number | null>(
-    (sum, { dispatchedQty, unitCost }) => (sum === null || unitCost === null ? null : sum + dispatchedQty * unitCost),
+export function goodsCostOf(goods: readonly LostGoods[]): number | null {
+  const lost = goods.filter(({ lostQty }) => lostQty > 0);
+  if (lost.length === 0) return null;
+  return lost.reduce<number | null>(
+    (sum, { lostQty, unitCost }) => (sum === null || unitCost === null ? null : sum + lostQty * unitCost),
     0,
   );
 }

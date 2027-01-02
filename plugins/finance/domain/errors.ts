@@ -38,11 +38,11 @@ export class WalletNotFoundError extends DomainError {
 
 export class WalletArchivedError extends DetailedError {
   readonly code = C.WALLET_ARCHIVED;
-  readonly details: { readonly wallet: { readonly id: string; readonly name: string | null } };
+  readonly details: { readonly wallet: { readonly id: string; readonly name?: string | null } };
 
-  constructor({ id, name }: { readonly id: string; readonly name: string | null }) {
+  constructor(wallet: WalletArchivedError['details']['wallet']) {
     super('An archived wallet takes no entry');
-    this.details = { wallet: { id, name } };
+    this.details = { wallet };
   }
 }
 
@@ -260,14 +260,6 @@ export class LedgerGroupMissingError extends DomainError {
 
   constructor() {
     super('The ledger holds no entry of a payment that was recorded');
-  }
-}
-
-export class StoreNotFoundError extends DomainError {
-  readonly code = C.STORE_NOT_FOUND;
-
-  constructor() {
-    super('The business has no such store');
   }
 }
 

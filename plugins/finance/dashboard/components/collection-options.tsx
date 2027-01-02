@@ -1,16 +1,17 @@
-import { DateField } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { HomeWallet } from '../hooks/use-home-wallet';
 import { HOME_CURRENCY, signOf } from '../model/amount';
 import { isOrderLeftOut } from '../model/collection-form';
 import type { CollectionPartProps } from './collection-reasons';
-import { AmountField, NoteField, WalletField } from './entry-fields';
+import { AmountField, WalletField } from './entry-fields';
 import { OrderTicks } from './held-order-picker';
+import { ReceivedOnField } from './received-on';
 
 interface CollectionOptionsProps extends CollectionPartProps {
   readonly wallet: HomeWallet;
   readonly openCharges: string;
+  readonly ordersInIt: Ref<HTMLFieldSetElement>;
   readonly today: string;
 }
 
@@ -34,9 +35,12 @@ function ChargesField({ form, problems, openCharges, onChange }: ChargesProps): 
   );
 }
 
-function OrdersInIt({ form, held, onChange }: Pick<CollectionPartProps, 'form' | 'held' | 'onChange'>): ReactNode {
+type OrdersProps = Pick<CollectionOptionsProps, 'form' | 'held' | 'ordersInIt' | 'onChange'>;
+
+function OrdersInIt({ form, held, ordersInIt, onChange }: OrdersProps): ReactNode {
   return (
     <OrderTicks
+      fieldset={ordersInIt}
       legendId="finance.orders-in-it"
       hintId="finance.orders-in-it-hint"
       held={held}
@@ -51,7 +55,7 @@ function OrdersInIt({ form, held, onChange }: Pick<CollectionPartProps, 'form' |
 
 export function CollectionOptions(props: CollectionOptionsProps): ReactNode {
   const { i18n } = useLingui();
-  const { form, wallet, today, onChange } = props;
+  const { wallet, onChange } = props;
   return (
     <details>
       <summary className="flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">
@@ -67,23 +71,9 @@ export function CollectionOptions(props: CollectionOptionsProps): ReactNode {
             onChange({ walletId });
           }}
         />
-        <DateField
-          label={i18n._('finance.received-on')}
-          value={form.receivedOn}
-          max={today}
-          onChange={(receivedOn = today) => {
-            onChange({ receivedOn });
-          }}
-        />
+        <ReceivedOnField {...props} />
         <ChargesField {...props} />
         <OrdersInIt {...props} />
-        <NoteField
-          note={form.note}
-          isNeeded={false}
-          onChange={(note) => {
-            onChange({ note });
-          }}
-        />
       </div>
     </details>
   );

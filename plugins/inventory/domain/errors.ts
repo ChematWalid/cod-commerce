@@ -251,6 +251,22 @@ export class MissingParcelLostError extends DomainError {
   }
 }
 
+export class OrderCostsNotFoundError extends DomainError {
+  readonly code = C.ORDER_COSTS_NOT_FOUND;
+
+  constructor() {
+    super('No order of the store sold this variant');
+  }
+}
+
+export class OrderCostsChangedError extends DomainError {
+  readonly code = C.ORDER_COSTS_CHANGED;
+
+  constructor() {
+    super('Another number of orders has no buy price than the member saw');
+  }
+}
+
 export class StockConflictError extends DomainError {
   readonly code = C.CONFLICT;
 

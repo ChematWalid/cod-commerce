@@ -61,6 +61,10 @@ export function nothingOutOf(movesOldestFirst: readonly GoodsMove[], parcel: Dis
 const settledOf = (moves: readonly GoodsMove[]): readonly GoodsMove[] =>
   moves.filter(({ fulfilmentState }) => fulfilmentState !== 'Pending');
 
+export const leftWithParcel = (moves: readonly GoodsMove[], parcel: DispatchedParcel | null): boolean =>
+  parcel !== null &&
+  settledOf(moves).some(({ units, fulfilmentId }) => units > 0 && fulfilmentId === parcel.fulfilmentId);
+
 export const untoldOf = (moves: readonly GoodsMove[]): readonly GoodsMove[] =>
   settledOf(moves).filter(({ isTold }) => !isTold);
 

@@ -40,5 +40,7 @@ export const INVENTORY_ERROR_CODES = {
   MISSING_NOT_FOUND: 'inventory.missing-not-found',
   MISSING_CHANGED: 'inventory.missing-changed',
   MISSING_PARCEL_LOST: 'inventory.missing-parcel-lost',
+  ORDER_COSTS_NOT_FOUND: 'inventory.order-costs-not-found',
+  ORDER_COSTS_CHANGED: 'inventory.order-costs-changed',
   CONFLICT: 'inventory.conflict',
 } as const;

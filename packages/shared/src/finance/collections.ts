@@ -12,13 +12,14 @@ import {
 } from './fields';
 import { COLLECTION_ORDER_IDS_MAX, HELD_KEY_MAX_LENGTH } from './limits';
 import type { MemberNamesView } from './members';
+import type { ProfitLineKey } from './profit-line-rules';
 
 export type CollectionDifferenceCategory = keyof typeof differences;
 
 export interface CollectionDifferenceRule {
   readonly sign: 'minus' | 'plus' | 'either';
   /** Where profit counts the line; null for one that is no profit, or that its orders already tell. */
-  readonly profitLine: string | null;
+  readonly profitLine: ProfitLineKey | null;
 }
 
 /** Why a payout is not what was expected: each category with its sign and its place in profit (D6314). */
@@ -91,10 +92,11 @@ export const openingBalanceBodySchema = z.strictObject({
   ...once,
 });
 
-/** A collection as typed so far: `differences` are the reasons typed, `unpaidOrderIds` the parcels ticked as not paid. */
+/** A collection as typed so far: `differences` are the reasons typed, `unpaidOrderIds` the parcels ticked as not paid, `walletId` null for no wallet and absent for any. */
 const payoutPreviewBodySchema = collectionBodySchema
   .pick({ deliveryAgentId: true, amount: true, heldKey: true, charges: true, leaveOutOrderIds: true })
   .extend({
+    walletId: idSchema.nullable().optional(),
     differences: differencesOf(
       differenceSchema.extend({
         category: z.enum(COLLECTION_DIFFERENCE_CATEGORIES).exclude([NAMES_ITS_ORDERS]),
@@ -216,6 +218,10 @@ export interface CollectionPreviewView {
   readonly unpaidAmount: number;
   /** The part of `difference` that neither those parcels nor a typed reason tells. */
   readonly unexplained: number;
+  /** It writes money off, or goes into no wallet, and the note says why. */
+  readonly needsNote: boolean;
+  /** Whether who asks may record it; if not, it takes a member who may correct what a carrier owes. */
+  readonly isAllowed: boolean;
 }
 
 export interface CollectionsView {

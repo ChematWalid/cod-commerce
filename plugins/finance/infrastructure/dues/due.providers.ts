@@ -8,6 +8,7 @@ import { RecordCompensationEntryService } from '../../application/dues/record-co
 import { RecordDueEntryService } from '../../application/dues/record-due-entry.service';
 import { FINANCE_KEYS } from '../../domain/ports/keys.port';
 import { LEDGER } from '../../domain/ports/ledger.port';
+import { OwedRefunds } from '../../domain/ports/owed-refunds.port';
 import { ChargesRepository } from '../charges/charges.repository';
 import { PgCarrierLock } from '../charges/pg-carrier-lock';
 import { FinanceActivityAdapter } from '../finance-activity.adapter';
@@ -43,6 +44,7 @@ type Ports = [
 export const DUE_PROVIDERS: Provider[] = [
   DueSignals,
   DueRepository,
+  { provide: OwedRefunds, useExisting: DueRepository },
   RefundSourcesAdapter,
   GoodsCostsAdapter,
   RefundDueConsumer,

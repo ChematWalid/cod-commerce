@@ -3,6 +3,7 @@ import type { Due, DueEntry } from '../../domain/dues/due';
 import { DateInFutureError } from '../../domain/dues/due-errors';
 import type { FinanceCaller } from '../../domain/finance-caller';
 import type { FinanceChange } from '../../domain/ports/finance-activity.port';
+import type { LedgerEntry } from '../../domain/wallets/ledger-types';
 import { onceOrNothing, type Operation, type OperationRequest, requireResult } from '../once';
 import type { DuePorts } from './due-ports';
 
@@ -44,6 +45,7 @@ export interface WalletMove {
   readonly parcelId?: string;
   readonly carrierAccountId?: string;
   readonly note?: string;
+  readonly correctsId?: string;
 }
 
 export function recordDueEntryOrNothing<D extends Due>(
@@ -56,7 +58,7 @@ export function recordDueEntryOrNothing<D extends Due>(
     const due = await lock();
     const id = await write({ due, entries: await dues.entriesOf(caller.scope, due.id) });
     if (id === null) return null;
-    await activity.record(caller, change, id, due.storeId);
+    await activity.record(caller, change, id, { storeId: due.storeId });
     return id;
   });
 }
@@ -74,11 +76,10 @@ export async function moveWallet(
   { ledger }: Pick<DuePorts, 'ledger'>,
   { scope, actorId }: FinanceCaller,
   { storeId, codOrderId }: Due,
-  move: WalletMove,
+  { correctsId, ...move }: WalletMove,
 ): Promise<void> {
-  await ledger.postToOpenWallet(scope, {
-    ...{ ...move, currency: PLATFORM_CURRENCY_CODE, storeId, codOrderId, actorId },
-  });
+  const entry: LedgerEntry = { ...move, currency: PLATFORM_CURRENCY_CODE, storeId, codOrderId, actorId };
+  await (correctsId === undefined ? ledger.postToOpenWallet(scope, entry) : ledger.postCorrection(scope, entry));
 }
 
 export function requireNotInFuture(occurredAt: Date): void {

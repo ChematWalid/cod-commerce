@@ -25,6 +25,8 @@ export const INVENTORY_ENTRY = '^plugins/inventory/index[.]ts$';
 
 export const FINANCE_ENTRY = '^plugins/finance/index[.]ts$';
 
+export const FINANCE_DESK_ENTRY = '^plugins/finance/desk[.]ts$';
+
 /** The entries of the order lane that other plugins may import (spam, order-ops, team), for `no-cross-plugin-internals`. */
 export const ORDER_LANE_ENTRY_ALLOW: readonly string[] = [
   SPAM_ENTRY,
@@ -35,6 +37,7 @@ export const ORDER_LANE_ENTRY_ALLOW: readonly string[] = [
   RETURNS_ENTRY,
   INVENTORY_ENTRY,
   FINANCE_ENTRY,
+  FINANCE_DESK_ENTRY,
 ];
 
 /** The adapters-only rules of the order lanes' entries, beside `rules.ts` so it stays within its size limit. */
@@ -87,6 +90,14 @@ export const ORDER_LANE_ENTRY_RULES: IForbiddenRuleType[] = [
     FINANCE_ENTRY,
     "The finance entry exports its Nest module and the reader of its settings: outside finance only an adapter (infrastructure/), a plugin's root *.plugin.ts module file, a test kit or the server app may import it; application/, domain/ and api/ reach it through their own ports (P6.S3, D2104 pattern). Frontend apps never import it (ADR 0017).",
   ),
+  {
+    name: 'finance-desk-entry-api-only',
+    comment:
+      "The finance desk entry exports what its routes share (gate, transaction, error answers): outside finance only an api/ layer or a plugin's root *.plugin.ts module file may import it (P6.S4, D58 pattern).",
+    severity: 'error',
+    from: { pathNot: ['^plugins/[^/]+/api/', '^plugins/[^/]+/[^/]+[.]plugin[.]ts$', '^plugins/finance/'] },
+    to: { path: FINANCE_DESK_ENTRY },
+  },
   featureEntryInfraOnly(
     'team-entry-infra-only',
     'team',

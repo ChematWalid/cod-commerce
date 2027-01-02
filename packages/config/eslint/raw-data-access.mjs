@@ -131,6 +131,10 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/simulator/infrastructure/pg-studies-lock.ts',
   // Runs only the transaction advisory lock that serialises the charges of one carrier account (P6.S3, D6315).
   '**/plugins/finance/infrastructure/charges/pg-carrier-lock.ts',
+  // Reads bound to the scope's business, in one read-only snapshot, of what the owners of the tables export: amounts
+  // grouped by line and day, counts of orders and of missing units, and what changed a range after it ended. Sums,
+  // counts, days, ids and cost categories only (P6.S4, D6401, D6402, D6403, D6438).
+  '**/plugins/profit/infrastructure/profit.repository.ts',
   // Runs only the transaction advisory lock that serialises one business's picks and rule writes (P4.S4, D4410).
   '**/plugins/distribution/infrastructure/pg-distribution-lock.ts',
   // Raw statements bound to the scope's business: the `assignment_settings` upserts `ON CONFLICT ("businessId") DO
@@ -172,6 +176,12 @@ export const RAW_DATA_ACCESS_FILES = [
   // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
   // fulfilment rows they reference; counts and prices only (D6112).
   '**/plugins/inventory/infrastructure/inventory-totals.reader.ts',
+  // One statement bound to the scope's business and store, for a variant whose stock is locked: the buy price of the
+  // `goods_move` and `goods_out` rows that have none (D6435).
+  '**/plugins/inventory/infrastructure/missing-costs.repository.ts',
+  // One read bound to the scope's business, of the orders asked for: the units their lost parcels held, from `goods_move`,
+  // `goods_out`, `goods_back`, `return_record` and `parcel`; ids, units and prices only (D6439).
+  '**/plugins/inventory/infrastructure/order-costs.reader.ts',
   // One read bound to the scope's business and store: which counted variants of `inventory_item` have units at another
   // location, from `inventory_elsewhere` and Vendure's stock level; ids and SKUs only (D6211).
   '**/plugins/inventory/infrastructure/locations/units-away.query.ts',

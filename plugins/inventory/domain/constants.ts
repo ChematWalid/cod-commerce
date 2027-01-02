@@ -1,4 +1,4 @@
-import type { OutboxTopic, TrackingStatus } from '@cod/shared';
+import type { OutboxTopic, StockReason, TrackingStatus } from '@cod/shared';
 
 export const INVENTORY_MOVEMENT_TABLE = 'inventory_movement';
 export const INVENTORY_MOVEMENT_PREMAKE_MONTHS = 3;
@@ -49,3 +49,9 @@ export const STOCK_EVENT_TOPICS = [
   'parcel.status_changed',
   'parcel.end_corrected',
 ] as const satisfies readonly OutboxTopic[];
+
+export const STOCK_LOST_REASONS = [
+  'theft_or_loss',
+  'promotion_or_gift',
+  'damaged',
+] as const satisfies readonly StockReason[];

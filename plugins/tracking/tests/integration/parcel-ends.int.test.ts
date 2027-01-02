@@ -47,6 +47,7 @@ describe('the recorded end of a parcel', { timeout: TEST_TIMEOUT_MS }, () => {
       parcelId,
       end: status,
       endedAt: occurredAt,
+      recordedAt: expect.any(Date) as Date,
       source,
       stageBefore: 'in-transit',
       reason: null,
@@ -58,6 +59,23 @@ describe('the recorded end of a parcel', { timeout: TEST_TIMEOUT_MS }, () => {
       [status, end?.['id']],
     ]);
     expect(await orderEndOf(made)).toBe(end?.['id']);
+  });
+
+  it('keeps the day the carrier dates an end, and the day it told it', async () => {
+    const { parcelId } = await dispatched();
+    const occurredAt = new Date(Date.now() - 1_000);
+
+    await hear(parcelId, { status: 'delivered', occurredAt });
+
+    const [told] = await kit
+      .api()
+      .sql<{ recordedAt: Date }>(
+        `SELECT "recordedAt" FROM parcel_event WHERE "parcelId" = $1 AND status = 'delivered'`,
+        [parcelId],
+      );
+    const [end] = await endsOf(parcelId);
+    expect(end).toMatchObject({ endedAt: occurredAt, recordedAt: told?.recordedAt });
+    expect(told?.recordedAt.getTime()).toBeGreaterThan(occurredAt.getTime());
   });
 
   it('a parcel on its way has no end', async () => {
@@ -160,6 +178,21 @@ describe('a parcel ended by a version without recorded ends', { timeout: TEST_TI
     expect(await endsOf(untold.parcelId)).toEqual([]);
     expect(await orderEndOf(untold)).toBeNull();
     await expectOneEnd(told);
+  });
+
+  it('says when its end was told, however much later its row is made', async () => {
+    const made = await endedByOldVersion();
+    const told = new Date(Date.now() - 1_000);
+    await kit
+      .api()
+      .sql(
+        `UPDATE parcel_event SET "recordedAt" = $2, "occurredAt" = $2 WHERE "parcelId" = $1 AND status = 'delivered'`,
+        [made.parcelId, told],
+      );
+
+    await backfill();
+
+    expect(await endsOf(made.parcelId)).toMatchObject([{ endedAt: told, recordedAt: told }]);
   });
 
   it('keeps its business', async () => {

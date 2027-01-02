@@ -25,6 +25,7 @@ export type FinanceChange =
   | 'compensation-kept'
   | 'compensation-corrected'
   | 'return-fee-changed'
+  | 'fixed-costs-told'
   | 'expense-added'
   | 'expense-changed'
   | 'expense-stopped'
@@ -34,6 +35,11 @@ export type FinanceChange =
   | 'ad-spend-corrected'
   | 'exchange-rate-set';
 
+export interface ActivityAbout {
+  readonly storeId?: string;
+  readonly note?: string;
+}
+
 export interface FinanceActivityLog {
-  record(caller: FinanceCaller, change: FinanceChange, changedId: string, storeId?: string): Promise<void>;
+  record(caller: FinanceCaller, change: FinanceChange, changedId: string, about?: ActivityAbout): Promise<void>;
 }

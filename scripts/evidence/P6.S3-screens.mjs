@@ -115,6 +115,28 @@ async function collectionOptions(page) {
   await snap(page, 'collection-options');
 }
 
+const TYPED_NOTE = 'Agreed with the courier on the phone';
+const TYPING_DELAY_MS = 60;
+
+const intoNoWallet = (name, needId) =>
+  async function writingOff(page) {
+    const dialog = await carrierDialog(page, 'finance.record-collection');
+    await shown(dialog, 'finance.expected');
+    await openDetails(dialog, 'finance.more-options');
+    await dialog.getByRole('combobox', { name: t('finance.into-wallet'), exact: true }).click();
+    await page.getByRole('option', { name: t('finance.not-into-wallet'), exact: true }).click();
+    await dialog.locator('textarea').pressSequentially(TYPED_NOTE, { delay: TYPING_DELAY_MS });
+    await shown(dialog, needId);
+    if ((await dialog.locator('textarea').inputValue()) !== TYPED_NOTE) throw new Error('the note lost what was typed');
+    await snap(page, name);
+  };
+
+async function refundGivenElsewhere(page) {
+  await openTab(page, 'to-give-back&refunds=settled');
+  await rowWith(page, 'finance-refund', numberOf('overpaid')).waitFor();
+  await snap(page, 'refund-given-elsewhere');
+}
+
 async function openingBalance(page) {
   const dialog = await carrierDialog(page, 'finance.opening-balance');
   await shown(dialog, 'finance.charges-before-day');
@@ -236,10 +258,11 @@ const OWNER_WALKS = {
   carrierCash: tabWith('carrier-cash', 'finance-payout', 'carrier-cash'),
   toGiveBack: tabWith('to-give-back', 'finance-refund', 'to-give-back'),
   lostParcels: tabWith('lost-parcels', 'finance-compensation', 'lost-parcels'),
+  writeOffNote: intoNoWallet('write-off-note', 'finance.code-write-off-note-required'),
   ...{ collectionDifference, collectionOptions, openingBalance, charges, billedAnother, lostParcelOfCharge, payRefund },
   refundsOverpaid: refundsWith('overpaid', 'overpaid', 'refunds-overpaid'),
   refundsToReview: refundsWith('to-review', 'reviewed', 'refunds-to-review'),
-  ...{ lostReceived, lostFound, returnLink, exchangeLink, goodsAlreadyPaid, roleEditor },
+  ...{ refundGivenElsewhere, lostReceived, lostFound, returnLink, exchangeLink, goodsAlreadyPaid, roleEditor },
 };
 
 const browser = await chromium.launch();
@@ -261,6 +284,9 @@ async function walkAs(email, channelToken, walks) {
 try {
   await walkAs(facts.owner, facts.channelToken, OWNER_WALKS);
   await walkAs(facts.otherOwner, facts.otherChannelToken, { emptyTab });
+  await walkAs(facts.collector, facts.channelToken, {
+    writeOffRefused: intoNoWallet('write-off-refused', 'finance.code-write-off-not-allowed'),
+  });
   await walkAs(facts.member, facts.channelToken, { noPermission, savedPayoutLink });
 } finally {
   await browser.close();

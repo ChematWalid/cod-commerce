@@ -4,7 +4,9 @@ import { CountBasis } from '../application/count-basis.service';
 import { CountQuestions } from '../application/count-questions.service';
 import { CountStockService } from '../application/count-stock.service';
 import { DoubtedUnits } from '../application/doubted-units';
+import { FillOrderCostsService } from '../application/fill-order-costs.service';
 import { LocationBook } from '../application/locations/location-book.service';
+import { MissingCostsListService } from '../application/missing-costs-list.service';
 import { MovementRecorder } from '../application/movement-recorder.service';
 import { StockItemViews } from '../application/stock-item-views';
 import { StockItemWriter } from '../application/stock-item-writer';
@@ -14,6 +16,7 @@ import { CatalogStockProducts } from './catalog-stock-products';
 import { CatalogStorefrontNews } from './catalog-storefront-news';
 import { InventoryItemRepository } from './inventory-item.repository';
 import { StoreLocationsRepository } from './locations/store-locations.repository';
+import { MissingCostsRepository } from './missing-costs.repository';
 import { OpenShipmentsQuery } from './open-shipments.query';
 import { StockActivityAdapter } from './stock-activity.adapter';
 import { StockRequestKeyRepository } from './stock-request-key.repository';
@@ -39,6 +42,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   StockActivityAdapter,
   AwaitingPickupQuery,
   StockRequestKeyRepository,
+  MissingCostsRepository,
   {
     provide: STOCK_DESK_PORTS,
     useFactory: (
@@ -95,5 +99,16 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
     provide: StockItemViews,
     useFactory: (ports: StockDeskPorts, doubts: DoubtedUnits) => new StockItemViews(ports, doubts),
     inject: [STOCK_DESK_PORTS, DoubtedUnits],
+  },
+  {
+    provide: MissingCostsListService,
+    useFactory: (costs: MissingCostsRepository) => new MissingCostsListService(costs),
+    inject: [MissingCostsRepository],
+  },
+  {
+    provide: FillOrderCostsService,
+    useFactory: ({ requests, shelf, activity }: StockDeskPorts, costs: MissingCostsRepository) =>
+      new FillOrderCostsService({ requests, shelf, activity, costs, now: () => new Date() }),
+    inject: [STOCK_DESK_PORTS, MissingCostsRepository],
   },
 ];

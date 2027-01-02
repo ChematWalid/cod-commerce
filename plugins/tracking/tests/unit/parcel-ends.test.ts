@@ -1,7 +1,7 @@
 import type { ParcelEnd } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import type { ParcelEventInput } from '../../domain/ports/apply-parcel-event.port';
-import { eventWorld as world, heardRow, type Known, PARCEL, recordedEnd, SCOPE } from '../fixtures/event-world';
+import { eventWorld as world, heardRow, type Known, NOW, PARCEL, recordedEnd, SCOPE } from '../fixtures/event-world';
 
 const AT = new Date('2026-12-28T10:00:00Z');
 const END_ID = '700';
@@ -38,6 +38,7 @@ describe('the end of a parcel', () => {
           codOrderId: PARCEL.codOrderId,
           end: status,
           endedAt: AT,
+          recordedAt: NOW,
           source,
           reason: null,
           stageBefore: 'in-transit',
@@ -182,15 +183,15 @@ describe("the carrier's word against a recorded end", () => {
       heardRow({ status: 'in-transit' }),
       heardRow({ status: 'delivered', kind: 'note', note: 'Handed over' }),
       heardRow({ rawStatus: 'Mystère' }),
-      heardRow({ status: 'delivered', source: 'staff', actorId: 11 }),
+      heardRow({ status: 'delivered', source: 'staff', actorId: 11, recordedAt: earlier }),
     ];
     const { service, wrote, signals } = world(ended('delivered', { history }));
 
     expect(await service.apply(SCOPE, RETURNED)).toBe('corrected');
 
     expect(wrote.record.mock.calls.map(([, end]) => end)).toMatchObject([
-      { end: 'delivered', source: 'staff', actorId: 11, stageBefore: 'in-transit' },
-      { end: 'returned', source: 'carrier', stageBefore: 'in-transit' },
+      { end: 'delivered', source: 'staff', actorId: 11, stageBefore: 'in-transit', recordedAt: earlier },
+      { end: 'returned', source: 'carrier', stageBefore: 'in-transit', recordedAt: NOW },
     ]);
     expect(wrote.copy.mock.calls[0]).toEqual([SCOPE, PARCEL.codOrderId, { endId: END_ID }]);
     expect(signals.endFromHistory).toHaveBeenCalledExactlyOnceWith(

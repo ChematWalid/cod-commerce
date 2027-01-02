@@ -67,12 +67,17 @@ export const rowOf = (
   driverPhone: input.driverPhone ?? null,
 });
 
-const endOf = ({ parcel, input }: Held, end: ParcelEnd, endedAt: Date): NewParcelEnd => ({
+const endOf = (
+  { parcel, input }: Held,
+  end: ParcelEnd,
+  { endedAt, recordedAt }: Pick<NewParcelEnd, 'endedAt' | 'recordedAt'>,
+): NewParcelEnd => ({
   parcelId: parcel.id,
   storeId: parcel.storeId,
   codOrderId: parcel.codOrderId,
   end,
   endedAt,
+  recordedAt,
   source: input.source,
   rawStatus: input.rawStatus,
   actorId: input.actorId ?? null,
@@ -107,8 +112,10 @@ export class ParcelMover {
     const { tx, parcel, input } = held;
     const moved = { trackingStatus: status, lastEventAt: at, carrierDeletedAt: null, ...NO_LONGER_REOPENED };
     await this.ports.parcels.update(tx, parcel.id, { ...moved, ...rawOf(held) });
-    await this.ports.history.append(tx, rowOf(held, { status, at }, null));
-    const endId = isParcelEnd(status) ? await this.ports.ends.record(tx, endOf(held, status, at)) : null;
+    const recordedAt = await this.ports.history.append(tx, rowOf(held, { status, at }, null));
+    const endId = isParcelEnd(status)
+      ? await this.ports.ends.record(tx, endOf(held, status, { endedAt: at, recordedAt }))
+      : null;
     const ended = isParcelEnd(status) && endId !== null ? endCopyOf(status, at, endId) : {};
     const copy = { trackingStatus: status, trackingStatusSince: at, lateSince: null, ...ended };
     await this.ports.orders.copy(tx, parcel.codOrderId, { ...copy, ...rawCopyOf(held) });

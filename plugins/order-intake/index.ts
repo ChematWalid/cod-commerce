@@ -149,3 +149,6 @@ export { decodeCodOrderCursor, encodeCodOrderCursor, type CodOrderListScope } fr
 export { listFilterOf } from './domain/cod-order-list-filter';
 export { LIST_ALIAS, listFilterWhere, searchClauses } from './infrastructure/cod-order-list.filters';
 export { inScope } from './infrastructure/cod-order-list.repository';
+export { orderCountsSql } from './infrastructure/profit/order-counts.sql';
+export { orderUnitsWorthSql } from './infrastructure/profit/order-units-worth.sql';
+export { soldGoodsSql } from './infrastructure/profit/sold-goods.sql';

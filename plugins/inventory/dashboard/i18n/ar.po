@@ -1164,6 +1164,14 @@ msgid "inventory.code-missing-parcel-lost"
 msgstr "هذا الطرد مسجّل كمفقود، لذلك لا يمكن تسوية وحداته هنا. إذا ظهرت، افتح الطلب وصحّح نهاية الطرد."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-order-costs-not-found"
+msgstr "لا يوجد في هذا المتجر طلب بيع فيه هذا المنتج."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-costs-changed"
+msgstr "تغيّر عدد الطلبات التي ليس لها سعر شراء منذ أن فتحت هذه النافذة. تحقق من العدد الجديد ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-conflict"
 msgstr "يغيّر شخص آخر هذا المخزون الآن. أعد المحاولة."
 

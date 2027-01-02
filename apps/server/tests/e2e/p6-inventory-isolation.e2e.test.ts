@@ -37,6 +37,8 @@ describeP5Sweep<InventoryRows>('P6 isolation: stock stays inside its business an
     elsewhere: of('inventory_elsewhere'),
     placed: of('movement_place'),
     origins: of('parcel_origin'),
+    orderCosts: `SELECT "movementId", "unitCost", "costFilledAt" FROM goods_move
+      WHERE "businessId" = ANY($1::bigint[]) ORDER BY "movementId"`,
     goodsBack: of('goods_back'),
     settlements: of('missing_settlement'),
     packagings: of('packaging'),

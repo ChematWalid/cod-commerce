@@ -2,7 +2,7 @@ import type { IForbiddenRuleType } from 'dependency-cruiser' with { 'resolution-
 
 /** Distribution's and every carrier plugin's tests, which `no-cross-plugin-internals` leaves to this narrower rule (P4.S4, P5.S1). */
 export const DISTRIBUTION_TESTS =
-  '^plugins/(distribution|carriers|tracking|returns|inventory|finance|simulator|carrier-[^/]+)/tests/';
+  '^plugins/(distribution|carriers|tracking|returns|inventory|finance|profit|simulator|carrier-[^/]+)/tests/';
 
 /**
  * Their integration kits boot the order chain with real members (P4.S4, P5.S1): these tests may import other
@@ -19,7 +19,7 @@ export const DISTRIBUTION_TEST_KITS_RULE: IForbiddenRuleType = {
     pathNot: [
       '^plugins/[^/]+/index[.]ts$',
       '^plugins/(order-intake|order-ops|team)/tests/integration/',
-      '^plugins/(carriers|tracking|returns|finance)/tests/(integration|fixtures|fakes)/',
+      '^plugins/(carriers|tracking|returns|inventory|finance)/tests/(integration|fixtures|fakes)/',
     ],
   },
 };

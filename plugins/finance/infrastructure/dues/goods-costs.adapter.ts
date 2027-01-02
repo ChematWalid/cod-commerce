@@ -9,7 +9,7 @@ export class GoodsCostsAdapter implements GoodsCosts {
   constructor(private readonly costs: OrderCostsReader) {}
 
   async ofOrders(scope: TenantScope, codOrderIds: readonly string[]): Promise<ReadonlyMap<string, number | null>> {
-    const sent = await this.costs.costsOf(scope, codOrderIds);
-    return new Map(codOrderIds.map((id) => [id, goodsCostOf(sent.filter(({ codOrderId }) => codOrderId === id))]));
+    const goods = await this.costs.costsOf(scope, codOrderIds);
+    return new Map(codOrderIds.map((id) => [id, goodsCostOf(goods.filter(({ codOrderId }) => codOrderId === id))]));
   }
 }

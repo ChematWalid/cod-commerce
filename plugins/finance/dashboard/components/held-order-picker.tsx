@@ -1,7 +1,7 @@
 import type { CarrierHeldOrderView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Checkbox } from '@vendure/dashboard';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { HeldOrders } from '../hooks/use-held-orders';
 import { useWords } from '../hooks/use-words';
 import { Day, Money } from './atoms';
@@ -14,6 +14,8 @@ interface OrderTicksProps {
   readonly orders: readonly CarrierHeldOrderView[];
   readonly isTicked: (order: CarrierHeldOrderView) => boolean;
   readonly onTick: (order: CarrierHeldOrderView, isTicked: boolean) => void;
+  readonly fieldset?: Ref<HTMLFieldSetElement>;
+  readonly children?: ReactNode;
 }
 
 function OrderTick({ order, isTicked, onTick }: Pick<OrderTicksProps, 'isTicked' | 'onTick'> & OrderProps): ReactNode {
@@ -47,13 +49,14 @@ interface OrderProps {
   readonly order: CarrierHeldOrderView;
 }
 
-export function OrderTicks({ legendId, hintId, held, orders, isTicked, onTick }: OrderTicksProps): ReactNode {
+export function OrderTicks({ legendId, hintId, held, orders, isTicked, onTick, ...rest }: OrderTicksProps): ReactNode {
   const { i18n } = useLingui();
   const { pages } = held;
   return (
-    <fieldset className="grid grid-cols-1 gap-2">
+    <fieldset ref={rest.fieldset} tabIndex={-1} className="grid grid-cols-1 gap-2">
       <legend className="text-sm font-medium">{i18n._(legendId)}</legend>
       {hintId !== undefined && <p className="text-muted-foreground text-xs">{i18n._(hintId)}</p>}
+      {rest.children}
       <ul className="max-h-64 overflow-y-auto">
         {orders.map((order) => (
           <OrderTick key={order.id} order={order} isTicked={isTicked} onTick={onTick} />

@@ -71,7 +71,7 @@ export class UndoCollectionService {
     { at, note }: Undoing,
   ): Promise<void> {
     if (walletId === null || receivedAmount === 0) return;
-    await this.ports.ledger.postToOpenWallet(scope, {
+    await this.ports.ledger.postCorrection(scope, {
       ...{ walletId, type: 'undo', amount: -receivedAmount, currency: PLATFORM_CURRENCY_CODE, occurredAt: at },
       ...{ groupId, carrierAccountId, actorId, note },
     });

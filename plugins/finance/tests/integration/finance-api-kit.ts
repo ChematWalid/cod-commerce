@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { type CarrierChargesView, FINANCE_ROUTES as R, type WalletsView, type WalletView } from '@cod/shared';
 import { type BusinessFixture, type StoreKit, type StoreRestAnswer, type TwoBusinesses } from '@cod/testing';
+import type { VendureConfig } from '@vendure/core';
 import { beforeAll, expect } from 'vitest';
 import { financeKit } from './finance-kit';
 
 type Body = Readonly<Record<string, unknown>>;
 
-export function financeApiKit(snowflakeWorkerId: number) {
-  const kit = financeKit(snowflakeWorkerId);
+export function financeApiKit(snowflakeWorkerId: number, after?: VendureConfig['plugins']) {
+  const kit = financeKit(snowflakeWorkerId, after);
   let businesses: TwoBusinesses;
   let store: StoreKit;
   beforeAll(async () => {
@@ -75,6 +76,7 @@ export function financeApiKit(snowflakeWorkerId: number) {
     moneyMap: () => store.rest('GET', R.moneyMap),
     outlook: (days = '7') => store.rest('GET', `${R.outlook}?${new URLSearchParams({ days }).toString()}`),
     settings: () => store.rest('GET', R.settings),
+    tellFixedCosts: (none: unknown) => store.rest('PUT', R.fixedCosts, { none }),
     changeSettings: (body: Body) => once('PUT', R.settings, body),
   };
 

@@ -21,6 +21,7 @@ import type {
   OpenedCompensation,
   RefundsFound,
 } from '../../domain/ports/dues.port';
+import type { DueWindow, OwedRefunds } from '../../domain/ports/owed-refunds.port';
 import { COMPENSATION_STANDINGS_SQL, COMPENSATION_STATE_SQL } from './compensation-standings.sql';
 import { type DueFacts, DueSignals } from './due.signals';
 import { FinanceDueEntryEntity } from './finance-due-entry.entity';
@@ -78,7 +79,7 @@ async function sumOf(
 }
 
 @Injectable()
-export class DueRepository implements Dues {
+export class DueRepository implements Dues, OwedRefunds {
   private readonly dues: TenantRepository<FinanceDueEntity>;
   private readonly entries: TenantRepository<FinanceDueEntryEntity>;
 
@@ -157,6 +158,14 @@ export class DueRepository implements Dues {
 
   leftIn(scope: TenantScope, state: AddedUpState): Promise<bigint> {
     return sumOf(this.standing(scope).andWhere(ADDED_UP_ONCE_SQL[state]), 'leftInAll');
+  }
+
+  owedCount(scope: TenantScope, { from, before, storeId }: DueWindow): Promise<number> {
+    const owed = this.standing(scope)
+      .andWhere(REFUND_STATE_SQL.owed)
+      .andWhere('due.dueAt >= :from AND due.dueAt < :before', { from, before });
+    if (storeId !== undefined) owed.andWhere('due.storeId = :storeId', { storeId });
+    return owed.getCount();
   }
 
   async openCompensation(tx: TenantScope, lost: LostParcel): Promise<OpenedCompensation> {

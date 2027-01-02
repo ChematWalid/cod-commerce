@@ -17,14 +17,24 @@ import { GoodsMoveEntity } from './goods-move.entity';
 const RECORD_MOVES_SQL = `
   INSERT INTO goods_move
     ("businessId", "storeId", "movementId", "codOrderId", "variantId", "fulfilmentId", "units", "isCounted",
-     "countedVariantId", "unitCost", "shelfCounts")
+     "countedVariantId", "unitCost", "costFilledAt", "shelfCounts")
   SELECT o."businessId", o."storeId", m.id, o.id, m."productVariantId", $3::int, -m.quantity,
-    item.id IS NOT NULL, item."variantId", item."unitCost", COALESCE(item."shelfCounts", 0)
+    item.id IS NOT NULL, item."variantId", COALESCE(item."unitCost", filled."unitCost"), filled."costFilledAt",
+    COALESCE(item."shelfCounts", 0)
   FROM stock_movement m
   JOIN order_line line ON line.id = m."orderLineId"
   JOIN cod_order o ON o."orderId" = line."orderId"
   LEFT JOIN inventory_item item ON m.id = ANY($2::int[]) AND item."businessId" = o."businessId"
     AND item."storeId" = o."storeId" AND item."variantId" = m."productVariantId"
+  LEFT JOIN LATERAL (
+    SELECT earlier."unitCost", earlier."costFilledAt"
+    FROM goods_move earlier
+    JOIN fulfillment f ON f.id = earlier."fulfilmentId" AND f.state <> 'Cancelled'
+    WHERE earlier."businessId" = o."businessId" AND earlier."storeId" = o."storeId" AND earlier."codOrderId" = o.id
+      AND earlier."variantId" = m."productVariantId" AND earlier.units > 0 AND earlier."costFilledAt" IS NOT NULL
+    ORDER BY earlier."movementId" DESC
+    LIMIT 1
+  ) filled ON item."unitCost" IS NULL
   WHERE m.id = ANY($1::int[]) AND NOT EXISTS (
     SELECT 1 FROM cod_order_item pack
     JOIN cod_order_item_component packed ON packed."businessId" = pack."businessId"
@@ -40,7 +50,8 @@ const OUT_ON_OTHER_TERMS_SQL = `
     AND earlier.units > 0 AND earlier."fulfilmentId" <> sale."fulfilmentId"
   JOIN fulfillment f ON f.id = earlier."fulfilmentId" AND f.state <> 'Cancelled'
   WHERE sale."movementId" = ANY($1::int[]) AND sale.units > 0
-    AND (earlier."isCounted" <> sale."isCounted" OR earlier."unitCost" IS DISTINCT FROM sale."unitCost")
+    AND (earlier."isCounted" <> sale."isCounted"
+      OR (sale."isCounted" AND earlier."unitCost" IS DISTINCT FROM sale."unitCost"))
   LIMIT 1`;
 
 @Injectable()

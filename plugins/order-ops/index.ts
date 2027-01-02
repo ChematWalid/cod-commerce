@@ -4,6 +4,7 @@
 // to cancel a blocked buyer's unshipped orders (D4705).
 export { OrderOpsPlugin } from './order-ops.plugin';
 export { orderOpsProcess } from './infrastructure/vendure/order-ops-process';
+export { acceptanceChangesSql } from './infrastructure/profit/acceptance-changes.sql';
 export { ORDER_EVENT_SCHEMA } from './infrastructure/order-event-schema';
 export {
   type OrderPreConfirmCheck,
