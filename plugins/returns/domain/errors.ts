@@ -15,6 +15,7 @@ import {
   ORDER_PLACEMENT_CODES,
   RETURN_ERROR_CODES,
 } from '@cod/shared';
+import { STORE_HAS_OPEN_RETURNS_CODE } from './constants';
 
 type Code =
   | (typeof RETURN_ERROR_CODES)[keyof typeof RETURN_ERROR_CODES]
@@ -38,6 +39,14 @@ export class AcceptanceContradictedError extends ReturnRefusalError {
     readonly mayReverse: boolean,
   ) {
     super(A.CONTRADICTED);
+  }
+}
+
+export class StoreHasOpenReturnsError extends DomainError {
+  readonly code = STORE_HAS_OPEN_RETURNS_CODE;
+
+  constructor() {
+    super('This store still has open returns. Process them on the returns page, then archive the store.');
   }
 }
 

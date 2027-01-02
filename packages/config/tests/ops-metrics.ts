@@ -169,6 +169,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'platform-jobs', name: 'job_reconciler_exhausted_total', unit: '', kind: 'counter' },
   { source: 'rate-limit', name: 'rate_limit_decisions_total', unit: '', kind: 'counter' },
   { source: 'tenancy', name: 'tenancy_store_refusals_total', unit: '', kind: 'counter' },
+  { source: 'tenancy', name: 'tenancy_store_archives_refused_total', unit: '', kind: 'counter' },
   { source: 'tenancy', name: 'tenancy_host_resolutions_total', unit: '', kind: 'counter' },
   { source: 'tenancy', name: 'tenancy_resolve_host_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'tenancy', name: 'tenancy_snowflake_lease_events_total', unit: '', kind: 'counter' },

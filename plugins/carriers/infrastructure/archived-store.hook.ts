@@ -22,14 +22,6 @@ export class ArchivedStoreHook implements TenantLifecycleHook, OnApplicationBoot
     this.registrar.register(this);
   }
 
-  businessProvisioned(): Promise<void> {
-    return Promise.resolve();
-  }
-
-  storeCreated(): Promise<void> {
-    return Promise.resolve();
-  }
-
   async storeChanged(ctx: OperationContext, { businessId, storeId, change }: StoreChangedEvent): Promise<void> {
     if (change !== 'status') return;
     const scope = new RequestTenantScope(ctx as unknown as RequestContext, businessId);

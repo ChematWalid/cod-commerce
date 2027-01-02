@@ -15,6 +15,7 @@ import { ReturnsController } from './api/returns.controller';
 import { ReturnsTranslations } from './api/returns-translations';
 import { ReturnRefunds } from './application/return-refunds';
 import { RETURNED_STOCK_REGISTRAR } from './domain/ports/returned-stock.port';
+import { ArchivedStoreHook } from './infrastructure/archived-store.hook';
 import { ACCEPTANCE_PROVIDERS } from './infrastructure/acceptance.providers';
 import { CORRECTED_RETURNS_PROVIDERS } from './infrastructure/corrected-returns.adapter';
 import { FOUND_EXCHANGE_PROVIDERS } from './infrastructure/found-exchange.providers';
@@ -48,6 +49,7 @@ const CONTROLLERS = [
   entities: [ReturnRecordEntity, ReturnRecordItemEntity, ReturnRecordLineEntity],
   providers: [
     ReturnsTranslations,
+    ArchivedStoreHook,
     ...OPEN_RETURN_PROVIDERS,
     ...PROCESS_RETURN_PROVIDERS,
     ...EXCHANGE_PROVIDERS,

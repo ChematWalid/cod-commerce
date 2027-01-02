@@ -198,6 +198,7 @@ export const CONVERGE_PAGE_SIZE = 500;
 
 /** Machine-readable codes of the order mechanics' internal errors; none reaches a buyer as such. */
 export const ORDER_INTAKE_ERROR_CODES = {
+  STORE_HAS_OPEN_ORDERS: 'order-intake.store-has-open-orders',
   ORDER_BUILD_REFUSED: 'order-intake.order-build-refused',
   ORDER_TOTAL_MISMATCH: 'order-intake.order-total-mismatch',
   QUOTE_DISCOUNTS_INVALID: 'order-intake.quote-discounts-invalid',
