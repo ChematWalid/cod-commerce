@@ -6,7 +6,10 @@ export type OrderEventKind = (typeof ORDER_EVENT_KINDS)[number];
 
 /** Facts of an event (a cancel reason, a comment id, an edit's changed field names); never buyer details. */
 export type OrderEventPayload = Readonly<
-  Record<string, string | number | boolean | null | readonly string[] | readonly Readonly<Record<string, string | boolean>>[]>
+  Record<
+    string,
+    string | number | boolean | null | readonly string[] | readonly Readonly<Record<string, string | boolean>>[]
+  >
 >;
 
 /** One timeline row (D4103): the single source of an order's timeline and status history. */

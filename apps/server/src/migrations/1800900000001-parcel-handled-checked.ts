@@ -1,6 +1,6 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class ParcelHandledChecked1800600000001 implements MigrationInterface {
+export class ParcelHandledChecked1800900000001 implements MigrationInterface {
   transaction = false as const;
 
   public async up(queryRunner: QueryRunner): Promise<void> {

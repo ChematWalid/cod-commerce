@@ -48,7 +48,10 @@ export function byHandKit(
     return { variantId, itemId };
   }
 
-  async function foundWithADeletedProduct(title: string, ...counts: readonly (number | undefined)[]): Promise<FoundParcel> {
+  async function foundWithADeletedProduct(
+    title: string,
+    ...counts: readonly (number | undefined)[]
+  ): Promise<FoundParcel> {
     const kept: Product[] = [];
     for (const index of (counts.length === 0 ? [undefined] : counts).keys()) {
       kept.push(await tenOf(`${title}, kept ${String(index)}`));
