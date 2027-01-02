@@ -2,6 +2,7 @@ import { OrderStockReader } from '@cod/plugin-order-intake';
 import type { Provider } from '@nestjs/common';
 import { ACTION_REACH } from '../application/action-caller';
 import { CancelNeverSentService } from '../application/cancel-never-sent.service';
+import { FOUND_PARCEL_ORDERS } from '../application/dispatch/found-parcel-orders.port';
 import { ORDER_DISPATCH } from '../application/dispatch/order-dispatch.port';
 import { OrderActionsService } from '../application/order-actions.service';
 import { OrderCommentsService } from '../application/order-comments.service';
@@ -22,6 +23,7 @@ import { RegisteredLiveParcels } from './live-parcel.registry';
 import { OrderStoreChannels } from './order-store-channels';
 import { PRE_CONFIRM_CHECKS, PreConfirmChecks } from './pre-confirm-checks';
 import { SettingsActivityAdapter } from './settings-activity.adapter';
+import { FoundParcelOrders } from './vendure/found-parcel-orders.adapter';
 import { FulfilmentOpening } from './vendure/fulfilment-opening';
 import { StockPreConfirmCheck } from './stock-pre-confirm.check';
 import { OrderCancelLocks } from './vendure/order-cancel-locks';
@@ -67,6 +69,7 @@ export const ORDER_ACTIONS_PROVIDERS: Provider[] = [
   OrderCash,
   FulfilmentOpening,
   { provide: ORDER_DISPATCH, useClass: VendureOrderDispatch },
+  { provide: FOUND_PARCEL_ORDERS, useClass: FoundParcelOrders },
   DeviceTrustOutbox,
   PreConfirmChecks,
   { provide: PRE_CONFIRM_CHECKS, useExisting: PreConfirmChecks },

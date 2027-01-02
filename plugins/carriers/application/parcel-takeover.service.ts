@@ -21,12 +21,14 @@ import type {
   UnconfirmedParcels,
   UnconfirmedQuery,
 } from '../domain/ports/takeover.port';
+import { errorNameOf, type OwnOrderFailedError } from '../domain/errors';
 import { loginStampOf } from '../domain/login-stamp';
 import { provesNotFound, unconfirmedOf } from '../domain/unanswered';
 import type { CarrierCallFailure, CarrierCalls } from './carrier-calls';
 import { acceptedOf } from './parcel-answer';
 import type { SentVersion } from './sent-version';
 import type { DoubtSettlement } from './doubt-settlement';
+import { notingWhenOwnOrderFails } from './own-order';
 
 /** What {@link ParcelTakeoverService} works with. */
 export interface TakeoverPorts {
@@ -142,11 +144,14 @@ export class ParcelTakeoverService {
         counts.checked += 1;
       } catch (error: unknown) {
         counts.failed += 1;
-        const name = error instanceof Error ? error.name : typeof error;
-        this.ports.signals.takeoverFaulted({ parcelId: id, businessId, error: name });
+        this.faulted({ id, businessId }, error);
       }
     }
     return counts;
+  }
+
+  private faulted({ id: parcelId, businessId }: OwnOrderFailedError['parcel'], error: unknown): void {
+    this.ports.signals.takeoverFaulted({ parcelId, businessId, error: errorNameOf(error) });
   }
 
   private async check(scope: TenantScope, parcelId: string): Promise<void> {
@@ -208,7 +213,16 @@ export class ParcelTakeoverService {
     if (account === null) return;
     const { system } = account;
     const isOutdated = (tx: TenantScope, locked: ParcelRecord) => this.ports.version.isOutdated(tx, locked);
-    const adoption = await this.ports.doubts.carrierHasIt(scope, parcel.id, { accepted, by: 'carrier', isOutdated });
+    const adoption = await notingWhenOwnOrderFails(
+      (isNoteOnly) =>
+        this.ports.doubts.carrierHasIt(scope, parcel.id, { accepted, by: 'carrier', isOutdated, isNoteOnly }),
+      (error) => {
+        this.faulted(error.parcel, error.cause);
+      },
+    );
+    if (adoption?.kind === 'ownOrder') {
+      this.doubtEnded(scope, parcel, { system, result: 'own_order', ownOrderId: adoption.codOrderId });
+    }
     if (adoption?.kind === 'notAdopted' && adoption.isNewlyFound) {
       this.doubtEnded(scope, parcel, { system, result: 'not_adopted' });
     }
@@ -222,7 +236,7 @@ export class ParcelTakeoverService {
   private doubtEnded(
     { businessId }: TenantScope,
     { id: parcelId, codOrderId }: ParcelRecord,
-    end: Pick<DoubtEnd, 'system' | 'result'>,
+    end: Pick<DoubtEnd, 'system' | 'result' | 'ownOrderId'>,
   ): void {
     this.ports.signals.doubtEnded({ parcelId, codOrderId, businessId, ...end });
   }

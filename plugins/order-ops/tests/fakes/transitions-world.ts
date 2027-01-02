@@ -23,7 +23,7 @@ export function fakes(
   saleable = true,
   fulfilmentStates: string[] = [],
   mergedAway = false,
-  exchange = false,
+  madeFor: 'exchange' | 'foundParcel' | null = null,
   unsettledParcel = false,
 ) {
   const stock = { createReleasesForOrderLines: vi.fn(), createAllocationsForOrderLines: vi.fn() };
@@ -32,7 +32,7 @@ export function fakes(
   const recorder = {
     record: vi.fn(),
     isMergedAway: vi.fn().mockResolvedValue(mergedAway),
-    isExchange: vi.fn().mockResolvedValue(exchange),
+    madeForOf: vi.fn().mockResolvedValue(madeFor),
     hasUnsettledParcel: vi.fn().mockResolvedValue(unsettledParcel),
   };
   const steps: string[] = [];

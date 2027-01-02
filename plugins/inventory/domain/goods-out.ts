@@ -64,7 +64,7 @@ const settledOf = (moves: readonly GoodsMove[]): readonly GoodsMove[] =>
 export const untoldOf = (moves: readonly GoodsMove[]): readonly GoodsMove[] =>
   settledOf(moves).filter(({ isTold }) => !isTold);
 
-const placesOf = ({ places, units }: GoodsMove): readonly UnitsFor[] =>
+export const placesOf = ({ places, units }: Pick<GoodsMove, 'places' | 'units'>): readonly UnitsFor[] =>
   places.length === 0 ? [{ locationId: null, units }] : rowsOf(netPerPlace(places));
 
 export interface PutBack {

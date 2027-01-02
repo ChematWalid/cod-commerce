@@ -33,6 +33,7 @@ describe('an edit of an order with packs', () => {
     service = new OrderEditService({
       orders,
       projection: ports,
+      linked: ports,
       editor: ports,
       repricer: ports,
       discounts: ports,

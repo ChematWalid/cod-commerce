@@ -91,11 +91,12 @@ function namedColumns({
  * row has none, the cancel when `change` names one (null clears it).
  */
 export function projectionPatchOf(
-  row: Pick<CodOrderEntity, 'status' | 'confirmedAt'>,
+  row: Pick<CodOrderEntity, 'status' | 'confirmedAt' | 'foundParcelOfOrderId'>,
   change: CodOrderProjection,
 ): QueryDeepPartialEntity<CodOrderEntity> {
   const { to, at, cancel, confirmedAt } = change;
-  const firstConfirm = confirmedAt !== undefined && row.confirmedAt === null;
+  const isConfirmedByBuyer = row.foundParcelOfOrderId === null;
+  const firstConfirm = isConfirmedByBuyer && confirmedAt !== undefined && row.confirmedAt === null;
   return {
     ...(row.status === to ? {} : { status: to, statusSince: at, lastStatusAt: at }),
     ...(cancel === undefined ? {} : cancelColumns(cancel)),

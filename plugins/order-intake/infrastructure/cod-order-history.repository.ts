@@ -6,6 +6,7 @@ import { perBuyerUsesOf } from '../domain/buyer-usage';
 import { CANCELLED_COD_ORDER_STATUS } from '../domain/constants';
 import type { BuyerHistoryPort, BuyerStoreScope } from '../domain/ports/buyer-history.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
+import { BUYER_PLACED } from './buyer-placed';
 import { CodOrderEntity } from './cod-order.entity';
 import { toRequestContext } from './request-context';
 
@@ -15,6 +16,7 @@ const requestScope = (ctx: OperationContext, scope: TenantScope): TenantScope =>
 
 /** The buyer's non-cancelled orders in the store; `TenantRepository` adds the business itself (ADR 0002). */
 const buyerOrders = (scope: BuyerStoreScope, phoneE164: string): FindOptionsWhere<CodOrderEntity> => ({
+  ...BUYER_PLACED,
   storeId: scope.storeId,
   phoneE164,
   status: Not(CANCELLED_COD_ORDER_STATUS),

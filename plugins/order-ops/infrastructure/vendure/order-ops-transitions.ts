@@ -10,6 +10,7 @@ import {
   StockMovementService,
   TransactionalConnection,
 } from '@vendure/core';
+import { RESTORE_REFUSAL_OF } from '../../domain/restore-bar';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import { OrderMoveRefusedError } from '../../domain/errors';
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../../domain/ports/order-signals.port';
@@ -93,7 +94,8 @@ export class OrderOpsTransitions {
 
   private async restoreRefusalOf(ctx: RequestContext, order: Order): Promise<string | undefined> {
     if (await this.recorder.isMergedAway(ctx, order)) return ORDER_OPS_ERROR_CODES.ORDER_MERGE_RESTORE_REFUSED;
-    if (await this.recorder.isExchange(ctx, order)) return ORDER_OPS_ERROR_CODES.EXCHANGE_RESTORE_REFUSED;
+    const madeFor = await this.recorder.madeForOf(ctx, order);
+    if (madeFor !== null) return RESTORE_REFUSAL_OF[madeFor];
     return heldLinesOf(order).length === 0 ? ORDER_OPS_ERROR_CODES.RESTORE_LINES_CANCELLED : undefined;
   }
 

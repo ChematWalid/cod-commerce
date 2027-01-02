@@ -60,10 +60,18 @@ export class FulfilmentOpening {
   }
 
   async isAsSent(target: DispatchTarget, held: Order, sentFulfilmentId: string): Promise<boolean> {
-    const ofOrder = await this.ofOrder(target);
-    const isInUse = ofOrder.some(({ state }) => state !== 'Cancelled' && state !== 'Pending');
-    const sent = ofOrder.filter(({ id }) => String(id) === sentFulfilmentId);
-    return !isInUse && (await this.wholeOf(target, held, sent)) !== undefined;
+    const isInUse = (await this.ofOrder(target)).some(({ state }) => state !== 'Cancelled' && state !== 'Pending');
+    return !isInUse && (await this.holdsUnitsOf(target, held, sentFulfilmentId));
+  }
+
+  async holdsUnitsOf(target: DispatchTarget, held: Order, sentFulfilmentId: string): Promise<boolean> {
+    const sent = (await this.ofOrder(target)).filter(({ id }) => String(id) === sentFulfilmentId);
+    return (await this.wholeOf(target, held, sent)) !== undefined;
+  }
+
+  async hasLeftWith(target: DispatchTarget, fulfilmentId: string): Promise<boolean> {
+    const named = (await this.ofOrder(target)).find(({ id }) => String(id) === fulfilmentId);
+    return named?.state === 'Shipped' || named?.state === 'Delivered';
   }
 
   private ofOrder({ onStore, orderId }: DispatchTarget): Promise<Fulfillment[]> {

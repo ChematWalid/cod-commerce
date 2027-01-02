@@ -28,6 +28,7 @@ import type { OrderWriterPort } from '../domain/ports/order-writer.port';
 import type { RowIdPort } from '../domain/ports/row-ids.port';
 import type { StoreCarrierPort } from '../domain/ports/store-carrier.port';
 import { goodsLinesOf, orderedUnitsOf, type PlacedLines, placedLinesOf } from '../domain/placed-lines';
+import { serializeQuoteDiscounts } from '../domain/quote-discounts';
 import { adoptsHold, sameBuyerSnapshot } from '../domain/replay';
 import type { OrderGoodsWriter } from './order-goods.writer';
 
@@ -230,11 +231,10 @@ export class IntakeTransaction {
     const orderId = await this.ports.writer.openOrder(ctx, orderLinesOf(token));
     await this.ports.goods.write(ctx, { scope, orderId, lines: goodsLinesOf(lines), recorded: [] }, this.ports.writer);
     return this.ports.writer.arrangeOrder(ctx, orderId, {
-      customerId,
-      recipient,
+      ...{ customerId, recipient },
       ...(orderClient.note === undefined ? {} : { note: orderClient.note }),
       shipping: token.shipping,
-      discounts: token.discounts,
+      quoteDiscounts: serializeQuoteDiscounts(token.discounts),
       total: token.total,
       channel,
     });

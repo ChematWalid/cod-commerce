@@ -96,7 +96,7 @@ describe('cancelling an order whose parcel is in doubt (D6143)', { timeout: TEST
     const settled = await settle(order, { parcelId, answer: 'carrierHasIt', trackingNumber: `SENT-${parcelId}` });
     const cancelled = await cancel(order, parcelId);
 
-    expect(settled.body).toEqual({ outcome: 'shipped', shortItems: [] });
+    expect(settled.body).toEqual({ outcome: 'shipped', shortItems: [], ownOrder: null });
     expect(codeOf(cancelled)).toEqual([409, 'order-ops.parcel-answer-outdated']);
     expect(await statusOf(order)).toBe('Shipped');
     expect(await kit.levelOf(variantId)).toEqual({ onHand: 3, allocated: 0 });
@@ -110,7 +110,7 @@ describe('cancelling an order whose parcel is in doubt (D6143)', { timeout: TEST
     expect(await statusOf(order)).toBe('Shipped');
   });
 
-  it('cancels plainly once the parcel was found and the order, edited since, cannot follow it', async () => {
+  it('cancels plainly once the parcel was found and, the order edited since, became an order of its own', async () => {
     const { order, parcelId, variantId, editedTo } = await editedSince('Cannot follow');
     await forgetAnswer(parcelId);
     const awaited = [(await detailOf(order))['awaitsParcelAnswer'], codeOf(await cancel(order))];
@@ -121,13 +121,15 @@ describe('cancelling an order whose parcel is in doubt (D6143)', { timeout: TEST
     const cancelled = await cancel(order);
 
     expect(awaited).toEqual([true, IN_DOUBT]);
-    expect(offered.body).toEqual([expect.objectContaining({ parcelId, neverSentAt: null, answers: [] })]);
+    expect(offered.body).toEqual([]);
     expect([after, cancelled.status, await statusOf(order)]).toEqual([false, 200, 'Cancelled']);
     expect(await dispatching.rowOf(parcelId)).toMatchObject({
       state: 'failed',
       foundNumber: expect.any(String) as unknown,
+      ownOrderId: expect.any(String) as unknown,
     });
-    for (const id of [variantId, editedTo]) expect(await kit.levelOf(id)).toEqual({ onHand: 5, allocated: 0 });
+    expect(await kit.levelOf(variantId)).toEqual({ onHand: 3, allocated: 0 });
+    expect(await kit.levelOf(editedTo)).toEqual({ onHand: 5, allocated: 0 });
   });
 
   it('needs both keys, and answers 404 for an order of another business', async () => {
@@ -206,7 +208,7 @@ describe('a pack in doubt', { timeout: TEST_TIMEOUT_MS }, () => {
     const settled = await settle(order, answer);
     await kit.consume(order);
 
-    expect(settled.body).toEqual({ outcome: 'shipped', shortItems: [] });
+    expect(settled.body).toEqual({ outcome: 'shipped', shortItems: [], ownOrder: null });
     expect(await outOf(order)).toMatchObject([
       { variantId: shirt, outQty: 3 },
       { variantId: cap, outQty: 2 },

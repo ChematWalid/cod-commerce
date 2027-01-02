@@ -3,7 +3,7 @@ import { isSnowflake, TERMINAL_TRACKING_STATUSES, type TenantScope } from '@cod/
 import { Injectable } from '@nestjs/common';
 import { In, IsNull, QueryFailedError, type SelectQueryBuilder } from 'typeorm';
 import { LIVE_PARCEL_STATES } from '../domain/constants';
-import type { NewParcel, ParcelPatch, ParcelRecord } from '../domain/parcel';
+import type { NewParcel, ParcelPatch, ParcelRecord, SentParcel } from '../domain/parcel';
 import type { AcceptedParcel, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { LiveParcels } from '../domain/ports/order-carrier.port';
 import type { CarrierWord, UnconfirmedParcels, UnconfirmedQuery } from '../domain/ports/takeover.port';
@@ -48,6 +48,20 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
       scope,
       parcels.map((parcel) => ({ ...parcel, ...opened })),
     );
+  }
+
+  async insertSent(scope: TenantScope, parcel: SentParcel): Promise<ParcelRecord> {
+    const now = new Date();
+    await this.parcels.insert(scope, {
+      ...parcel,
+      state: 'dispatched',
+      createdAt: now,
+      stateAt: now,
+      dispatchedAt: now,
+    });
+    const row = await this.parcels.findOne(scope, { id: parcel.id });
+    if (row === null) throw new Error(`Parcel ${parcel.id} was not saved`);
+    return recordOf(row);
   }
 
   async hasLive(scope: TenantScope, codOrderId: string): Promise<boolean> {
@@ -99,6 +113,7 @@ export class ParcelRepository implements LiveParcels, ParcelStore, OrderParcels,
     const asked = tenantQuery(scope, this.parcels, 'parcel')
       .andWhere('parcel.carrierAccountId = :carrierAccountId', { carrierAccountId })
       .andWhere(`parcel.state = 'failed' AND parcel.callStartedAt IS NOT NULL AND parcel.trackingNumber IS NULL`)
+      .andWhere('parcel.ownOrderId IS NULL')
       .andWhere('parcel.stateAt > :since', { since })
       .andWhere('(parcel.foundNumber IS NULL OR parcel.foundNumber IN (:...numbers))', { numbers: [...numbers] })
       .andWhere(

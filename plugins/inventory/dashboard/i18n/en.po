@@ -1160,6 +1160,10 @@ msgid "inventory.reason-transfer"
 msgstr "Transfer between locations"
 
 #. js-lingui-explicit-id
+msgid "inventory.reason-found-after-count"
+msgstr "Found at the delivery company, already left out by a count"
+
+#. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"
 msgstr "Your other locations hold more than this total. Move units back before lowering it."
 

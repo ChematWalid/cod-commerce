@@ -45,7 +45,7 @@ export function packParcelOf(): ParcelInput {
     exchange: null,
     order: {
       ...{ id: '1', orderId: '1', storeId, orderNumber, recipient, deliveryType, collect, status: 'Confirmed' },
-      ...{ carrierAccountId: '7', assigneeId: null, buyerNote: null, exchange: null },
+      ...{ carrierAccountId: '7', assigneeId: null, buyerNote: null, exchange: null, isForFoundParcel: false },
       items: [{ ...packedProduct('80', '5', 'Summer pack', 2), components }],
     },
   });

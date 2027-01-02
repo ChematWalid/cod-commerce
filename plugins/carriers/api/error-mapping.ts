@@ -2,13 +2,12 @@ import { INTERNAL_MESSAGE, ServerFaultFilter } from '@cod/plugin-tenancy';
 import {
   CARRIER_ACCOUNT_ERROR_CODES as C,
   DomainError,
-  type DoubtAnswer,
   MOVE_CONFLICT_CODE,
   ORDER_CARRIER_ERROR_CODES as O,
 } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
-import { CarrierAccountParcelsError, CarrierFieldsError, DoubtAnsweredError } from '../domain/errors';
+import { CarrierAccountParcelsError, CarrierFieldsError, DoubtAnsweredError, type SettledAs } from '../domain/errors';
 
 const LOG_CONTEXT = 'CarriersApi';
 
@@ -61,7 +60,7 @@ const pathOf = (url: string): string => url.split('?')[0] ?? url;
 function detailOf(error: DomainError): {
   readonly fields?: unknown;
   readonly parcels?: number;
-  readonly answer?: DoubtAnswer | null;
+  readonly answer?: SettledAs | null;
 } {
   if (error instanceof CarrierFieldsError) return { fields: error.problems };
   if (error instanceof DoubtAnsweredError) return { answer: error.answer };

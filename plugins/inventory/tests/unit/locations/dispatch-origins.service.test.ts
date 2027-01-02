@@ -33,6 +33,7 @@ describe('where an order can leave from', () => {
       stock: world.stock,
       placed: world.placed,
       origins: { insert: () => Promise.resolve(), of: () => Promise.resolve(remembered) },
+      found: { wentOut: () => Promise.resolve(), keepCounted: () => Promise.resolve([]) },
     });
   });
 
