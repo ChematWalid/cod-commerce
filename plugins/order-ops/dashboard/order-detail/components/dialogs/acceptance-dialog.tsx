@@ -110,9 +110,7 @@ function Blocked({ form }: Pick<Filled, 'form'>): ReactNode {
           {i18n._(ACCEPTANCE_BLOCK_MESSAGE_IDS[form.blocked])}
         </p>
       )}
-      {form.onlyEverything && (
-        <p className="text-sm text-pretty">{i18n._('order-ops.acceptance-only-everything')}</p>
-      )}
+      {form.onlyEverything && <p className="text-sm text-pretty">{i18n._('order-ops.acceptance-only-everything')}</p>}
     </FocusOnOpen>
   );
 }
@@ -165,8 +163,7 @@ function Body({ state }: { readonly state: AcceptanceState }): ReactNode {
 function useSubmit(state: AcceptanceState): ActionSubmit | undefined {
   const { i18n } = useLingui();
   const { form, contradiction, isUndoing, isAllowed, isPending, waitId, send } = state;
-  if (!isAllowed || form === undefined || isShut(form) || contradiction?.mayReverse === false)
-    return undefined;
+  if (!isAllowed || form === undefined || isShut(form) || contradiction?.mayReverse === false) return undefined;
   const plainId = isUndoing ? TEXT_IDS[form.asks].undoButton : 'order-ops.save';
   return {
     label: i18n._(contradiction === null ? plainId : 'order-ops.undo-returns-save'),
