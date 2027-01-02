@@ -5,6 +5,8 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { COSTS_PATH, OUTLOOK_TEST_ID } from '../constants';
 import type { SearchState } from '../hooks/use-finance-search';
+import { useWords } from '../hooks/use-words';
+import { categoryLabelOf } from '../model/expense-category';
 import { useOutlook } from '../queries';
 import { Day, Money, SignedMoney, WALLET_BALANCE } from './atoms';
 import { Loaded, Section } from './list-states';
@@ -32,15 +34,26 @@ function DueList({ due }: Pick<OutlookView, 'due'>): ReactNode {
   }
   return (
     <ul className="grid gap-2">
-      {due.map(({ name, dueOn, amount }, at) => (
+      {due.map(({ name, category, dueOn, amount }, at) => (
         <li key={`${dueOn}-${String(at)}`} className="flex flex-wrap justify-between gap-x-3 text-sm">
           <span>
-            <NameText>{name}</NameText> · <Day at={dueOn} />
+            <NameText>{name ?? categoryLabelOf(category, i18n.locale)}</NameText> · <Day at={dueOn} />
           </span>
           <Money amount={amount} />
         </li>
       ))}
     </ul>
+  );
+}
+
+function NotCounted({ dueWithoutWallet }: Pick<OutlookView, 'dueWithoutWallet'>): ReactNode {
+  const { i18n } = useLingui();
+  const { money } = useWords();
+  if (dueWithoutWallet === '0') return null;
+  return (
+    <p className="text-sm">
+      {i18n._('finance.outlook-without-wallet', { amount: money(dueWithoutWallet) })} <CostsLink />
+    </p>
   );
 }
 
@@ -64,6 +77,7 @@ function Forecast({ outlook }: { readonly outlook: OutlookView }): ReactNode {
         ))}
       </dl>
       <DueList due={outlook.due} />
+      <NotCounted dueWithoutWallet={outlook.dueWithoutWallet} />
     </div>
   );
 }

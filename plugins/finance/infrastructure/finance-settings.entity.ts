@@ -12,6 +12,9 @@ export class FinanceSettingsEntity extends TenantEntity {
   @Column({ type: 'integer' })
   returnFee!: number;
 
+  @Column({ type: 'boolean', default: false })
+  hasNoFixedCosts!: boolean;
+
   @Column({ type: 'timestamptz' })
   updatedAt!: Date;
 }

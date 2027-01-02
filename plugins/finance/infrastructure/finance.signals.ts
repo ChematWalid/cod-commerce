@@ -4,7 +4,7 @@ import { type Counter, metrics } from '@opentelemetry/api';
 import { EventBus, Logger, type RequestContext, VendureEvent } from '@vendure/core';
 import { FINANCE_METER_NAME, FINANCE_METRICS } from '../domain/constants';
 import type { OverdrawnWallet, WalletSignals } from '../domain/ports/wallet-signals.port';
-import type { LedgerEntry } from '../domain/wallets/ledger-types';
+import { isSalaryType, type LedgerEntry } from '../domain/wallets/ledger-types';
 import { contextOf } from './scope-context';
 
 const LOG_CONTEXT = 'Finance';
@@ -45,7 +45,8 @@ export class FinanceSignals implements OnApplicationBootstrap, WalletSignals {
     const { type, walletId, amount, currency, storeId, groupId, codOrderId, parcelId, carrierAccountId } = entry;
     this.count(type);
     const links = { storeId, groupId, codOrderId, parcelId, carrierAccountId };
-    const facts = { businessId, entryId, type, walletId, amount, currency, ...links };
+    const money = isSalaryType(type) ? {} : { amount, currency };
+    const facts = { businessId, entryId, type, walletId, ...money, ...links };
     Logger.info(JSON.stringify({ event: 'finance.ledger_entry', ...facts }), LOG_CONTEXT);
   }
 

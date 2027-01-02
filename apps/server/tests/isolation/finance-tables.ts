@@ -11,4 +11,10 @@ export const FINANCE_TABLE_COUNTS = {
   finance_due: BY_BUSINESS('finance_due'),
   finance_due_entry: BY_BUSINESS('finance_due_entry'),
   finance_settings: BY_BUSINESS('finance_settings'),
+  expense: BY_BUSINESS('expense'),
+  expense_amount: BY_BUSINESS('expense_amount'),
+  expense_change: BY_BUSINESS('expense_change'),
+  expense_entry: BY_BUSINESS('expense_entry'),
+  ad_spend: BY_BUSINESS('ad_spend'),
+  exchange_rate: BY_BUSINESS('exchange_rate'),
 } as const;

@@ -16,7 +16,7 @@ let [cash, usd, ofB] = ['', '', ''];
 const page = async (filter: LedgerFilter = {}, after?: PagePosition, limit = 100, business = A) =>
   app()
     .get(LedgerListService)
-    .page(await scopeOf(business), filter, { after, limit });
+    .page(await scopeOf(business), filter, { after, limit }, true);
 
 async function everyRow(limit: number, business = A): Promise<LedgerRowView[]> {
   const rows: LedgerRowView[] = [];
@@ -100,5 +100,31 @@ describe('the filters of the ledger', () => {
     expect(rows).toHaveLength(count);
     expect(totals).toHaveLength(expected.length);
     expect(totals).toEqual(expect.arrayContaining(expected));
+  });
+});
+
+describe('the salaries of the ledger by day', () => {
+  const business = '7004';
+
+  it("are added up per day of the business's time zone, each day a row of its own", async () => {
+    const walletId = await makeWallet(business);
+    const salary = (amount: number, occurredAt: string) =>
+      post(business, walletId, { type: 'salary', amount, occurredAt: new Date(occurredAt) });
+    await salary(-100, '2026-12-10T22:30:00.000Z');
+    await salary(-20, '2026-12-10T23:30:00.000Z');
+    await salary(-3, '2026-12-11T12:00:00.000Z');
+    await post(business, walletId, { amount: 5, occurredAt: NOON });
+    await post(A, cash, { type: 'salary', amount: -7_777, occurredAt: NOON });
+
+    const { rows, totals } = await app()
+      .get(LedgerListService)
+      .page(await scopeOf(business), {}, { limit: 100 }, false);
+
+    expect(rows.map(({ id, amount }) => [id, amount])).toEqual([
+      [`${walletId}:2026-12-11`, -23],
+      [expect.any(String), 5],
+      [`${walletId}:2026-12-10`, -100],
+    ]);
+    expect(totals).toEqual([{ currency: 'DZD', in: '5', out: '123', net: '-118' }]);
   });
 });

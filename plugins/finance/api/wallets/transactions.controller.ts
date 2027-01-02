@@ -60,9 +60,10 @@ export class TransactionsController {
   @requirePermission(K.viewWallets)
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<LedgerPageView> {
     await this.gate.require(ctx, ...SEES_BALANCES);
+    const { holds } = await this.gate.requireAny(ctx, [...SEES_BALANCES, K.viewSalaries]);
     const { filter, window } = ledgerQueryOf(query);
     const scope = scopeOf(ctx);
-    const { next, ...page } = await this.ledger.page(scope, filter, window);
+    const { next, ...page } = await this.ledger.page(scope, filter, window, holds(K.viewSalaries));
     const members = await this.members.of(
       scope,
       page.rows.map(({ actorId }) => actorId),
