@@ -106,7 +106,10 @@ describe('pack recompute on product.changed (D2203)', () => {
     const sizes = (...values: string[]) => [{ name: 'Size', values }];
     const cap = await suite.kit.createProduct({ title: 'Cap', price: 1000, optionGroups: sizes('S', 'M') });
     const small = cap.variants.find(({ optionValues }) => optionValues[0] === 'S');
-    const components = [{ productId: cap.id, variantId: small?.id, quantity: 2 }];
+    const components = [
+      { productId: cap.id, variantId: small?.id, quantity: 1 },
+      { productId: world.trousers.id, quantity: 1 },
+    ];
     await suite.kit.gql(SAVE_PACK, { id: world.pack.id, input: packInput([], { components }) });
 
     // Act
@@ -114,7 +117,7 @@ describe('pack recompute on product.changed (D2203)', () => {
     await outboxSettled();
 
     // Assert
-    expect(await packOf(world.pack.id)).toMatchObject({ status: 'stale', price: 1800 });
+    expect(await packOf(world.pack.id)).toMatchObject({ status: 'stale', price: 2700 });
   });
 
   it('setting a component to draft marks the pack stale and keeps the last price', async () => {
