@@ -17,8 +17,8 @@ cd "$(dirname "$0")/../.."
 export EV_SESSION=P6.S4 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
 TRANSCRIPT_COUNT=3
-SCREEN_COUNT=188
-SCREEN_PARTS=(team costs report views)
+SCREEN_COUNT=208
+SCREEN_PARTS=(team costs report views prices)
 ev_stack_env
 
 trap on_exit EXIT
@@ -39,6 +39,8 @@ ev_signins
 . scripts/evidence/P6.S4-costs-data.sh
 # shellcheck source=P6.S4-views-data.sh
 . scripts/evidence/P6.S4-views-data.sh
+# shellcheck source=P6.S4-prices-data.sh
+. scripts/evidence/P6.S4-prices-data.sh
 
 reset_limits
 team_setup
@@ -46,6 +48,7 @@ team_api
 costs_setup
 report_setup
 views_setup
+prices_setup
 ((${#MISMATCHES[@]} == 0)) || fail "$(printf '%s\n' "${MISMATCHES[@]}")"
 
 for part in "${SCREEN_PARTS[@]}"; do
@@ -68,7 +71,7 @@ if command grep 'px of horizontal overflow' "$work/screens.log"; then fail "a sc
 # Evidence for P6.S4 (profit report, costs and ad spend)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by \`scripts/evidence/P6.S4.sh\` (with
-\`P6.S4-*-api.sh\`, \`P6.S4-{costs,report,views}-data.sh\`, \`P6.S4-*-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
+\`P6.S4-*-api.sh\`, \`P6.S4-{costs,report,views,prices}-data.sh\`, \`P6.S4-*-screens.mjs\` and \`scripts/evidence/lib/*\`). Data is synthetic.
 
 **No carrier was called.** The parcels go with the browser tests' made-up carrier
 (\`apps/server/tests/browser/exchange-carrier.cjs\`), whose ends staff record. One order was delivered two days back in the
