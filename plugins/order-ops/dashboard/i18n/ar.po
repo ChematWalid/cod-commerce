@@ -1421,7 +1421,7 @@ msgstr "جارٍ حساب المجموع…"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-unavailable"
-msgstr "أزل المنتجات غير المتوفرة اليوم للمتابعة."
+msgstr "غيّر المنتجات غير المتوفرة اليوم أو أزلها للمتابعة."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-delivery"
@@ -1589,7 +1589,7 @@ msgstr "لم يعد المتجر يوصل إلى هذا المكان، فيبق�
 
 #. js-lingui-explicit-id
 msgid "order-ops.edit-variant-unavailable"
-msgstr "منتج في هذا الطلب لم يعد متوفراً. أزله للمتابعة."
+msgstr "منتج في هذا الطلب لم يعد يُباع. ارجع إلى الكمية التي طُلبت أو أزله."
 
 #. js-lingui-explicit-id
 msgid "order-ops.upsell-title"
