@@ -40,7 +40,6 @@ const put = (unit: Unit, place: Place, isSold: boolean): void => {
 };
 const isReturnedPlace = (place: Place): place is ReturnedPlace => place in PLACES;
 
-/** The units of one order, each followed by hand through what happens to it, and the rows that would be stored. */
 export class GoodsHistory {
   static readonly EVENTS = 9;
   readonly seen = new Set<Event>();
@@ -70,7 +69,6 @@ export class GoodsHistory {
     return this;
   }
 
-  /** What left and is neither back on the shelf nor at a carrier without ever having been sold. */
   goneForGood(): number {
     return this.units
       .filter(({ place, isSold }) => place !== 'shelf' && (isSold || (place !== 'carrier' && place !== 'missing')))

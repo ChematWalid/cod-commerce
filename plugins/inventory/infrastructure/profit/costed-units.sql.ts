@@ -67,6 +67,5 @@ const lostSql = (parameters: ProfitParameters): string => `
     AND unit."codOrderId" = lost."codOrderId" AND unit."variantId" = lost."variantId"
   WHERE ${inRange('lost."lostAt"', parameters)}`;
 
-/** What the goods of orders cost between two instants, one row per line and cause: kept by a buyer, back from one or not, or lost. */
 export const costedUnitsSql = (parameters: ProfitParameters): string =>
   [keptSql(parameters), returnedSql(parameters), lostSql(parameters)].join('\n  UNION ALL');
