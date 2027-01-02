@@ -156,7 +156,7 @@ export const ARCHITECTURE_RULES: IForbiddenRuleType[] = [
     comment:
       'Every rule here matches resolved paths, so a @cod/* import that the cruise cannot resolve would be checked by none of them.',
     severity: 'error',
-    from: { path: '^(apps|plugins)/' },
+    from: { path: '^(apps|plugins|packages)/', pathNot: '/tests/fixtures/' },
     to: { path: '^@cod/', couldNotResolve: true },
   },
   {

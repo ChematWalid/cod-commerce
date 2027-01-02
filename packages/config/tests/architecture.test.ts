@@ -4,44 +4,34 @@ import { describe, expect, it } from 'vitest';
 import { checkArchitecture } from '../architecture/check';
 import { BAD_FIXTURE_VIOLATIONS, describeViolations } from './arch-fixture-violations';
 
-/** dependency-cruiser walks the whole fixture tree; 7 s was observed under load, past Vitest's 5 s default. */
-const FULL_SCAN_TIMEOUT_MS = 60_000;
 const repoRoot = resolve(__dirname, '../../..');
 const fixturesArch = join(__dirname, 'fixtures/arch');
 const FRAMEWORK_IN_NODE_MODULES = /node_modules\/@vendure\/core\//;
 const existsInRepo = (dir: string): boolean => existsSync(join(repoRoot, dir));
 
 describe('architecture rules', () => {
-  it(
-    'reports every forbidden dependency in the bad fixtures, type-only imports included',
-    async () => {
-      const bad = await checkArchitecture({ baseDir: fixturesArch, roots: ['plugins'] });
+  it('reports every forbidden dependency in the bad fixtures, type-only imports included', async () => {
+    const bad = await checkArchitecture({ baseDir: fixturesArch, roots: ['plugins'] });
 
-      expect(describeViolations(bad.violations)).toEqual(describeViolations(BAD_FIXTURE_VIOLATIONS));
-      expect(bad.violations.map((violation) => violation.from)).not.toContain(
-        'plugins/rbac/infrastructure/uses-provisioning-entry.ts',
-      );
-      expect(
-        bad.violations.map((violation) => violation.from).filter((from) => from.startsWith('plugins/good/')),
-      ).toEqual([]);
-    },
-    FULL_SCAN_TIMEOUT_MS,
-  );
+    expect(describeViolations(bad.violations)).toEqual(describeViolations(BAD_FIXTURE_VIOLATIONS));
+    expect(bad.violations.map((violation) => violation.from)).not.toContain(
+      'plugins/rbac/infrastructure/uses-provisioning-entry.ts',
+    );
+    expect(
+      bad.violations.map((violation) => violation.from).filter((from) => from.startsWith('plugins/good/')),
+    ).toEqual([]);
+  });
 
-  it(
-    'cruises a file whose name merely contains an excluded folder name',
-    async () => {
-      const bad = await checkArchitecture({ baseDir: fixturesArch, roots: ['plugins/bad'] });
+  it('cruises a file whose name merely contains an excluded folder name', async () => {
+    const bad = await checkArchitecture({ baseDir: fixturesArch, roots: ['plugins/bad'] });
 
-      expect(bad.cruisedModules).toContain('plugins/bad/application/district-pricing.service.ts');
-      expect(bad.violations).toContainEqual({
-        rule: 'application-no-concretes',
-        from: 'plugins/bad/application/district-pricing.service.ts',
-        to: 'plugins/bad/infrastructure/adapter.ts',
-      });
-    },
-    FULL_SCAN_TIMEOUT_MS,
-  );
+    expect(bad.cruisedModules).toContain('plugins/bad/application/district-pricing.service.ts');
+    expect(bad.violations).toContainEqual({
+      rule: 'application-no-concretes',
+      from: 'plugins/bad/application/district-pricing.service.ts',
+      to: 'plugins/bad/infrastructure/adapter.ts',
+    });
+  });
 
   it('reports an app that imports a plugin layer directly', async () => {
     const bad = await checkArchitecture({ baseDir: fixturesArch, roots: ['apps/bad'] });
@@ -56,6 +46,18 @@ describe('architecture rules', () => {
       from: 'apps/bad/uses-plugin-tests.ts',
       to: 'plugins/good/tests/unit/helper.ts',
     });
+  });
+
+  it('reports a workspace import that resolves to nothing, in a package too', async () => {
+    const bad = await checkArchitecture({ baseDir: fixturesArch, roots: ['packages/bad'] });
+
+    expect(bad.violations).toEqual([
+      {
+        rule: 'no-unresolved-workspace-import',
+        from: 'packages/bad/uses-missing-package.ts',
+        to: '@cod/plugin-missing',
+      },
+    ]);
   });
 
   it('lets the server app import the catalog entry', async () => {
@@ -131,31 +133,27 @@ describe('architecture rules', () => {
     expect(good.cruisedModules.filter((module) => module.startsWith('@cod/'))).toEqual([]);
   });
 
-  it(
-    'finds no violation in the workspace',
-    async () => {
-      const real = await checkArchitecture({
-        baseDir: repoRoot,
-        roots: ['apps', 'packages', 'plugins'].filter(existsInRepo),
-      });
+  it('finds no violation in the workspace', async () => {
+    const real = await checkArchitecture({
+      baseDir: repoRoot,
+      roots: ['apps', 'packages', 'plugins'].filter(existsInRepo),
+    });
 
-      expect(describeViolations(real.violations)).toEqual([]);
-      // The one unresolved workspace import is the fixture that is unresolvable on purpose.
-      expect(real.cruisedModules.filter((module) => module.startsWith('@cod/'))).toEqual(['@cod/plugin-missing']);
-      expect(real.cruisedModules).toContain('plugins/merchant-shell/dashboard/shell-api.ts');
-      // Positive control: the purity rules can only match a framework module the cruise keeps in the graph.
-      expect(real.cruisedModules.some((module) => FRAMEWORK_IN_NODE_MODULES.test(module))).toBe(true);
-      expect(real.cruisedModules.some((module) => module.startsWith('packages/shared/src/'))).toBe(true);
-      expect(real.cruisedModules.some((module) => module.startsWith('apps/server/src/'))).toBe(true);
-      expect(real.cruisedModules).toEqual(
-        expect.arrayContaining([
-          'plugins/_template/domain/note.ts',
-          'plugins/_template/infrastructure/typeorm-note.repository.ts',
-        ]),
-      );
-    },
-    FULL_SCAN_TIMEOUT_MS,
-  );
+    expect(describeViolations(real.violations)).toEqual([]);
+    // The one unresolved workspace import is the fixture that is unresolvable on purpose.
+    expect(real.cruisedModules.filter((module) => module.startsWith('@cod/'))).toEqual(['@cod/plugin-missing']);
+    expect(real.cruisedModules).toContain('plugins/merchant-shell/dashboard/shell-api.ts');
+    // Positive control: the purity rules can only match a framework module the cruise keeps in the graph.
+    expect(real.cruisedModules.some((module) => FRAMEWORK_IN_NODE_MODULES.test(module))).toBe(true);
+    expect(real.cruisedModules.some((module) => module.startsWith('packages/shared/src/'))).toBe(true);
+    expect(real.cruisedModules.some((module) => module.startsWith('apps/server/src/'))).toBe(true);
+    expect(real.cruisedModules).toEqual(
+      expect.arrayContaining([
+        'plugins/_template/domain/note.ts',
+        'plugins/_template/infrastructure/typeorm-note.repository.ts',
+      ]),
+    );
+  });
 
   it('fails loudly when a root does not exist', async () => {
     await expect(checkArchitecture({ baseDir: fixturesArch, roots: ['missing'] })).rejects.toThrow();

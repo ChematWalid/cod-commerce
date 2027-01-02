@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CONFIG_LOAD_TIMEOUT_MS, lintSource, loadConfig, PLUGIN } from './lint-fixtures';
+import { lintSource, loadConfig, PLUGIN } from './lint-fixtures';
 
 const RULE = 'cod/no-foreign-plugin-options';
 const TENANCY_PLUGIN_FILE = 'plugins/tenancy/tenancy.plugin.ts';
@@ -22,7 +22,7 @@ const FOREIGN_WRITES = [
 ] as const;
 
 describe("a plugin's static options are written only by the plugin itself (CLAUDE.md §3a.2)", () => {
-  beforeAll(loadConfig, CONFIG_LOAD_TIMEOUT_MS);
+  beforeAll(loadConfig);
 
   it('rejects the tenancy plugin configuring the rate-limit plugin from its own init', async () => {
     const source = `import { RateLimitPlugin } from '@cod/plugin-rate-limit';\n${pluginWithInit(TENANCY_WROTE_RATE_LIMIT)}`;

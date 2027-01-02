@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PLUGIN_SUB_ENTRIES } from '../eslint/plugin-entry.mjs';
-import { CONFIG_LOAD_TIMEOUT_MS, lintSource, loadConfig, repoRoot } from './lint-fixtures';
+import { lintSource, loadConfig, repoRoot } from './lint-fixtures';
 
 /** Where an app or a package could import a plugin from: production code and tests alike (CLAUDE.md §3a.2). */
 const OUTSIDE_FILES = [
@@ -44,7 +44,7 @@ const declaredSubEntries = (): string[] =>
   });
 
 describe('ESLint plugin entry gate: apps and packages import a plugin through its package entry only', () => {
-  beforeAll(loadConfig, CONFIG_LOAD_TIMEOUT_MS);
+  beforeAll(loadConfig);
 
   it.each(OUTSIDE_FILES)('rejects a relative path into a plugin from %s', async (file) => {
     expect(await fires(importOf(`${climb(file)}plugins/auth/dashboard/constants`), file)).toBe(true);

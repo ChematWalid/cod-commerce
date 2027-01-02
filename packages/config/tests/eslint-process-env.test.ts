@@ -1,15 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PROCESS_ENV_READERS } from '../eslint/process-env.mjs';
-import {
-  CONFIG_LOAD_TIMEOUT_MS,
-  eslintAsCi,
-  lint,
-  lintSource,
-  lintWith,
-  loadConfig,
-  PLUGIN,
-  repoRoot,
-} from './lint-fixtures';
+import { eslintAsCi, lint, lintSource, lintWith, loadConfig, PLUGIN, repoRoot } from './lint-fixtures';
 
 const RULE = 'cod-env/no-process-env';
 
@@ -51,7 +42,7 @@ describe('process.env is read only by the env modules (CLAUDE.md §3a.5)', () =>
   beforeAll(async () => {
     await loadConfig();
     await eslintAsCi.calculateConfigForFile(`${repoRoot}/${PLUGIN}/domain/x.ts`);
-  }, CONFIG_LOAD_TIMEOUT_MS);
+  });
 
   it.each(READS)('rejects %s in the server app', async (_name, fixture) => {
     expect(await lint(fixture, 'apps/server/src/config/vendure-config.ts')).toContain(RULE);

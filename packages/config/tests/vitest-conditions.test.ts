@@ -44,7 +44,7 @@ describe('unit preset export conditions', () => {
 
     expect(result.failures).toEqual([]);
     expect(result.passed).toBe(true);
-  }, 60_000);
+  });
 });
 
 describe('vendure preset export conditions', () => {

@@ -16,9 +16,6 @@ export const eslint = new ESLint({ cwd: repoRoot, ignore: false, overrideConfig:
 /** Lints exactly as `pnpm lint` does, ignore patterns included. */
 export const eslintAsCi = new ESLint({ cwd: repoRoot, overrideConfig: typeCheckOff });
 
-/** Loading the root config imports eslint-config-next and its plugins, which takes seconds on a busy machine. */
-export const CONFIG_LOAD_TIMEOUT_MS = 30_000;
-
 /** Loads the root config once, so the first test of a file does not pay for it inside its own timeout. */
 export const loadConfig = async (): Promise<void> => {
   await eslint.calculateConfigForFile(join(repoRoot, `${PLUGIN}/domain/x.ts`));

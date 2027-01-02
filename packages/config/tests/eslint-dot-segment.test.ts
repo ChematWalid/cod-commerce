@@ -7,7 +7,6 @@ import tseslint from 'typescript-eslint';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const RULE = 'boundaries/no-unknown-files';
-const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const SOURCE = 'export const x = 1;\n';
 const configModule = pathToFileURL(join(__dirname, '../eslint/index.mjs')).href;
 
@@ -44,14 +43,9 @@ describe('boundaries under a checkout whose path has a dot segment', () => {
     async (path) => {
       expect(await rules(path)).not.toContain(RULE);
     },
-    CONFIG_LOAD_TIMEOUT_MS,
   );
 
-  it(
-    'still reports an unlisted file as unknown',
-    async () => {
-      expect(await rules('plugins/p/stray.ts')).toContain(RULE);
-    },
-    CONFIG_LOAD_TIMEOUT_MS,
-  );
+  it('still reports an unlisted file as unknown', async () => {
+    expect(await rules('plugins/p/stray.ts')).toContain(RULE);
+  });
 });
