@@ -115,6 +115,17 @@ async function collectionOptions(page) {
   await snap(page, 'collection-options');
 }
 
+const intoNoWallet = (name, needId) =>
+  async function writingOff(page) {
+    const dialog = await carrierDialog(page, 'finance.record-collection');
+    await shown(dialog, 'finance.expected');
+    await openDetails(dialog, 'finance.more-options');
+    await dialog.getByRole('combobox', { name: t('finance.into-wallet'), exact: true }).click();
+    await page.getByRole('option', { name: t('finance.not-into-wallet'), exact: true }).click();
+    await shown(dialog, needId);
+    await snap(page, name);
+  };
+
 async function openingBalance(page) {
   const dialog = await carrierDialog(page, 'finance.opening-balance');
   await shown(dialog, 'finance.charges-before-day');
@@ -236,6 +247,7 @@ const OWNER_WALKS = {
   carrierCash: tabWith('carrier-cash', 'finance-payout', 'carrier-cash'),
   toGiveBack: tabWith('to-give-back', 'finance-refund', 'to-give-back'),
   lostParcels: tabWith('lost-parcels', 'finance-compensation', 'lost-parcels'),
+  writeOffNote: intoNoWallet('write-off-note', 'finance.code-write-off-note-required'),
   ...{ collectionDifference, collectionOptions, openingBalance, charges, billedAnother, lostParcelOfCharge, payRefund },
   refundsOverpaid: refundsWith('overpaid', 'overpaid', 'refunds-overpaid'),
   refundsToReview: refundsWith('to-review', 'reviewed', 'refunds-to-review'),
@@ -261,6 +273,9 @@ async function walkAs(email, channelToken, walks) {
 try {
   await walkAs(facts.owner, facts.channelToken, OWNER_WALKS);
   await walkAs(facts.otherOwner, facts.otherChannelToken, { emptyTab });
+  await walkAs(facts.collector, facts.channelToken, {
+    writeOffRefused: intoNoWallet('write-off-refused', 'finance.code-write-off-not-allowed'),
+  });
   await walkAs(facts.member, facts.channelToken, { noPermission, savedPayoutLink });
 } finally {
   await browser.close();

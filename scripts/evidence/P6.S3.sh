@@ -17,7 +17,7 @@ cd "$(dirname "$0")/../.."
 export EV_SESSION=P6.S3 EV_STUB_SCRIPT=scripts/evidence/P3.S4a-siteverify-stub.mjs
 export EV_MIN_QUOTE_TOKENS=0
 TRANSCRIPT_COUNT=26
-SCREEN_COUNT=100
+SCREEN_COUNT=108
 ev_stack_env
 
 trap on_exit EXIT
@@ -83,6 +83,7 @@ $(for f in "$out"/api/*.md; do printf '| [`api/%s`](api/%s) | %s |\n' "$(basenam
 | \`carrier-cash\`, \`to-give-back\`, \`lost-parcels\` | The three other tabs with rows |
 | \`collection-difference\` | A collection 500 short, with its two reasons |
 | \`collection-options\` | "More options": the wallet, the day the money was received, the charges and the orders in it |
+| \`write-off-note\`, \`write-off-refused\` | "Not into a wallet": the owner is asked for a note, a member who only records collections can't record it |
 | \`opening-balance\` | What was settled before the app was used |
 | \`charges\`, \`charge-billed-another\` | What a delivery company charges, and correcting a return fee |
 | \`charge-lost-parcel\` | The lost parcel that "See the lost parcel" opens |

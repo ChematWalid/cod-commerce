@@ -14,6 +14,8 @@ PREVIEWS_A_MINUTE=60
 ORDER_TOTAL=3500
 DELIVERED_BEFORE_TODAY='2 days'
 LISTED=100
+COLLECTOR=collectionsview@demo.example.test
+COLLECTOR_ROLE='Demo collections viewer'
 FINANCE_KEYS='finance.wallets.view finance.carrier-cash.view finance.refunds.view'
 HELD_BY_COURIER=(paid paid_too waiting waiting_too older back refunded overpaid reviewed swapped_first)
 CAME_BACK=(billed returned)
@@ -258,6 +260,6 @@ finance_api() {
 finance_facts() {
   local key entries=''
   for key in "${!IDS[@]}"; do entries+="\"$key\":{\"id\":\"${IDS[$key]}\",\"number\":\"${NUMBERS[$key]}\"},"; done
-  printf '{"channelToken":"%s","otherChannelToken":"%s","owner":"%s","otherOwner":"%s","member":"%s","courier":"%s","courierName":"%s","yesterday":"%s","product":"Synthetic cap","returnId":"%s","orders":{%s}}' \
-    "$demo" "$second" "$OWNER" "$SECOND_OWNER" "$CLERK" "$courier" "$COURIER_NAME" "$YESTERDAY" "$back_return" "${entries%,}" >"$work/facts.json"
+  printf '{"channelToken":"%s","otherChannelToken":"%s","owner":"%s","otherOwner":"%s","member":"%s","collector":"%s","courier":"%s","courierName":"%s","yesterday":"%s","product":"Synthetic cap","returnId":"%s","orders":{%s}}' \
+    "$demo" "$second" "$OWNER" "$SECOND_OWNER" "$CLERK" "$COLLECTOR" "$courier" "$COURIER_NAME" "$YESTERDAY" "$back_return" "${entries%,}" >"$work/facts.json"
 }
