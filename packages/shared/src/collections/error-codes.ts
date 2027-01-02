@@ -8,6 +8,7 @@ export const COLLECTIONS_ERROR_CODES = {
   PRODUCT_NOT_FOUND: 'collections.product-not-found',
   TOO_MANY_PRODUCTS: 'collections.too-many-products',
   TOO_MANY_COLLECTIONS: 'collections.too-many-collections',
+  PRODUCTS_CHANGED: 'collections.products-changed',
   NOT_MANUAL: 'collections.not-manual',
   RATE_LIMITED: 'collections.rate-limited',
 } as const;

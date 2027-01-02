@@ -324,6 +324,10 @@ msgid "collections.too-many-collections"
 msgstr "يضم المتجر 500 مجموعة على الأكثر."
 
 #. js-lingui-explicit-id
+msgid "collections.products-changed"
+msgstr "غيّر شخص آخر منتجات هذه المجموعة في هذه الأثناء، فلم تُحفظ قائمتك. أعد تحميل الصفحة ثم أعد تعديلك."
+
+#. js-lingui-explicit-id
 msgid "collections.not-manual"
 msgstr "لا يمكن اختيار المنتجات يدويًا إلا في مجموعة يدوية."
 

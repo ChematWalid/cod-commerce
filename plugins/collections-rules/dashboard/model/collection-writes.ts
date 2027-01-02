@@ -1,11 +1,17 @@
 import type { CreateStoreCollectionInput, StoreCollectionDto, UpdateStoreCollectionInput } from '../dto';
 import { type CollectionForm, createInputOf, isEmptyUpdate, productIdsToSet, updateInputOf } from './editor-form';
+import { productIdsOf } from './manual-order';
 
 /** The writes a save may send, bound to the editor's store. */
 export interface CollectionWrites {
   readonly create: (input: CreateStoreCollectionInput) => Promise<StoreCollectionDto>;
   readonly update: (collectionId: string, input: UpdateStoreCollectionInput) => Promise<StoreCollectionDto>;
-  readonly setProducts: (collectionId: string, productIds: readonly string[]) => Promise<StoreCollectionDto>;
+  /** `expected`: the products the change started from, when the server can compare them. */
+  readonly setProducts: (
+    collectionId: string,
+    productIds: readonly string[],
+    expected: readonly string[] | undefined,
+  ) => Promise<StoreCollectionDto>;
 }
 
 /** The collection the editor saves: null id and null saved form for one not created yet. */
@@ -37,7 +43,7 @@ async function createWith(
   const productIds = canSetProducts ? productIdsToSet(null, form) : null;
   if (productIds === null) return { kind: 'saved', collection: created };
   try {
-    return { kind: 'saved', collection: await writes.setProducts(created.id, productIds) };
+    return { kind: 'saved', collection: await writes.setProducts(created.id, productIds, []) };
   } catch (error: unknown) {
     return { kind: 'created-without-products', collection: created, error };
   }
@@ -57,7 +63,8 @@ async function updateWith(
   if (isEmptyUpdate(input) && productIds === null) return null;
   const updated = isEmptyUpdate(input) ? null : await writes.update(base.collectionId, input);
   if (productIds === null) return updated === null ? null : { kind: 'saved', collection: updated };
-  return { kind: 'saved', collection: await writes.setProducts(base.collectionId, productIds) };
+  const expected = base.saved.mode === 'manual' ? productIdsOf(base.saved.products) : undefined;
+  return { kind: 'saved', collection: await writes.setProducts(base.collectionId, productIds, expected) };
 }
 
 /** Sends a valid form: a create for a collection not created yet, otherwise only what changed. Null: nothing changed. */

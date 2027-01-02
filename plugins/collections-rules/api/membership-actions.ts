@@ -45,7 +45,10 @@ export class MembershipActions {
   }
 
   async setProducts(ctx: RequestContext, id: unknown, body: unknown): Promise<StoreCollectionDto> {
-    const command = parseInput(setStoreCollectionProductsInputSchema, { productIds: fieldOf(body, 'productIds') });
+    const command = parseInput(setStoreCollectionProductsInputSchema, {
+      productIds: fieldOf(body, 'productIds'),
+      expectedProductIds: fieldOf(body, 'expectedProductIds') ?? undefined,
+    });
     const view = await this.useCases.setProducts.set(asOperationContext(ctx), scopeOf(ctx), idArgOf(id), command);
     return toCollectionDto(view);
   }
@@ -65,6 +68,7 @@ export class MembershipActions {
     const command = parseInput(setStoreProductCollectionsInputSchema, {
       productId: idArgOf(productId),
       collectionIds: fieldOf(body, 'collectionIds'),
+      seenCollectionIds: fieldOf(body, 'seenCollectionIds') ?? undefined,
     });
     return this.useCases.productCollections.set(asOperationContext(ctx), scopeOf(ctx), command);
   }

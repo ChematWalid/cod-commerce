@@ -14,10 +14,10 @@ const CREATE_MUTATION = `mutation StoreCollectionCreate($input: CreateStoreColle
 const UPDATE_MUTATION = `mutation StoreCollectionUpdate($id: ID!, $input: UpdateStoreCollectionInput!) {
   updateStoreCollection(id: $id, input: $input) { ${COLLECTION_FIELDS} } }`;
 const DELETE_MUTATION = 'mutation StoreCollectionDelete($id: ID!) { deleteStoreCollection(id: $id) }';
-const SET_PRODUCTS_MUTATION = `mutation StoreCollectionSetProducts($id: ID!, $productIds: [ID!]!) {
-  setStoreCollectionProducts(id: $id, productIds: $productIds) { ${COLLECTION_FIELDS} } }`;
-const SET_PRODUCT_COLLECTIONS_MUTATION = `mutation StoreProductCollectionsSet($productId: ID!, $collectionIds: [ID!]!) {
-  setStoreProductCollections(productId: $productId, collectionIds: $collectionIds) { manual { id title } automatic { id title } } }`;
+const SET_PRODUCTS_MUTATION = `mutation StoreCollectionSetProducts($id: ID!, $productIds: [ID!]!, $expectedProductIds: [ID!]) {
+  setStoreCollectionProducts(id: $id, productIds: $productIds, expectedProductIds: $expectedProductIds) { ${COLLECTION_FIELDS} } }`;
+const SET_PRODUCT_COLLECTIONS_MUTATION = `mutation StoreProductCollectionsSet($productId: ID!, $collectionIds: [ID!]!, $seenCollectionIds: [ID!]!) {
+  setStoreProductCollections(productId: $productId, collectionIds: $collectionIds, seenCollectionIds: $seenCollectionIds) { manual { id title } automatic { id title } } }`;
 const UPLOAD_MUTATION = `mutation CollectionsUploadMedia($file: Upload!) {
   uploadCatalogMedia(file: $file) { id assetId previewUrl } }`;
 
@@ -47,16 +47,18 @@ export const updateStoreCollection = async (
 export const deleteStoreCollection = async (scope: StoreScope | null, id: string): Promise<boolean> =>
   (await mutate<{ readonly deleteStoreCollection: boolean }>(scope, DELETE_MUTATION, { id })).deleteStoreCollection;
 
-/** Replaces a manual collection's products with `productIds`, in that order (D2318). */
+/** Replaces a manual collection's products, in that order (D2318), unless they are no longer `expectedProductIds`. */
 export const setStoreCollectionProducts = async (
   scope: StoreScope | null,
   id: string,
   productIds: readonly string[],
+  expectedProductIds: readonly string[] | undefined,
 ): Promise<StoreCollectionDto> =>
   (
     await mutate<{ readonly setStoreCollectionProducts: StoreCollectionDto }>(scope, SET_PRODUCTS_MUTATION, {
       id,
       productIds,
+      expectedProductIds,
     })
   ).setStoreCollectionProducts;
 
@@ -65,16 +67,17 @@ export const uploadCollectionImage = async (scope: StoreScope | null, file: File
   (await mutate<{ readonly uploadCatalogMedia: CollectionMediaDto }>(scope, UPLOAD_MUTATION, { file }))
     .uploadCatalogMedia;
 
-/** Replaces the manual collections of one product with `collectionIds` (D2324); automatic ones stay the rule's. */
+/** Writes how `collectionIds` differs from the product's manual collections the page showed, `seenCollectionIds`. */
 export const setStoreProductCollections = async (
   scope: StoreScope | null,
   productId: string,
   collectionIds: readonly string[],
+  seenCollectionIds: readonly string[],
 ): Promise<StoreProductCollectionsDto> =>
   (
     await mutate<{ readonly setStoreProductCollections: StoreProductCollectionsDto }>(
       scope,
       SET_PRODUCT_COLLECTIONS_MUTATION,
-      { productId, collectionIds },
+      { productId, collectionIds, seenCollectionIds },
     )
   ).setStoreProductCollections;
