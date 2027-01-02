@@ -2,7 +2,7 @@ import type { OutboxConsumer, OutboxConsumerRegistry, OutboxDelivery } from '@co
 import { OutboxParkError } from '@cod/plugin-platform-outbox';
 import type { OutboxTopic, TenantScope } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { REVALIDATE_SETTLE_MS } from '../../domain/constants';
+import { LIST_REVALIDATION_WINDOW_MS } from '../../domain/constants';
 import type { RevalidationJob, RevalidationQueuePort } from '../../domain/ports/revalidation-queue.port';
 import { StorefrontRevalidateConsumer } from '../../infrastructure/revalidate.consumer';
 import { STORE_A, STORE_B } from '../fakes/fake-storefront';
@@ -21,12 +21,14 @@ class RecordingQueue implements RevalidationQueuePort {
 let queue: RecordingQueue;
 let registered: OutboxConsumer[];
 let consumer: StorefrontRevalidateConsumer;
+let now: number;
 
 beforeEach(() => {
   queue = new RecordingQueue();
   registered = [];
   const registry = { register: (entry: OutboxConsumer) => registered.push(entry) } as unknown as OutboxConsumerRegistry;
-  consumer = new StorefrontRevalidateConsumer(registry, queue);
+  now = 10 * LIST_REVALIDATION_WINDOW_MS;
+  consumer = new StorefrontRevalidateConsumer(registry, queue, { now: () => now });
 });
 
 /** A delivery of `topic` whose row names `rowStoreId`, for the business of `scope`. */
@@ -48,7 +50,7 @@ function deliveryOf(topic: OutboxTopic, payload: OutboxDelivery['payload'], rowS
 const scopeA: TenantScope = { businessId: STORE_A.businessId };
 
 describe('StorefrontRevalidateConsumer', () => {
-  it('follows the product, collection and store topics', () => {
+  it('follows everything that changes a shop page', () => {
     // Act
     consumer.onModuleInit();
 
@@ -56,12 +58,14 @@ describe('StorefrontRevalidateConsumer', () => {
     expect(registered).toHaveLength(1);
     expect([...(registered[0]?.topics ?? [])].sort()).toEqual([
       'collection.changed',
+      'delivery.prices_changed',
       'product.changed',
       'store.changed',
+      'storefront.rows_changed',
     ]);
   });
 
-  it('expires a changed product and its store list pages, after the projection settles', async () => {
+  it('expires the page of a changed product at once, and leaves the lists to the news of their rows', async () => {
     // Arrange
     const delivery = deliveryOf(
       'product.changed',
@@ -77,10 +81,38 @@ describe('StorefrontRevalidateConsumer', () => {
       {
         key: OUTBOX_ID,
         storeId: STORE_A.storeId,
-        tags: ['product:12', `store:${STORE_A.storeId}`],
-        delayMs: REVALIDATE_SETTLE_MS,
+        tags: ['product:12'],
       },
     ]);
+  });
+
+  it('expires the lists of a store once for all the rows written within a window', async () => {
+    // Arrange
+    const news = deliveryOf('storefront.rows_changed', { storeId: STORE_A.storeId }, STORE_A.storeId);
+
+    // Act
+    now += 300;
+    await consumer.handle(news, scopeA);
+    now += 900;
+    await consumer.handle({ ...news, outboxId: '1500000000000000002' }, scopeA);
+    now += LIST_REVALIDATION_WINDOW_MS;
+    await consumer.handle({ ...news, outboxId: '1500000000000000003' }, scopeA);
+
+    // Assert
+    expect(queue.jobs.map(({ key, delayMs }) => [key, delayMs])).toEqual([
+      ['lists-11', LIST_REVALIDATION_WINDOW_MS - 300],
+      ['lists-11', LIST_REVALIDATION_WINDOW_MS - 1200],
+      ['lists-12', LIST_REVALIDATION_WINDOW_MS - 1200],
+    ]);
+    expect(new Set(queue.jobs.flatMap(({ tags }) => tags))).toEqual(new Set([`store:${STORE_A.storeId}`]));
+  });
+
+  it('expires where a store delivers when its delivery prices changed', async () => {
+    // Act
+    await consumer.handle(deliveryOf('delivery.prices_changed', { storeId: STORE_A.storeId }, STORE_A.storeId), scopeA);
+
+    // Assert
+    expect(queue.jobs).toEqual([{ key: OUTBOX_ID, storeId: STORE_A.storeId, tags: [`delivery:${STORE_A.storeId}`] }]);
   });
 
   it('expires a changed collection and its store list pages', async () => {
@@ -149,6 +181,8 @@ describe('StorefrontRevalidateConsumer', () => {
   it.each([
     ['product.changed', { productId: '12', storeId: STORE_B.storeId, change: 'updated' }],
     ['collection.changed', { collectionId: '3', storeId: STORE_B.storeId, change: 'membership' }],
+    ['storefront.rows_changed', { storeId: STORE_B.storeId }],
+    ['delivery.prices_changed', { storeId: STORE_B.storeId }],
   ] as const)('parks a %s payload of another store, whose tags it never expires', async (topic, payload) => {
     // Act
     const run = consumer.handle(deliveryOf(topic, payload, STORE_A.storeId), scopeA);

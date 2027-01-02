@@ -52,7 +52,10 @@ export class FakeStorefrontStores implements StorefrontStorePort {
     return (ctx as unknown as FakeContext).store;
   }
 
-  contextFor(storeId: string): Promise<OperationContext | undefined> {
+  readonly readWithin: OperationContext[] = [];
+
+  contextFor(storeId: string, within: OperationContext): Promise<OperationContext | undefined> {
+    this.readWithin.push(within);
     const store = this.stores.get(storeId);
     return Promise.resolve(store === undefined ? undefined : asOperationContext({ store } satisfies FakeContext));
   }
@@ -117,7 +120,8 @@ export class FakeProjectionSource implements ProjectionSourcePort {
 
   productIds(ctx: OperationContext, _scope: StoreScope, after: string | null, take: number): Promise<ProductIdPage> {
     const { storeId } = this.stores.storeOf(ctx).scope;
-    const ids = [...(this.products.get(storeId)?.keys() ?? [])].sort((a, b) => Number(b) - Number(a));
+    const shown = [...(this.products.get(storeId)?.values() ?? [])].filter(({ product }) => product.status !== 'draft');
+    const ids = shown.map(({ product }) => product.id).sort((a, b) => Number(b) - Number(a));
     const from = after === null ? 0 : ids.indexOf(after) + 1;
     const page = ids.slice(from, from + take);
     const next = from + take < ids.length ? (page.at(-1) ?? null) : null;

@@ -75,7 +75,7 @@ export class CatalogProjectionSource implements ProjectionSourcePort {
   ): Promise<ProductIdPage> {
     const cursor = after === null ? null : parseCoreId(after);
     if (cursor === undefined) return { ids: [], next: null };
-    const page = await this.facts.pageIds(toRequestContext(ctx), scope, { after: cursor, take });
+    const page = await this.facts.pageIds(toRequestContext(ctx), scope, { after: cursor, take, withoutDrafts: true });
     return { ids: page.ids, next: page.next };
   }
 }

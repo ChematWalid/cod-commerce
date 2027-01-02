@@ -31,6 +31,8 @@ export interface CatalogFactsPage {
   readonly take: number;
   /** Narrows to the products whose title holds this text, case ignored; at most `PRODUCT_SEARCH_MAX` once trimmed. */
   readonly search?: string;
+  /** Leaves out drafts, which no buyer sees. */
+  readonly withoutDrafts?: boolean;
 }
 
 /** One page of product ids and the keyset position of the next one, `null` after the last. */
@@ -116,6 +118,7 @@ export class CatalogProductFactsReader {
       after: page.after,
       limit: page.take + 1,
       search: search === '' ? null : search,
+      withoutDrafts: page.withoutDrafts ?? false,
     });
     const items = ids.slice(0, page.take);
     return { ids: items, next: ids.length > page.take ? (items.at(-1) ?? null) : null };

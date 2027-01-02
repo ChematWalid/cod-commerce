@@ -1,19 +1,9 @@
 import type { PlatformQueues } from '@cod/plugin-platform-jobs';
 import { describe, expect, it } from 'vitest';
 import type { ProjectionSkip } from '../../application/projection.service';
-import type { RevalidationJob, RevalidationQueuePort } from '../../domain/ports/revalidation-queue.port';
 import type { StoreScope } from '../../domain/store-scope';
 import { type ProjectionRebuilder, ProjectionRebuildJob } from '../../infrastructure/projection-rebuild.job';
 import { STORE_A } from '../fakes/fake-storefront';
-
-class RecordingQueue implements RevalidationQueuePort {
-  readonly jobs: RevalidationJob[] = [];
-
-  enqueue(job: RevalidationJob): Promise<void> {
-    this.jobs.push(job);
-    return Promise.resolve();
-  }
-}
 
 function setUp(outcome: number | ProjectionSkip = 3) {
   const rebuilt: StoreScope[] = [];
@@ -23,38 +13,31 @@ function setUp(outcome: number | ProjectionSkip = 3) {
       return Promise.resolve(outcome);
     },
   };
-  const revalidations = new RecordingQueue();
   const queues = { define: () => undefined } as unknown as PlatformQueues;
-  const job = new ProjectionRebuildJob(queues, rebuilder, revalidations);
-  return { rebuilt, revalidations, job };
+  const job = new ProjectionRebuildJob(queues, rebuilder);
+  return { rebuilt, job };
 }
 
 const data = { jobId: 'spr-1500000000000000009', ...STORE_A };
 
 describe('ProjectionRebuildJob', () => {
-  it('rebuilds the store projection, then expires the store pages built from the old rows', async () => {
+  it('rebuilds the projection of the store it names', async () => {
     // Arrange
-    const { rebuilt, revalidations, job } = setUp();
+    const { rebuilt, job } = setUp();
 
     // Act
     await job.process(data);
 
     // Assert
     expect(rebuilt).toEqual([STORE_A]);
-    expect(revalidations.jobs).toEqual([
-      { key: 'spr-1500000000000000009', storeId: STORE_A.storeId, tags: [`store:${STORE_A.storeId}`] },
-    ]);
   });
 
-  it('expires nothing for a store that became unavailable', async () => {
+  it('ends well for a store that became unavailable: a retry would not change it', async () => {
     // Arrange
-    const { revalidations, job } = setUp('store-unavailable');
+    const { job } = setUp('store-unavailable');
 
-    // Act
-    await job.process(data);
-
-    // Assert
-    expect(revalidations.jobs).toEqual([]);
+    // Act and Assert
+    await expect(job.process(data)).resolves.toBeUndefined();
   });
 
   it('drops a job whose payload is malformed', async () => {

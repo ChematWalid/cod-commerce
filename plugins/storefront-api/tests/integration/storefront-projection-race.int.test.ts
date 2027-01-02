@@ -12,6 +12,7 @@ import {
   PROJECTION_STORE_KEY_SQL,
   ProjectionLockOutsideTransactionError,
 } from '../../infrastructure/pg-projection-lock';
+import { ProjectionNewsOutbox } from '../../infrastructure/projection-news.outbox';
 import { TenancyStorefrontStore } from '../../infrastructure/tenancy-storefront-store.adapter';
 import { TypeOrmProjectionRepository } from '../../infrastructure/typeorm-projection.repository';
 import { GatedProjectionSource } from '../support/gated-projection-source';
@@ -58,6 +59,7 @@ function gatedService(): { service: ProjectionService; source: GatedProjectionSo
     source,
     projection: app.get(TypeOrmProjectionRepository),
     locks: app.get(PgProjectionLock),
+    news: app.get(ProjectionNewsOutbox),
   });
   return { service, source };
 }

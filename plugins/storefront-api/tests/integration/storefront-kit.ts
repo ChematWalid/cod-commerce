@@ -72,6 +72,7 @@ function headersOf(storeId: string | undefined, options: StoreCallOptions): Reco
 export interface StorefrontForeignModules {
   readonly plugins: NonNullable<VendureConfig['plugins']>;
   readonly partitionedSchemas: readonly PartitionedTableSchema[];
+  readonly poolSize?: number;
 }
 
 const CREATE_PRODUCT = `mutation ($input: CreateCatalogProductInput!) {
@@ -218,6 +219,7 @@ export function storefrontSuite(snowflakeWorkerId: number, foreign: StorefrontFo
       StorefrontApiPlugin,
     ],
     db: loadPluginTestDbConfig(process.env),
+    ...(foreign.poolSize === undefined ? {} : { poolSize: foreign.poolSize }),
   });
   const { server, adminClient } = environment;
   withPartitionedSchemas(server, [...OUTBOX_SCHEMAS, ...foreign.partitionedSchemas], PartitionMaintenanceService);

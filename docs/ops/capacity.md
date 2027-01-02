@@ -26,9 +26,7 @@ Queues whose jobs wait minutes for someone else have a pool of their own (D5527)
 
 ## Pool sizes
 
-A running job holds at most one connection while it is in a transaction (#260, D2282). Some jobs also read on a
-second, short-lived connection while they hold it (the storefront projection, D3540); that is safe only while the
-pool has more connections than jobs can hold at once, which is why the pool follows the queue concurrency (#482).
+A running job holds at most one connection while it is in a transaction (#260, D2282).
 The catalog export reads 25 products at once outside a transaction (`EXPORT_READ_BATCH`, #270 item 10), a burst of
 25 more connections.
 

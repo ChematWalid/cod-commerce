@@ -22,8 +22,10 @@ behaviour in one `UPDATE` and queues a rebuild of the store on `storefront-proje
 language (`StorefrontProjectionConsumer`, D3222); the `storefront-projection-backfill` task builds the rows of active
 stores that have none (D3219). Product pages and collections read the catalog and collections plugins (D3206).
 
-Revalidation (D3210, D3211, D3222): `StorefrontRevalidateConsumer` turns `product.changed`, `collection.changed` and
-`store.changed` into a `storefront-revalidate` job with the cache tags they expire; the worker signs
+Revalidation (D3210, D3211, D3222): `StorefrontRevalidateConsumer` turns `product.changed`, `collection.changed`,
+`store.changed`, `storefront.rows_changed` and `delivery.prices_changed` into a `storefront-revalidate` job with the
+cache tags they expire (the projection tells `storefront.rows_changed` in the transaction that writes its rows, and a
+store's lists expire once per two-second window, D6994); the worker signs
 `POST {STOREFRONT_INTERNAL_URL}/api/internal/revalidate` and asks `PurgeCoalescer` for a CDN purge of the store's
 hostnames (at most one per store per 30 s, at most 100 hostnames per request). The CDN adapter is a logging no-op
 until the owner provides a Cloudflare token (P3.S5). Without `STOREFRONT_INTERNAL_URL` (`StorefrontApiPlugin.init`),

@@ -9,6 +9,7 @@ import { StorefrontProjectionConsumer } from '../../infrastructure/projection.co
 import { FakeProjectionLocks } from '../fakes/fake-projection-locks';
 import { FakeProjectionSource, FakeStorefrontStores, STORE_A, STORE_B } from '../fakes/fake-storefront';
 import { InMemoryProjectionRepository } from '../fakes/in-memory-projection.repository';
+import { RecordingProjectionNews } from '../fakes/recording-projection-news';
 
 const OUTBOX_ID = '1500000000000000009';
 
@@ -31,7 +32,7 @@ beforeEach(() => {
   rebuilds = new RecordingRebuilds();
   const source = new FakeProjectionSource(stores);
   const locks = new FakeProjectionLocks(source.reads);
-  const service = new ProjectionService({ stores, source, projection, locks });
+  const service = new ProjectionService({ stores, source, projection, locks, news: new RecordingProjectionNews() });
   const registry = { register: () => undefined } as unknown as OutboxConsumerRegistry;
   consumer = new StorefrontProjectionConsumer(registry, service, rebuilds);
 });

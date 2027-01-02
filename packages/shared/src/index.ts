@@ -73,6 +73,7 @@ export * from './events/return-processed';
 export * from './events/return-reversed';
 export * from './events/order-acceptance-changed';
 export * from './events/return-missing-settled';
+export * from './events/shop-news';
 export * from './events/return-standing-changed';
 export * from './events/order-fulfilment-changed';
 export * from './events/stock-movement-recorded';

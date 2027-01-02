@@ -5,6 +5,7 @@ import type { StoreScope } from '../../domain/store-scope';
 import { FakeProjectionLocks } from '../fakes/fake-projection-locks';
 import { FakeProjectionSource, FakeStorefrontStores, STORE_A, STORE_B } from '../fakes/fake-storefront';
 import { InMemoryProjectionRepository } from '../fakes/in-memory-projection.repository';
+import { RecordingProjectionNews } from '../fakes/recording-projection-news';
 
 export const WRITE_CTX = asOperationContext({ transaction: 'delivery' });
 
@@ -33,8 +34,9 @@ export function projectionWorld(behaviourA: 'keep' | 'hide' = 'keep') {
   const catalog = new FakeProjectionSource(stores);
   const projection = new InMemoryProjectionRepository();
   const locks = new FakeProjectionLocks(catalog.reads);
-  const service = new ProjectionService({ stores, source: catalog, projection, locks });
-  return { stores, catalog, projection, locks, service };
+  const news = new RecordingProjectionNews();
+  const service = new ProjectionService({ stores, source: catalog, projection, locks, news });
+  return { stores, catalog, projection, locks, news, service };
 }
 
 export const ids = (projection: InMemoryProjectionRepository, scope: StoreScope): string[] => [

@@ -114,12 +114,10 @@ async function viewWith(
 ): Promise<ProductView> {
   const { ports, ctx, scope } = source;
   const state = stateOf(states, record.id);
-  const [tagIds, highlightIds, collectionIds, settings] = await Promise.all([
-    ports.tags.tagIdsOf(ctx, scope, record.id),
-    ports.highlights.highlightIdsOf(ctx, scope, record.id),
-    ports.collections.collectionIdsOf(ctx, scope, record.id),
-    settingsOf(source, record),
-  ]);
+  const tagIds = await ports.tags.tagIdsOf(ctx, scope, record.id);
+  const highlightIds = await ports.highlights.highlightIdsOf(ctx, scope, record.id);
+  const collectionIds = await ports.collections.collectionIdsOf(ctx, scope, record.id);
+  const settings = await settingsOf(source, record);
   return {
     ...record,
     variants: variantViewsOf(record, state, settings),

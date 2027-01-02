@@ -5,7 +5,6 @@ import {
   durableJobId,
   isSnowflake,
   type QueueName,
-  storeTag,
   toBusinessId,
   toStoreId,
 } from '@cod/shared';
@@ -13,9 +12,8 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { Logger } from '@vendure/core';
 import { z } from 'zod';
 import type { ProjectionSkip } from '../application/projection.service';
-import { PROJECTION_REBUILDER, REVALIDATION_QUEUE_PORT } from '../application/tokens';
+import { PROJECTION_REBUILDER } from '../application/tokens';
 import type { ProjectionRebuildQueuePort } from '../domain/ports/projection-rebuild-queue.port';
-import type { RevalidationQueuePort } from '../domain/ports/revalidation-queue.port';
 import type { StoreScope } from '../domain/store-scope';
 
 /** The queue of the projection rebuilds (D3222): a whole-store walk on the bulk pool. */
@@ -57,14 +55,13 @@ export class PlatformProjectionRebuildQueue implements ProjectionRebuildQueuePor
 
 /**
  * The processor of `storefront-projection`: rebuilds a store's rows after a settings change (product names are read
- * in the store language), then queues a revalidation of the store so its list pages re-render from the new rows.
+ * in the store language). The rebuild tells `storefront.rows_changed`, which expires the store's list pages.
  */
 @Injectable()
 export class ProjectionRebuildJob implements OnModuleInit {
   constructor(
     private readonly queues: PlatformQueues,
     @Inject(PROJECTION_REBUILDER) private readonly rebuilder: ProjectionRebuilder,
-    @Inject(REVALIDATION_QUEUE_PORT) private readonly revalidations: RevalidationQueuePort,
   ) {}
 
   onModuleInit(): void {
@@ -85,8 +82,6 @@ export class ProjectionRebuildJob implements OnModuleInit {
     const outcome = await this.rebuilder.rebuild(scope);
     if (typeof outcome !== 'number') {
       Logger.info(`Projection rebuild of store ${scope.storeId} skipped: the store is unavailable`, LOG_CONTEXT);
-      return;
     }
-    await this.revalidations.enqueue({ key: data.jobId, storeId: scope.storeId, tags: [storeTag(scope.storeId)] });
   }
 }

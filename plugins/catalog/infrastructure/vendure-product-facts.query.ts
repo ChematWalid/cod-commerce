@@ -11,6 +11,7 @@ export interface FactsPageQuery {
   /** How many ids to read: the page size plus one, which tells whether another page follows. */
   readonly limit: number;
   readonly search: string | null;
+  readonly withoutDrafts: boolean;
 }
 
 /** A name in the context's language, else the first translation written (D2112), as `nameIn` picks it. */
@@ -120,6 +121,7 @@ FROM "product" p
 JOIN "product_channels_channel" pc ON pc."productId" = p."id" AND pc."channelId" = $1
 WHERE p."deletedAt" IS NULL AND ($2::int IS NULL OR p."id" < $2::int)
   AND ${nameHolds('$3')}
+  AND NOT ($5::boolean AND COALESCE(p."customFieldsStatus", '${DEFAULT_PRODUCT_STATUS}') = 'draft')
 ORDER BY p."id" DESC
 LIMIT $4`;
 
@@ -217,9 +219,12 @@ export class VendureProductFactsQuery {
   }
 
   /** At most `limit` live product ids of the context's channel below `after`, newest first. */
-  async pageIds(ctx: RequestContext, { after, limit, search }: FactsPageQuery): Promise<readonly CoreId[]> {
+  async pageIds(
+    ctx: RequestContext,
+    { after, limit, search, withoutDrafts }: FactsPageQuery,
+  ): Promise<readonly CoreId[]> {
     const pattern = patternOf(search);
-    const rows = await this.run<{ id: string }>(ctx, PAGE_SQL, [after, pattern, limit]);
+    const rows = await this.run<{ id: string }>(ctx, PAGE_SQL, [after, pattern, limit, withoutDrafts]);
     return rows.map((row) => toCoreId(row.id));
   }
 
