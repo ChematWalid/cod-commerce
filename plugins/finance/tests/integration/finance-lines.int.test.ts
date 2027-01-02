@@ -8,6 +8,7 @@ import {
   DAY,
   FROM,
   type GivenCollection,
+  type GivenDue,
   type GivenMoney,
   LATE,
   moneyRows,
@@ -173,10 +174,10 @@ describe('what carriers and buyers did to the profit', () => {
   });
 
   it('two refunds of one buyer count each once, the one of the exchange and the one of its return', async () => {
-    const paid = (order: string, amount: number, returnId?: string) =>
-      ({
-        ...{ kind: 'buyer-refund', order, returnId, entries: [{ kind: 'payment', amount }] },
-      }) as const;
+    const paid = (order: string, amount: number, returnId?: string): GivenDue => ({
+      ...{ kind: 'buyer-refund', order, entries: [{ kind: 'payment', amount }] },
+      ...(returnId === undefined ? {} : { returnId }),
+    });
 
     expect(await told({ dues: [paid(SECOND_ORDER, 500), paid(ORDER, 2_500, RETURN)] })).toEqual([
       ['refunds', STORE, ORDER, -2_500, 'returned'],
