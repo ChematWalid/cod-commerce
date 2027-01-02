@@ -16,6 +16,8 @@
     "inventory-order-waiting": "{order} is waiting for its turn to be sent to the carrier. Try again once it has been sent. If this lasts more than {hours, plural, one {# hour} other {# hours}}, contact support.",
     "inventory-order-in-doubt": "{order} has a parcel the delivery company did not confirm: it may have it. Open the order and answer whether the parcel was sent, then count.",
     "inventory-shipment-unfinished": "{order} has an unfinished shipment. Contact support.",
+    "inventory-count-unanswered": "Say for every unconfirmed parcel whether you counted its units.",
+    "inventory-count-changed": "The stock changed while you were counting. Enter your count again.",
     "inventory-total-too-large": "That is more units than can be counted.",
     "inventory-location-not-found": "This location is not in this store.",
     "inventory-location-closed": "This location is closed. Reopen it first.",

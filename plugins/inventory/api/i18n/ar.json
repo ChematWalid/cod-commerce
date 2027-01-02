@@ -16,6 +16,8 @@
     "inventory-order-waiting": "{order} ينتظر دوره في الإرسال إلى شركة التوصيل. أعيدوا المحاولة بعد إرساله. إذا استمر ذلك أكثر من {hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}، اتصلوا بالدعم.",
     "inventory-order-in-doubt": "{order} له طرد لم تؤكده شركة التوصيل، وقد يكون لديها. افتحوا الطلب وأجيبوا: هل أُرسل الطرد أم لا؟ ثم أعيدوا العدّ.",
     "inventory-shipment-unfinished": "{order} له شحنة غير مكتملة. اتصلوا بالدعم.",
+    "inventory-count-unanswered": "حدّدوا لكل طرد غير مؤكد هل عددتم وحداته.",
+    "inventory-count-changed": "تغيّر المخزون أثناء العدّ. أدخلوا العدّ من جديد.",
     "inventory-total-too-large": "هذا العدد أكبر مما يمكن عدّه.",
     "inventory-location-not-found": "هذا الموقع ليس في هذا المتجر.",
     "inventory-location-closed": "هذا الموقع مغلق. أعيدوا فتحه أولًا.",

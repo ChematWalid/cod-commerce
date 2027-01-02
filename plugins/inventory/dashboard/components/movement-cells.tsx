@@ -9,7 +9,7 @@ import {
   correctionWordsOf,
   isCorrectable,
 } from '../model/correct-entry-form';
-import { authorOf, BUCKET_LABEL_IDS, changeOf, reasonLabelIdOf, signOf } from '../model/entry-view';
+import { authorOf, BUCKET_LABEL_IDS, changeOf, countedWordsOf, reasonLabelIdOf, signOf } from '../model/entry-view';
 import { ItemName, Money, Said, Sku, StoreName, Units } from './atoms';
 
 export interface EntryProps {
@@ -102,6 +102,14 @@ function CorrectAction({ entry, correcting }: EntryProps & { readonly correcting
   );
 }
 
+function CountedShipments({ entry }: EntryProps): ReactNode {
+  return (entry.countedShipments ?? []).map((shipment, index) => (
+    <span key={shipment.order?.id ?? index} className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
+      <Said words={countedWordsOf(shipment)} />
+    </span>
+  ));
+}
+
 export function EntryReason({ entry, correcting }: EntryProps & { readonly correcting: Correcting }): ReactNode {
   const { i18n } = useLingui();
   const correction = correctionWordsOf(entry, i18n.locale);
@@ -121,6 +129,7 @@ export function EntryReason({ entry, correcting }: EntryProps & { readonly corre
           <ItemName>{entry.note}</ItemName>
         </span>
       )}
+      <CountedShipments entry={entry} />
       <EntryLocation entry={entry} />
       <OrderLink order={entry.order} />
       <CorrectAction entry={entry} correcting={correcting} />

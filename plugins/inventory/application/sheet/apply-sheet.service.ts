@@ -6,7 +6,7 @@ import type { CountStockService } from '../count-stock.service';
 import { openShipmentsOf } from '../open-shipments';
 import type { GoodsReceived, StockItemWriter } from '../stock-item-writer';
 import { changesNothing, termsTakenWith, type VariantTerms, withoutTaken } from './sheet-figures';
-import { heldUp, type NamedRow, refusedByVerdict, refusedRow, type SheetOutcome } from './sheet-outcome';
+import { countInRow, heldUp, type NamedRow, refusedByVerdict, refusedRow, type SheetOutcome } from './sheet-outcome';
 import { type StandingStock, standingOf, versionOf } from './stock-now';
 
 export interface SeenStock {
@@ -56,9 +56,9 @@ export class ApplySheetService {
     const counted = await this.ports.shelf.lock(caller.scope, variantIds);
     const { id: locationId } = await this.ports.places.openAt(caller);
     const standing = await standingOf(this.ports, caller, rows, counted);
-    const starting = variantIds.filter((variantId) => !counted.has(variantId));
-    if (starting.length > 0) await requireFeature(FEATURE_KEYS.TrackedItems, caller.scope);
-    return { locationId, standing, open: await openShipmentsOf(this.ports, caller, starting) };
+    if (variantIds.some((variantId) => !counted.has(variantId)))
+      await requireFeature(FEATURE_KEYS.TrackedItems, caller.scope);
+    return { locationId, standing, open: await openShipmentsOf(this.ports, caller, variantIds) };
   }
 
   private async applyRow(
@@ -80,8 +80,8 @@ export class ApplySheetService {
       return { kind: 'refused', problem: refusedByVerdict(named, verdict) };
     }
     assertMayMake(verdict.change, rights);
-    const shipment = open.get(variant.variantId);
-    if (shipment !== undefined) return heldUp(named, shipment);
+    const held = heldUp(named, open.get(variant.variantId), countInRow(stock.now, verdict.change));
+    if (held !== undefined) return held;
     const terms = taken.get(variant.variantId);
     const change = withoutTaken(verdict.change, terms);
     if (!changesNothing(change)) {

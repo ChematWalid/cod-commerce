@@ -48,6 +48,10 @@ export class StockDesk {
     if (!holds(ctx, key)) throw new ForbiddenError();
   }
 
+  seesLevels(ctx: RequestContext): boolean {
+    return holds(ctx, K.view);
+  }
+
   sheetRightsOf(ctx: RequestContext): SheetRights {
     return {
       seesPrices: holds(ctx, K.viewPrices),

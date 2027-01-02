@@ -7,13 +7,28 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   idSchema,
   INVENTORY_ROUTES as R,
+  type StockCountView,
+  stockCountQuerySchema,
   type StockItemView,
 } from '@cod/shared';
-import { Body, Controller, Headers, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseFilters,
+} from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { AdjustStockService } from '../application/adjust-stock.service';
 import { CountStockService } from '../application/count-stock.service';
 import { StockItemNotFoundError } from '../domain/errors';
+import { CountDesk } from './count-desk';
 import { InventoryRestErrorFilter } from './error-mapping';
 import { parsed } from './parsed-body';
 import { INVENTORY_KEYS as K } from './permissions';
@@ -28,6 +43,7 @@ export class InventoryController {
     private readonly desk: StockDesk,
     private readonly counting: CountStockService,
     private readonly adjusting: AdjustStockService,
+    private readonly counts: CountDesk,
   ) {}
 
   @Post(R.batch)
@@ -76,7 +92,18 @@ export class InventoryController {
     const adjustment = parsed(adjustStockBodySchema, body);
     this.desk.assertMaySet(ctx, [adjustment]);
     const request = stockRequestOf(key, `adjust:${itemId}`, adjustment);
-    return this.desk.changed(ctx, itemId, (caller) => this.adjusting.adjust(caller, itemId, adjustment, request));
+    return this.counts.answering(ctx, { itemId, locationId: adjustment.locationId }, () =>
+      this.desk.changed(ctx, itemId, (caller) => this.adjusting.adjust(caller, itemId, adjustment, request)),
+    );
+  }
+
+  @Get(R.count)
+  @requirePermission(K.adjust)
+  countOf(@Ctx() ctx: RequestContext, @Param('id') id: string, @Query() query: unknown): Promise<StockCountView> {
+    const itemId = itemIdOf(id);
+    const { locationId } = parsed(stockCountQuerySchema, query);
+    this.desk.assertMaySet(ctx, [{ locationId }]);
+    return this.counts.questionsOf(ctx, { itemId, locationId });
   }
 
   @Patch(R.one)

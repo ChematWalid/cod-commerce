@@ -1,8 +1,7 @@
-import { TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { ChoiceGroup, TextField } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { StartMode } from '../../model/editor-form';
-import { ChoiceGroup } from '../choice-group';
 import type { SectionProps } from './section-props';
 
 const START_CHOICE_IDS: Readonly<Record<StartMode, string>> = {

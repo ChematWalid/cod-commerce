@@ -8,7 +8,7 @@ import {
 } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nError, type I18nRequest, Logger, parseContext } from '@vendure/core';
-import { PackNotCountedError, SheetTooLongError, ShipmentOpenError } from '../domain/errors';
+import { CountRefusedError, PackNotCountedError, SheetTooLongError, ShipmentOpenError } from '../domain/errors';
 
 const LOG_CONTEXT = 'InventoryApi';
 
@@ -28,6 +28,8 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.ORDER_WAITING, HttpStatus.CONFLICT],
   [C.ORDER_IN_DOUBT, HttpStatus.CONFLICT],
   [C.SHIPMENT_UNFINISHED, HttpStatus.CONFLICT],
+  [C.COUNT_UNANSWERED, HttpStatus.CONFLICT],
+  [C.COUNT_CHANGED, HttpStatus.CONFLICT],
   [C.TOTAL_TOO_LARGE, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.LOCATION_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.LOCATION_CLOSED, HttpStatus.CONFLICT],
@@ -79,6 +81,7 @@ const messageOf = (error: DomainError, t: Translate | undefined): string =>
 export function detailsOf(error: DomainError): object {
   if (error instanceof PackNotCountedError) return { products: error.products };
   if (error instanceof ShipmentOpenError) return { orderNumber: error.shipment.orderNumber };
+  if (error instanceof CountRefusedError) return { count: error.count };
   return {};
 }
 

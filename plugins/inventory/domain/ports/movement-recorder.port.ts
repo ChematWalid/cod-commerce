@@ -1,4 +1,5 @@
 import type { TenantScope } from '@cod/shared';
+import type { CountedShipment, ShipmentAnswer } from '../count-basis';
 import type { Movement, StockBucket } from '../movement-types';
 import type { UnitsAtPlace } from '../locations/placed-units';
 import type { LastShelfCounts } from '../locations/shelf-counts';
@@ -39,10 +40,12 @@ export interface MovementDraft extends Movement {
   readonly corrects?: CorrectedEntry;
   readonly actorId: number | null;
   readonly recordedAt?: Date;
+  readonly countedShipments?: readonly CountedShipment[];
 }
 
 export interface CountReach {
   readonly countsEveryLocation: boolean;
+  readonly answers?: readonly ShipmentAnswer[] | undefined;
 }
 
 export interface RecordedMovement extends MovementDraft {
@@ -59,7 +62,7 @@ export interface PackagingRef {
   readonly name: string;
 }
 
-export interface RecordedPackagingMovement extends Omit<RecordedMovement, 'item' | 'productId'> {
+export interface RecordedPackagingMovement extends Omit<RecordedMovement, 'item' | 'productId' | 'countedShipments'> {
   readonly item: PackagingRef;
   readonly productId: null;
 }
@@ -126,7 +129,18 @@ export interface PlacedShelf {
   change(store: PlacedStore, variantId: string, locationId: string, change: number): Promise<void>;
 }
 
+export interface AnsweredCount {
+  readonly shipments: readonly CountedShipment[];
+  readonly answers: readonly ShipmentAnswer[];
+}
+
+export interface CountBooks {
+  booked(scope: TenantScope, typed: MovementDraft, reach: CountReach): Promise<MovementDraft>;
+  keepAnswers(scope: TenantScope, item: ItemRef, answered: AnsweredCount): Promise<void>;
+}
+
 export interface MovementRecorderPorts {
+  readonly basis: CountBooks;
   readonly shelf: Shelf;
   readonly places: PlacedShelf;
   readonly items: StockItems;

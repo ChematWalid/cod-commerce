@@ -12,8 +12,8 @@ export function useItemWrite(scope: StoreScope | null, savedId: string, onSaved:
     },
     onError: ends.onError,
   });
-  const save = (change: Write): void => {
-    if (!write.isPending) write.mutate(change);
+  const save = (change: Write, onRefused?: (error: Error) => void): void => {
+    if (!write.isPending) write.mutate(change, onRefused === undefined ? {} : { onError: onRefused });
   };
   return { save, isSaving: write.isPending, error: write.error };
 }

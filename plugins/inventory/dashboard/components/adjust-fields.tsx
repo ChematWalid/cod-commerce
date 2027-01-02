@@ -36,9 +36,15 @@ interface FieldsProps {
   readonly onChange: (form: AdjustForm) => void;
 }
 
-interface AdjustFieldsProps extends FieldsProps {
+interface ShelfNowProps {
+  readonly form: AdjustForm;
   readonly onHand: number | undefined;
+  readonly afterId?: string | undefined;
+}
+
+interface AdjustFieldsProps extends FieldsProps, ShelfNowProps {
   readonly price: number | null | undefined;
+  readonly children?: ReactNode;
 }
 
 function ReasonFields({ form, receivedHintId, onChange }: FieldsProps): ReactNode {
@@ -90,7 +96,7 @@ function UnitsField({ form, hasProblem, onChange }: FieldsProps): ReactNode {
   );
 }
 
-function ShelfNow({ onHand, form }: { readonly onHand: number | undefined; readonly form: AdjustForm }): ReactNode {
+function ShelfNow({ onHand, form, afterId = 'inventory.shelf-after' }: ShelfNowProps): ReactNode {
   const { i18n } = useLingui();
   const after = shelfAfter(onHand, form);
   if (onHand === undefined) return null;
@@ -100,20 +106,21 @@ function ShelfNow({ onHand, form }: { readonly onHand: number | undefined; reado
       {after !== null && (
         <>
           {' · '}
-          {i18n._('inventory.shelf-after')} <Units count={after} />
+          {i18n._(afterId)} <Units count={after} />
         </>
       )}
     </p>
   );
 }
 
-export function AdjustFields({ onHand, price, ...fields }: AdjustFieldsProps): ReactNode {
+export function AdjustFields({ onHand, afterId, price, children, ...fields }: AdjustFieldsProps): ReactNode {
   const { form, onChange } = fields;
   return (
     <>
       <ReasonFields {...fields} />
+      {children}
       <UnitsField {...fields} />
-      <ShelfNow onHand={onHand} form={form} />
+      <ShelfNow onHand={onHand} form={form} afterId={afterId} />
       {asksWhoPays(form, price) && (
         <WalletSwitch
           isOn={form.isFromWallet}

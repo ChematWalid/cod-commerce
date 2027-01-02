@@ -7,7 +7,7 @@ import type {
   StockItem,
   StockVariant,
 } from '../domain/ports/stock-desk.port';
-import type { CountedPart } from '../domain/ports/movement-recorder.port';
+import type { CountReach } from '../domain/ports/movement-recorder.port';
 import type { MovementRecorder } from './movement-recorder.service';
 
 export interface CountedItem {
@@ -31,6 +31,7 @@ interface MoreOnMovement {
   readonly isAlreadyPaid?: boolean;
   readonly locationId: string | undefined;
   readonly countsEveryLocation?: boolean;
+  readonly answers?: CountReach['answers'];
 }
 
 export class StockItemWriter {
@@ -60,8 +61,8 @@ export class StockItemWriter {
     if (movement.reason === 'stock_count') await this.adjusted(caller, counted.variant, movement.reason);
   }
 
-  counted({ scope, storeId }: StockCaller, { variantId, name, sku }: StockVariant, part: CountedPart): Promise<void> {
-    return this.ports.items.counted(scope, { storeId, variantId, name, sku }, part);
+  damagedCounted({ scope, storeId }: StockCaller, { variantId, name, sku }: StockVariant): Promise<void> {
+    return this.ports.items.counted(scope, { storeId, variantId, name, sku }, 'damaged');
   }
 
   adjusted(caller: StockCaller, variant: StockActivity['variant'], reason: StockReason): Promise<void> {
@@ -73,7 +74,7 @@ export class StockItemWriter {
     { scope, storeId, actorId }: StockCaller,
     { item, variant }: CountedItem,
     movement: Movement,
-    { locationId, countsEveryLocation = false, ...more }: MoreOnMovement,
+    { locationId, countsEveryLocation = false, answers, ...more }: MoreOnMovement,
   ): Promise<void> {
     const { variantId, name, sku } = variant;
     const draft = {
@@ -84,7 +85,7 @@ export class StockItemWriter {
       links: locationId === undefined || movement.bucket !== 'shelf' ? {} : { locationId },
       actorId,
     };
-    await this.recorder.record(scope, draft, { countsEveryLocation });
+    await this.recorder.record(scope, draft, { countsEveryLocation, answers });
   }
 
   private async changePrice(caller: StockCaller, counted: CountedItem, unitCost: number | null): Promise<void> {

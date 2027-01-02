@@ -7,6 +7,7 @@ import {
   editStockItemBodySchema,
   MANUAL_STOCK_REASONS,
   STOCK_BATCH_MAX,
+  STOCK_COUNT_ANSWERS_MAX,
   STOCK_NOTE_MAX,
   STOCK_QUANTITY_MAX,
 } from '../../src/index';
@@ -78,6 +79,27 @@ describe('the body that adjusts stock', () => {
 
   it.each(['correction', 'stock_count'])('takes a "%s" that agrees with the figure', (reason) => {
     expect(takes(adjustStockBodySchema, { delta: 0, reason })).toBe(true);
+  });
+
+  const box = (shipmentId: string, isCounted: unknown = true) => ({ shipmentId, isCounted });
+  const answering = (shipments: unknown, reason = 'stock_count') =>
+    takes(adjustStockBodySchema, { delta: 1, reason, shipments });
+
+  it.each(['correction', 'stock_count'])('takes what a "%s" says of boxes that are packed', (reason) => {
+    expect(answering([box('7'), box('8', false)], reason)).toBe(true);
+  });
+
+  it.each([
+    ['for a reason that is no count', [box('7')], 'theft_or_loss'],
+    ['without a yes or no', [box('7', null)], 'stock_count'],
+    ['twice for one box', [box('7'), box('7', false)], 'stock_count'],
+    [
+      'for more boxes than one count takes',
+      Array.from({ length: STOCK_COUNT_ANSWERS_MAX + 1 }, (_, at) => box(String(at + 1))),
+      'stock_count',
+    ],
+  ])('refuses answers %s', (_case, shipments, reason) => {
+    expect(answering(shipments, reason)).toBe(false);
   });
 
   it.each([

@@ -48,6 +48,7 @@ const COLUMNS = [
   'locationId',
   'closedLocationId',
   'transferId',
+  'countedShipments',
 ] as const satisfies readonly (keyof InventoryMovementEntity)[];
 
 const EQUAL_COLUMNS = ['productId', 'variantId', 'locationId', 'direction'] as const;

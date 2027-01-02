@@ -30,7 +30,6 @@ export const EVENT_STOCK_REASONS = [
   'transfer',
   'entry_corrected',
   'found_after_count',
-  'never_sent_after_count',
 ] as const;
 
 export const STOCK_REASONS = [...MANUAL_STOCK_REASONS, ...EVENT_STOCK_REASONS] as const;

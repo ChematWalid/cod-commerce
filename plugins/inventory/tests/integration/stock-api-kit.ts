@@ -4,6 +4,8 @@ import {
   INVENTORY_ROUTES as R,
   LOCATION_ROUTES as L,
   PACKAGING_ROUTES as P,
+  type StockCountQuestion,
+  type StockCountView,
   type StockItemView,
 } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
@@ -38,6 +40,8 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     add: (id: string, body: object, key?: string) => once(pathOf(R.add, id), body, key),
     correctEntry: (id: string, body: object, key?: string) => once(pathOf(R.correctEntry, id), body, key),
     adjust: (id: string, body: object, key?: string) => once(pathOf(R.adjust, id), body, key),
+    countOf: (id: string, { locationId }: { readonly locationId?: string } = {}) =>
+      rest('GET', `${pathOf(R.count, id)}${locationId === undefined ? '' : `?locationId=${locationId}`}`),
     edit: (id: string, body: object) => rest('PATCH', pathOf(R.one, id), body),
     stop: (id: string) => rest('POST', pathOf(R.stopCounting, id)),
     locations: () => rest('GET', L.all),
@@ -62,6 +66,12 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
     const [item] = answer.body['items'] as StockItemView[];
     if (item === undefined) throw new Error('the batch answered no item');
     return item;
+  };
+
+  const questionsOf = async (...of: Parameters<typeof calls.countOf>): Promise<readonly StockCountQuestion[]> => {
+    const answer = await calls.countOf(...of);
+    expect(answer.status, answer.text).toBe(200);
+    return (answer.body as unknown as StockCountView).questions;
   };
 
   const located = async (change: object = {}): Promise<string> => {
@@ -133,5 +143,8 @@ export function stockApiKit(kit: ReturnType<typeof dispatchKit>) {
   const asOwnerOf = (business: BusinessFixture, store: StoreFixture = business.stores[0]): Promise<void> =>
     kit.api().team.signIn(business.owner, store);
 
-  return { ...calls, counted, located, packaged, productOf, journalOf, eventsOf, activityOf, writtenIn, asOwnerOf };
+  return {
+    ...{ ...calls, counted, questionsOf, located, packaged, productOf },
+    ...{ journalOf, eventsOf, activityOf, writtenIn, asOwnerOf },
+  };
 }

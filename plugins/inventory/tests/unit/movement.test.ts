@@ -39,7 +39,7 @@ const allowedFor = (reason: StockReason): string[] =>
 describe('what a stock movement may touch', () => {
   it.each<[StockReason, string[]]>([
     ['received', ['shelf in', 'shelf none']],
-    ['correction', ['shelf in', 'shelf out']],
+    ['correction', ['shelf in', 'shelf out', 'shelf none']],
     ['stock_count', ['shelf in', 'shelf out', 'shelf none']],
     ['damaged', ['shelf in', 'shelf out', 'damaged in', 'damaged out']],
     ['theft_or_loss', ['shelf in', 'shelf out']],

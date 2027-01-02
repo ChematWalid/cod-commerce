@@ -121,6 +121,16 @@ describe('correcting a packaging count', () => {
     expect(world.activities.at(-1)).toMatchObject({ action: A.PACKAGING_ADJUSTED, reason });
   });
 
+  it('keeps a line of a count that agrees, which asks about no parcel', async () => {
+    const id = await world.added();
+
+    await world.adjust(id, { delta: 0, reason: 'stock_count' });
+
+    expect(world.countsOf(id)).toEqual([10, 0]);
+    expect(world.told().at(-1)).toEqual(['stock_count', 'shelf', 'none', 0]);
+    expect(world.journal.at(-1)).not.toHaveProperty('countedShipments');
+  });
+
   it('takes a mended one back from the damaged, never more than there are', async () => {
     const id = await world.added();
     await world.adjust(id, { delta: -2, reason: 'damaged' });

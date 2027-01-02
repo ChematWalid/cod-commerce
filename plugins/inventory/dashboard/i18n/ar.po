@@ -608,6 +608,38 @@ msgid "inventory.shelf-after"
 msgstr "بعد التعديل:"
 
 #. js-lingui-explicit-id
+msgid "inventory.count-number"
+msgstr "العدد الذي أدخلتموه:"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-question"
+msgstr "{count, plural, zero {لم تؤكد شركة التوصيل طرد الطلب {order}.} one {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه وحدة واحدة. هل هي ضمن العدد الذي أدخلتموه؟} two {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه وحدتان. هل هما ضمن العدد الذي أدخلتموه؟} few {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه # وحدات. هل هي ضمن العدد الذي أدخلتموه؟} many {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه # وحدة. هل هي ضمن العدد الذي أدخلتموه؟} other {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه # وحدة. هل هي ضمن العدد الذي أدخلتموه؟}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-question-hidden"
+msgstr "{count, plural, zero {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه.} one {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه وحدة واحدة، جُهّز في {date} لشركة {company}. هل هي ضمن العدد الذي أدخلتموه؟} two {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه وحدتان، جُهّز في {date} لشركة {company}. هل هما ضمن العدد الذي أدخلتموه؟} few {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه # وحدات، جُهّز في {date} لشركة {company}. هل هي ضمن العدد الذي أدخلتموه؟} many {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه # وحدة، جُهّز في {date} لشركة {company}. هل هي ضمن العدد الذي أدخلتموه؟} other {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه # وحدة، جُهّز في {date} لشركة {company}. هل هي ضمن العدد الذي أدخلتموه؟}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-yes"
+msgstr "نعم، ضمن العدد"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-no"
+msgstr "لا، ليست ضمن العدد"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-answer-needed"
+msgstr "حدّدوا هل عددتم هذه الوحدات."
+
+#. js-lingui-explicit-id
+msgid "inventory.count-leave-out"
+msgstr "{count, plural, zero {لا وحدات مغلّفة تنتظر الاستلام.} one {لا تحسبوا وحدة واحدة مغلّفة في طرد مؤكد ينتظر الاستلام.} two {لا تحسبوا وحدتين مغلّفتين في طرود مؤكدة تنتظر الاستلام.} few {لا تحسبوا # وحدات مغلّفة في طرود مؤكدة تنتظر الاستلام.} many {لا تحسبوا # وحدة مغلّفة في طرود مؤكدة تنتظر الاستلام.} other {لا تحسبوا # وحدة مغلّفة في طرود مؤكدة تنتظر الاستلام.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-changed-from"
+msgstr "تغيّر عدد الرف من {before} إلى {now}. أدخلوا العدّ من جديد."
+
+#. js-lingui-explicit-id
 msgid "inventory.hint-received"
 msgstr "بضاعة اشتريتها. لكتابة سعر شراء جديد أيضًا، استعمل «إضافة مخزون»."
 
@@ -812,6 +844,14 @@ msgid "inventory.row-stock-moved"
 msgstr "تغيّر المخزون بعد المعاينة، فتُرك هذا الصف كما هو. ارفع الملف من جديد لرؤية الأعداد الجديدة."
 
 #. js-lingui-explicit-id
+msgid "inventory.row-order-unconfirmed"
+msgstr "طرد طلب فيه هذا المنتج غير مؤكد. عُدّوا هذا المنتج من صفحة المخزون."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-order-unconfirmed-named"
+msgstr "طرد الطلب {number} غير مؤكد. عُدّوا هذا المنتج من صفحة المخزون."
+
+#. js-lingui-explicit-id
 msgid "inventory.only-of"
 msgstr "حركات هذا المنتج فقط:"
 
@@ -910,6 +950,18 @@ msgstr "لم يتغير: عُدّ المخزون بعد ذلك"
 #. js-lingui-explicit-id
 msgid "inventory.entry-counted-none"
 msgstr "تم العدّ: لا شيء على الرف"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted"
+msgstr "تم العدّ"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-shipment"
+msgstr "{count, plural, zero {الطلب {order}.} one {الطلب {order}، وحدة واحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} two {الطلب {order}، وحدتان غير مؤكدتين: {counted, select, yes {عُدّتا} other {لم تُعدّا}}} few {الطلب {order}، # وحدات غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} many {الطلب {order}، # وحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} other {الطلب {order}، # وحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-shipment-unnamed"
+msgstr "{count, plural, zero {طلب.} one {طلب، وحدة واحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} two {طلب، وحدتان غير مؤكدتين: {counted, select, yes {عُدّتا} other {لم تُعدّا}}} few {طلب، # وحدات غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} many {طلب، # وحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} other {طلب، # وحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}}}"
 
 #. js-lingui-explicit-id
 msgid "inventory.entry-price-changed"
@@ -1100,6 +1152,14 @@ msgid "inventory.code-order-in-doubt-named"
 msgstr "لم تؤكد شركة التوصيل طرد الطلب {number}. افتح الطلب وأجب: هل أُرسل الطرد أم لا؟ ثم أعد المحاولة."
 
 #. js-lingui-explicit-id
+msgid "inventory.code-count-unanswered"
+msgstr "حدّدوا لكل طرد غير مؤكد هل عددتم وحداته."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-count-changed"
+msgstr "تغيّر المخزون أثناء العدّ. أدخلوا العدّ من جديد."
+
+#. js-lingui-explicit-id
 msgid "inventory.code-shipment-unfinished"
 msgstr "طلب لهذا المنتج له شحنة غير مكتملة. اتصل بالدعم."
 
@@ -1210,10 +1270,6 @@ msgstr "تصحيح إدخال مخزون"
 #. js-lingui-explicit-id
 msgid "inventory.reason-found-after-count"
 msgstr "وُجدت لدى شركة التوصيل بعد جرد لم يحسبها"
-
-#. js-lingui-explicit-id
-msgid "inventory.reason-never-sent-after-count"
-msgstr "لم تُرسل، وقد احتسبها الجرد من قبل"
 
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"

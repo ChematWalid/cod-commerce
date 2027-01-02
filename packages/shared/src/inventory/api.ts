@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { moneySchema } from '../catalog/money';
 import { coreIdSchema, idSchema } from '../ids/id-schema';
-import { STOCK_BATCH_MAX, STOCK_NOTE_MAX, STOCK_QUANTITY_MAX } from './limits';
+import { STOCK_BATCH_MAX, STOCK_COUNT_ANSWERS_MAX, STOCK_NOTE_MAX, STOCK_QUANTITY_MAX } from './limits';
 import { isCountReason, MANUAL_STOCK_REASONS } from './reasons';
 
 /** The inventory routes under the Vendure server; `:id` is a counted item's, a stock entry's, a sheet's, or that of units a return missed. */
@@ -18,6 +18,7 @@ export const INVENTORY_ROUTES = {
   correctEntry: '/inventory/entries/:id/correct',
   adjust: '/inventory/adjust/:id',
   one: '/inventory/:id',
+  count: '/inventory/:id/count',
   stopCounting: '/inventory/untrack/:id',
   missing: '/inventory/missing',
   settleMissing: '/inventory/missing/:id/settle',
@@ -77,8 +78,15 @@ interface AdjustedUnits {
 export const isAChangeOrACount = ({ delta, reason }: AdjustedUnits): boolean => delta !== 0 || isCountReason(reason);
 export const isReceivedAsMore = ({ delta, reason }: AdjustedUnits): boolean => reason !== 'received' || delta > 0;
 
+const shipmentAnswersSchema = z
+  .array(z.strictObject({ shipmentId: coreIdSchema, isCounted: z.boolean() }))
+  .max(STOCK_COUNT_ANSWERS_MAX)
+  .refine((answers) => new Set(answers.map(({ shipmentId }) => shipmentId)).size === answers.length);
+
+/** `shipments` answers every question of `count`: whether its units are in the number. */
 export const adjustStockBodySchema = z
-  .strictObject({ ...adjustmentFields, ...atLocation })
+  .strictObject({ ...adjustmentFields, ...atLocation, shipments: shipmentAnswersSchema.optional() })
+  .refine(({ shipments, reason }) => shipments === undefined || isCountReason(reason))
   .refine(isAChangeOrACount)
   .refine(isReceivedAsMore);
 export type AdjustStockBody = z.output<typeof adjustStockBodySchema>;
@@ -87,7 +95,25 @@ export const editStockItemBodySchema = z
   .strictObject({ price: moneySchema.optional(), lowQuantity: unitsSchema.nullable().optional() })
   .refine(({ price, lowQuantity }) => price !== undefined || lowQuantity !== undefined);
 
-/** Units off the shelf that the carrier may have: whoever finds them counts them too (6c-22). `orderNumber` is null for an order the caller may not see, and for one without a number. */
+export const stockCountQuerySchema = z.strictObject(atLocation);
+
+/** A box packed for a parcel nobody confirmed; `orderNumber` is null for an order the caller may not see. */
+export interface StockCountQuestion {
+  readonly shipmentId: string;
+  readonly units: number;
+  readonly orderNumber: string | null;
+  readonly packedAt: string;
+  readonly company: string;
+}
+
+/** What a count at one location needs to know; `onHand` needs `inventory.stock.view`. `awaitingPickup` units left the books and may still stand here. */
+export interface StockCountView {
+  readonly questions: readonly StockCountQuestion[];
+  readonly awaitingPickup: number;
+  readonly onHand?: number;
+}
+
+/** Units off the shelf that the carrier may have: a count asks whether they are in its number (6d-1). `orderNumber` is null for an order the caller may not see, and for one without a number. */
 export interface UnitsInDoubtView {
   readonly units: number;
   readonly orderNumber: string | null;

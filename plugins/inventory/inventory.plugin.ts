@@ -13,6 +13,7 @@ import { TenancyPlugin } from '@cod/plugin-tenancy';
 import { TrackingPlugin } from '@cod/plugin-tracking';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { CountDesk } from './api/count-desk';
 import { InventoryController } from './api/inventory.controller';
 import { InventoryTranslations } from './api/inventory-translations';
 import { LocationsController } from './api/locations/locations.controller';
@@ -66,6 +67,7 @@ import { STOCK_SHEET_PROVIDERS } from './infrastructure/stock-sheet.providers';
     InventoryMovementPartitions,
     InventoryTranslations,
     StockDesk,
+    CountDesk,
     StockReaches,
     StockSheetDesk,
     ...MOVEMENT_RECORDER_PROVIDERS,

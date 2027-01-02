@@ -209,6 +209,7 @@ export const EXTERNAL_METRICS: readonly ExternalMetric[] = [
   { source: 'inventory', name: 'packaging_low_total', unit: '', kind: 'counter' },
   { source: 'inventory', name: 'inventory_hold_mismatch_items', unit: '', kind: 'gauge' },
   { source: 'inventory', name: 'sold_out_changed_total', unit: '', kind: 'counter' },
+  { source: 'inventory', name: 'inventory_count_answers_total', unit: '', kind: 'counter' },
   { source: 'inventory', name: 'stock_sheet_rows_total', unit: '', kind: 'counter' },
   { source: 'inventory', name: 'stock_sheet_duration_seconds', unit: 's', kind: 'histogram' },
   { source: 'carriers', name: 'dispatch_location_short_total', unit: '', kind: 'counter' },
