@@ -86,6 +86,19 @@ async function provision(client: SimpleGraphQLClient, label: string, suffix: str
   return { businessId: provisionBusiness.business.id, owner, stores: [provisionBusiness.store, createStore] };
 }
 
+const identitiesOf = ({ businessId, stores }: BusinessFixture): readonly string[] => [
+  `business ${businessId}`,
+  ...stores.flatMap(({ id, channelToken }) => [`store ${id}`, `channel token ${channelToken}`]),
+];
+
+function assertSeparate({ a, b }: TwoBusinesses): void {
+  const ofA = new Set(identitiesOf(a));
+  const shared = identitiesOf(b).filter((identity) => ofA.has(identity));
+  if (shared.length > 0) {
+    throw new Error(`The two fixture businesses are not separate, both have: ${shared.join(', ')}`);
+  }
+}
+
 /**
  * Creates businesses A and B through the Admin API alone, each with an owner and two stores, and leaves the client
  * as the superadmin on the default channel. Subdomains are unique per run, because the host cache outlives a test
@@ -96,5 +109,7 @@ export async function createTwoBusinesses(client: SimpleGraphQLClient): Promise<
   client.setChannelToken(PLUGIN_TEST_DEFAULT_CHANNEL_TOKEN);
   await client.asSuperAdmin();
   await client.query(UPDATE_GLOBAL_LANGUAGES);
-  return { a: await provision(client, 'a', suffix), b: await provision(client, 'b', suffix) };
+  const businesses = { a: await provision(client, 'a', suffix), b: await provision(client, 'b', suffix) };
+  assertSeparate(businesses);
+  return businesses;
 }
