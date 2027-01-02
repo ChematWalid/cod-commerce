@@ -37,6 +37,7 @@ export interface SoldOrder {
 
 export interface CameBack {
   readonly kind?: ReturnKind;
+  readonly exchangeOrderId?: string;
   readonly at: string;
   readonly restocked?: number;
   readonly missing?: number;
@@ -51,7 +52,27 @@ export const DECEMBER = { from: '2026-12-01', to: '2026-12-31' };
 
 export const groupIn = ({ groups }: Pnl, key: ProfitGroup) => groups.find((group) => group.key === key);
 
-export function profitKit(snowflakeWorkerId: number) {
+type FinanceApiKit = ReturnType<typeof financeApiKit>;
+
+export interface ProfitKit extends FinanceApiKit {
+  readonly askReport: (query?: Query) => Promise<StoreRestAnswer>;
+  readonly askHealth: (query?: Query) => Promise<StoreRestAnswer>;
+  readonly askChanges: (query?: Query) => Promise<StoreRestAnswer>;
+  readonly report: (query?: Query) => Promise<Pnl>;
+  readonly health: (query?: Query) => Promise<ProfitHealthView>;
+  readonly changes: (query?: Query) => Promise<ProfitChangesView>;
+  readonly placed: (business: BusinessFixture, order?: PlacedOrder) => Promise<string>;
+  readonly sold: (order: SoldOrder) => Promise<string>;
+  readonly sentOf: (orderId: string, variantId: string, units: number, unitCost: number) => Promise<unknown>;
+  readonly cameBack: (orderId: string, back: CameBack) => Promise<void>;
+  readonly madeProduct: (title: string) => Promise<string>;
+  readonly counted: (variantId: string, price?: number) => Promise<string>;
+  readonly editPrice: (itemId: string, price: number) => Promise<void>;
+  readonly firstVariant: () => Promise<string>;
+  readonly stolen: (title: string, units: number, price?: number) => Promise<void>;
+}
+
+export function profitKit(snowflakeWorkerId: number): ProfitKit {
   const kit = financeApiKit(snowflakeWorkerId, [ProfitPlugin]);
   const orders = heldOrdersKit(kit, snowflakeWorkerId * 1_000);
   beforeAll(async () => {
@@ -126,15 +147,15 @@ export function profitKit(snowflakeWorkerId: number) {
 
   const cameBack = async (
     orderId: string,
-    { kind = 'after-delivery', at, restocked = 0, missing = 0, reversedAt }: CameBack,
+    { kind = 'after-delivery', exchangeOrderId, at, restocked = 0, missing = 0, reversedAt }: CameBack,
   ): Promise<void> => {
     const state = reversedAt === undefined ? 'processed' : 'reversed';
     await kit.sql(
       `INSERT INTO return_record (id, "businessId", "storeId", "codOrderId", kind, state, "openedAt", "createdAt",
-           "processedAt", "processedById")
+           "processedAt", "processedById", "exchangeOrderId")
          SELECT id, "businessId", "storeId", id, $4, $2::text, $3::timestamptz,
-           $3::timestamptz, $3::timestamptz, 1 FROM cod_order WHERE id = $1`,
-      [orderId, state, at, kind],
+           $3::timestamptz, $3::timestamptz, 1, $5::bigint FROM cod_order WHERE id = $1`,
+      [orderId, state, at, kind, exchangeOrderId ?? null],
     );
     await kit.sql(
       `INSERT INTO return_record_item (id, "businessId", "storeId", "returnId", "itemId", "variantId", quantity)
