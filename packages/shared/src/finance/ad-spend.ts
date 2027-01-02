@@ -4,7 +4,7 @@ import { ATTRIBUTION_FIELD_MAX } from '../intake/constants';
 import platforms from './ad-platforms.json';
 import type { CorrectionView } from './costs';
 import { type WalletCurrency, walletCurrencySchema } from './currencies';
-import { amountSchema, noteSchema, once } from './fields';
+import { amountSchema, daySchema, noteSchema, once } from './fields';
 import type { MemberNamesView } from './members';
 
 export type AdPlatform = keyof typeof platforms;
@@ -19,7 +19,7 @@ export const adSpendBodySchema = z
     platform: z.enum(PLATFORM_KEYS),
     currency: walletCurrencySchema,
     amount: amountSchema,
-    spentOn: z.iso.date(),
+    spentOn: daySchema,
     storeId: idSchema.optional(),
     productId: coreIdSchema.optional(),
     adId: z.string().min(1).max(ATTRIBUTION_FIELD_MAX).optional(),

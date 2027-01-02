@@ -1500,6 +1500,10 @@ msgid "finance.code-ad-spend-not-found"
 msgstr "This ad spend was not found."
 
 #. js-lingui-explicit-id
+msgid "finance.code-ad-spend-too-old"
+msgstr "Ad spend can be recorded at most one year back. Choose a later day."
+
+#. js-lingui-explicit-id
 msgid "finance.code-ad-not-of-product"
 msgstr "No order of this product came from this ad. Choose another ad."
 

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { idempotencyKeySchema } from '../order-edit/edit';
 import { hasControlCharacter } from '../text/control-characters';
 import {
+  EARLIEST_FINANCE_DAY,
   FINANCE_AMOUNT_MAX,
   FINANCE_NOTE_MAX,
   LEDGER_CURSOR_MAX_LENGTH,
@@ -17,6 +18,14 @@ export const noteSchema = z
   .min(1)
   .max(FINANCE_NOTE_MAX)
   .refine((note) => !hasControlCharacter(note, { allowLineBreaks: true }));
+
+const EARLIEST_FINANCE_MONTH = EARLIEST_FINANCE_DAY.slice(0, 'YYYY-MM'.length);
+
+export const daySchema = z.iso.date().refine((day) => day >= EARLIEST_FINANCE_DAY);
+export const monthSchema = z
+  .string()
+  .regex(/^\d{4}-(?:0[1-9]|1[0-2])$/)
+  .refine((month) => month >= EARLIEST_FINANCE_MONTH);
 
 /** When money moved, now at the latest. */
 export const occurredAtSchema = z.iso.datetime({ offset: true });

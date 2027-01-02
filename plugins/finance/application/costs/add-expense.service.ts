@@ -1,4 +1,4 @@
-import { daysAfter, EXPENSE_BACKDATE_DAYS_MAX, isPerOrder, isRecurring } from '@cod/shared';
+import { daysAfter, COST_BACKDATE_DAYS_MAX, isPerOrder, isRecurring } from '@cod/shared';
 import { todayOf } from '../../domain/costs/business-day';
 import { ExpenseStartTooOldError } from '../../domain/costs/cost-errors';
 import type { NewExpense, RequireRight } from '../../domain/costs/expense';
@@ -28,7 +28,7 @@ export class AddExpenseService {
     const { schedule, startsOn, walletId } = expense;
     return once(keys, scope, request, async () => {
       const today = todayOf(new Date());
-      if (startsOn < daysAfter(today, -EXPENSE_BACKDATE_DAYS_MAX)) throw new ExpenseStartTooOldError();
+      if (startsOn < daysAfter(today, -COST_BACKDATE_DAYS_MAX)) throw new ExpenseStartTooOldError();
       if (isPerOrder(schedule) && startsOn < today) requireRight('correct');
       await requireCostScope(this.ports, scope, expense);
       await requirePayingWallet(this.ports, scope, walletId);

@@ -55,6 +55,8 @@ describe('recording ad spend', () => {
 
   it.each([
     [C.DATE_IN_FUTURE, { spentOn: '2027-01-16' }],
+    [C.AD_SPEND_TOO_OLD, { spentOn: '2026-01-13' }],
+    [C.AD_SPEND_TOO_OLD, { spentOn: '0026-01-02' }],
     [C.RATE_MISSING, { spentOn: '2026-12-31' }],
     [C.CURRENCY_MISMATCH, { currency: 'DZD' }],
     [C.AD_NOT_OF_PRODUCT, { storeId: '5', productId: '50', adId: 'ad-2' }],

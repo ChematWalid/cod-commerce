@@ -53,6 +53,8 @@ describe('ad spend', () => {
 
   it.each([
     ['a day in the future', { spentOn: dayFromToday(1) }, C.DATE_IN_FUTURE],
+    ['a day 367 days back', { spentOn: dayFromToday(-367) }, C.AD_SPEND_TOO_OLD],
+    ['a day of year 26', { spentOn: '0026-01-02' }, C.INVALID_INPUT],
     ['a day before the first rate', { spentOn: dayFromToday(-11) }, C.RATE_MISSING],
     ['a currency with no rate', { currency: 'EUR' }, C.RATE_MISSING],
     ['an ad and no product', { adId: 'ad-1' }, C.INVALID_INPUT],

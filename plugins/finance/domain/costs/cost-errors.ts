@@ -90,6 +90,14 @@ export class AdSpendNotFoundError extends DomainError {
   }
 }
 
+export class AdSpendTooOldError extends DomainError {
+  readonly code = C.AD_SPEND_TOO_OLD;
+
+  constructor() {
+    super('Ad spend is recorded at most a year back');
+  }
+}
+
 export class AdNotOfProductError extends DomainError {
   readonly code = C.AD_NOT_OF_PRODUCT;
 

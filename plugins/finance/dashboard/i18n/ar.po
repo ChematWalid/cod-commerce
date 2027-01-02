@@ -1500,6 +1500,10 @@ msgid "finance.code-ad-spend-not-found"
 msgstr "لم نجد هذا الإنفاق الإعلاني."
 
 #. js-lingui-explicit-id
+msgid "finance.code-ad-spend-too-old"
+msgstr "يمكن تسجيل الإنفاق على الإعلانات قبل سنة واحدة على الأكثر. اختر يومًا أقرب."
+
+#. js-lingui-explicit-id
 msgid "finance.code-ad-not-of-product"
 msgstr "لم يأتِ أي طلب لهذا المنتج من هذا الإعلان. اختر إعلانًا آخر."
 

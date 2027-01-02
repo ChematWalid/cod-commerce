@@ -1,5 +1,5 @@
 import { Modal, type StoreScope, SelectField } from '@cod/plugin-merchant-shell/shell-api';
-import { FINANCE_ROUTES, platformLabelOf } from '@cod/shared';
+import { COST_BACKDATE_DAYS_MAX, daysAfter, FINANCE_ROUTES, platformLabelOf } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { Problem } from '../../components/atoms';
@@ -77,6 +77,7 @@ function Spent({ form, problems, today, onChange }: FieldsProps & { readonly tod
       <DayField
         labelId="finance.spent-on"
         value={spentOn}
+        min={daysAfter(today, -COST_BACKDATE_DAYS_MAX)}
         max={today}
         problemId={problems.spentOn}
         onChange={(day) => {
