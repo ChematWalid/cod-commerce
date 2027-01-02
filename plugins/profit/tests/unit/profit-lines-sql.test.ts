@@ -1,3 +1,4 @@
+import { costLinesSql, financeLinesSql } from '@cod/plugin-finance';
 import { goodsCostSql, stockLostSql } from '@cod/plugin-inventory';
 import { soldGoodsSql } from '@cod/plugin-order-intake';
 import { describe, expect, it } from 'vitest';
@@ -10,6 +11,8 @@ describe('the one list of amounts', () => {
     ['what buyers paid', soldGoodsSql],
     ['what the goods cost', goodsCostSql],
     ['stock lost or given away', stockLostSql],
+    ['what carriers and buyers were paid or kept', financeLinesSql],
+    ['what was spent', costLinesSql],
   ])('holds %s exactly once', (_, linesSql) => {
     expect(profitLinesSql(PARAMETERS).split(linesSql(PARAMETERS))).toHaveLength(2);
   });
