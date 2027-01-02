@@ -17,15 +17,21 @@ describe('an option or a product with stock', () => {
   let shirt: ProductView;
   let withStock: Map<string, readonly UnitsInTheWay[]>;
   let asked: (readonly string[])[];
+  let counted: (readonly string[])[];
 
   beforeEach(async () => {
     world = new ProductWorld();
     withStock = new Map();
     asked = [];
+    counted = [];
     world.stockGuard.register({
       unitsInTheWay: (_ctx, _scope, variantIds) => {
         asked.push(variantIds);
         return Promise.resolve(new Map([...withStock].filter(([id]) => variantIds.includes(id))));
+      },
+      countNew: (_ctx, _scope, variantIds) => {
+        counted.push(variantIds);
+        return Promise.resolve();
       },
     });
     const input = productInputSchema.parse({ title: 'Shirt', status: 'active', price: 2500, optionGroups: [SIZE] });
@@ -78,6 +84,20 @@ describe('an option or a product with stock', () => {
     await remove();
 
     expect(await liveIds()).toBeUndefined();
+  });
+
+  it('counts the new options of a product whose options were all counted, and of no other', async () => {
+    const larger = { optionGroups: [{ name: 'Size', values: ['S', 'M', 'L'] }] };
+    world.saleStates.unitsLeft.set(idOf('S'), 40);
+    const { product } = await save(larger);
+    const largeId = product.variants.find(({ optionValues }) => optionValues[0] === 'L')?.id ?? '';
+    for (const id of [idOf('M'), largeId]) world.saleStates.unitsLeft.set(id, 0);
+
+    const wider = await save({ optionGroups: [{ name: 'Size', values: ['S', 'M', 'L', 'XL'] }] });
+    await save({ title: 'Polo' });
+
+    const added = wider.product.variants.find(({ optionValues }) => optionValues[0] === 'XL')?.id;
+    expect(counted).toEqual([[added]]);
   });
 
   it('is named beside the code for GraphQL clients', () => {

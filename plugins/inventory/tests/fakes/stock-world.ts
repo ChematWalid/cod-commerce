@@ -65,7 +65,7 @@ export class StockWorld {
   );
   protected readonly movementRecorder = this.recorder();
   protected readonly writer = new StockItemWriter(this.ports, this.movementRecorder);
-  protected readonly counting = new CountStockService(this.ports, this.writer);
+  readonly counting = new CountStockService(this.ports, this.writer);
   private readonly adjusting = new AdjustStockService(this.ports, this.writer);
   readonly views = new StockItemViews(this.ports, new DoubtedUnits(this.ports));
 

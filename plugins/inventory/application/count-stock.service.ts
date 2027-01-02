@@ -9,18 +9,27 @@ import type { GoodsReceived, StockItemWriter } from './stock-item-writer';
 const FIRST_COUNT = { reason: 'received' } as const;
 const COUNT_AGAIN = { reason: 'stock_count' } as const;
 
+type GoodsCounted = Omit<AddStockBatchBody, 'isAlreadyPaid'> & Partial<Pick<AddStockBatchBody, 'isAlreadyPaid'>>;
+
 export class CountStockService {
   constructor(
     private readonly ports: StockDeskPorts,
     private readonly writer: StockItemWriter,
   ) {}
 
-  async addAll(
-    caller: StockCaller,
-    { inventories: rows, locationId, isAlreadyPaid }: AddStockBatchBody,
-    request: StockRequest,
-  ): Promise<void> {
+  async addAll(caller: StockCaller, batch: AddStockBatchBody, request: StockRequest): Promise<void> {
     if (await isRepeated(this.ports, caller, request)) return;
+    await this.count(caller, batch);
+  }
+
+  async countNew(caller: StockCaller, variantIds: readonly string[]): Promise<void> {
+    await this.count(caller, { inventories: variantIds.map((variantId) => ({ variantId, quantity: 0 })) });
+  }
+
+  private async count(
+    caller: StockCaller,
+    { inventories: rows, locationId, isAlreadyPaid = false }: GoodsCounted,
+  ): Promise<void> {
     const { shelf, items } = this.ports;
     const variantIds = rows.map(({ variantId }) => variantId);
     await this.lockProducts(caller, await this.countableVariants(caller, variantIds));

@@ -101,6 +101,34 @@ describe('an option that still has units', { timeout: TEST_TIMEOUT_MS }, () => {
     expect((await stock.adjust(itemId, { delta: 1, reason: 'correction' })).status).toBe(200);
   });
 
+  it('leaves the new options of a counted product counted from 0, and those of any other product uncounted', async () => {
+    const larger = (productId: string) =>
+      dispatching.api().rest('PATCH', `/catalog/products/${productId}`, {
+        optionGroups: [{ name: 'Size', values: ['S', 'M', 'L'] }],
+      });
+    const optionsOf = (productId: string) =>
+      kit.sql<{ id: string; tracking: string; units: number }>(
+        `SELECT variant.id::text, variant."trackInventory" AS tracking, COALESCE(level."stockOnHand", 0) AS units
+         FROM product_variant variant LEFT JOIN stock_level level ON level."productVariantId" = variant.id
+         WHERE variant."productId" = $1 AND variant."deletedAt" IS NULL ORDER BY variant.id`,
+        [productId],
+      );
+    const { productId: whole } = await counted('All counted');
+    const { productId: partly } = await counted('One counted');
+    const medium = (await optionsOf(whole))[1]?.id ?? '';
+    await stock.counted({ variantId: medium, quantity: 3, price: 900 });
+
+    const answers = [await larger(whole), await larger(partly)];
+
+    expect(answers.map(({ status }) => status)).toEqual([200, 200]);
+    expect((await optionsOf(whole)).map(({ tracking, units }) => [tracking, units])).toEqual([
+      ['TRUE', 40],
+      ['TRUE', 3],
+      ['TRUE', 0],
+    ]);
+    expect((await optionsOf(partly)).map(({ tracking }) => tracking)).toEqual(['TRUE', 'FALSE', 'FALSE']);
+  });
+
   it('is unknown to another business and another store, whose answer tells nothing of its stock', async () => {
     const { productId, variantId } = await counted('Foreign');
 

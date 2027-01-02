@@ -12,6 +12,7 @@ import { MovementRecorder } from '../application/movement-recorder.service';
 import { StockGuardService } from '../application/stock-guard.service';
 import { StockItemViews } from '../application/stock-item-views';
 import { StockItemWriter } from '../application/stock-item-writer';
+import { StockActors } from '../domain/ports/stock-actors.port';
 import type { StockDeskPorts } from '../domain/ports/stock-desk.port';
 import { AwaitingPickupQuery } from './awaiting-pickup.query';
 import { CatalogStockProducts } from './catalog-stock-products';
@@ -26,6 +27,7 @@ import { StockActivityAdapter } from './stock-activity.adapter';
 import { StockEntriesQuery } from './stock-entries.query';
 import { StockGuardSignals } from './stock-guard.signals';
 import { StockRequestKeyRepository } from './stock-request-key.repository';
+import { VendureStockActors } from './vendure-stock-actors';
 import { VendureShelf } from './vendure-shelf';
 import { VisibleOrdersAdapter } from './visible-orders.adapter';
 
@@ -60,6 +62,7 @@ export const STOCK_DESK_PROVIDERS: Provider[] = [
   StockEntriesQuery,
   StockGuardSignals,
   CatalogStockGuard,
+  { provide: StockActors, useClass: VendureStockActors },
   {
     provide: STOCK_DESK_PORTS,
     useFactory: (

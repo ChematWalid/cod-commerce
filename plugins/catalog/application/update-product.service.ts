@@ -110,8 +110,10 @@ export class UpdateProductService {
       await this.references.shareImages(tx, references);
       const update = updateOf(record, patch, refs, this.ports);
       await this.assertNoStockLeaves(tx, scope, record, update);
+      const states = await this.ports.saleStates.of(tx, scope, [id]);
       const saved = await this.save(tx, id, update);
       await saveLinks(this.ports, tx, { scope, productId: id, type: record.type }, { refs, settings: patch.settings });
+      if (states.get(id)?.countedFromStock === true) await this.countNew(tx, scope, record, saved);
       await this.ports.events.publish(tx, scope, id, 'updated');
       return { product: await viewOf(this.ports, tx, scope, saved), warnings: warningsOf(saved) };
     });
@@ -126,6 +128,17 @@ export class UpdateProductService {
     const leaving = record.variants.filter(({ id }) => matrix?.plan.remove.includes(id) === true);
     const inTheWay = await optionsInTheWay(this.ports, ctx, scope, leaving);
     if (inTheWay.length > 0) throw new OptionHasStockError(inTheWay);
+  }
+
+  private async countNew(
+    ctx: OperationContext,
+    scope: StoreScope,
+    before: ProductRecord,
+    after: ProductRecord,
+  ): Promise<void> {
+    const known = new Set(before.variants.map(({ id }) => id));
+    const added = after.variants.map(({ id }) => id).filter((id) => !known.has(id));
+    if (added.length > 0) await this.ports.stock.current()?.countNew(ctx, scope, added);
   }
 
   private async save(ctx: OperationContext, id: CoreId, update: ProductUpdate): Promise<ProductRecord> {
