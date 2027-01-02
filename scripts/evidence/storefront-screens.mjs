@@ -35,7 +35,7 @@ const storeFromEnv = (prefix) => ({
   locale: fromEnv(`${prefix}_STORE_LOCALE`),
   host: fromEnv(`${prefix}_STORE_HOST`),
 });
-/** `data-testid` values of apps/storefront/app (the tenant page heading and app/not-found.tsx). */
+/** `data-testid` values of apps/storefront/app (the store's header and the not-found page). */
 const STORE_NAME_TEST_ID = fromEnv('STORE_NAME_TEST_ID');
 const NOT_FOUND_TEST_ID = fromEnv('NOT_FOUND_TEST_ID');
 const NOT_FOUND_TEXT = fromEnv('NOT_FOUND_TEXT');
@@ -75,9 +75,9 @@ function readStores() {
   const notFoundContent = readFileSync(join(root, 'apps/storefront/src/i18n/not-found-content.tsx'), 'utf8');
   if (!notFoundCopy.includes(NOT_FOUND_TEXT) || !notFoundContent.includes(`data-testid="${NOT_FOUND_TEST_ID}"`))
     fail(`the not-found page no longer renders data-testid="${NOT_FOUND_TEST_ID}" with '${NOT_FOUND_TEXT}'`);
-  const tenantPage = readFileSync(join(root, 'apps/storefront/app/%5Ft/[storeId]/[locale]/page.tsx'), 'utf8');
-  if (!tenantPage.includes(`data-testid="${STORE_NAME_TEST_ID}"`))
-    fail(`the tenant page no longer renders data-testid="${STORE_NAME_TEST_ID}"`);
+  const storeHeader = readFileSync(join(root, 'apps/storefront/src/theme/sections/header.tsx'), 'utf8');
+  if (!storeHeader.includes(`data-testid="${STORE_NAME_TEST_ID}"`))
+    fail(`the store's header no longer renders data-testid="${STORE_NAME_TEST_ID}"`);
   return stores;
 }
 
