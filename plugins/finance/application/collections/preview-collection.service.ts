@@ -1,4 +1,9 @@
-import type { CollectionDifferenceView, CollectionPreviewView, TenantScope } from '@cod/shared';
+import {
+  type CollectionDifferenceView,
+  type CollectionPreviewView,
+  NAMES_ITS_ORDERS,
+  type TenantScope,
+} from '@cod/shared';
 import { openingAmounts, payoutAmounts } from '../../domain/collections/amounts';
 import { cashOf } from '../../domain/collections/coverage';
 import { writeOffNeedsOf } from '../../domain/collections/write-off';
@@ -25,7 +30,9 @@ export class PreviewCollectionService {
     const unpaid = new Set(unpaidOrderIds);
     const unpaidAmount = cashOf(orders.filter(({ id }) => unpaid.has(id)));
     const unexplained = amounts.difference + unpaidAmount - cashOf(differences);
-    const { needsNote, needsPermission } = writeOffNeedsOf({ ...amounts, walletId, lines: differences });
+    const missing = { category: NAMES_ITS_ORDERS, amount: -unpaidAmount };
+    const lines = unpaidAmount === 0 ? differences : [...differences, missing];
+    const { needsNote, needsPermission } = writeOffNeedsOf({ ...amounts, walletId, lines });
     const isAllowed = mayWriteOff || !needsPermission;
     return { ...amounts, orderCount: orders.length, unpaidAmount, unexplained, needsNote, isAllowed };
   }

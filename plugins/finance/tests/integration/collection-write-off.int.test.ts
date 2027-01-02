@@ -7,6 +7,7 @@ import { refusalsKit } from './refusals-kit';
 const kit = collectionsKit(852);
 const {
   a,
+  cashOf,
   collect,
   collected,
   fee,
@@ -14,6 +15,7 @@ const {
   made,
   newCarrier,
   order,
+  ordersOf,
   payouts,
   previewCollection,
   store,
@@ -115,6 +117,62 @@ describe('a payout recorded by a member who may not correct what a carrier owes'
       { needsNote: true, isAllowed: false },
       { needsNote: true, isAllowed: true },
     ]);
+  });
+});
+
+describe('parcels a carrier will never pay, recorded by that member', () => {
+  const PRICE = 3_500;
+  const TEN = Array.from({ length: 10 }, () => PRICE);
+  const unpaid = (orderIds: readonly string[]) => ({
+    ...{ category: 'missing-parcels', amount: -PRICE * orderIds.length, orderIds },
+  });
+  const holdingTen = async () => {
+    const { carrier, walletId, body } = await holding(...TEN);
+    const ids = (await ordersOf(carrier, { limit: '20' })).rows.map(({ id }) => id);
+    await asCollector();
+    return { carrier, walletId, body, ids };
+  };
+
+  it('are refused above the money that comes in, and can be left out instead', async () => {
+    const { carrier, body, ids } = await holdingTen();
+    const nine = ids.slice(1);
+
+    const refused = await refusedWithoutAWrite(
+      () => collect({ ...body, amount: PRICE, differences: [unpaid(nine)], note: NOTE }),
+      403,
+    );
+    const leftOut = await collect({ ...body, amount: PRICE, leaveOutOrderIds: nine });
+
+    expect(refused.body).toMatchObject({ code: C.WRITE_OFF_NOT_ALLOWED });
+    expect(leftOut.status, leftOut.text).toBe(201);
+    expect(await cashOf(carrier)).toMatchObject({ held: String(9 * PRICE) });
+  });
+
+  it('are saved without a note below it, one in each of several payouts', async () => {
+    const { carrier, walletId, ids } = await holdingTen();
+    const halves = [ids.slice(0, 5), ids.slice(5)];
+
+    for (const [lost = '', ...paid] of halves) {
+      const leaveOutOrderIds = (await ordersOf(carrier, { limit: '20' })).rows
+        .map(({ id }) => id)
+        .filter((id) => id !== lost && !paid.includes(id));
+      const amount = PRICE * paid.length;
+      await collected(carrier, { walletId, note: undefined, amount, leaveOutOrderIds, differences: [unpaid([lost])] });
+    }
+
+    expect(await cashOf(carrier)).toMatchObject({ held: '0' });
+  });
+
+  it('count together with another reason', async () => {
+    const { body, ids } = await holdingTen();
+    const differences = [unpaid(ids.slice(0, 4)), other(-5_000)];
+
+    const refused = await refusedWithoutAWrite(
+      () => collect({ ...body, amount: 10 * PRICE - 19_000, differences, note: NOTE }),
+      403,
+    );
+
+    expect(refused.body).toMatchObject({ code: C.WRITE_OFF_NOT_ALLOWED });
   });
 });
 

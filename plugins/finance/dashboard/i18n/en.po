@@ -913,7 +913,7 @@ msgstr "Several reasons"
 
 #. js-lingui-explicit-id
 msgid "finance.missing-parcels-hint"
-msgstr "Tick each parcel it left out of this collection."
+msgstr "Not paid yet? Leave these orders out under “Orders in it”, and the delivery company still owes them. Tick a parcel here only if its money will never come."
 
 #. js-lingui-explicit-id
 msgid "finance.all-explained"
@@ -926,6 +926,10 @@ msgstr "Still to explain:"
 #. js-lingui-explicit-id
 msgid "finance.received-on"
 msgstr "Received on"
+
+#. js-lingui-explicit-id
+msgid "finance.leave-orders-out"
+msgstr "Leave orders out"
 
 #. js-lingui-explicit-id
 msgid "finance.more-options"
@@ -1393,11 +1397,11 @@ msgstr "It is not known how the parcels of some orders ended. Leave those orders
 
 #. js-lingui-explicit-id
 msgid "finance.code-write-off-note-required"
-msgstr "Write a note: this collection has another reason for its difference, fees above the money received, or no wallet."
+msgstr "Write a note: this collection has another reason for its difference, gives up or loses in fees more than the money received, or goes into no wallet."
 
 #. js-lingui-explicit-id
 msgid "finance.code-write-off-not-allowed"
-msgstr "The owner, or a member who may correct what delivery companies owe, has to record this collection: it brings no money into a wallet, or less than it takes off for another reason."
+msgstr "The owner, or a member who may correct what delivery companies owe, has to record this collection: no money goes into a wallet, or less than what is given up for unpaid parcels and other reasons."
 
 #. js-lingui-explicit-id
 msgid "finance.code-nothing-to-collect"

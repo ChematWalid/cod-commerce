@@ -4,8 +4,10 @@ import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { DIALOG_TEST_ID } from '../constants';
 import { type CollectionState, useCollectionForm } from '../hooks/use-collection-form';
+import { useReveal } from '../hooks/use-reveal';
 import { useWords } from '../hooks/use-words';
 import { HOME_CURRENCY } from '../model/amount';
+import { CollectionNote } from './collection-note';
 import { CollectionOptions } from './collection-options';
 import { CollectionReasons } from './collection-reasons';
 import { CollectionSummary, HeldChanged, WorkingOut } from './collection-summary';
@@ -13,7 +15,6 @@ import { AmountField } from './entry-fields';
 import { LoadError } from './list-states';
 import { ReceivedEarlier } from './received-on';
 import { WorkedOutFailure } from './worked-out-failure';
-import { WriteOffNeeds } from './write-off-needs';
 
 export interface CarrierDialogProps {
   readonly scope: StoreScope | null;
@@ -25,7 +26,7 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
   const { i18n } = useLingui();
   const { form, change, problems, held, wallet, figures, preview } = collection;
   const part = { form, held, problems, onChange: change };
-  const { answer } = wallet;
+  const ordersInIt = useReveal<HTMLFieldSetElement>();
   return (
     <div className="grid grid-cols-1 gap-4">
       <HeldChanged held={figures.changed} />
@@ -42,15 +43,14 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
           change({ amount });
         }}
       />
-      <CollectionReasons {...part} preview={preview} />
-      <WriteOffNeeds {...part} preview={preview} />
-      {answer.isError && <LoadError error={answer.error} onRetry={() => void answer.refetch()} />}
+      <CollectionReasons {...part} preview={preview} onSeeOrdersInIt={ordersInIt.reveal} />
+      {wallet.answer.isError && <LoadError error={wallet.answer.error} onRetry={() => void wallet.answer.refetch()} />}
       <CollectionOptions
         {...part}
         today={collection.openedOn}
         wallet={wallet}
         openCharges={figures.shown.openCharges}
-        asksNote={preview?.needsNote !== true}
+        ordersInIt={ordersInIt.target}
       />
       <WorkedOutFailure
         worked={collection}
@@ -58,6 +58,7 @@ function CollectionFields({ collection }: { readonly collection: CollectionState
           change({ isLeftOut: { ...form.isLeftOut, ...Object.fromEntries(ids.map((id) => [id, true])) } });
         }}
       />
+      <CollectionNote {...part} preview={preview} />
     </div>
   );
 }

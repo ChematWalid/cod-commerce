@@ -130,6 +130,60 @@ describe('a payout recorded by a member who may not correct what a carrier owes'
   });
 });
 
+describe('parcels a carrier will never pay', () => {
+  const unpaid = (...orderIds: string[]) =>
+    ({ category: 'missing-parcels', amount: -3_500 * orderIds.length, orderIds }) as const;
+  const tenHeld = () => {
+    const world = desk();
+    return { ...world, orders: Array.from({ length: 10 }, () => world.deliver(3_500)) };
+  };
+
+  it('need a note and the permission when they are worth more than the money that comes in', async () => {
+    const { recordAs, orders, saved } = tenHeld();
+    const change = short(3_500, unpaid(...orders.slice(1)));
+
+    await expect(recordAs(COLLECTOR, { ...change, ...NOTE })).rejects.toMatchObject({ code: C.WRITE_OFF_NOT_ALLOWED });
+    await expect(recordAs(OWNER, change)).rejects.toMatchObject({ code: C.WRITE_OFF_NOTE_REQUIRED });
+    expect(saved.size).toBe(0);
+  });
+
+  it('can be left out instead, and are still owed', async () => {
+    const { recordAs, orders, state } = tenHeld();
+
+    await recordAs(COLLECTOR, { amount: 3_500, leaveOutOrderIds: orders.slice(1) });
+
+    expect(state()).toMatchObject({ held: 9, wallet: 3_500 });
+  });
+
+  it('need neither when they are worth no more than it, in one payout or in several', async () => {
+    const { recordAs, deliver, state } = desk();
+    for (let payout = 0; payout < 3; payout += 1) {
+      const [lost] = Array.from({ length: 10 }, () => deliver(3_500));
+
+      await recordAs(COLLECTOR, short(31_500, unpaid(lost ?? '')));
+    }
+
+    expect(state()).toMatchObject({ held: 0, wallet: 94_500 });
+  });
+
+  it('count together with another reason', async () => {
+    const { recordAs, deliver } = desk();
+    const lost = deliver(3_500);
+    deliver(6_500);
+
+    await expect(recordAs(COLLECTOR, { ...short(4_000, unpaid(lost), other(-2_500)), ...NOTE })).rejects.toMatchObject({
+      code: C.WRITE_OFF_NOT_ALLOWED,
+    });
+  });
+
+  it('are judged while typing too', async () => {
+    const { preview, orders } = tenHeld();
+    const typed = { amount: 3_500, unpaidOrderIds: orders.slice(1) };
+
+    expect(await preview(typed, COLLECTOR)).toMatchObject({ needsNote: true, isAllowed: false, unexplained: 0 });
+  });
+});
+
 describe('the note of a payout', () => {
   it('is in its activity entry', async () => {
     const { recordAs, wallets } = holding(7_000);

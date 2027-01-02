@@ -41,7 +41,7 @@ charge-undo|POST /finance/carriers/:agentId/charges/:entryId/undo|Undoes a payme
 carrier-cash|GET /finance/cashout/delivery/summary|What each delivery company holds and is owed. Needs `finance.carrier-cash.view`.
 held-orders|GET /finance/cashout/delivery/:agentId/orders|The orders whose cash a company holds. Needs `finance.carrier-cash.view`.
 collections|GET /finance/cashout/delivery/payouts|The collections recorded. Needs `finance.carrier-cash.view`.
-collection-record|POST /finance/cashout/delivery|Records a collection. Needs `finance.collections.record` and `finance.carrier-cash.view`.
+collection-record|POST /finance/cashout/delivery|Records a collection. Needs `finance.collections.record` and `finance.carrier-cash.view`, and `finance.carrier-balance.correct` when it writes money off.
 collection-preview|POST /finance/cashout/delivery/preview|Works a collection or an opening balance out and saves nothing. Needs `finance.collections.record`, for an opening balance `finance.carrier-balance.correct`, and `finance.carrier-cash.view`.
 opening-balance|POST /finance/cashout/delivery/opening-balance|Settles what was paid out before the app was used. Needs `finance.carrier-balance.correct` and `finance.carrier-cash.view`.
 collection-undo|POST /finance/cashout/delivery/:collectionId/undo|Takes a collection back. Needs `finance.collections.undo` and `finance.carrier-cash.view`.

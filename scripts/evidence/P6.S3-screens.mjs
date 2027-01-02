@@ -115,6 +115,9 @@ async function collectionOptions(page) {
   await snap(page, 'collection-options');
 }
 
+const TYPED_NOTE = 'Agreed with the courier on the phone';
+const TYPING_DELAY_MS = 60;
+
 const intoNoWallet = (name, needId) =>
   async function writingOff(page) {
     const dialog = await carrierDialog(page, 'finance.record-collection');
@@ -122,7 +125,9 @@ const intoNoWallet = (name, needId) =>
     await openDetails(dialog, 'finance.more-options');
     await dialog.getByRole('combobox', { name: t('finance.into-wallet'), exact: true }).click();
     await page.getByRole('option', { name: t('finance.not-into-wallet'), exact: true }).click();
+    await dialog.locator('textarea').pressSequentially(TYPED_NOTE, { delay: TYPING_DELAY_MS });
     await shown(dialog, needId);
+    if ((await dialog.locator('textarea').inputValue()) !== TYPED_NOTE) throw new Error('the note lost what was typed');
     await snap(page, name);
   };
 

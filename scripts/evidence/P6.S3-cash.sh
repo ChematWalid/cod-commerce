@@ -81,11 +81,19 @@ as_collector() {
 
 refused_write_off() {
   local expected=$((COVERED - CHARGES_TAKEN))
+  local covered="b.rows.filter((row)=>!$left_out.includes(row.id)).slice(1)" unpaid given_up
+  rest GET "/finance/cashout/delivery/$courier/orders" - "$owner" "$demo"
+  expect_status 'the orders it holds' 200
+  unpaid=$(js "JSON.stringify($covered.map((row)=>row.id))" "$work/b")
+  given_up=$(js "$covered.reduce((sum,row)=>sum+Number(row.amount),0)" "$work/b")
   as_collector
   shown collection-preview 'Into no wallet, asked by a member who only records collections' POST "$1/preview" \
     "$(vars "{deliveryAgentId:'$courier',heldKey:'$HELD_KEY',walletId:null}")" 200 'b.needsNote===true&&b.isAllowed===false'
   shown collection-record 'Nothing received and all of it written off, by that member: 403' POST "$1" \
     "$(once_body "deliveryAgentId:'$courier',walletId:'$cash_wallet',heldKey:'$HELD_KEY',charges:$CHARGES_TAKEN,leaveOutOrderIds:$left_out,amount:0,differences:[{category:'other',amount:-$expected}],note:'They will not pay'")" 403 \
+    'b.code==="finance.write-off-not-allowed"'
+  shown collection-record 'One order paid and every other one marked as never paid, by that member: 403' POST "$1" \
+    "$(once_body "deliveryAgentId:'$courier',walletId:'$cash_wallet',heldKey:'$HELD_KEY',charges:$CHARGES_TAKEN,leaveOutOrderIds:$left_out,amount:$((expected - given_up)),differences:[{category:'missing-parcels',amount:-$given_up,orderIds:$unpaid}],note:'They will not pay'")" 403 \
     'b.code==="finance.write-off-not-allowed"'
   as_owner
 }

@@ -1,10 +1,10 @@
-import type { CollectionDifferenceCategory, CollectionDifferenceView } from '@cod/shared';
+import { type CollectionDifferenceCategory, type CollectionDifferenceView, NAMES_ITS_ORDERS } from '@cod/shared';
 import type { CollectionAmounts } from './collection';
-import { cashOf } from './coverage';
 import { WriteOffNotAllowedError, WriteOffNoteRequiredError } from './write-off-errors';
 
 const OTHER_REASON = 'other' satisfies CollectionDifferenceCategory;
-const KEPT_FEES = 'delivery-fees' satisfies CollectionDifferenceCategory;
+const GIVEN_UP: readonly CollectionDifferenceCategory[] = [OTHER_REASON, NAMES_ITS_ORDERS];
+const KEPT_FEES: readonly CollectionDifferenceCategory[] = ['delivery-fees'];
 
 export interface PayoutJudged extends Pick<CollectionAmounts, 'receivedAmount' | 'expectedAmount'> {
   readonly walletId?: string | null;
@@ -24,13 +24,19 @@ export interface WriteOffGiven {
 export function writeOffNeedsOf({ walletId, receivedAmount, expectedAmount, lines }: PayoutJudged): WriteOffNeeds {
   const isIntoWallet = walletId !== null;
   const entering = isIntoWallet ? receivedAmount : 0;
-  const isBeyondWhatEnters = (reason: CollectionDifferenceCategory): boolean =>
-    -cashOf(lines.filter(({ category }) => category === reason)) > entering;
+  const isBeyondWhatEnters = (reasons: readonly CollectionDifferenceCategory[]): boolean =>
+    lines
+      .filter(({ category }) => reasons.includes(category))
+      .reduce((takenOff, { amount }) => takenOff + Math.max(0, -amount), 0) > entering;
+  const isGivenUp = isBeyondWhatEnters(GIVEN_UP);
   const isSettledByCharges = isIntoWallet && receivedAmount === 0 && expectedAmount === 0 && lines.length === 0;
   return {
     needsNote:
-      !isIntoWallet || lines.some(({ category }) => category === OTHER_REASON) || isBeyondWhatEnters(KEPT_FEES),
-    needsPermission: (entering === 0 && !isSettledByCharges) || isBeyondWhatEnters(OTHER_REASON),
+      !isIntoWallet ||
+      lines.some(({ category }) => category === OTHER_REASON) ||
+      isGivenUp ||
+      isBeyondWhatEnters(KEPT_FEES),
+    needsPermission: (entering === 0 && !isSettledByCharges) || isGivenUp,
   };
 }
 
