@@ -1,5 +1,5 @@
 import { RateLimit } from '@cod/plugin-rate-limit';
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   customerBlockBodySchema,
   type CustomerBlockView,
@@ -66,7 +66,6 @@ function refusePhoneInUrl<T extends { readonly search?: string }>(query: T): T {
  * other customer is 404. Routes without a parameter come before `:id`, so `export` never reads as an id.
  */
 @Controller('customers')
-@RequireJson()
 @UseFilters(CustomersRestFilter)
 export class CustomersController {
   constructor(

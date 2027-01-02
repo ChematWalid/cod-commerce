@@ -1,4 +1,4 @@
-import { requirePermission } from '@cod/plugin-rbac/guard';
+import { requireAnyPermission, requirePermission } from '@cod/plugin-rbac/guard';
 import { Body, Controller, Delete, HttpCode, HttpStatus, Param, Patch, Post, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
 import { TeamRestErrorFilter } from './error-mapping';
@@ -16,9 +16,8 @@ interface SuccessResult {
 export class MemberActionsController {
   constructor(private readonly actions: MemberActions) {}
 
-  /** Edits a member's roles, stores, salary or commissions (team.members.edit); 403 `team.self-action` on one's own pay (D212). */
   @Patch(':id')
-  @requirePermission('team.members.edit')
+  @requireAnyPermission('team.members.edit', 'team.salaries.edit')
   update(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<TeamMemberDto> {
     return this.actions.update(ctx, id, body);
   }

@@ -1,9 +1,26 @@
-import { type CarrierAccountDetails, CARRIER_ROUTES, RETURN_ROUTES, type ReturnsPage } from '@cod/shared';
-import type { Page } from 'playwright-core';
+import {
+  BUSINESS_TIME_ZONE,
+  type CarrierAccountDetails,
+  CARRIER_ROUTES,
+  dayOf,
+  RETURN_ROUTES,
+  type ReturnsPage,
+  TRACKING_ROUTES,
+  type TrackingDetail,
+} from '@cod/shared';
+import type { Browser, Page } from 'playwright-core';
 import { expect, vi } from 'vitest';
 import { carriersApi, connectCourier } from './carriers-fixtures';
 import { DASHBOARD_URL } from './dashboard-pages';
-import { type PlacedOrder, placeOrder, storeAndVariant } from './dispatch-fixtures';
+import { setDisplayLanguage } from './dashboard-session';
+import {
+  type OrderedItems,
+  type PlacedOrder,
+  placeOrder,
+  type PricedOrder,
+  storeAndVariant,
+} from './dispatch-fixtures';
+import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const ORIGIN = new URL(DASHBOARD_URL).origin;
 /** A dispatch and a parcel's event are both handled by the worker. */
@@ -12,15 +29,30 @@ const WORKER_WAIT = { timeout: 60_000, interval: 1_000 };
 const post = <T>(page: Page, path: string, body: unknown = {}): Promise<T> =>
   carriersApi<T>(page, `${ORIGIN}${path}`, 'POST', body);
 
-/** One confirmed order per name, each handed to a Private Courier called `account`, whose parcels staff move by hand. */
-export async function dispatchedOrders(page: Page, account: string, names: readonly string[]): Promise<PlacedOrder[]> {
+interface BuyerOrder {
+  readonly name: string;
+  readonly items: OrderedItems;
+}
+
+/** One confirmed order per buyer, each handed to a Private Courier called `account`, whose parcels staff move by hand. */
+export async function dispatchedOrders(
+  browser: Browser,
+  page: Page,
+  account: string,
+  buyers: readonly (string | BuyerOrder)[],
+): Promise<PricedOrder[]> {
+  await setDisplayLanguage(page, 'en');
+  await addActiveMember(browser, page, uniqueEmail('courier'));
   await page.goto(`${DASHBOARD_URL}/delivery`, { waitUntil: 'domcontentloaded' });
   await connectCourier(page, account);
   const accounts = await carriersApi<CarrierAccountDetails[]>(page, `${ORIGIN}${CARRIER_ROUTES.accounts}`);
   const agentId = accounts.find(({ name }) => name === account)?.id ?? '';
   const store = await storeAndVariant(page, `${ORIGIN}/admin-api`);
-  const orders: PlacedOrder[] = [];
-  for (const name of names) orders.push(await placeOrder(page, ORIGIN, { ...store, name, confirm: true }));
+  const orders: PricedOrder[] = [];
+  for (const buyer of buyers) {
+    const order = typeof buyer === 'string' ? { name: buyer } : buyer;
+    orders.push(await placeOrder(page, ORIGIN, { ...store, ...order, confirm: true }));
+  }
   await post(page, '/orders/dispatch', { ids: orders.map(({ id }) => id), agentId });
   return orders;
 }
@@ -29,6 +61,16 @@ export async function dispatchedOrders(page: Page, account: string, names: reado
 export async function parcelEnds(page: Page, { id }: PlacedOrder, end: 'deliver' | 'return'): Promise<void> {
   // `vi.waitFor`, not `expect.poll`: the setup runs in `beforeAll`, outside a test.
   await vi.waitFor(() => post(page, `/orders/${end}/${id}`), WORKER_WAIT);
+}
+
+export async function parcelIsLost(page: Page, { id }: PlacedOrder): Promise<void> {
+  const body = { reason: 'The courier cannot find it', lostAt: dayOf(new Date(), BUSINESS_TIME_ZONE) };
+  await vi.waitFor(() => post(page, TRACKING_ROUTES.lost.replace(':id', id), body), WORKER_WAIT);
+}
+
+export async function parcelWasDelivered(page: Page, { id }: PlacedOrder): Promise<void> {
+  const { end } = await carriersApi<TrackingDetail>(page, `${ORIGIN}${TRACKING_ROUTES.parcel.replace(':id', id)}`);
+  await post(page, TRACKING_ROUTES.correctEnd.replace(':id', id), { endId: end?.id, to: 'delivered' });
 }
 
 /** The id of the order's return, once it is there. */
@@ -44,12 +86,12 @@ export async function returnIdOf(page: Page, { orderNumber }: PlacedOrder): Prom
 
 /** Staff say the goods of a delivered order are coming back. */
 export async function openAfterDelivery(page: Page, { id }: PlacedOrder): Promise<void> {
-  const { items } = await carriersApi<{ items: { itemId: string; left: number }[] }>(
+  const { items } = await carriersApi<{ items: { itemId: string; componentId: string | null; left: number }[] }>(
     page,
     `${ORIGIN}${RETURN_ROUTES.returnable.replace(':id', id)}`,
   );
   await post(page, RETURN_ROUTES.open.replace(':id', id), {
-    items: items.map(({ itemId, left }) => ({ itemId, quantity: left })),
+    items: items.map(({ itemId, componentId, left }) => ({ itemId, componentId, quantity: left })),
   });
 }
 

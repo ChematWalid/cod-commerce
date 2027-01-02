@@ -13,7 +13,7 @@ import { idOf } from '../request-body';
 
 /**
  * The merge handler's one path (D4807): `orders.cancel` reach is read first (403 when no store holds it), then the
- * merge runs in one tenant transaction as the caller on the stores holding both `orders.edit` and `orders.cancel`.
+ * merge runs in one tenant transaction as the caller on the stores holding both `orders.items.edit` and `orders.cancel`.
  */
 @Injectable()
 export class OrderMerges {
@@ -39,6 +39,6 @@ export class OrderMerges {
     const orderId = idOf(id, () => new OrderNotFoundError());
     const cancel = await this.reach.reachOf(ctx, P.cancel);
     if (cancel === undefined) throw new ForbiddenError();
-    return this.stores.run(ctx, P.edit, (caller) => this.merges.merge(mergeCallerOf(caller, cancel), orderId));
+    return this.stores.run(ctx, P.itemsEdit, (caller) => this.merges.merge(mergeCallerOf(caller, cancel), orderId));
   }
 }

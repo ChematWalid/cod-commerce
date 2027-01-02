@@ -14,15 +14,16 @@ overrides:
   '@graphql-tools/utils@<12.0.2': 12.0.2
   csv-parse@<7.0.2: 7.0.2
   re2@<1.26.1: 1.26.1
-  glob@>=9.0.0 <14.0.6: 14.0.6
-  minimatch@>=7.0.0 <11.0.10: 11.0.10
-  tar@>=7.0.0 <8.0.2: 8.0.2
+  glob@>=9.0.0 <14.0.9: 14.0.9
+  minimatch@>=7.0.0 <11.0.25: 11.0.25
+  tar@>=7.0.0 <8.1.9: 8.1.9
   css-what@<8.1.0: 8.1.0
   unzipper@<0.12.5: 0.12.5
-  archiver-utils>glob: 14.0.6
+  archiver-utils>glob: 14.0.9
   http-proxy-middleware@>=3.0.0-beta.0 <3.0.11: 3.0.11
   cross-spawn@>=7.0.0 <7.1.1: 7.1.1
-  ws@>=8.0.0 <8.23.0: 8.23.0
+  ws@>=8.0.0 <8.23.4: 8.23.4
+  js-yaml@>=4.0.0 <4.3.3: 4.3.3
   es-toolkit@<1.53.1: 1.53.1
   domutils@>=4.0.0 <4.1.0: 4.1.0
   semver@>=7.0.0 <7.8.6: 7.8.6
@@ -147,9 +148,15 @@ importers:
       '@cod/plugin-distribution':
         specifier: workspace:*
         version: link:../../plugins/distribution
+      '@cod/plugin-finance':
+        specifier: workspace:*
+        version: link:../../plugins/finance
       '@cod/plugin-geo':
         specifier: workspace:*
         version: link:../../plugins/geo
+      '@cod/plugin-inventory':
+        specifier: workspace:*
+        version: link:../../plugins/inventory
       '@cod/plugin-merchant-shell':
         specifier: workspace:*
         version: link:../../plugins/merchant-shell
@@ -186,6 +193,9 @@ importers:
       '@cod/plugin-platform-webhooks':
         specifier: workspace:*
         version: link:../../plugins/platform-webhooks
+      '@cod/plugin-profit':
+        specifier: workspace:*
+        version: link:../../plugins/profit
       '@cod/plugin-rate-limit':
         specifier: workspace:*
         version: link:../../plugins/rate-limit
@@ -195,6 +205,9 @@ importers:
       '@cod/plugin-returns':
         specifier: workspace:*
         version: link:../../plugins/returns
+      '@cod/plugin-simulator':
+        specifier: workspace:*
+        version: link:../../plugins/simulator
       '@cod/plugin-spam':
         specifier: workspace:*
         version: link:../../plugins/spam
@@ -1737,6 +1750,112 @@ importers:
         specifier: 5.1.0
         version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
 
+  plugins/finance:
+    dependencies:
+      '@cod/plugin-carriers':
+        specifier: workspace:*
+        version: link:../carriers
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@cod/plugin-inventory':
+        specifier: workspace:*
+        version: link:../inventory
+      '@cod/plugin-merchant-shell':
+        specifier: workspace:*
+        version: link:../merchant-shell
+      '@cod/plugin-order-intake':
+        specifier: workspace:*
+        version: link:../order-intake
+      '@cod/plugin-order-ops':
+        specifier: workspace:*
+        version: link:../order-ops
+      '@cod/plugin-platform-jobs':
+        specifier: workspace:*
+        version: link:../platform-jobs
+      '@cod/plugin-platform-outbox':
+        specifier: workspace:*
+        version: link:../platform-outbox
+      '@cod/plugin-platform-partitions':
+        specifier: workspace:*
+        version: link:../platform-partitions
+      '@cod/plugin-rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
+      '@cod/plugin-rbac':
+        specifier: workspace:*
+        version: link:../rbac
+      '@cod/plugin-returns':
+        specifier: workspace:*
+        version: link:../returns
+      '@cod/plugin-team':
+        specifier: workspace:*
+        version: link:../team
+      '@cod/plugin-tenancy':
+        specifier: workspace:*
+        version: link:../tenancy
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
+      '@cod/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@lingui/react':
+        specifier: 5.9.5
+        version: 5.9.5(@lingui/babel-plugin-lingui-macro@5.9.5(typescript@5.9.3))(react@19.3.0)
+      '@nestjs/common':
+        specifier: 12.4.0
+        version: 12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@opentelemetry/api':
+        specifier: 1.9.1
+        version: 1.9.1
+      '@tanstack/react-query':
+        specifier: 5.107.1
+        version: 5.107.1(@types/react@19.3.0)(react@19.3.0)
+      '@tanstack/react-router':
+        specifier: 1.170.46
+        version: 1.170.46(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@vendure/core':
+        specifier: 3.8.1
+        version: 3.8.1(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))(typescript@5.9.3)
+      '@vendure/dashboard':
+        specifier: 3.8.1
+        version: 3.8.1(patch_hash=dcfc5c3a175e414020afdbd785cb29b1c0666af1cfb201adce5d52d16ee9a34a)(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@sinclair/typebox@0.27.12)(@standard-schema/spec@1.1.0)(@tanstack/router-core@1.171.39)(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/extensions@3.33.0(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/pm@3.33.0))(@types/node@24.19.2)(csstype@3.2.3)(esbuild@0.28.2)(eslint@9.39.5(jiti@2.7.0))(express@5.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(next@16.4.5(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(rollup@4.68.0)(typescript@5.9.3)(yaml@2.9.1)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      typeorm:
+        specifier: 0.3.31
+        version: 0.3.31(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@cod/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@cod/plugin-catalog-packs':
+        specifier: workspace:*
+        version: link:../catalog-packs
+      '@cod/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vite:
+        specifier: 7.3.8
+        version: 7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+
   plugins/geo:
     dependencies:
       '@cod/plugin-rate-limit':
@@ -1779,6 +1898,115 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+
+  plugins/inventory:
+    dependencies:
+      '@cod/plugin-carriers':
+        specifier: workspace:*
+        version: link:../carriers
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@cod/plugin-catalog-import':
+        specifier: workspace:*
+        version: link:../catalog-import
+      '@cod/plugin-catalog-packs':
+        specifier: workspace:*
+        version: link:../catalog-packs
+      '@cod/plugin-merchant-shell':
+        specifier: workspace:*
+        version: link:../merchant-shell
+      '@cod/plugin-order-intake':
+        specifier: workspace:*
+        version: link:../order-intake
+      '@cod/plugin-order-ops':
+        specifier: workspace:*
+        version: link:../order-ops
+      '@cod/plugin-platform-jobs':
+        specifier: workspace:*
+        version: link:../platform-jobs
+      '@cod/plugin-platform-outbox':
+        specifier: workspace:*
+        version: link:../platform-outbox
+      '@cod/plugin-platform-partitions':
+        specifier: workspace:*
+        version: link:../platform-partitions
+      '@cod/plugin-rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
+      '@cod/plugin-rbac':
+        specifier: workspace:*
+        version: link:../rbac
+      '@cod/plugin-returns':
+        specifier: workspace:*
+        version: link:../returns
+      '@cod/plugin-tenancy':
+        specifier: workspace:*
+        version: link:../tenancy
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
+      '@cod/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@lingui/react':
+        specifier: 5.9.5
+        version: 5.9.5(@lingui/babel-plugin-lingui-macro@5.9.5(typescript@5.9.3))(react@19.3.0)
+      '@nestjs/common':
+        specifier: 12.4.0
+        version: 12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@opentelemetry/api':
+        specifier: 1.9.1
+        version: 1.9.1
+      '@tanstack/react-query':
+        specifier: 5.107.1
+        version: 5.107.1(@types/react@19.3.0)(react@19.3.0)
+      '@tanstack/react-router':
+        specifier: 1.170.46
+        version: 1.170.46(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@vendure/common':
+        specifier: 3.8.1
+        version: 3.8.1
+      '@vendure/core':
+        specifier: 3.8.1
+        version: 3.8.1(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))(typescript@5.9.3)
+      '@vendure/dashboard':
+        specifier: 3.8.1
+        version: 3.8.1(patch_hash=dcfc5c3a175e414020afdbd785cb29b1c0666af1cfb201adce5d52d16ee9a34a)(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@sinclair/typebox@0.27.12)(@standard-schema/spec@1.1.0)(@tanstack/router-core@1.171.39)(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/extensions@3.33.0(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/pm@3.33.0))(@types/node@24.19.2)(csstype@3.2.3)(esbuild@0.28.2)(eslint@9.39.5(jiti@2.7.0))(express@5.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(next@16.4.5(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(rollup@4.68.0)(typescript@5.9.3)(yaml@2.9.1)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      typeorm:
+        specifier: 0.3.31
+        version: 0.3.31(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@cod/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@cod/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@vendure/testing':
+        specifier: 3.8.1
+        version: 3.8.1
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vite:
+        specifier: 7.3.8
+        version: 7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
       vitest:
         specifier: 5.1.0
         version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
@@ -1931,6 +2159,9 @@ importers:
 
   plugins/order-intake:
     dependencies:
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
       '@cod/plugin-offers':
         specifier: workspace:*
         version: link:../offers
@@ -1989,9 +2220,6 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@cod/plugin-catalog':
-        specifier: workspace:*
-        version: link:../catalog
       '@cod/plugin-delivery-pricing':
         specifier: workspace:*
         version: link:../delivery-pricing
@@ -2019,6 +2247,9 @@ importers:
 
   plugins/order-ops:
     dependencies:
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
       '@cod/plugin-catalog-import':
         specifier: workspace:*
         version: link:../catalog-import
@@ -2064,6 +2295,9 @@ importers:
       '@nestjs/common':
         specifier: 12.4.0
         version: 12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/core':
+        specifier: 12.4.0
+        version: 12.4.0(@nestjs/common@12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.4.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/graphql':
         specifier: 14.0.3
         version: 14.0.3(@nestjs/common@12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.4.0)(graphql@16.15.0)(reflect-metadata@0.2.2)(typescript@5.9.3)
@@ -2498,6 +2732,9 @@ importers:
       '@cod/plugin-rate-limit':
         specifier: workspace:*
         version: link:../rate-limit
+      '@cod/plugin-rbac':
+        specifier: workspace:*
+        version: link:../rbac
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy
@@ -2520,9 +2757,6 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@cod/plugin-rbac':
-        specifier: workspace:*
-        version: link:../rbac
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing
@@ -2535,6 +2769,91 @@ importers:
       graphql-tag:
         specifier: 2.12.7
         version: 2.12.7(graphql@16.15.0)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vite:
+        specifier: 7.3.8
+        version: 7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+
+  plugins/profit:
+    dependencies:
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@cod/plugin-finance':
+        specifier: workspace:*
+        version: link:../finance
+      '@cod/plugin-inventory':
+        specifier: workspace:*
+        version: link:../inventory
+      '@cod/plugin-merchant-shell':
+        specifier: workspace:*
+        version: link:../merchant-shell
+      '@cod/plugin-order-intake':
+        specifier: workspace:*
+        version: link:../order-intake
+      '@cod/plugin-order-ops':
+        specifier: workspace:*
+        version: link:../order-ops
+      '@cod/plugin-rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
+      '@cod/plugin-rbac':
+        specifier: workspace:*
+        version: link:../rbac
+      '@cod/plugin-returns':
+        specifier: workspace:*
+        version: link:../returns
+      '@cod/plugin-tenancy':
+        specifier: workspace:*
+        version: link:../tenancy
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
+      '@cod/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@lingui/react':
+        specifier: 5.9.5
+        version: 5.9.5(@lingui/babel-plugin-lingui-macro@5.9.5(typescript@5.9.3))(react@19.3.0)
+      '@nestjs/common':
+        specifier: 12.4.0
+        version: 12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@opentelemetry/api':
+        specifier: 1.9.1
+        version: 1.9.1
+      '@tanstack/react-query':
+        specifier: 5.107.1
+        version: 5.107.1(@types/react@19.3.0)(react@19.3.0)
+      '@tanstack/react-router':
+        specifier: 1.170.46
+        version: 1.170.46(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@vendure/core':
+        specifier: 3.8.1
+        version: 3.8.1(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))(typescript@5.9.3)
+      '@vendure/dashboard':
+        specifier: 3.8.1
+        version: 3.8.1(patch_hash=dcfc5c3a175e414020afdbd785cb29b1c0666af1cfb201adce5d52d16ee9a34a)(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@sinclair/typebox@0.27.12)(@standard-schema/spec@1.1.0)(@tanstack/router-core@1.171.39)(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/extensions@3.33.0(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/pm@3.33.0))(@types/node@24.19.2)(csstype@3.2.3)(esbuild@0.28.2)(eslint@9.39.5(jiti@2.7.0))(express@5.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(next@16.4.5(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(rollup@4.68.0)(typescript@5.9.3)(yaml@2.9.1)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+    devDependencies:
+      '@cod/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@cod/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -2614,9 +2933,6 @@ importers:
       '@nestjs/core':
         specifier: 12.4.0
         version: 12.4.0(@nestjs/common@12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@12.4.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      '@opentelemetry/api':
-        specifier: 1.9.1
-        version: 1.9.1
       '@tanstack/react-query':
         specifier: 5.107.1
         version: 5.107.1(@types/react@19.3.0)(react@19.3.0)
@@ -2690,6 +3006,9 @@ importers:
       '@cod/plugin-tenancy':
         specifier: workspace:*
         version: link:../tenancy
+      '@cod/plugin-tracking':
+        specifier: workspace:*
+        version: link:../tracking
       '@cod/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -2724,9 +3043,6 @@ importers:
       '@cod/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@cod/plugin-tracking':
-        specifier: workspace:*
-        version: link:../tracking
       '@cod/testing':
         specifier: workspace:*
         version: link:../../packages/testing
@@ -2739,6 +3055,79 @@ importers:
       '@vendure/testing':
         specifier: 3.8.1
         version: 3.8.1
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vite:
+        specifier: 7.3.8
+        version: 7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(@vitest/coverage-v8@5.1.0)(vite@7.3.8(@types/node@24.19.2)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))
+
+  plugins/simulator:
+    dependencies:
+      '@cod/plugin-finance':
+        specifier: workspace:*
+        version: link:../finance
+      '@cod/plugin-merchant-shell':
+        specifier: workspace:*
+        version: link:../merchant-shell
+      '@cod/plugin-rate-limit':
+        specifier: workspace:*
+        version: link:../rate-limit
+      '@cod/plugin-rbac':
+        specifier: workspace:*
+        version: link:../rbac
+      '@cod/plugin-tenancy':
+        specifier: workspace:*
+        version: link:../tenancy
+      '@cod/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      '@lingui/react':
+        specifier: 5.9.5
+        version: 5.9.5(@lingui/babel-plugin-lingui-macro@5.9.5(typescript@5.9.3))(react@19.3.0)
+      '@nestjs/common':
+        specifier: 12.4.0
+        version: 12.4.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@opentelemetry/api':
+        specifier: 1.9.1
+        version: 1.9.1
+      '@tanstack/react-query':
+        specifier: 5.107.1
+        version: 5.107.1(@types/react@19.3.0)(react@19.3.0)
+      '@vendure/core':
+        specifier: 3.8.1
+        version: 3.8.1(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))(typescript@5.9.3)
+      '@vendure/dashboard':
+        specifier: 3.8.1
+        version: 3.8.1(patch_hash=dcfc5c3a175e414020afdbd785cb29b1c0666af1cfb201adce5d52d16ee9a34a)(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@sinclair/typebox@0.27.12)(@standard-schema/spec@1.1.0)(@tanstack/router-core@1.171.39)(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/extensions@3.33.0(@tiptap/core@3.33.0(@tiptap/pm@3.33.0))(@tiptap/pm@3.33.0))(@types/node@24.19.2)(csstype@3.2.3)(esbuild@0.28.2)(eslint@9.39.5(jiti@2.7.0))(express@5.3.0)(jiti@2.7.0)(lightningcss@1.33.0)(next@16.4.5(@opentelemetry/api@1.9.1)(@types/node@24.19.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(rollup@4.68.0)(typescript@5.9.3)(yaml@2.9.1)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      typeorm:
+        specifier: 0.3.31
+        version: 0.3.31(ioredis@5.11.1)(pg@8.23.1)(sql.js@1.14.2)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@24.19.2)(typescript@5.9.3))
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@cod/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@cod/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      graphql-tag:
+        specifier: 2.12.7
+        version: 2.12.7(graphql@16.15.0)
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -4366,8 +4755,8 @@ packages:
   '@ioredis/commands@1.10.0':
     resolution: {integrity: sha512-UmeW7z4LfctwoQ5wkhVzgq8tXkreED2xZGpX+Bg+zA+WJFZCT6c062AfCK/Dfk81xZnnwdhJCUMkitihRaoC2Q==}
 
-  '@isaacs/nonrecursive-glob-match@1.1.0':
-    resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+  '@isaacs/nonrecursive-glob-match@1.1.15':
+    resolution: {integrity: sha512-k5L4bTNYePBv0vodIwXOLYyhJRHKI+V0imNgqVNZSAPf7m7Lsrt+4LwmiPAUAkFeNl/d5/V9c59S/IPSreedNg==}
 
   '@jest/schemas@29.6.3':
     resolution: {integrity: sha512-mo5j5X+jIZmJQveBKeS/clAueipV7KgiX1vMgCxam1RNYiqE1w62n0/tJJnHtjW8ZHcQco5gY85jA3mi0L+nSA==}
@@ -6899,8 +7288,8 @@ packages:
   brace-expansion@2.1.8:
     resolution: {integrity: sha512-BnlDzDYQoplTsZSvPi86CNzmbcb07X8ufR8fk1zivaiEJlXJkiq1MQyDCVmlWcsWbj6aWXqHnrwwevbrm/Saig==}
 
-  brace-expansion@5.0.12:
-    resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
+  brace-expansion@5.1.6:
+    resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
     engines: {node: 20 || >=22}
 
   braces@3.0.3:
@@ -7830,8 +8219,8 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  glob@14.0.6:
-    resolution: {integrity: sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==}
+  glob@14.0.9:
+    resolution: {integrity: sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw==}
     engines: {node: 18 || 20 || >=22}
 
   global-directory@4.0.1:
@@ -7905,7 +8294,7 @@ packages:
       '@fastify/websocket': ^10 || ^11
       crossws: ~0.3 || ~0.4
       graphql: ^15.10.1 || ^16 || ^17
-      ws: 8.23.0
+      ws: 8.23.4
     peerDependenciesMeta:
       '@fastify/websocket':
         optional: true
@@ -8284,8 +8673,8 @@ packages:
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  js-yaml@4.3.2:
-    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+  js-yaml@4.3.3:
+    resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
     hasBin: true
 
   jsesc@3.1.0:
@@ -8627,8 +9016,8 @@ packages:
     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
     engines: {node: '>=6'}
 
-  minimatch@11.0.10:
-    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+  minimatch@11.0.25:
+    resolution: {integrity: sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -9656,8 +10045,8 @@ packages:
     resolution: {integrity: sha512-ujeqbceABgwMZxEJnk2HDY2DlnUZ+9oEcb1KzTVfYHio0UE6dG71n60d8D2I4qNvleWrrXpmjpt7vZeF1LnMZQ==}
     engines: {node: '>=6'}
 
-  tar@8.0.2:
-    resolution: {integrity: sha512-1keL/dBVXwzliTinVjILeV/qZ2K3NNVFpg4JM1h3REOUJFamSLZmzVbCJXS6mF91//NwSaCbQ0gqmNwzE+ExCA==}
+  tar@8.1.9:
+    resolution: {integrity: sha512-Plyss5boVYRxjz6MJKWsEvXdCsIHqIheY/E/ZqbNIbsPhh0IBIvfumnSHzjeZT3tNV3k5+37+YR5sGoFi9ZIBg==}
     engines: {node: '>=22'}
 
   threads@1.7.0:
@@ -10161,8 +10550,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -11058,7 +11447,7 @@ snapshots:
       globals: 14.0.0
       ignore: 5.3.2
       import-fresh: 3.3.1
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       minimatch: 3.1.5
       strip-json-comments: 3.1.1
     transitivePeerDependencies:
@@ -11351,7 +11740,7 @@ snapshots:
 
   '@ioredis/commands@1.10.0': {}
 
-  '@isaacs/nonrecursive-glob-match@1.1.0': {}
+  '@isaacs/nonrecursive-glob-match@1.1.15': {}
 
   '@jest/schemas@29.6.3':
     dependencies:
@@ -11447,7 +11836,7 @@ snapshots:
       convert-source-map: 2.0.0
       date-fns: 3.6.0
       esbuild: 0.25.12
-      glob: 14.0.6
+      glob: 14.0.9
       micromatch: 4.0.8
       ms: 2.1.3
       normalize-path: 3.0.0
@@ -11586,12 +11975,12 @@ snapshots:
       es-toolkit: 1.53.1
       graphql: 16.15.0
       graphql-tag: 2.12.7(graphql@16.15.0)
-      graphql-ws: 6.3.0(graphql@16.15.0)(ws@8.23.0)
+      graphql-ws: 6.3.0(graphql@16.15.0)(ws@8.23.4)
       normalize-path: 3.0.0
       reflect-metadata: 0.2.2
       tinyglobby: 0.2.17
       tslib: 2.8.1
-      ws: 8.23.0
+      ws: 8.23.4
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -12369,7 +12758,7 @@ snapshots:
     dependencies:
       '@sentry/core': 11.12.0
       dotenv: 17.4.2
-      glob: 14.0.6
+      glob: 14.0.9
       magic-string: 1.4.5
       oxc-parser: 0.152.0
       sentry: 0.49.0
@@ -13401,7 +13790,7 @@ snapshots:
       '@typescript-eslint/types': 8.72.1
       '@typescript-eslint/visitor-keys': 8.72.1
       debug: 4.4.3
-      minimatch: 11.0.10
+      minimatch: 11.0.25
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@5.9.3)
@@ -13911,7 +14300,7 @@ snapshots:
 
   archiver-utils@2.1.0:
     dependencies:
-      glob: 14.0.6
+      glob: 14.0.9
       graceful-fs: 4.2.11
       lazystream: 1.0.1
       lodash.defaults: 4.2.0
@@ -13924,7 +14313,7 @@ snapshots:
 
   archiver-utils@3.0.4:
     dependencies:
-      glob: 14.0.6
+      glob: 14.0.9
       graceful-fs: 4.2.11
       lazystream: 1.0.1
       lodash.defaults: 4.2.0
@@ -14113,7 +14502,7 @@ snapshots:
     dependencies:
       balanced-match: 1.0.2
 
-  brace-expansion@5.0.12:
+  brace-expansion@5.1.6:
     dependencies:
       balanced-match: 4.0.4
 
@@ -14326,7 +14715,7 @@ snapshots:
   cosmiconfig@8.3.6(typescript@5.9.3):
     dependencies:
       import-fresh: 3.3.1
-      js-yaml: 4.3.2
+      js-yaml: 4.3.3
       parse-json: 5.2.0
       path-type: 4.0.0
     optionalDependencies:
@@ -14774,7 +15163,7 @@ snapshots:
       eslint: 9.39.5(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.9
       eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
-      eslint-plugin-import: 2.32.0(eslint-import-resolver-typescript@3.10.1)(eslint@9.39.5(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
       eslint-plugin-jsx-a11y: 6.10.2(eslint@9.39.5(jiti@2.7.0))
       eslint-plugin-react: 7.37.5(eslint@9.39.5(jiti@2.7.0))
       eslint-plugin-react-hooks: 7.1.1(eslint@9.39.5(jiti@2.7.0))
@@ -14811,7 +15200,7 @@ snapshots:
       tinyglobby: 0.2.17
       unrs-resolver: 1.13.0
     optionalDependencies:
-      eslint-plugin-import: 2.32.0(eslint-import-resolver-typescript@3.10.1)(eslint@9.39.5(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
@@ -14865,7 +15254,7 @@ snapshots:
       - eslint-import-resolver-webpack
       - supports-color
 
-  eslint-plugin-import@2.32.0(eslint-import-resolver-typescript@3.10.1)(eslint@9.39.5(jiti@2.7.0)):
+  eslint-plugin-import@2.32.0(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0)):
     dependencies:
       '@rtsao/scc': 1.1.0
       array-includes: 3.2.0
@@ -15279,9 +15668,9 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  glob@14.0.6:
+  glob@14.0.9:
     dependencies:
-      minimatch: 11.0.10
+      minimatch: 11.0.25
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -15346,11 +15735,11 @@ snapshots:
     optionalDependencies:
       '@types/express': 5.0.6
 
-  graphql-ws@6.3.0(graphql@16.15.0)(ws@8.23.0):
+  graphql-ws@6.3.0(graphql@16.15.0)(ws@8.23.4):
     dependencies:
       graphql: 16.15.0
     optionalDependencies:
-      ws: 8.23.0
+      ws: 8.23.4
 
   graphql@16.15.0: {}
 
@@ -15723,7 +16112,7 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  js-yaml@4.3.2:
+  js-yaml@4.3.3:
     dependencies:
       argparse: 2.0.1
 
@@ -16006,10 +16395,10 @@ snapshots:
 
   mimic-fn@2.1.0: {}
 
-  minimatch@11.0.10:
+  minimatch@11.0.25:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.0
-      brace-expansion: 5.0.12
+      '@isaacs/nonrecursive-glob-match': 1.1.15
+      brace-expansion: 5.1.6
 
   minimatch@3.1.5:
     dependencies:
@@ -16137,7 +16526,7 @@ snapshots:
       nopt: 10.0.1
       proc-log: 7.0.0
       semver: 7.8.6
-      tar: 8.0.2
+      tar: 8.1.9
       tinyglobby: 0.2.17
       undici: 8.12.4
       which: 7.0.0
@@ -17214,7 +17603,7 @@ snapshots:
       inherits: 2.0.4
       readable-stream: 3.6.2
 
-  tar@8.0.2:
+  tar@8.1.9:
     optional: true
 
   threads@1.7.0:
@@ -17390,7 +17779,7 @@ snapshots:
       debug: 4.4.3
       dedent: 1.7.2
       dotenv: 16.6.1
-      glob: 14.0.6
+      glob: 14.0.9
       reflect-metadata: 0.2.2
       sha.js: 2.4.12
       sql-highlight: 6.1.0
@@ -17712,7 +18101,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.0: {}
+  ws@8.23.4: {}
 
   xmlchars@2.2.0: {}
 

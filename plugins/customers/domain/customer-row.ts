@@ -26,6 +26,12 @@ export interface BuyerOrder {
   readonly createdAt: Date;
   readonly itemCount: number;
   readonly total: number;
+  readonly collected?: number;
+  readonly isPartlyAccepted?: true;
+}
+
+export interface PaidFoundParcel extends Pick<BuyerOrder, 'id' | 'storeId' | 'orderNumber'> {
+  readonly collected: number;
 }
 
 /** Which of a buyer's orders to page: newest first, optionally only `states`. */

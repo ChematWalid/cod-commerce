@@ -59,7 +59,7 @@ Goal: adding or changing a feature touches one place and stays easy. These rules
    - `tests/`.
 2. **Dependency direction.** `api` → `application` → `domain`. `infrastructure` implements ports (interfaces) declared in `domain`/`application`. A plugin never imports another plugin's internals; it uses `packages/shared` contracts (types, event names, queue names) or domain events.
 3. **Small, single-purpose units.** One reason to change per module; functions ≤ ~40 lines; files ≤ ~300 lines; early returns over nesting; no `utils`/`helpers` dumping grounds; no god services.
-4. **Names over comments.** Comments explain *why* (business rule, workaround), never *what*. Public functions and endpoints get TSDoc.
+4. **No comments (user, 2026-12-28).** Code is self-documenting, modular and readable; needing a comment means it is not clear yet, so rename, split or type it. Reasons go in the decisions log or an ADR, rules in tests named by behaviour, limits in issues. Allowed: one line of doc text on what a plugin offers other plugins (its public entry, `packages/shared`), and what a tool needs (a lint exception with its reason). Older code is cleaned after P6 (issue 774).
 5. **No magic values.** Constants live in `packages/shared` or the plugin's `domain/constants.ts`. Config is typed and schema-validated at boot, failing fast.
 6. **Strong types.** No `any` (use `unknown` + narrowing). DTOs and types are named and reusable, not inline shapes. Immutable updates by default.
 7. **Open for extension.** New carriers, payment methods, offer kinds, notification channels and spam rules are new adapters behind an existing port or registry, never a new branch in a shared `switch`.
@@ -87,7 +87,10 @@ Goal: adding or changing a feature touches one place and stays easy. These rules
 16. **Several frontends, one backend (user, 2026-11-08).** The website and the mobile apps for merchants and shoppers are clients of the same backend. Frontends hold no business rules; those live in plugins behind APIs (ADR 0017).
 17. **Look at the evidence (user, 2026-11-08).** Before merging, open every new or changed screenshot and check it by eye: visible branding, untranslated strings, RTL alignment, broken layout. A passing script is not enough; report what you saw.
 18. **Own branding is visible-surface work (user, 2026-11-08).** No third-party product name or logo on any screen a merchant or buyer sees, except a licence-required notice recorded in an ADR (currently the dashboard footer, ADR 0001 counsel question).
-19. **Security sweep before every merge (user, 2026-11-08).** Check open Dependabot alerts and GitGuardian/GitHub security notifications. Fix a real leaked secret or a new high/critical alert first, and alert the user.
+19. **Security sweep before every merge (user, 2026-11-08).** Check open Dependabot alerts and GitGuardian/GitHub security notifications. Fix a real leaked secret or a new high/critical alert first, and alert the user. Small security updates need no question (user, 2027-01-01): official npm versions that fix a reported security problem in a package we already use, without a new major version, with all tests passing. Tell the user about each one. New packages and major versions are still asked.
+20. **No taped solutions (user, 2026-12-28).** Fix the root cause where it belongs, never the symptom. Nothing is recognised by its display name, position or luck: use an id, a typed kind or a flag the database protects. No second copy of a fact, no delay hiding a race, no swallowed error, no loosened test, no manual step that leaves a status, stock or money wrong. Checklist: issue 773.
+21. **Shared behaviour is written once (user, 2027-01-01).** No duplicate code. Behaviour that several things share lives in one part with one job; each thing takes it on and adds only what is different, mostly by using the part, not by inheriting from a base class. Look for the shared part first (`packages/shared`, `@cod/plugin-merchant-shell/shell-api`); when a second plugin needs something that exists once, move it there and use it from both. What only looks alike today stays apart. A new copy is a review finding to fix before the merge. Copies from before this rule: issue 773.
+22. **One permission per job (user, 2026-12-28).** Every action is guarded on the server by the permission that fits it. When something clearly needs a new permission, add it; no service leans on a broad "god permission".
 
 ## 3b. Required skills and rules (user, 2026-11-29, ADR 0019)
 Applies to every session, lane, reviewer and fixer from P4 on.
@@ -97,7 +100,7 @@ Applies to every session, lane, reviewer and fixer from P4 on.
    - reuse before writing;
    - no speculative abstractions;
    - deletion beats addition.
-   Mark a known-limit shortcut in code as `shortcut: <limit>, <when to upgrade>`. Never cut tenant isolation, validation, security or accessibility.
+   File a known-limit shortcut as an issue and name it in the handoff, never as a code comment (user, 2026-12-28). Never cut tenant isolation, validation, security or accessibility.
 3. **Design:** all UI follows `DESIGN.md` (Shopify-inspired, our own branding) through theme tokens in data, never hard-coded values. UI must be mobile-first and RTL for Arabic, in the ADR 0005 languages (dashboard ar/en, storefront ar/fr/en). It has real loading, empty and error states and meets WCAG 2.2 AA. Until `DESIGN.md` lands, reuse the existing tokens, invent no new values, and note the gap in the handoff.
 4. **User rules stay in force next to the skills:**
    - one thing per unit (§3a.3);
@@ -111,7 +114,7 @@ Applies to every session, lane, reviewer and fixer from P4 on.
    - The user's rule decides when to split (two reasons to change, or over the size limits); ponytail decides how (no single-caller wrapper or layer).
    - The data-over-constants categories and theme tokens always live in data.
    - The user's test rules win.
-   - TSDoc stays on public functions and endpoints, one line where enough.
+   - Doc text stays only on what one plugin offers another, one line; no other comments (user, 2026-12-28).
    - Any new conflict between a skill and a user rule is escalated to the user; never pick a side.
 6. **Gates:**
    - run `/ponytail-review` on every PR;

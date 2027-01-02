@@ -1,7 +1,15 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { CUSTOMER_STATUS_GROUPS, type CodOrderState, exchangeCollectedSql, type TenantScope } from '@cod/shared';
+import {
+  collectedCashOf,
+  collectedCashSql,
+  CUSTOMER_STATUS_GROUPS,
+  type CodOrderState,
+  type TenantScope,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
+import { type OutcomeMarks, outcomeMarksOf } from '../domain/order-outcome';
+import { BUYER_PLACED, buyerPlacedSql, MADE_FOR_PARCEL } from './buyer-placed';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** A buyer's orders summed business-wide (D4701), grouped as `CUSTOMER_STATUS_GROUPS` says; the latest order's contact. */
@@ -11,7 +19,7 @@ export interface BuyerStats {
   readonly deliveredCount: number;
   readonly returnedCount: number;
   readonly canceledCount: number;
-  /** The cash collected on the delivered orders, whole DZD: an exchange counts for what its credit left to pay. */
+  /** The cash really collected on the buyer's orders, whole DZD (D6301). */
   readonly spent: number;
   readonly firstOrderAt: Date;
   readonly lastOrderAt: Date;
@@ -25,7 +33,7 @@ export interface BuyerStats {
 }
 
 /** One order of a buyer as the customer page lists it. */
-export interface BuyerOrderView {
+export interface BuyerOrderView extends OutcomeMarks {
   readonly id: string;
   readonly storeId: string;
   readonly orderNumber: string | null;
@@ -40,6 +48,10 @@ export interface BuyerOrderQuery {
   readonly offset: number;
   readonly limit: number;
   readonly states?: readonly CodOrderState[];
+}
+
+export interface PaidFoundParcel extends Pick<BuyerOrderView, 'id' | 'storeId' | 'orderNumber'> {
+  readonly collected: number;
 }
 
 /** One page of a buyer's orders and how many match. */
@@ -85,12 +97,13 @@ const GROUP_PARAMETERS = {
   cancelled: [...CUSTOMER_STATUS_GROUPS.cancelled],
 };
 
-const countIn = (group: keyof typeof GROUP_PARAMETERS): string =>
-  `COUNT(*) FILTER (WHERE o.status IN (:...${group}))::int`;
+const PLACED = buyerPlacedSql('o');
+const PLACED_ONLY = `FILTER (WHERE ${PLACED})`;
 
-/** The cash of a delivered order `o`: an exchange's follows its parcel, whatever staff made of its status (D5322). */
-const SPENT_SQL = `CASE WHEN o."exchangeCredit" IS NOT NULL THEN ${exchangeCollectedSql('o')}
-  WHEN o.status IN (:...delivered) THEN o.total ELSE 0 END`;
+const countIn = (group: keyof typeof GROUP_PARAMETERS): string =>
+  `COUNT(*) FILTER (WHERE ${PLACED} AND o.status IN (:...${group}))::int`;
+
+const BROUGHT_BACK_SQL = `${PLACED} AND o.status IN (:...returned) AND o."lostAt" IS NULL`;
 
 const orderViewOf = (row: CodOrderEntity): BuyerOrderView => ({
   id: row.id,
@@ -100,6 +113,7 @@ const orderViewOf = (row: CodOrderEntity): BuyerOrderView => ({
   createdAt: row.createdAt,
   itemCount: row.itemCount,
   total: row.total,
+  ...outcomeMarksOf(row),
 });
 
 /**
@@ -117,23 +131,23 @@ export class BuyerOrders {
   /** The buyer's counters across every store of the business; null when the phone has no order. */
   async statsOf(scope: TenantScope, phoneE164: string): Promise<BuyerStats | null> {
     const row = await tenantQuery(scope, this.orders, 'o')
-      .select('COUNT(*)::int', 'ordersCount')
+      .select(`COUNT(*) ${PLACED_ONLY}::int`, 'ordersCount')
       .addSelect(countIn('inProgress'), 'inProgressCount')
       .addSelect(countIn('delivered'), 'deliveredCount')
-      .addSelect(countIn('returned'), 'returnedCount')
+      .addSelect(`COUNT(*) FILTER (WHERE ${BROUGHT_BACK_SQL})::int`, 'returnedCount')
       .addSelect(countIn('cancelled'), 'canceledCount')
-      .addSelect(`SUM(${SPENT_SQL})::bigint`, 'spent')
-      .addSelect('MIN(o.createdAt)', 'firstOrderAt')
-      .addSelect('MAX(o.createdAt)', 'lastOrderAt')
-      .addSelect('MAX(o.statusSince) FILTER (WHERE o.status IN (:...returned))', 'lastReturnedAt')
-      .addSelect('array_agg(DISTINCT o.storeId ORDER BY o.storeId)', 'storeIds')
+      .addSelect(`SUM(${collectedCashSql('o')})::bigint`, 'spent')
+      .addSelect(`MIN(o.createdAt) ${PLACED_ONLY}`, 'firstOrderAt')
+      .addSelect(`MAX(o.createdAt) ${PLACED_ONLY}`, 'lastOrderAt')
+      .addSelect(`MAX(o.statusSince) FILTER (WHERE ${BROUGHT_BACK_SQL})`, 'lastReturnedAt')
+      .addSelect(`array_agg(DISTINCT o.storeId ORDER BY o.storeId) ${PLACED_ONLY}`, 'storeIds')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
       .setParameters(GROUP_PARAMETERS)
       .getRawOne<StatsRow>();
     if (row === undefined || row.ordersCount === 0) return null;
     const [latest] = await this.orders.find(scope, {
       select: { customerName: true, wilayaCode: true, communeOns: true },
-      where: { phoneE164 },
+      where: { ...BUYER_PLACED, phoneE164 },
       order: { createdAt: 'DESC', id: 'DESC' },
       take: 1,
     });
@@ -151,6 +165,7 @@ export class BuyerOrders {
   ): Promise<BuyerOrderPage> {
     if (storeIds.length === 0) return { items: [], total: 0 };
     const where = {
+      ...BUYER_PLACED,
       phoneE164,
       storeId: In([...storeIds]),
       ...(query.states === undefined ? {} : { status: In([...query.states]) }),
@@ -165,6 +180,12 @@ export class BuyerOrders {
           createdAt: true,
           itemCount: true,
           total: true,
+          exchangeCredit: true,
+          acceptedTotal: true,
+          returnedCash: true,
+          deliveredAt: true,
+          returnedAt: true,
+          lostAt: true,
         },
         where,
         order: { createdAt: 'DESC', id: 'DESC' },
@@ -174,6 +195,32 @@ export class BuyerOrders {
       this.orders.count(scope, where),
     ]);
     return { items: rows.map(orderViewOf), total };
+  }
+
+  /** The buyer's orders in `states` that were made for parcels found at a carrier, oldest first. */
+  async madeForParcelsOf(
+    scope: TenantScope,
+    storeIds: readonly string[],
+    phoneE164: string,
+    states: readonly CodOrderState[],
+  ): Promise<Pick<BuyerOrderView, 'storeId' | 'orderNumber'>[]> {
+    const rows = await this.orders.find(scope, {
+      select: { id: true, storeId: true, orderNumber: true },
+      where: { ...MADE_FOR_PARCEL, phoneE164, storeId: In([...storeIds]), status: In([...states]) },
+      order: { id: 'ASC' },
+    });
+    return rows.map(({ storeId, orderNumber }) => ({ storeId: String(storeId), orderNumber }));
+  }
+
+  /** The buyer's orders made for found parcels that brought in cash, across every store of the business, oldest first. */
+  async paidForParcelsOf(scope: TenantScope, phoneE164: string): Promise<PaidFoundParcel[]> {
+    const rows = await this.orders.find(scope, { where: { ...MADE_FOR_PARCEL, phoneE164 }, order: { id: 'ASC' } });
+    return rows
+      .map((row) => ({
+        ...{ id: row.id, storeId: String(row.storeId), orderNumber: row.orderNumber },
+        collected: collectedCashOf(row),
+      }))
+      .filter(({ collected }) => collected > 0);
   }
 
   /**
@@ -194,6 +241,7 @@ export class BuyerOrders {
       .addSelect('o.wilayaCode', 'wilayaCode')
       .addSelect('o.communeOns', 'communeOns')
       .andWhere('o.phoneE164 IN (:...phones)', { phones: [...phones] })
+      .andWhere(PLACED)
       .andWhere('o.storeId IN (:...storeIds)', { storeIds: [...storeIds] })
       .orderBy('o.phoneE164')
       .addOrderBy('o.createdAt', 'DESC')
@@ -211,6 +259,7 @@ export class BuyerOrders {
       .addSelect('COUNT(*)::int', 'count')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
       .andWhere('o.storeId IN (:...storeIds)', { storeIds: [...storeIds] })
+      .andWhere(PLACED)
       .groupBy('o.wilayaCode')
       .addGroupBy('o.communeOns')
       .addGroupBy('o.deliveryType')

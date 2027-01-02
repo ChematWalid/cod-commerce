@@ -19,12 +19,13 @@ function sourceOf(batches: DueJob[][]) {
   const marked: string[] = [];
   const source: ReconcileSource = {
     name: 'test',
+    queues: ['order-effects'],
     findDue: () => Promise.resolve(batches.shift() ?? []),
     markEnqueued: (jobs) => {
       marked.push(...jobs.map((job) => job.data.jobId));
       return Promise.resolve();
     },
-    markExhausted: () => Promise.resolve(),
+    markExhausted: () => Promise.resolve(true),
   };
   return { source, marked };
 }
@@ -87,6 +88,7 @@ describe('JobReconciler', () => {
     const marked: string[] = [];
     const source: ReconcileSource = {
       name: 'test',
+      queues: ['order-effects'],
       findDue: (_now, limit, after) => {
         const start = after === undefined ? 0 : all.indexOf(after) + 1;
         return Promise.resolve(all.slice(start, start + limit));
@@ -95,7 +97,7 @@ describe('JobReconciler', () => {
         marked.push(...jobs.map((job) => job.data.jobId));
         return Promise.resolve();
       },
-      markExhausted: () => Promise.resolve(),
+      markExhausted: () => Promise.resolve(true),
     };
     const { reconciler, added } = reconcilerOf((id) => (id === 'lost' ? 'missing' : 'live'));
     reconciler.registerSource(source);
@@ -114,9 +116,10 @@ describe('JobReconciler', () => {
     const { source: second, marked } = sourceOf([[jobOf('ok')]]);
     const broken: ReconcileSource = {
       name: 'broken',
+      queues: ['order-effects'],
       findDue: () => Promise.resolve([jobOf('x')]),
       markEnqueued: () => Promise.reject(new Error('secret=hunter2')),
-      markExhausted: () => Promise.resolve(),
+      markExhausted: () => Promise.resolve(true),
     };
     const { reconciler, errors } = reconcilerOf(() => 'missing');
     reconciler.registerSource(broken);

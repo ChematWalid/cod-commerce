@@ -3,6 +3,7 @@ import type { Attribution, StoreId, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { MoreThanOrEqual } from 'typeorm';
 import type { OperationContext } from '../domain/ports/operation-context.port';
+import { BUYER_PLACED } from './buyer-placed';
 import { CodOrderEntity } from './cod-order.entity';
 import { toRequestContext } from './request-context';
 
@@ -18,6 +19,7 @@ export interface OrderSample {
   readonly attribution: Attribution | null;
   readonly formMs: number | null;
   readonly status: string;
+  readonly lostAt: Date | null;
 }
 
 /** Which of a store's orders to read: the newest `limit` created at or after `since`. */
@@ -52,8 +54,9 @@ export class OrderSamples {
         attribution: true,
         formMs: true,
         status: true,
+        lostAt: true,
       },
-      where: { storeId, createdAt: MoreThanOrEqual(query.since) },
+      where: { ...BUYER_PLACED, storeId, createdAt: MoreThanOrEqual(query.since) },
       order: { createdAt: 'DESC' },
       take: query.limit,
     });

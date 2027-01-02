@@ -22,6 +22,9 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.restore-lines-cancelled',
   'order-ops.restore-offer-limit',
   'order-ops.cancel-fulfilment-first',
+  'order-ops.parcel-in-doubt',
+  'order-ops.parcel-answer-forbidden',
+  'order-ops.parcel-answer-outdated',
   'order-ops.pre-confirm-check-failed',
   'order-ops.device-missing',
   'order-ops.order-not-pending',
@@ -32,9 +35,14 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.nothing-to-edit',
   'order-ops.manual-discount-exceeds-goods',
   'order-ops.discount-permission-required',
+  'order-ops.edit-permission-required',
   'order-ops.client-history-refused',
   'order-ops.order-out-of-stock',
+  'order-ops.pack-refused',
+  'order-ops.too-many-units',
+  'order-ops.too-many-products',
   'order-ops.delivery-unavailable',
+  'order-ops.edit-delivery-unpriced',
   'order-ops.order-changed',
   'order-ops.store-unavailable',
   'order-ops.idempotency-key-required',
@@ -48,11 +56,13 @@ export const SHOWN_ERROR_CODES = [
   'order-ops.order-merge-restore-refused',
   'order-ops.order-merge-too-large',
   'order-ops.exchange-restore-refused',
+  'order-ops.found-parcel-restore-refused',
   // A bulk change's order that failed for a fault of the server.
   'order-ops.bulk-internal',
   // What an export can refuse with.
   'order-ops.export-too-many-rows',
   'order-ops.list-store-refused',
+  'order-ops.list-stock-refused',
 ] as const;
 
 /** A pre-confirm check refused the confirm; the server's sentence says why. */
@@ -78,7 +88,9 @@ export function codeOf(error: unknown): string | undefined {
 /** The catalogue id of a failed call: the code's own sentence, forbidden, or a generic one. */
 export function errorMessageIdOf(error: unknown): string {
   const code = codeOf(error);
+  const returnsMessageId = code === undefined ? undefined : RETURN_CODE_MESSAGE_IDS[code];
+  if (returnsMessageId !== undefined) return returnsMessageId;
   if (code === FORBIDDEN_CODE || (isRecord(error) && error['status'] === FORBIDDEN_STATUS)) return FORBIDDEN_MESSAGE_ID;
   if (code === undefined) return GENERIC_ERROR_MESSAGE_ID;
-  return SHOWN.has(code) ? code : (RETURN_CODE_MESSAGE_IDS[code] ?? GENERIC_ERROR_MESSAGE_ID);
+  return SHOWN.has(code) ? code : GENERIC_ERROR_MESSAGE_ID;
 }

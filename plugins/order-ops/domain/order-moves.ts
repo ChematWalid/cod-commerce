@@ -1,4 +1,5 @@
 import { COD_ORDER_STATES, type CodOrderState, type OrderActorKind, type OutboxTopic } from '@cod/shared';
+import type { FulfilmentOrigin } from './ports/fulfilment-places.port';
 
 /**
  * Who moves an order and what the move carries beyond its states (D4100): set by an order-ops use case around the
@@ -17,6 +18,8 @@ export interface OrderOpsAction {
     /** The signals' reason group (`none` when no reason), set by the staff cancel that knows the reason's name. */
     readonly reasonGroup?: string;
   };
+  readonly reopensEnded?: true;
+  readonly origin?: FulfilmentOrigin;
   /** The callback time a `→ Scheduled` move records; absent records none. */
   readonly scheduledAt?: Date | null;
 }

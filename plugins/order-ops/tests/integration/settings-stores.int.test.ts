@@ -131,6 +131,7 @@ describe('order-ops settings stores', () => {
     expect(await settings().get(BUSINESS_A)).toEqual({
       requireCancelReason: true,
       useLabelStatuses: false,
+      carrierSilenceDays: null,
       suggestedSeededAt: seededAt,
     });
     expect(await settings().get(BUSINESS_B)).toEqual(DEFAULT_ORDER_SETTINGS);

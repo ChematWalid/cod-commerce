@@ -36,7 +36,7 @@ export function accountsWorld({ experimental = false, prices = false, manualStat
   });
   const registry = new CarrierAdapterRegistry(CARRIER_CATALOGUE);
   registry.register(adapter);
-  const state = { inTransaction: false, inUse: false, onTheWay: 0, isOpen: true, lastId: 100, clock: 0 };
+  const state = { inTransaction: false, inUse: false, inDoubt: 0, onTheWay: 0, isOpen: true, lastId: 100, clock: 0 };
   /** What another request commits just before the credentials' keys, or their values, are read. */
   const race = { beforeStates: () => Promise.resolve(), beforeReveal: () => Promise.resolve() };
   /** The keys asked for by each read of values, and the ones that can no longer be decrypted. */
@@ -139,6 +139,7 @@ export function accountsWorld({ experimental = false, prices = false, manualStat
     members: { list: () => Promise.resolve([{ id: '7', name: 'Nadia Saidi', active: true }]) },
     usage: {
       isInUse: () => Promise.resolve(state.inUse),
+      parcelsAwaitingAnswer: () => Promise.resolve(state.inDoubt),
       parcelsOnTheWay: () => Promise.resolve(state.onTheWay),
     },
     storeDefaults: {

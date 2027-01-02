@@ -11,6 +11,7 @@ import { MediaResolver } from './api/media.resolver';
 import { MediaThrottle } from './api/media-throttle';
 import { ProductActions } from './api/product-actions';
 import { ProductReadUseCases, ProductWriteUseCases } from './api/product-use-cases';
+import { PackOptionsController } from './api/pack-options.controller';
 import { ProductReadController } from './api/product-read.controller';
 import { ProductsController } from './api/products.controller';
 import { ProductsResolver } from './api/products.resolver';
@@ -25,11 +26,12 @@ import { TagsController } from './api/tags.controller';
 import { TaxonomyActions } from './api/taxonomy-actions';
 import { TaxonomyResolver } from './api/taxonomy.resolver';
 import { CatalogReadService } from './application/catalog-read.service';
+import { PackChoicesService } from './application/pack-choices.service';
 import { DemoCatalogSeedService } from './application/demo-catalog-seed.service';
 import {
   COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR,
   ORDER_MANAGER_CHECK_REGISTRAR,
-  SOLD_OUT_SOURCE_REGISTRAR,
+  STOCK_GUARD_REGISTRAR,
 } from './application/tokens';
 import {
   CatalogCommandReads,
@@ -42,10 +44,20 @@ import { CatalogProductQueries } from './infrastructure/catalog-product-queries'
 import { CATALOG_ENTITIES } from './infrastructure/catalog-entities';
 import { configureCatalogCustomFields } from './infrastructure/custom-fields';
 import { PRODUCT_PROVIDERS } from './infrastructure/product.providers';
+import { configureUncountedNewVariants } from './infrastructure/uncounted-new-variants';
 import { VendureProductFactsQuery } from './infrastructure/vendure-product-facts.query';
+import { ProductNamesReader } from './infrastructure/product-names.reader';
+import { StoreProductsReader } from './infrastructure/store-products.reader';
 import { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 import { ProductParcelFactsReader } from './infrastructure/product-parcel-facts.reader';
-import { CatalogStoreContexts } from './infrastructure/store-context';
+import { PackOptionsReader } from './infrastructure/pack-options.reader';
+import { PacksHoldingReader } from './infrastructure/packs-holding.reader';
+import { CatalogSellPastStock } from './infrastructure/catalog-sell-past-stock';
+import { CatalogStockVariants } from './infrastructure/catalog-stock-variants';
+import { CatalogPackUpkeep } from './infrastructure/catalog-pack-upkeep';
+import { CatalogOrderability } from './infrastructure/catalog-orderability';
+import { CatalogProductNews } from './infrastructure/catalog-product-news';
+import { CatalogStoreContexts, CatalogUpkeepContexts } from './infrastructure/store-context';
 
 /** Every REST controller; the product read controller first, its `slug-availability` route before `:id` (D2103). */
 export const CATALOG_REST_CONTROLLERS = [
@@ -56,6 +68,7 @@ export const CATALOG_REST_CONTROLLERS = [
   HighlightsController,
   MediaController,
   SoldOutController,
+  PackOptionsController,
 ];
 
 /**
@@ -68,7 +81,7 @@ export const CATALOG_REST_CONTROLLERS = [
   // go out through the outbox in the write transaction (D2127); `RateLimitPlugin` serves the upload limiter (D2138).
   imports: [PluginCommonModule, TenancyPlugin, PlatformOutboxPlugin, RateLimitPlugin],
   entities: CATALOG_ENTITIES,
-  configuration: configureCatalogCustomFields,
+  configuration: (config) => configureUncountedNewVariants(configureCatalogCustomFields(config)),
   providers: [
     ...PRODUCT_PROVIDERS,
     ProductWriteUseCases,
@@ -86,25 +99,45 @@ export const CATALOG_REST_CONTROLLERS = [
     CatalogCommandReads,
     CatalogPackEntries,
     CatalogStoreContexts,
+    CatalogUpkeepContexts,
+    CatalogPackUpkeep,
     CatalogProductCommands,
+    ProductNamesReader,
+    StoreProductsReader,
     ProductOrderManagersReader,
     ProductParcelFactsReader,
+    CatalogSellPastStock,
+    CatalogStockVariants,
+    PackOptionsReader,
+    PacksHoldingReader,
+    CatalogOrderability,
+    CatalogProductNews,
   ],
-  // The read facades of later sessions (D2104, D2109), the registrar team's order-manager check joins (D2114) and the
-  // registrar P6.S1's sold-out source joins (D2107); collection rules read product facts through the batched reader
+  // The read facades of later sessions (D2104, D2109), the registrar team's order-manager check joins (D2114);
+  // collection rules read product facts through the batched reader
   // (P2.S3, D2308) and register their membership source (D2309); other plugins inject them from their infrastructure.
   // The demo seed of the server app gets its products through `DemoCatalogSeedService` (D2129). Packs and imports
   // write through the explicit-scope facade `CatalogProductCommands` (D2201).
   exports: [
     CatalogProductQueries,
+    ProductNamesReader,
+    StoreProductsReader,
     ProductOrderManagersReader,
     ProductParcelFactsReader,
     CatalogProductFactsReader,
     CatalogProductCommands,
+    CatalogSellPastStock,
+    CatalogStockVariants,
+    PackOptionsReader,
+    PackChoicesService,
+    PacksHoldingReader,
+    CatalogPackUpkeep,
+    CatalogOrderability,
+    CatalogProductNews,
     CatalogReadService,
     DemoCatalogSeedService,
     ORDER_MANAGER_CHECK_REGISTRAR,
-    SOLD_OUT_SOURCE_REGISTRAR,
+    STOCK_GUARD_REGISTRAR,
     COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR,
   ],
   adminApiExtensions: {

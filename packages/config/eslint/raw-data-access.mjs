@@ -68,10 +68,14 @@ export const RAW_DATA_ACCESS_FILES = [
   // first (P2.S1 Task 13, D2128, D2132).
   '**/plugins/catalog/infrastructure/vendure-asset-reads.ts',
   // The batched, read-only product facts of collection rules: Vendure's product, variant, price and option tables, which
-  // hold no tenant column, always joined to the caller's channel after the reader checked it is the store's; product
-  // ids are parsed first. Vendure's services read one product at a time (N+1) and have no keyset page or option list
-  // (P2.S3, D2308).
+  // hold no tenant column, joined to the caller's channel after the reader checked it is the store's; only the names
+  // are read over the channels of every store of the scope's business, deleted products too, so that past profit keeps
+  // its names (P6.S4). Product ids are parsed first. Vendure's services read one product at a time (N+1) and have no
+  // keyset page or option list (P2.S3, D2308).
   '**/plugins/catalog/infrastructure/vendure-product-facts.query.ts',
+  // One read of Vendure's product, variant, stock level and global settings rows with the scope's own settings row, always
+  // joined to the caller's channel: whether products are sold out, and the ids of their empty variants (D6106).
+  '**/plugins/catalog/infrastructure/vendure-sale-states.query.ts',
   // Runs only the transaction advisory lock that serialises the membership writers of one store (P2.S3, D2334).
   '**/plugins/collections-rules/infrastructure/pg-collections-lock.ts',
   // Runs only the transaction advisory locks that order the storefront projection's writers (post-P3 audit, #362).
@@ -124,6 +128,17 @@ export const RAW_DATA_ACCESS_FILES = [
   'apps/server/src/scripts/backfill-order-search-text.ts',
   // Runs only the transaction advisory lock that serialises the rule writers of one store (P4.S6, D4610 f).
   '**/plugins/spam/infrastructure/pg-spam-rules-lock.ts',
+  // Runs only the transaction advisory lock that serialises who adds product studies to one business (P6.S5, D6506).
+  '**/plugins/simulator/infrastructure/pg-studies-lock.ts',
+  // Runs only the transaction advisory lock that serialises the charges of one carrier account (P6.S3, D6315).
+  '**/plugins/finance/infrastructure/charges/pg-carrier-lock.ts',
+  // Reads bound to the scope's business, in one read-only snapshot, of what the owners of the tables export: amounts
+  // grouped by line and day, per product, wilaya or ad, counts of orders and of missing units, and what changed a range after it ended. Sums,
+  // counts, days, ids and cost categories only (P6.S4, D6401, D6402, D6403, D6438).
+  '**/plugins/profit/infrastructure/profit.repository.ts',
+  // Runs only the transaction advisory lock that counts one business's profit reads at once, and the time limit of
+  // their statements; it reads no table (P6.S4, D6452).
+  '**/plugins/profit/infrastructure/profit-runs.ts',
   // Runs only the transaction advisory lock that serialises one business's picks and rule writes (P4.S4, D4410).
   '**/plugins/distribution/infrastructure/pg-distribution-lock.ts',
   // Raw statements bound to the scope's business: the `assignment_settings` upserts `ON CONFLICT ("businessId") DO
@@ -139,6 +154,51 @@ export const RAW_DATA_ACCESS_FILES = [
   '**/plugins/catalog-packs/infrastructure/pg-pack-lock.ts',
   // Runs only the intake's transaction advisory locks on the quote hash and the buyer phone (P3.S4, D3405).
   '**/plugins/order-intake/infrastructure/tenant-intake-transaction.adapter.ts',
+  // The advisory queue of one variant's stock, that variant read under it, and its `stock_level` row at zero when the
+  // start of counting finds none (D6102); all in the caller's transaction.
+  '**/plugins/order-intake/infrastructure/vendure/stock-row-locks.ts',
+  // Vendure's stock ledger rows of order lines the caller already reached: ids and unit sums only.
+  '**/plugins/order-intake/infrastructure/vendure/held-units.ts',
+  // Vendure's variant and stock level rows of variants found in the caller's store or item table first, and what the
+  // unfinished orders of the scope's business hold of one, when its count begins (D6169).
+  '**/plugins/inventory/infrastructure/vendure-shelf.ts',
+  // One read, for variants being counted or shown on a stock page: their units in a `Pending` fulfilment. The order's row
+  // is joined on the scope's business and stores, its parcel, account and origin on that order (D6104, D6145, 6d-1).
+  '**/plugins/inventory/infrastructure/open-shipments.query.ts',
+  // One read, for the variant being counted: its units in confirmed parcels awaiting pickup, from the scope's business and
+  // store; location ids and units only (6d-1).
+  '**/plugins/inventory/infrastructure/awaiting-pickup.query.ts',
+  // In the sale's own transaction, from Vendure's stock ledger rows just written: one insert whose business and store
+  // come from the order's own row, never from the caller, and one read of that order's rows (D6102).
+  '**/plugins/inventory/infrastructure/sale.recorder.ts',
+  // In the transaction of Vendure's own stock movement: what the variants it moved have left, with the business and store
+  // of their one `inventory_item` row, never the caller's (D6106).
+  '**/plugins/inventory/infrastructure/sold-out.watcher.ts',
+  // Asks the caller's context which transaction it is in, to count a transaction once; it reads no table (D6169).
+  '**/plugins/inventory/infrastructure/sold-out.signals.ts',
+  // One statement bound to the scope's business, so that every total is of the same moment: `inventory_item`,
+  // `goods_move`, `goods_out`, `goods_back`, `return_record` and `cod_order`, with Vendure's stock level, variant and
+  // fulfilment rows they reference; counts and prices only (D6112).
+  '**/plugins/inventory/infrastructure/inventory-totals.reader.ts',
+  // Bound to the scope's business and stores: what was sold or lost on the shelf without a buy price, and, for a variant
+  // whose stock is locked, that price on the `goods_move`, `goods_out` and `inventory_movement` rows without one (D6435).
+  '**/plugins/inventory/infrastructure/missing-costs.repository.ts',
+  // The same for packaging, its row locked: `packaging_use` and `inventory_movement` rows without a buy price (D6446).
+  '**/plugins/inventory/infrastructure/packaging/packaging-costs.repository.ts',
+  // One read bound to the scope's business, of the orders asked for: the units their lost parcels held, from `goods_move`,
+  // `goods_out`, `goods_back`, `return_record` and `parcel`; ids, units and prices only (D6439).
+  '**/plugins/inventory/infrastructure/order-costs.reader.ts',
+  // One read bound to the scope's business and store: which counted variants of `inventory_item` have units at another
+  // location, from `inventory_elsewhere` and Vendure's stock level; ids and SKUs only (D6211).
+  '**/plugins/inventory/infrastructure/locations/units-away.query.ts',
+  // Platform gauge: one count across businesses of counted variants whose resting location is below 0; no ids.
+  '**/plugins/inventory/infrastructure/locations/short-places.query.ts',
+  // The nightly hold check, one store per statement across businesses: Vendure's stock levels, order lines and stock
+  // ledger of the open orders of its counted variants; ids and unit sums only, and it writes nothing (D6169).
+  '**/plugins/inventory/infrastructure/hold-check/hold-figures.reader.ts',
+  // One statement bound to the scope's business: its open orders, with Vendure's order lines, variants, stock levels and
+  // stock ledger rows they reference; ids, unit sums and yes or no only (D6118).
+  '**/plugins/order-intake/infrastructure/order-stock.reader.ts',
   // One raw statement bound to the scope's business and store: the `order_counter` upsert `ON CONFLICT ("businessId",
   // "storeId", "status") DO UPDATE`, so a store's first concurrent orders never abort on a unique violation (D3432).
   '**/plugins/order-intake/infrastructure/pg-order-counter.ts',
@@ -156,6 +216,9 @@ export const RAW_DATA_ACCESS_FILES = [
   // The nightly consistency check reads `cod_order` joined to Vendure's `order` across businesses: ids, `businessId`
   // and the two state words only, never a name or phone; it writes nothing (P4.S1 Task 12, ADR 0009 Consequences).
   '**/plugins/order-ops/infrastructure/consistency-check.reader.ts',
+  // The same nightly check, across businesses: the open orders whose Vendure lines hold other units than their packs'
+  // recorded products; it answers ids only and writes nothing (P6.S7, D6728).
+  '**/plugins/order-ops/infrastructure/pack-units.reader.ts',
   // One raw statement bound to the scope's business: the `cod_customer` row lock, an upsert `ON CONFLICT ("businessId",
   // "phoneE164") DO UPDATE` that makes the phone's row exist and locks it, so recounts of one buyer take turns (D4700).
   '**/plugins/customers/infrastructure/pg-customer-store.ts',
@@ -164,7 +227,7 @@ export const RAW_DATA_ACCESS_FILES = [
   // transaction on a unique violation; reads and the fill go through TenantRepository (P4.S3, D4300).
   '**/plugins/order-ops/infrastructure/dashboard-order-request.repository.ts',
   // Vendure's own `order`, `stock_movement` and `payment` rows of one order an action already reached, on that order's
-  // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's allocated
+  // store channel in the caller's transaction: the order-row lock every move and edit takes first, a line's sold
   // units, the COD payment's amount after an edit (P4.S3, D4302), a fulfilment's tracking code (P5.S1), and
   // its state set back to Shipped so that an order marked delivered by hand can follow its parcel (#636).
   '**/plugins/order-ops/infrastructure/vendure/vendure-order-rows.ts',
@@ -176,7 +239,8 @@ export const RAW_DATA_ACCESS_FILES = [
   // after runs in that business's scope (P5.S1, M8).
   '**/plugins/carriers/infrastructure/carrier-account-directory.ts',
   // Reads `parcel` across businesses for the job reconciler (ids, `businessId`, the call count and times; no buyer value,
-  // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2).
+  // number or reference); every write after it goes through TenantRepository in that business's scope (P5.S1, B2). The
+  // gauges also read the order's and the store's status.
   '**/plugins/carriers/infrastructure/dispatch.scan.ts',
   // Reads `parcel_action` rows across businesses for the job reconciler, one row per open job (its id, `businessId`, the
   // kind, the run count and times), and for the purge of finished ones (id, `businessId`); every write after it goes
@@ -186,6 +250,11 @@ export const RAW_DATA_ACCESS_FILES = [
   // status, time; never the orders); every write after it goes through TenantRepository in that business's scope
   // (P5.S2, D5217).
   '**/plugins/tracking/infrastructure/labels/label-job.scan.ts',
+  // Reads `expense` across businesses for the daily task that books what falls due, by the partial index `expense_due`:
+  // ids and the schedule only; every write after it runs in that business's scope (P6.S4, D6413).
+  '**/plugins/finance/infrastructure/costs/due-expense.scan.ts',
+  // Vendure's variant-channel row, which holds no tenant column: whether one variant is on the caller's channel (D6103).
+  '**/plugins/tenancy/infrastructure/platform-stock-strategy.ts',
 ];
 
 export const RAW_DATA_ACCESS_MESSAGE =

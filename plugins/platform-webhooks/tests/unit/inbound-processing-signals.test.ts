@@ -15,7 +15,7 @@ const LAST_TRY = { attempts: 10, retries: 9 };
 
 const ended = vi.fn();
 const handle = vi.fn<InboundWebhookHandler['process']>();
-const finish = vi.fn(() => Promise.resolve());
+const finish = vi.fn(() => Promise.resolve(true));
 
 function build(status: InboundStatus = 'received') {
   const row = { id: '1', receivedAt: RECEIVED_AT, provider: 'demo', status, payload: Buffer.from('{}') };
@@ -45,7 +45,7 @@ function build(status: InboundStatus = 'received') {
 beforeEach(() => {
   ended.mockReset();
   handle.mockReset();
-  finish.mockReset().mockResolvedValue(undefined);
+  finish.mockReset().mockResolvedValue(true);
 });
 
 describe('what a run of a stored webhook counts as (issue 557)', () => {
@@ -83,6 +83,18 @@ describe('what a run of a stored webhook counts as (issue 557)', () => {
     expect(ended.mock.calls).toEqual([['demo', 'failed', WAITED_MS]]);
   });
 
+  it('counts no failure of a webhook that ended meanwhile', async () => {
+    // Arrange
+    handle.mockRejectedValue(new Error('boom'));
+    finish.mockResolvedValue(false);
+
+    // Act
+    await build().processor.run(DATA, LAST_TRY);
+
+    // Assert
+    expect(ended).not.toHaveBeenCalled();
+  });
+
   it('leaves a failure it could not record to the reconciler, which counts it', async () => {
     // Arrange
     handle.mockRejectedValue(new Error('boom'));
@@ -104,8 +116,7 @@ describe('what a run of a stored webhook counts as (issue 557)', () => {
     expect(ended).not.toHaveBeenCalled();
   });
 
-  it('counts a webhook the reconciler gave up on as failed', async () => {
-    // Arrange
+  describe('once the reconciler gives up on it', () => {
     const job: DueInboundJob = {
       queue: 'inbound-webhooks',
       provider: 'demo',
@@ -113,11 +124,28 @@ describe('what a run of a stored webhook counts as (issue 557)', () => {
       attempts: 10,
       stuckSince: RECEIVED_AT,
     };
+    const giveUp = () => build().source.markExhausted(job, new Date(NOW));
 
-    // Act
-    await build().source.markExhausted([job], new Date(NOW));
+    it('counts it as failed', async () => {
+      // Act
+      const given = await giveUp();
 
-    // Assert
-    expect(ended.mock.calls).toEqual([['demo', 'failed', WAITED_MS]]);
+      // Assert
+      expect(given).toBe(true);
+      expect(ended.mock.calls).toEqual([['demo', 'failed', WAITED_MS]]);
+    });
+
+    it('counts nothing when it was over already or could not be ended', async () => {
+      // Arrange
+      finish.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('database down'));
+
+      // Act
+      const given = await giveUp();
+
+      // Assert
+      expect(given).toBe(false);
+      await expect(giveUp()).rejects.toThrow('database down');
+      expect(ended).not.toHaveBeenCalled();
+    });
   });
 });

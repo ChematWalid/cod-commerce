@@ -38,6 +38,8 @@ export const OUTBOX_CONSUMER_NAME_MAX_LENGTH = 40;
 /** A consumer name is kebab-case: lower-case words joined by single dashes. */
 export const OUTBOX_CONSUMER_NAME_FORMAT = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
+export const UNKNOWN_CONSUMER = 'unknown';
+
 /** The longest `dedupeKey` the column holds. */
 export const OUTBOX_DEDUPE_KEY_MAX_LENGTH = 200;
 
@@ -59,11 +61,17 @@ const RETENTION_DAYS = 7;
 /** The sweeper and the reconciler look no further back than the retention window (D107). */
 export const OUTBOX_SWEEP_WINDOW_MS = RETENTION_DAYS * DAY_MS;
 
+export const OUTBOX_RETRY_WINDOW_MS = OUTBOX_SWEEP_WINDOW_MS - DAY_MS;
+
 /** Rows the sweeper takes per transaction. */
 export const OUTBOX_SWEEP_BATCH_SIZE = 500;
 
 /** How long one sweeper run keeps taking batches. */
 export const OUTBOX_SWEEP_BUDGET_MS = 40_000;
+
+export const REMOVED_CONSUMER_QUIET_MS = 2 * DAY_MS;
+export const REMOVED_CONSUMER_BUDGET_MS = 10_000;
+export const REMOVED_CONSUMER_ERROR = 'consumer unknown';
 
 /** The sweeper's scheduled task. */
 export const OUTBOX_SWEEPER_TASK_ID = 'outbox-sweeper';

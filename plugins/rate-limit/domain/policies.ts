@@ -11,10 +11,16 @@ import {
   CATALOG_SCRAPE_ACTOR_CAPACITY,
   CATALOG_SCRAPE_BUSINESS_CAPACITY,
   COLLECTIONS_PREVIEW_ACTOR_CAPACITY,
+  FINANCE_COLLECTION_ACTOR_CAPACITY,
+  FINANCE_PREVIEW_ACTOR_CAPACITY,
+  FINANCE_PRODUCT_SEARCH_ACTOR_CAPACITY,
+  FINANCE_PROFIT_ACTOR_CAPACITY,
   COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY,
   CUSTOMERS_BLOCK_IP_CAPACITY,
   CUSTOMERS_EXPORT_IP_CAPACITY,
   DAY_WINDOW_SECONDS,
+  INVENTORY_EXPORT_IP_CAPACITY,
+  INVENTORY_IMPORT_IP_CAPACITY,
   HOUR_WINDOW_SECONDS,
   IP_CAPACITY,
   ORDER_EXPORT_BUSINESS_CAPACITY,
@@ -113,6 +119,10 @@ export const RATE_LIMIT_POLICIES = {
   // Collection rule previews and builder options (D2338): each reads the whole store, so they keep limiting too.
   'collections-preview-actor': perMinute(COLLECTIONS_PREVIEW_ACTOR_CAPACITY, 'in-process'),
   'collections-rule-options-actor': perMinute(COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY, 'in-process'),
+  'finance-preview-actor': perMinute(FINANCE_PREVIEW_ACTOR_CAPACITY, 'in-process'),
+  'finance-collection-actor': perMinute(FINANCE_COLLECTION_ACTOR_CAPACITY, 'in-process'),
+  'finance-product-search-actor': perMinute(FINANCE_PRODUCT_SEARCH_ACTOR_CAPACITY, 'in-process'),
+  'finance-profit-actor': perMinute(FINANCE_PROFIT_ACTOR_CAPACITY, 'in-process'),
   // Spam rule backtests by client address (D4614): each reads up to 500 orders, so they keep limiting from memory too.
   'spam-backtest-ip': perMinute(SPAM_BACKTEST_IP_CAPACITY, 'in-process'),
   // Order upsell options, re-price and edit previews and the create quote by client address (D4304): each runs the
@@ -122,6 +132,8 @@ export const RATE_LIMIT_POLICIES = {
   // block cancels orders one by one, so they keep limiting from memory too.
   'customers-export-ip': perMinute(CUSTOMERS_EXPORT_IP_CAPACITY, 'in-process'),
   'customers-block-ip': perMinute(CUSTOMERS_BLOCK_IP_CAPACITY, 'in-process'),
+  'inventory-export-ip': perMinute(INVENTORY_EXPORT_IP_CAPACITY, 'in-process'),
+  'inventory-import-ip': perMinute(INVENTORY_IMPORT_IP_CAPACITY, 'in-process'),
   // Catalog import, export, link import, bulk edit and pack preview (D2217): bucket, CPU and worker work, so they keep
   // limiting from memory too. Actor buckets are spent before business ones.
   'catalog-import-actor': perHour(CATALOG_IMPORT_ACTOR_CAPACITY),

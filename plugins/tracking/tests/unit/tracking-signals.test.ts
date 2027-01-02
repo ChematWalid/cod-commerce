@@ -59,6 +59,21 @@ describe('tracking signals', () => {
     expect(lines.map(({ event }) => event)).toEqual(['parcel.event.after_terminal', 'parcel.event.failed']);
   });
 
+  it('counts lost parcels, and the orders a correction could not reopen, which it names', () => {
+    const { signals, of } = recording();
+
+    signals.start();
+    signals.markedLost();
+    signals.orderNotReopened({ businessId: '9', codOrderId: '900' });
+
+    expect(of(M.lost)).toEqual([[{}, 1]]);
+    expect(of(M.ordersNotReopened)).toEqual([
+      [{}, 0],
+      [{}, 1],
+    ]);
+    expect(lines).toEqual([{ event: 'tracking.order-not-reopened', businessId: '9', codOrderId: '900' }]);
+  });
+
   it('logs an undispatch that lost to a delivery, and one that threw', async () => {
     const { signals } = recording();
 
@@ -71,12 +86,11 @@ describe('tracking signals', () => {
   it('counts label requests and jobs as queued, printed, refused or failed, and times the drawing', async () => {
     const { signals, of } = recording();
 
-    await signals.labelling('queued', () => Promise.resolve());
-    await signals.labelling('printed', () => signals.rendering(() => Promise.resolve('pdf')));
-    await expect(
-      signals.labelling('queued', () => Promise.reject(new TrackingRefusalError(C.NOT_FOUND))),
-    ).rejects.toThrow();
-    await expect(signals.labelling('printed', () => Promise.reject(new Error('s3')))).rejects.toThrow();
+    await signals.labelling(() => Promise.resolve());
+    await signals.printing(() => signals.rendering(() => Promise.resolve('pdf')));
+    signals.labelsPrinted();
+    await expect(signals.labelling(() => Promise.reject(new TrackingRefusalError(C.NOT_FOUND)))).rejects.toThrow();
+    signals.labelsNotPrinted(new Error('s3'));
 
     expect(of(M.labels).map(([on]) => on)).toEqual([
       { outcome: 'queued' },
@@ -88,13 +102,11 @@ describe('tracking signals', () => {
     expect(lines.map(({ event }) => event)).toEqual(['parcel.labels.failed']);
   });
 
-  it('starts the failed label series at zero, and logs a refused job with its code', async () => {
+  it('starts the failed label series at zero, and logs a refused job with its code', () => {
     const { signals, of } = recording();
 
     signals.start();
-    await expect(
-      signals.labelling('printed', () => Promise.reject(new TrackingRefusalError(C.NOT_FOUND))),
-    ).rejects.toThrow();
+    signals.labelsNotPrinted(new TrackingRefusalError(C.NOT_FOUND));
 
     expect(of(M.labels)).toEqual([
       [{ outcome: 'failed' }, 0],
@@ -103,15 +115,22 @@ describe('tracking signals', () => {
     expect(lines).toEqual([{ event: 'parcel.labels.refused', code: C.NOT_FOUND }]);
   });
 
-  it('counts a job whose labels are all missing for an outage as failed, for the alert', async () => {
+  it('counts a job whose labels are all missing for an outage as failed, for the alert', () => {
     const { signals, of } = recording();
 
-    await expect(
-      signals.labelling('printed', () => Promise.reject(new TrackingRefusalError(C.LABELS_FAILED))),
-    ).rejects.toThrow();
+    signals.labelsNotPrinted(new TrackingRefusalError(C.LABELS_FAILED));
 
     expect(of(M.labels)).toEqual([[{ outcome: 'failed' }, 1]]);
     expect(lines.map(({ event }) => event)).toEqual(['parcel.labels.failed']);
+  });
+
+  it('counts a label job whose worker was lost as failed, naming it in the log', () => {
+    const { signals, of } = recording();
+
+    signals.labelJobGivenUp({ businessId: '9', jobId: '41' });
+
+    expect(of(M.labels)).toEqual([[{ outcome: 'failed' }, 1]]);
+    expect(lines).toEqual([{ event: 'parcel.labels.given_up', businessId: '9', jobId: '41' }]);
   });
 
   it('counts the label files deleted by age and those that could not be, naming the job in the log', () => {
@@ -137,6 +156,20 @@ describe('tracking signals', () => {
     signals.flagged('in-transit', 0);
 
     expect(of(M.flaggedLate)).toEqual([[{ stage: 'in-desk' }, 3]]);
+  });
+
+  it('counts the ends taken from the history, and names a parcel whose history tells none', () => {
+    const { signals, of } = recording();
+    const parcel = { businessId: '9', parcelId: '5' };
+
+    signals.endFromHistory(parcel, 'recorded');
+    signals.endFromHistory(parcel, 'unknown');
+
+    expect(of(M.endsFromHistory)).toEqual([
+      [{ outcome: 'recorded' }, 1],
+      [{ outcome: 'unknown' }, 1],
+    ]);
+    expect(lines).toEqual([{ event: 'parcel.end.unknown', ...parcel }]);
   });
 
   it('adds a request settled here to the parcel request counter', () => {

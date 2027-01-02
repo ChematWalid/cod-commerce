@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RunDispatchService } from '../../application/run-dispatch.service';
+import { DispatchAgainError, QueueAwayError, RunDispatchService } from '../../application/run-dispatch.service';
 import type { ParcelRecord } from '../../domain/parcel';
 import type { DispatchSignals } from '../../domain/ports/dispatch-job.port';
 import { SCOPE } from './accounts-world';
@@ -14,7 +14,8 @@ async function failedAttempt(held: boolean): Promise<string[]> {
   const service = new RunDispatchService({
     settlement: {
       claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
-      abandon: () => Promise.resolve(null),
+      endAfterError: () => Promise.resolve(null),
+      endInsteadOfPutOff: () => Promise.resolve(null),
     } as never,
     handover: { run: () => Promise.reject(new TypeError('synthetic')) } as never,
     accounts: { find: () => Promise.resolve(null) },
@@ -54,7 +55,10 @@ describe('RunDispatchService, a parcel put off', () => {
     const saved: unknown[] = [];
     const parcel = { ...PARCEL, attempts: 3, callStartedAt };
     const service = new RunDispatchService({
-      settlement: { claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel, lease: NOW } }) } as never,
+      settlement: {
+        claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel, lease: NOW } }),
+        endInsteadOfPutOff: () => Promise.resolve(null),
+      } as never,
       handover: { run: () => Promise.resolve({ kind: 'later', why, delaySeconds: 60, callStartedAt }) } as never,
       accounts: { find: () => Promise.resolve(null) },
       parcels: { updateHeld: (_scope, _id, _lease, patch) => Promise.resolve(saved.push(patch) > 0) },
@@ -79,14 +83,63 @@ describe('RunDispatchService, a parcel put off', () => {
   });
 });
 
+async function putOffFor(why: string, isTooOld: boolean) {
+  const told: string[] = [];
+  const delays: number[] = [];
+  let rows = 0;
+  const service = new RunDispatchService({
+    settlement: {
+      claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
+      endInsteadOfPutOff: (_scope: unknown, _claim: unknown, { reason }: { reason: string }) =>
+        Promise.resolve(isTooOld ? { parcel: PARCEL, reason } : null),
+    } as never,
+    handover: { run: () => Promise.resolve({ kind: 'later', why, delaySeconds: 60, callStartedAt: null }) } as never,
+    accounts: { find: () => Promise.resolve(null) },
+    parcels: { updateHeld: () => Promise.resolve((rows += 1) > 0) },
+    queue: { later: (_job, delayMs) => Promise.resolve(void delays.push(delayMs)) },
+    signals: {
+      parcel: (work: () => Promise<void>) => work(),
+      started: () => undefined,
+      putOff: () => undefined,
+      failed: ({ reason }: { reason: string }) => told.push(reason),
+    } as unknown as DispatchSignals,
+    now: () => NOW,
+    random: () => 1,
+  });
+  await service.run(SCOPE, JOB);
+  return { told, delays, rows };
+}
+
+describe('RunDispatchService, a parcel without an answer yet', () => {
+  it.each([
+    ['bucket_empty', 'carrierRateLimited'],
+    ['rate_limited', 'carrierRateLimited'],
+    ['breaker_open', 'carrierUnavailable'],
+    ['not_reached', 'carrierUnavailable'],
+    ['account_changed', 'dispatchFailed'],
+    ['create_grace', 'dispatchFailed'],
+  ])('ends once it waited too long, instead of being put off for %s', async (why, reason) => {
+    expect(await putOffFor(why, true)).toEqual({ told: [reason], delays: [], rows: 0 });
+  });
+
+  it.each([
+    ['create_grace', 60_000],
+    ['bucket_empty', 120_000],
+  ])('spreads what waits for a turn, never the fixed time a carrier takes: %s', async (why, delayMs) => {
+    expect(await putOffFor(why, false)).toEqual({ told: [], delays: [delayMs], rows: 1 });
+  });
+});
+
 describe('RunDispatchService, a put-off whose next job cannot be added (issue 623)', () => {
-  it("frees the parcel, so the queue's own retry finds it", async () => {
+  it("frees the parcel, so the queue's own retry finds it, and does not give it up", async () => {
     // Arrange: a row that is only written by whoever holds it
     let claimedUntil: Date | null = NOW;
+    let givenUp = 0;
     const service = new RunDispatchService({
       settlement: {
         claim: () => Promise.resolve({ kind: 'claimed', claim: { parcel: PARCEL, lease: NOW } }),
-        abandon: () => Promise.resolve(null),
+        endAfterError: () => Promise.resolve(((givenUp += 1), null)),
+        endInsteadOfPutOff: () => Promise.resolve(null),
       } as never,
       handover: {
         run: () => Promise.resolve({ kind: 'later', why: 'rate_limited', delaySeconds: 60, callStartedAt: null }),
@@ -99,7 +152,7 @@ describe('RunDispatchService, a put-off whose next job cannot be added (issue 62
           return Promise.resolve(true);
         },
       },
-      queue: { later: () => Promise.reject(new Error('queue away')) },
+      queue: { later: () => Promise.reject(new Error('Connection is closed.')) },
       signals: {
         parcel: (work: () => Promise<void>) => work(),
         started: () => undefined,
@@ -110,19 +163,20 @@ describe('RunDispatchService, a put-off whose next job cannot be added (issue 62
     });
 
     // Act
-    await expect(service.run(SCOPE, JOB)).rejects.toThrow('queue away');
+    await expect(service.run(SCOPE, JOB)).rejects.toBeInstanceOf(QueueAwayError);
 
     // Assert
     expect(claimedUntil).toBeNull();
+    expect(givenUp).toBe(0);
   });
 });
 
 describe('RunDispatchService, a claim that fails (issue 627)', () => {
-  /** A job whose claim throws; `abandon` answers what giving up came to. */
-  function broken(abandon: () => Promise<unknown>, error: Error = new TypeError('synthetic')) {
+  /** A job whose claim throws; `endAfterError` answers what giving up came to. */
+  function broken(endAfterError: () => Promise<unknown>, error: Error = new TypeError('synthetic')) {
     const told: string[] = [];
     const service = new RunDispatchService({
-      settlement: { claim: () => Promise.reject(error), abandon } as never,
+      settlement: { claim: () => Promise.reject(error), endAfterError } as never,
       handover: {} as never,
       accounts: { find: () => Promise.resolve(null) },
       parcels: { updateHeld: () => Promise.resolve(true) },
@@ -145,12 +199,21 @@ describe('RunDispatchService, a claim that fails (issue 627)', () => {
       'dispatchFailed',
     ],
     ['says so when giving up fails too', () => Promise.reject(new RangeError('other')), 'RangeError'],
-  ])('%s, and throws its own error', async (_name, abandon, told) => {
-    const world = broken(abandon);
+  ])('%s, and throws its own error', async (_name, endAfterError, told) => {
+    const world = broken(endAfterError);
 
     await expect(world.run()).rejects.toThrow('synthetic');
 
     expect(world.told).toEqual([told]);
+  });
+
+  it('gives nothing up when the attempt itself asks to be run again, since its calls are counted', async () => {
+    let asked = 0;
+    const world = broken(() => ((asked += 1), Promise.resolve(null)), new DispatchAgainError('5', 'no_answer'));
+
+    await expect(world.run()).rejects.toThrow('no_answer');
+
+    expect(asked).toBe(0);
   });
 
   it('gives nothing up when the database was only away', async () => {
@@ -161,5 +224,31 @@ describe('RunDispatchService, a claim that fails (issue 627)', () => {
     await expect(world.run()).rejects.toThrow('synthetic');
 
     expect(asked).toBe(0);
+  });
+});
+
+describe('RunDispatchService, a parcel given up on', () => {
+  const givingUp = async (find: () => Promise<{ system: string } | null>) => {
+    const told: unknown[] = [];
+    const service = new RunDispatchService({
+      settlement: { fail: () => Promise.resolve({ parcel: PARCEL, reason: 'carrierUnavailable' }) },
+      accounts: { find },
+      signals: { failed: (signal: unknown) => told.push(signal) },
+    } as never);
+    return { ended: await service.exhaust(SCOPE, '5'), told };
+  };
+
+  it('counts under the system of its account', async () => {
+    expect(await givingUp(() => Promise.resolve({ system: 'finds' }))).toMatchObject({
+      ended: true,
+      told: [{ parcelId: '5', system: 'finds', reason: 'carrierUnavailable' }],
+    });
+  });
+
+  it('counts under an unknown system, and says why, when the account cannot be read', async () => {
+    expect(await givingUp(() => Promise.reject(new TypeError('away')))).toMatchObject({
+      ended: true,
+      told: [{ parcelId: '5', system: 'unknown', reason: 'carrierUnavailable', accountError: 'TypeError' }],
+    });
   });
 });

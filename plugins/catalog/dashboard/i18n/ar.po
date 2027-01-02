@@ -228,6 +228,18 @@ msgid "catalog.taxonomy-limit"
 msgstr "بلغ هذا المتجر الحد الأقصى من العلامات التجارية أو الوسوم أو المزايا (500 من كل نوع)."
 
 #. js-lingui-explicit-id
+msgid "catalog.option-has-stock"
+msgstr "لا يزال لهذا الخيار مخزون. أخفِه الآن، ثم أزِله عندما لا يبقى منه شيء: في المخزون أو في طلب أو لدى شركة التوصيل."
+
+#. js-lingui-explicit-id
+msgid "catalog.product-has-stock"
+msgstr "لا يزال لهذا المنتج مخزون. اجعله مسودة الآن، ثم احذفه عندما لا يبقى منه شيء: في المخزون أو في طلب أو لدى شركة التوصيل."
+
+#. js-lingui-explicit-id
+msgid "catalog.sold-out-from-stock"
+msgstr "مخزون هذا المنتج محسوب، لذا يحدد المخزون متى تنفد كميته."
+
+#. js-lingui-explicit-id
 msgid "catalog.editor-new-heading"
 msgstr "منتج جديد"
 
@@ -481,7 +493,7 @@ msgstr "إعادة بناء كل المتغيرات؟"
 
 #. js-lingui-explicit-id
 msgid "catalog.reset-body"
-msgstr "إضافة خيار أو حذفه أو تغيير ترتيبه يستبدل كل المتغيرات: تعود أسعارها ورموزها وحالة إخفائها إلى قيم المنتج."
+msgstr "إضافة خيار أو حذفه أو تغيير ترتيبه يستبدل كل المتغيرات: تعود أسعارها ورموزها وحالة إخفائها إلى قيم المنتج. إذا بقي لأحدها مخزون نسألك ما هو الآن فيحتفظ بقيمه، إلا إذا أصبح المنتج بلا خيارات."
 
 #. js-lingui-explicit-id
 msgid "catalog.reset-confirm"
@@ -522,6 +534,14 @@ msgstr "يمكن للمشتري فتح الطرد"
 #. js-lingui-explicit-id
 msgid "catalog.editor-sold-out"
 msgstr "تعيين كنفد من المخزون"
+
+#. js-lingui-explicit-id
+msgid "catalog.editor-counted-from-stock"
+msgstr "محسوب من المخزون. غيّر المخزون لتغيير هذا."
+
+#. js-lingui-explicit-id
+msgid "catalog.editor-pack-short"
+msgstr "نفدت كميتها الآن: نفد أحد منتجات هذه الحزمة"
 
 #. js-lingui-explicit-id
 msgid "catalog.editor-out-of-stock-orders"
@@ -592,6 +612,10 @@ msgid "catalog.orders-stopped"
 msgstr "الطلبات متوقفة"
 
 #. js-lingui-explicit-id
+msgid "catalog.follows-its-products"
+msgstr "تتبع منتجاتها"
+
+#. js-lingui-explicit-id
 msgid "catalog.stop-orders"
 msgstr "إيقاف الطلبات"
 
@@ -605,11 +629,15 @@ msgstr "لكل المنتجات التي نفدت كميتها في هذا ال�
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-stopped-done"
-msgstr "تم إيقاف الطلبات على المنتجات التي نفدت كميتها"
+msgstr "تم إيقاف الطلبات على {count, plural, zero {# منتج} one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}{skipped, plural, zero {} one {، ومنتج واحد لم تنفد كميته} two {، ومنتجان لم تنفد كميتهما} few {، و# منتجات لم تنفد كميتها} many {، و# منتجًا لم تنفد كميتها} other {، و# منتج لم تنفد كميتها}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.orders-resumed-done"
-msgstr "تم استئناف الطلبات على المنتجات التي نفدت كميتها"
+msgstr "تم استئناف الطلبات على {count, plural, zero {# منتج} one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}{skipped, plural, zero {} one {، ومنتج واحد لم تنفد كميته} two {، ومنتجان لم تنفد كميتهما} few {، و# منتجات لم تنفد كميتها} many {، و# منتجًا لم تنفد كميتها} other {، و# منتج لم تنفد كميتها}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.orders-nothing-changed"
+msgstr "لم يتغير شيء: {skipped, plural, zero {لا يوجد منتج نفدت كميته لتغييره. الحزم تتبع منتجاتها.} one {منتج واحد لم تنفد كميته} two {منتجان لم تنفد كميتهما} few {# منتجات لم تنفد كميتها} many {# منتجًا لم تنفد كميتها} other {# منتج لم تنفد كميتها}}"
 
 #. js-lingui-explicit-id
 msgid "catalog.select-product"
@@ -634,3 +662,91 @@ msgstr "حزمة"
 #. js-lingui-explicit-id
 msgid "catalog.editor-pack-pricing-hint"
 msgstr "تُحسب أسعار الحزمة من مكوّناتها في بطاقة الحزمة."
+
+#. js-lingui-explicit-id
+msgid "catalog.still-has-stock"
+msgstr "لا يزال هناك مخزون"
+
+#. js-lingui-explicit-id
+msgid "catalog.close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-on-shelf"
+msgstr "{count, plural, zero {لا وحدات على الرف} one {وحدة واحدة على الرف} two {وحدتان على الرف} few {# وحدات على الرف} many {# وحدة على الرف} other {# وحدة على الرف}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-damaged"
+msgstr "{count, plural, zero {لا وحدات تالفة} one {وحدة واحدة تالفة} two {وحدتان تالفتان} few {# وحدات تالفة} many {# وحدة تالفة} other {# وحدة تالفة}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-held"
+msgstr "{count, plural, zero {لا وحدات محجوزة لطلبات مفتوحة} one {وحدة واحدة محجوزة لطلبات مفتوحة} two {وحدتان محجوزتان لطلبات مفتوحة} few {# وحدات محجوزة لطلبات مفتوحة} many {# وحدة محجوزة لطلبات مفتوحة} other {# وحدة محجوزة لطلبات مفتوحة}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-with-carrier"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {وحدة واحدة لدى شركة التوصيل أو مفقودة من مرتجع} two {وحدتان لدى شركة التوصيل أو مفقودتان من مرتجع} few {# وحدات لدى شركة التوصيل أو مفقودة من مرتجع} many {# وحدة لدى شركة التوصيل أو مفقودة من مرتجع} other {# وحدة لدى شركة التوصيل أو مفقودة من مرتجع}}"
+
+#. js-lingui-explicit-id
+msgid "catalog.units-untold"
+msgstr "لديه مخزون"
+
+#. js-lingui-explicit-id
+msgid "catalog.open-stock"
+msgstr "فتح المخزون"
+
+#. js-lingui-explicit-id
+msgid "catalog.open-orders"
+msgstr "فتح الطلبات"
+
+#. js-lingui-explicit-id
+msgid "catalog.open-shipments"
+msgstr "فتح الشحنات"
+
+#. js-lingui-explicit-id
+msgid "catalog.open-missing"
+msgstr "فتح الوحدات المفقودة"
+
+#. js-lingui-explicit-id
+msgid "catalog.option-taken"
+msgstr "لا يمكن أن يصبح خياران خيارًا واحدًا: اختر غيره، أو استعمل أولًا «نقل إلى خيار آخر» في المخزون."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-heading"
+msgstr "ما هو الآن؟"
+
+#. js-lingui-explicit-id
+msgid "catalog.become-body"
+msgstr "لقد غيّرت الخيارات، ولا يزال لهذه الخيارات القديمة مخزون أو طرود. حدّد ما هو كل منها الآن: يبقى مخزونه وطلباته معه."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-question"
+msgstr "ما هو {name} الآن؟"
+
+#. js-lingui-explicit-id
+msgid "catalog.become-plain"
+msgstr "المنتج بلا خيارات"
+
+#. js-lingui-explicit-id
+msgid "catalog.become-missing"
+msgstr "اختر ما هو كل خيار قديم الآن."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-others-at-zero"
+msgstr "تبدأ الخيارات الجديدة الأخرى من 0 وتظهر نافدة حتى تضيف المخزون."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-advice"
+msgstr "هل أصبح أحدها عدة خيارات؟ اختر واحدًا منها الآن، ثم استعمل «نقل إلى خيار آخر» في المخزون. لإزالة خيار نهائيًا، ألغِ وأخفِه، ثم أزِله عندما لا يبقى منه شيء."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-twice"
+msgstr "اخترت الخيار الجديد نفسه مرتين. لا يمكن أن يصبح خياران خيارًا واحدًا: اختر غيره، أو ألغِ واستعمل أولًا «نقل إلى خيار آخر» في المخزون."
+
+#. js-lingui-explicit-id
+msgid "catalog.become-plain-takes"
+msgstr "يظهر المنتج بلا خيارات في متجرك ويُباع بالسعر المكتوب في هذه الصفحة وبرمزها. يبقى مخزونه وطلباته معه."
+
+#. js-lingui-explicit-id
+msgid "catalog.option-merge-advice"
+msgstr "هل أصبح هو نفسه خيارًا آخر؟ استعمل أولًا «نقل إلى خيار آخر» في المخزون، ثم غيّر الخيارات."

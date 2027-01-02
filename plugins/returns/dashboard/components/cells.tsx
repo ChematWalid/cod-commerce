@@ -1,10 +1,10 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, type Province, type ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { numberOf } from '../model/split';
-import { Day, ProductName, TapButton } from './atoms';
+import { Day, FromPacks, ProductName } from './atoms';
 
 export interface CellProps {
   readonly row: ReturnRow;
@@ -15,6 +15,7 @@ const KIND_LABEL_IDS: Readonly<Record<ReturnRow['kind'], string | null>> = {
   undelivered: null,
   'after-delivery': 'returns.kind-after-delivery',
   exchange: 'returns.kind-exchange',
+  refused: 'returns.kind-refused',
 };
 
 export function OrderCell({ row }: CellProps): ReactNode {
@@ -58,12 +59,15 @@ export function CustomerCell({ row, wilayas }: CellProps & { readonly wilayas: r
 export function ItemsCell({ row }: CellProps): ReactNode {
   return (
     <ul className="grid gap-1">
-      {row.items.map(({ variantId, label, quantity }) => (
+      {row.items.map(({ variantId, label, packs, quantity }) => (
         <li key={variantId} className="flex items-baseline gap-1">
           <span className="shrink-0 whitespace-nowrap">
             <LtrRun>{`${String(quantity)} ×`}</LtrRun>
           </span>{' '}
-          <ProductName label={label} />
+          <div className="min-w-0">
+            <ProductName label={label} />
+            <FromPacks packs={packs} />
+          </div>
         </li>
       ))}
     </ul>

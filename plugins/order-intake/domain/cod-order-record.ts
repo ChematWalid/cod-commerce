@@ -8,14 +8,15 @@ import {
   type PublicOrderDraft,
 } from '@cod/shared';
 import { discountTotalOf, orderLinesOf } from './accepted-answer';
-import type { IntakeScope, TokenAddonLine, TokenCartLine, VerifiedQuoteToken } from './intake';
+import type { IntakeScope, VerifiedQuoteToken } from './intake';
 import type { ProductIdsByVariant } from './order-build';
+import type { PlacedLines } from './placed-lines';
 import type { CodOrderItemRow, CodOrderRow } from './rows';
 
 /** A `cod_order` row before the store gives it an id. */
 export type NewCodOrderRow = Omit<CodOrderRow, 'id'>;
-/** A `cod_order_item` row before the store gives it an id and its order's. */
-export type NewCodOrderItemRow = Omit<CodOrderItemRow, 'id' | 'codOrderId'>;
+/** A `cod_order_item` row before the store gives it its order's id. */
+export type NewCodOrderItemRow = Omit<CodOrderItemRow, 'codOrderId'>;
 
 /** A placed order to record: the read-model row and its lines (ADR 0009 §9). */
 export interface NewCodOrder {
@@ -29,7 +30,7 @@ export interface NewCodOrder {
  */
 export type PlacedDraft = Pick<
   PublicOrderDraft,
-  'orderClient' | 'stopdesk' | 'overweightFeeShown' | 'attribution' | 'fbp'
+  'orderClient' | 'orderItems' | 'stopdesk' | 'overweightFeeShown' | 'attribution' | 'fbp'
 > & {
   readonly deviceId: string | null;
   readonly pageMs: number | null;
@@ -44,6 +45,7 @@ export interface CodOrderSource {
   /** Null for a merchant's order, which claims no quote token (D4108). */
   readonly quoteHash: string | null;
   readonly token: VerifiedQuoteToken;
+  readonly lines: PlacedLines;
   readonly draft: PlacedDraft;
   readonly channel: OrderChannel;
   readonly signals: readonly IntakeSignalFlag[];
@@ -147,6 +149,9 @@ function orderRowOf(source: CodOrderSource): NewCodOrderRow {
   };
 }
 
+type PlacedCartLine = PlacedLines['cart'][number];
+type PlacedAddonLine = PlacedLines['addons'][number];
+
 /** What every line row is built in: the order's scope and its variants' products. */
 interface LineContext {
   readonly scope: IntakeScope;
@@ -154,20 +159,21 @@ interface LineContext {
 }
 
 /** The columns every line row shares: the scope, the variant and its product, the quantity at the signed price. */
-function lineRowOf({ scope, productIds }: LineContext, line: TokenCartLine | TokenAddonLine) {
+function lineRowOf({ scope, productIds }: LineContext, line: PlacedCartLine | PlacedAddonLine) {
   return {
     ...scope,
+    id: line.itemId,
     variantId: line.variantId,
     productId: productIds[line.variantId] ?? null,
     quantity: line.quantity,
     unitPrice: line.unitPrice,
-    totalPrice: line.unitPrice * line.quantity,
+    totalPrice: line.totalPrice,
     offerIds: [...line.offerIds],
   };
 }
 
 /** A cart line `l[]` as a row: a gift line when an offer gifted it (`g`), with its list price before line offers. */
-const cartItemOf = (context: LineContext, line: TokenCartLine): NewCodOrderItemRow => ({
+const cartItemOf = (context: LineContext, line: PlacedCartLine): NewCodOrderItemRow => ({
   ...lineRowOf(context, line),
   kind: line.giftOfferId === undefined ? 'cart' : 'gift',
   originalUnitPrice: line.originalPrice,
@@ -177,7 +183,7 @@ const cartItemOf = (context: LineContext, line: TokenCartLine): NewCodOrderItemR
 });
 
 /** An add-on line `a[]` as a row: its add-on offer and the cart variant it rides with; the token signs no list price. */
-const addonItemOf = (context: LineContext, line: TokenAddonLine): NewCodOrderItemRow => ({
+const addonItemOf = (context: LineContext, line: PlacedAddonLine): NewCodOrderItemRow => ({
   ...lineRowOf(context, line),
   kind: 'addon',
   originalUnitPrice: null,
@@ -187,17 +193,17 @@ const addonItemOf = (context: LineContext, line: TokenAddonLine): NewCodOrderIte
 });
 
 /**
- * The read model of a placed order: the `cod_order` row and one `cod_order_item` per token line, cart lines then
+ * The read model of a placed order: the `cod_order` row and one `cod_order_item` per placed line, cart lines then
  * add-ons, each keeping what P4.S3 rebuilds the order's cart from (#353).
  */
 export function newCodOrderOf(source: CodOrderSource): NewCodOrder {
-  const { scope, token, productIds } = source;
+  const { scope, lines, productIds } = source;
   const context = { scope, productIds };
   return {
     order: orderRowOf(source),
     items: [
-      ...token.lines.map((line) => cartItemOf(context, line)),
-      ...token.addons.map((line) => addonItemOf(context, line)),
+      ...lines.cart.map((line) => cartItemOf(context, line)),
+      ...lines.addons.map((line) => addonItemOf(context, line)),
     ],
   };
 }

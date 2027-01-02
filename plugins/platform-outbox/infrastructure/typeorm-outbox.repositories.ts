@@ -1,7 +1,7 @@
 import { type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
-import { In } from 'typeorm';
+import { In, LessThan, MoreThanOrEqual } from 'typeorm';
 import type { NewOutboxDelivery, NewOutboxEvent, OutboxStorePort } from '../application/ports';
 import { OutboxTransactionRequiredError } from '../domain/errors';
 import type {
@@ -152,11 +152,30 @@ export class TypeOrmOutboxStore implements OutboxStorePort {
     key: OutboxDeliveryKey,
     outcome: Parameters<OutboxStorePort['finishDelivery']>[2],
     at: Date,
-  ): Promise<void> {
-    await this.deliveries.update(
+  ): Promise<boolean> {
+    const { status, lastError, untouchedSince } = outcome;
+    const ended = await this.deliveries.update(
       scope,
-      { ...deliveryWhere(key), status: In(OPEN_STATUSES) as never },
-      { status: outcome.status, lastError: outcome.lastError, updatedAt: at },
+      {
+        ...deliveryWhere(key),
+        status: In(OPEN_STATUSES) as never,
+        ...(untouchedSince !== undefined && { updatedAt: LessThan(untouchedSince) }),
+      },
+      { status, lastError, updatedAt: at },
     );
+    return ended > 0;
+  }
+
+  async reopenFailed(
+    scope: TenantScope,
+    { outboxId, consumer }: Omit<OutboxDeliveryKey, 'createdAt'>,
+    { since, at }: { readonly since: Date; readonly at: Date },
+  ): Promise<boolean> {
+    const reopened = await this.deliveries.update(
+      scope,
+      { outboxId, consumer, status: 'failed', createdAt: MoreThanOrEqual(since) },
+      { status: 'enqueued', attempts: 0, enqueuedAt: at, nextAttemptAt: null, updatedAt: at },
+    );
+    return reopened > 0;
   }
 }

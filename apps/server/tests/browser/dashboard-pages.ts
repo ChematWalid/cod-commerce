@@ -5,10 +5,25 @@ import { PRODUCT_EDITOR_TEST_ID, PRODUCT_LIST_TEST_ID } from '@cod/plugin-catalo
 import { CATALOG_IMPORT_PAGE_TEST_ID } from '@cod/plugin-catalog-import';
 import { TRACKING_PAGE_TEST_ID } from '@cod/plugin-tracking';
 import { RETURNS_PAGE_TEST_ID } from '@cod/plugin-returns';
+import {
+  INVENTORY_BUY_PRICES_PAGE_TEST_ID,
+  INVENTORY_MISSING_PAGE_TEST_ID,
+  INVENTORY_MOVEMENTS_PAGE_TEST_ID,
+  INVENTORY_PACKAGING_PAGE_TEST_ID,
+  INVENTORY_STOCK_PAGE_TEST_ID,
+} from '@cod/plugin-inventory';
+import { FINANCE_COSTS_PAGE_TEST_ID, FINANCE_WALLETS_PAGE_TEST_ID } from '@cod/plugin-finance';
 import { BUSINESS_CARD_TEST_ID, SETTINGS_PATH } from '@cod/plugin-merchant-shell';
 import { COLLECTION_EDITOR_TEST_ID, COLLECTION_LIST_TEST_ID } from '@cod/plugin-collections-rules';
 import { OFFER_EDITOR_TEST_ID, OFFER_LIST_TEST_ID } from '@cod/plugin-offers';
 import { ORDER_CREATE_TEST_ID, ORDER_DETAIL_TEST_ID, ORDER_EDIT_TEST_ID } from '@cod/shared';
+import {
+  PROFIT_ADS_PAGE,
+  PROFIT_PRODUCTS_PAGE,
+  PROFIT_REPORT_PAGE_TEST_ID,
+  PROFIT_WILAYAS_PAGE,
+} from '@cod/plugin-profit';
+import { SIMULATOR_PAGE_TEST_ID } from '@cod/plugin-simulator';
 import { PRICING_EDITOR_TEST_ID, PRICING_LIST_TEST_ID } from '@cod/plugin-delivery-pricing';
 
 /** A dashboard page the RTL browser test opens in Arabic and in English. */
@@ -40,6 +55,18 @@ export const DASHBOARD_PAGES_UNDER_TEST: readonly DashboardPageUnderTest[] = [
   { path: '/cod-orders/1/edit', readyTestId: ORDER_EDIT_TEST_ID, slug: 'order-edit' },
   { path: '/tracking', readyTestId: TRACKING_PAGE_TEST_ID, slug: 'tracking' },
   { path: '/tracking/returns', readyTestId: RETURNS_PAGE_TEST_ID, slug: 'returns' },
+  { path: '/inventory', readyTestId: INVENTORY_STOCK_PAGE_TEST_ID, slug: 'inventory' },
+  { path: '/inventory/movements', readyTestId: INVENTORY_MOVEMENTS_PAGE_TEST_ID, slug: 'inventory-movements' },
+  { path: '/inventory/packaging', readyTestId: INVENTORY_PACKAGING_PAGE_TEST_ID, slug: 'inventory-packaging' },
+  { path: '/inventory/missing', readyTestId: INVENTORY_MISSING_PAGE_TEST_ID, slug: 'inventory-missing' },
+  { path: '/inventory/buy-prices', readyTestId: INVENTORY_BUY_PRICES_PAGE_TEST_ID, slug: 'inventory-buy-prices' },
+  { path: '/finance', readyTestId: PROFIT_REPORT_PAGE_TEST_ID, slug: 'profit-report' },
+  { path: '/finance/products', readyTestId: PROFIT_PRODUCTS_PAGE.testId, slug: 'profit-products' },
+  { path: '/finance/wilayas', readyTestId: PROFIT_WILAYAS_PAGE.testId, slug: 'profit-wilayas' },
+  { path: '/finance/ads', readyTestId: PROFIT_ADS_PAGE.testId, slug: 'profit-ads' },
+  { path: '/finance/costs', readyTestId: FINANCE_COSTS_PAGE_TEST_ID, slug: 'costs' },
+  { path: '/finance/wallets', readyTestId: FINANCE_WALLETS_PAGE_TEST_ID, slug: 'wallets' },
+  { path: '/finance/study', readyTestId: SIMULATOR_PAGE_TEST_ID, slug: 'product-study' },
 ];
 
 /** The dashboard of a host-run api (`pnpm --filter @cod/server dev`). */

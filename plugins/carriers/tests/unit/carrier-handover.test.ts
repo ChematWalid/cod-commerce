@@ -85,7 +85,7 @@ describe('CarrierHandover of an exchange (D5310)', () => {
     expect(adapter.creates).toMatchObject([
       {
         exchangeOf: { reference: 'r0', trackingNumber: 'T-1', carrierParcelId: 'c-1' },
-        ...{ exchangeGoods: 'Mug x1', goodsValue: 4_500, collect: 900 },
+        ...{ exchangeGoods: [{ label: 'Mug', quantity: 1 }], goodsValue: 4_500, collect: 900 },
       },
     ]);
   });

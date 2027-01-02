@@ -10,7 +10,9 @@ import { CollectionsRulesPlugin } from '@cod/plugin-collections-rules';
 import { CustomersPlugin } from '@cod/plugin-customers';
 import { DeliveryPricingPlugin } from '@cod/plugin-delivery-pricing';
 import { DistributionPlugin } from '@cod/plugin-distribution';
+import { FinancePlugin } from '@cod/plugin-finance';
 import { GeoPlugin } from '@cod/plugin-geo';
+import { InventoryPlugin } from '@cod/plugin-inventory';
 import { MerchantShellPlugin } from '@cod/plugin-merchant-shell';
 import { OffersPlugin } from '@cod/plugin-offers';
 import { OrderIntakePlugin } from '@cod/plugin-order-intake';
@@ -22,8 +24,10 @@ import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
 import { PlatformPartitionsPlugin } from '@cod/plugin-platform-partitions';
 import { parseKekRing, PlatformSecretsPlugin } from '@cod/plugin-platform-secrets';
 import { PlatformWebhooksPlugin } from '@cod/plugin-platform-webhooks';
+import { ProfitPlugin } from '@cod/plugin-profit';
 import { RateLimitPlugin } from '@cod/plugin-rate-limit';
 import { RbacPlugin } from '@cod/plugin-rbac';
+import { SimulatorPlugin } from '@cod/plugin-simulator';
 import { SpamPlugin } from '@cod/plugin-spam';
 import { StorefrontApiPlugin } from '@cod/plugin-storefront-api';
 import { TeamPlugin } from '@cod/plugin-team';
@@ -232,8 +236,12 @@ function memberPlugins(env: AppEnv): VendurePluginEntry[] {
     // After carriers, whose parcels it tracks (P5.S2).
     TrackingPlugin,
     ReturnsPlugin,
+    InventoryPlugin,
+    FinancePlugin,
+    ProfitPlugin,
     // After carriers and tracking, which get their adapters and their webhooks' events (P5.S4).
     ...CARRIER_ADAPTER_PLUGINS,
+    SimulatorPlugin,
   ];
 }
 

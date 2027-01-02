@@ -32,6 +32,7 @@ export async function eachOf(jobs: readonly DueJob[], work: (job: DueJob) => Pro
  */
 export class DispatchReconcileSource implements ReconcileSource {
   readonly name = 'dispatch-parcels';
+  readonly queues = [DISPATCH_QUEUE] as const;
 
   constructor(
     private readonly scan: Pick<DispatchScan, 'stale'>,
@@ -60,10 +61,8 @@ export class DispatchReconcileSource implements ReconcileSource {
     });
   }
 
-  async markExhausted(jobs: readonly DueJob[]): Promise<void> {
-    await eachOf(jobs, async (job) => {
-      await this.runner.exhaust(await this.scopeOf(job), parcelIdOf(job));
-    });
+  async markExhausted(job: DueJob): Promise<boolean> {
+    return this.runner.exhaust(await this.scopeOf(job), parcelIdOf(job));
   }
 
   private scopeOf({ data }: DueJob): ReturnType<CarrierWorkerScopes['of']> {

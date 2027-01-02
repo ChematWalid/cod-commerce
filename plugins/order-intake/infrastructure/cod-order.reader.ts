@@ -3,21 +3,26 @@ import {
   type Attribution,
   type CodOrderState,
   type CustomFieldValues,
+  type GoodsPlace,
+  goodsPlaceOf,
   type OrderChannel,
   type OrderExchange,
   orderExchangeOf,
   SPAM_DUPLICATE_WINDOW_HOURS,
-  type ShippingPriceSource,
   type TenantScope,
 } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import type { CodOrderListScope } from '../domain/cod-order-list';
-import { hasFixedLines } from '../domain/fixed-lines';
-import { type AppliedOfferRecord, type CodOrderEditItem, editItemOf } from '../domain/rows';
+import { type AppliedOfferRecord, type MadeFor, madeForOf } from '../domain/rows';
+import { type OrderOutcome, orderOutcomeOf } from '../domain/order-outcome';
+import { refusedCountOf } from '../domain/order-units';
+import { buyerPlacedSql } from './buyer-placed';
+import { CodOrderItemComponentRepository } from './cod-order-item-component.repository';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, TWIN_OF_PARAMETER, TWIN_OF_SQL } from './cod-order-list.filters';
 import { inScope } from './cod-order-list.repository';
+import { type CodOrderEditSource, editSourceOf } from './cod-order-edit.source';
 import { CodOrderEntity } from './cod-order.entity';
 
 /** One line of an order, enough to check its stock. Ids are decimal strings. */
@@ -48,35 +53,13 @@ export interface CodOrderView {
   readonly confirmedAt: Date | null;
   /** Null for an order that is no exchange and has none (P5.S3). */
   readonly exchange: OrderExchange | null;
+  readonly foundParcelOfOrderId: string | null;
+  readonly outcome: OrderOutcome;
   readonly items: readonly CodOrderLineView[];
 }
 
-/** An order as an edit rebuilds it (D4310): its totals, offers, buyer, delivery and every line with its token facts. */
-export interface CodOrderEditSource {
-  readonly id: string;
-  readonly orderId: string;
-  readonly storeId: string;
-  readonly status: CodOrderState;
-  readonly channel: OrderChannel;
-  readonly total: number;
-  readonly discountTotal: number;
-  readonly customerName: string;
-  readonly phoneE164: string;
-  readonly wilayaCode: string;
-  readonly communeOns: number;
-  readonly address: string | null;
-  readonly deliveryType: string;
-  readonly buyerNote: string | null;
-  /** Null on a row an edit never touched: the engine's quote. */
-  readonly shippingPriceSource: ShippingPriceSource | null;
-  readonly appliedOffers: readonly AppliedOfferRecord[];
-  readonly buyerOrdersBefore: number;
-  /** Its goods reached the buyer or came back: only the note may still change (P5.S3). */
-  readonly hasFixedLines: boolean;
-  /** It gives goods of another order back (P5.S3). */
-  readonly isExchange: boolean;
-  readonly items: readonly CodOrderEditItem[];
-}
+/** An order made for a parcel another order could no longer follow. */
+export type CodOrderForParcel = Pick<CodOrderView, 'id' | 'orderId' | 'storeId' | 'orderNumber'>;
 
 /** Where an order came from (D4306): its channel, its source text and the attribution the buyer arrived with. */
 export interface CodOrderSourceView {
@@ -97,14 +80,15 @@ export interface CodOrderHistoryRow {
 /** The buyer of one order: their orders across the business by state, and the latest the caller may list (D4305). */
 export interface CodOrderPhoneHistory {
   readonly phoneE164: string;
-  readonly byStatus: readonly { readonly status: CodOrderState; readonly count: number }[];
+  readonly byStatus: readonly { readonly status: CodOrderState; readonly isLost: boolean; readonly count: number }[];
   readonly latest: readonly CodOrderHistoryRow[];
 }
 
-/** An order's lines subtotal (whole DZD, before discounts and delivery) and the offers it applied, as an export writes them. */
+/** An order's lines subtotal (whole DZD, before discounts and delivery), its offers and its refused units, as an export writes them. */
 export interface CodOrderExportFacts {
   readonly subtotal: number;
   readonly appliedOffers: readonly AppliedOfferRecord[];
+  readonly refusedUnits: number;
 }
 
 /** How many of the business's orders a cancel reason is recorded on. */
@@ -121,7 +105,10 @@ export class CodOrderReader {
   private readonly orders: TenantRepository<CodOrderEntity>;
   private readonly items: TenantRepository<CodOrderItemEntity>;
 
-  constructor(repositories: TenantRepositoryFactory) {
+  constructor(
+    repositories: TenantRepositoryFactory,
+    private readonly components: CodOrderItemComponentRepository,
+  ) {
     this.orders = repositories.for(CodOrderEntity);
     this.items = repositories.for(CodOrderItemEntity);
   }
@@ -153,8 +140,21 @@ export class CodOrderReader {
       scheduledAt: row.scheduledAt,
       confirmedAt: row.confirmedAt,
       exchange: orderExchangeOf(row),
+      foundParcelOfOrderId: row.foundParcelOfOrderId,
+      outcome: orderOutcomeOf(row),
       items: lines.map(lineOf),
     };
+  }
+
+  async madeForParcelsOf(scope: TenantScope, codOrderId: string): Promise<readonly CodOrderForParcel[]> {
+    const where = { foundParcelOfOrderId: codOrderId };
+    const rows = await this.orders.find(scope, { where, order: { id: 'ASC' } });
+    return rows.map(({ id, orderId, storeId, orderNumber }) => ({
+      id,
+      orderId,
+      storeId: String(storeId),
+      orderNumber,
+    }));
   }
 
   /** The public id of the business's order on Vendure order `orderId`; null for another business's or none. */
@@ -163,10 +163,16 @@ export class CodOrderReader {
     return row?.id ?? null;
   }
 
-  /** Whether the business's order on Vendure order `orderId` exchanges another one; false for an unknown one. */
-  async isExchange(scope: TenantScope, orderId: string): Promise<boolean> {
+  /** Where the goods of the business's order on Vendure order `orderId` are; null for an unknown one. */
+  async goodsPlaceOf(scope: TenantScope, orderId: string): Promise<GoodsPlace | null> {
     const row = await this.orders.findOne(scope, { orderId });
-    return row !== null && row.exchangeOfOrderId !== null;
+    return row && goodsPlaceOf(row);
+  }
+
+  /** Why the business's order on Vendure order `orderId` was made without the buyer asking; null for the buyer's own. */
+  async madeForOf(scope: TenantScope, orderId: string): Promise<MadeFor | null> {
+    const row = await this.orders.findOne(scope, { orderId });
+    return row && madeForOf(row);
   }
 
   /** The custom field values of the business's order `codOrderId` (D4307); `{}` for an unknown order or none set. */
@@ -185,18 +191,9 @@ export class CodOrderReader {
   async findForEdit(scope: TenantScope, id: string): Promise<CodOrderEditSource | null> {
     const row = await this.orders.findOne(scope, { id });
     if (row === null) return null;
-    const items = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
-    const { orderId, status, channel, total, discountTotal, customerName, phoneE164, wilayaCode } = row;
-    const { communeOns, address, deliveryType, buyerNote, shippingPriceSource, buyerOrdersBefore } = row;
-    return {
-      ...{ id: row.id, orderId, storeId: String(row.storeId), status, channel, total, discountTotal },
-      ...{ customerName, phoneE164, wilayaCode, communeOns, address, deliveryType, buyerNote, shippingPriceSource },
-      appliedOffers: [...row.appliedOffers],
-      buyerOrdersBefore,
-      hasFixedLines: hasFixedLines(row),
-      isExchange: row.exchangeOfOrderId !== null,
-      items: items.map(editItemOf),
-    };
+    const lines = await this.items.find(scope, { where: { codOrderId: row.id }, order: { id: 'ASC' } });
+    const items = await this.components.withComponents(scope, lines);
+    return editSourceOf(row, items);
   }
 
   /**
@@ -214,12 +211,16 @@ export class CodOrderReader {
     const { phoneE164 } = order;
     const byStatus = await tenantQuery(scope, this.orders, 'o')
       .select('o.status', 'status')
+      .addSelect('o."lostAt" IS NOT NULL', 'isLost')
       .addSelect('COUNT(*)::int', 'count')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
+      .andWhere(buyerPlacedSql('o'))
       .groupBy('o.status')
-      .getRawMany<{ status: CodOrderState; count: number }>();
+      .addGroupBy('o."lostAt" IS NOT NULL')
+      .getRawMany<{ status: CodOrderState; isLost: boolean; count: number }>();
     const latest = await tenantQuery(scope, this.orders, 'o')
       .andWhere('o.phoneE164 = :phoneE164', { phoneE164 })
+      .andWhere(buyerPlacedSql('o'))
       .andWhere(inScope(reach))
       .orderBy('o.createdAt', 'DESC')
       .addOrderBy('o.id', 'DESC')
@@ -263,13 +264,13 @@ export class CodOrderReader {
 
   /**
    * What an order export writes beyond a list row (D4209), for the business's orders `ids` (a list page's, already
-   * within the caller's reach): each one's lines subtotal and applied offers. Two reads per page, never per order.
+   * within the caller's reach): each one's lines subtotal, applied offers and refused units. Two reads per page, two more when it holds a partly accepted order, never one per order.
    */
   async exportFactsOf(scope: TenantScope, ids: readonly string[]): Promise<ReadonlyMap<string, CodOrderExportFacts>> {
     if (ids.length === 0) return new Map();
     const orders = await this.orders.find(scope, {
       where: { id: In([...ids]) },
-      select: { id: true, appliedOffers: true },
+      select: { id: true, appliedOffers: true, acceptedTotal: true },
     });
     const sums = await tenantQuery(scope, this.items, 'line')
       .select('line.codOrderId', 'codOrderId')
@@ -278,8 +279,22 @@ export class CodOrderReader {
       .groupBy('line.codOrderId')
       .getRawMany<{ codOrderId: string; subtotal: number }>();
     const subtotals = new Map(sums.map((sum) => [sum.codOrderId, sum.subtotal]));
-    return new Map(
-      orders.map((row) => [row.id, { subtotal: subtotals.get(row.id) ?? 0, appliedOffers: row.appliedOffers }]),
+    const refused = await this.refusedCountsOf(
+      scope,
+      orders.filter(({ acceptedTotal }) => acceptedTotal !== null).map(({ id }) => id),
     );
+    return new Map(
+      orders.map(({ id, appliedOffers }) => [
+        id,
+        { subtotal: subtotals.get(id) ?? 0, appliedOffers, refusedUnits: refused.get(id) ?? 0 },
+      ]),
+    );
+  }
+
+  private async refusedCountsOf(scope: TenantScope, ids: readonly string[]): Promise<ReadonlyMap<string, number>> {
+    if (ids.length === 0) return new Map();
+    const lines = await this.items.find(scope, { where: { codOrderId: In([...ids]) } });
+    const items = await this.components.withComponents(scope, lines);
+    return new Map(ids.map((id) => [id, refusedCountOf(items.filter(({ codOrderId }) => codOrderId === id))]));
   }
 }

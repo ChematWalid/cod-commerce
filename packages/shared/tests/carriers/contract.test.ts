@@ -9,6 +9,7 @@ import {
   DomainError,
   OUTBOX_TOPICS,
   PARCEL_STATES,
+  CARRIER_TRACKING_STATUSES,
   TRACKING_STATUSES,
   carrierAccountCreateSchema,
   carrierAccountUpdateSchema,
@@ -31,6 +32,7 @@ const emptyResult = {
   provinceUnavailable: [],
   townUnavailable: [],
   stockShort: [],
+  locationShort: [],
   carrierAuthFailed: [],
   carrierRateLimited: [],
   senderBalanceRequired: [],
@@ -42,7 +44,7 @@ const emptyResult = {
 describe('carrier vocabularies', () => {
   it('keeps parcel states and tracking statuses apart (D5108)', () => {
     expect(PARCEL_STATES).toEqual(['dispatching', 'dispatched', 'failed', 'undispatched']);
-    expect(TRACKING_STATUSES).toEqual([
+    expect(CARRIER_TRACKING_STATUSES).toEqual([
       'awaiting-validation',
       'to-desk',
       'in-desk',
@@ -55,6 +57,10 @@ describe('carrier vocabularies', () => {
       'delivered',
       'returned',
     ]);
+  });
+
+  it('knows a lost parcel as a stage no carrier may report (D6124)', () => {
+    expect(TRACKING_STATUSES).toEqual([...CARRIER_TRACKING_STATUSES, 'lost']);
   });
 
   it('registers the topic and the job kind', () => {
@@ -72,6 +78,19 @@ describe('dispatch schemas', () => {
     }
   });
 
+  it('takes the location the parcels leave from', () => {
+    expect(dispatchRequestSchema.safeParse({ ids: ['1'], locationId: '7' }).success).toBe(true);
+    expect(dispatchRequestSchema.safeParse({ ids: ['1'], locationId: 'Depot' }).success).toBe(false);
+  });
+
+  it('says where the units of a short order are', () => {
+    const short = { codOrderId: '1', reason: 'locationShort', detail: null };
+    const unitsAt = [{ item: 'Kaftan', location: 'Depot', quantity: 2 }];
+    const result = { ...emptyResult, locationShort: ['1'], failureReasons: [{ ...short, unitsAt }] };
+
+    expect(dispatchBatchResultSchema.parse(result)).toEqual(result);
+  });
+
   it('refuses an unknown reason in a batch result', () => {
     expect(dispatchBatchResultSchema.parse(emptyResult)).toEqual(emptyResult);
     const bad = { ...emptyResult, failureReasons: [{ codOrderId: '1', reason: 'nope', detail: null }] };
@@ -83,6 +102,9 @@ describe('dispatch schemas', () => {
         'partlyFulfilled',
         'carrierNotReady',
         'businessSuspended',
+        'locationShort',
+        'locationInDoubt',
+        'resendNotAllowed',
       ]),
     );
   });

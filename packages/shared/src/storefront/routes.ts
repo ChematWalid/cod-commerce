@@ -43,6 +43,7 @@ export const STOREFRONT_API_ROUTES = {
   products: '/store/products',
   productSearch: '/store/product/search',
   product: '/store/product',
+  pack: '/store/pack',
   collections: '/store/collections',
   collection: '/store/collection',
   shippingQuote: '/store/shipping-quote',
@@ -61,6 +62,7 @@ export const STOREFRONT_RELAY_PATHS = {
   shippingQuote: '/api/store/shipping-quote',
   cartQuote: '/api/store/cart-quote',
   provinces: '/api/store/provinces',
+  pack: '/api/store/pack',
   orders: '/api/store/orders',
   abandoned: '/api/store/abandoned-checkouts',
   visitorsTrack: '/api/store/visitors/track',
@@ -88,7 +90,7 @@ export const STOREFRONT_RESERVED_PRODUCT_SLUGS: readonly string[] = ['search'];
 export const STOREFRONT_REVALIDATE_PATH = '/api/internal/revalidate';
 
 /** A storefront api route that takes one trailing parameter. */
-export type StorefrontParamRoute = 'byId' | 'product' | 'collection' | 'provinceByCode';
+export type StorefrontParamRoute = 'byId' | 'product' | 'pack' | 'collection' | 'provinceByCode';
 
 /** `route` with `param` as one encoded trailing segment: a `/` or `..` in it can never reach another route. */
 export function storefrontApiPath(route: StorefrontParamRoute, param: string): string {

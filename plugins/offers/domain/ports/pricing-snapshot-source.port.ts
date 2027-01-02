@@ -1,9 +1,12 @@
-import type { QuoteAddonInput } from '@cod/shared';
+import type { AgreedGoods, QuoteAddonInput } from '@cod/shared';
 import type { BuyerRef, CartAddon, PricedLine, PricingDestination } from '../cart';
 import type { MergeableLine } from '../engine/merge-lines';
+import type { UnsoldStates } from '../kept-lines';
+import type { AcceptedContents } from '../pack-contents';
 import type { PricingSnapshot } from '../snapshot';
 import type { StoreScope } from '../store-scope';
 import type { OperationContext } from './operation-context.port';
+import type { PacksByVariant } from './pack-options.port';
 
 /**
  * The cart a snapshot is loaded for: lines already merged by variant (D2428), destination, buyer, codes and the
@@ -15,10 +18,12 @@ export interface SnapshotRequest {
   readonly buyer: BuyerRef | null;
   readonly codes: readonly string[];
   readonly addons: readonly QuoteAddonInput[];
+  readonly acceptedContents: readonly AcceptedContents[];
+  readonly held: AgreedGoods;
 }
 
 /**
- * The snapshot, the lines the gate accepted at their unit price, the variants it refused (D2425) and the add-ons with
+ * The snapshot, the lines at today's unit price or the one agreed, the variants the gate refused (D2425) and the add-ons with
  * their gated price, or none when the gate refused the variant: a refused add-on never makes the cart unavailable.
  */
 export interface LoadedCart {
@@ -26,6 +31,9 @@ export interface LoadedCart {
   readonly lines: readonly PricedLine[];
   readonly unavailableVariantIds: readonly string[];
   readonly addons: readonly CartAddon[];
+  readonly packs: PacksByVariant;
+  readonly liveAcceptedIds: ReadonlySet<string>;
+  readonly unsold: UnsoldStates;
 }
 
 /**

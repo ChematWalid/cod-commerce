@@ -1,7 +1,7 @@
 // The dashboard shot helpers of the evidence screens: sign-in in one language and viewport, and a shot that is refused
 // when it shows a banned name, an untranslated message id, "Page not found" or the wrong text direction.
 // P5.S1-screens.mjs and P5.S2-screens.mjs carry the same inline.
-/* global console, document, window, NodeFilter, requestAnimationFrame, localStorage */
+/* global console, process, document, window, NodeFilter, requestAnimationFrame, localStorage */
 import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -15,7 +15,9 @@ import { fail, MAX_BYTES, root, STEP_TIMEOUT_MS } from './p3-s4-browser.mjs';
 export const { chromium } = createRequire(join(root, 'apps/server/package.json'))('playwright-core');
 const LICENCE_NOTICE = '[data-vendure-branding]';
 const BANNED = /tassyir|tassya|vendure/i;
-const RAW_MESSAGE_ID = /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings)\.[a-z]+(-[a-z]+)+\b/;
+const RAW_MESSAGE_ID =
+  /\b(carriers|order-ops|tracking|delivery-pricing|flags|shell|settings|simulator|catalog|inventory|returns|spam|customers|team|rbac|finance|profit)\.[a-z]+(-[a-z]+)+\b/;
+const STILL_LOADING = '[data-slot="skeleton"], .animate-pulse, [aria-busy="true"]';
 const MAX_SHOT_HEIGHT = 3600;
 const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
@@ -38,8 +40,20 @@ export function poCatalogue(lang, plugins) {
 export const byTestId = (page, id) => page.locator(`[data-testid="${id}"]`);
 export const visible = (locator) => locator.filter({ visible: true }).first();
 
-async function settle(page) {
-  await page.waitForLoadState('networkidle', { timeout: STEP_TIMEOUT_MS });
+export async function switchOff(scope, name) {
+  const toggle = scope.getByRole('switch', { name, exact: true });
+  await toggle.click();
+  if (await toggle.isChecked()) fail(`the switch "${name}" stays on`);
+}
+
+export const loaded = (page) =>
+  page.waitForFunction(
+    (loading) => ![...document.querySelectorAll(loading)].some((element) => element.checkVisibility()),
+    STILL_LOADING,
+  );
+
+export async function settle(page, idle) {
+  if (idle) await page.waitForLoadState('networkidle', { timeout: STEP_TIMEOUT_MS });
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({
     content:
@@ -69,7 +83,14 @@ async function withWholeContent(page, work) {
       element.scrollHeight > element.clientHeight + 1;
     const dialogs = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')];
     if (dialogs.length > 0) {
-      return Math.ceil(Math.max(0, ...dialogs.filter(scrolls).map((element) => element.scrollHeight / 0.9 + 24)));
+      const bodies = dialogs.flatMap((element) => [...element.querySelectorAll('.cod-dialog-scroll-body')]);
+      return Math.ceil(
+        Math.max(
+          0,
+          ...dialogs.filter(scrolls).map((element) => element.scrollHeight / 0.9 + 24),
+          ...bodies.map((element) => window.innerHeight + element.scrollHeight - element.clientHeight),
+        ),
+      );
     }
     const bottoms = [...document.querySelectorAll('*')]
       .filter(scrolls)
@@ -88,15 +109,16 @@ async function withWholeContent(page, work) {
   }
 }
 
-/** Saves `<outDir>/<name>.png`. */
+/** Saves `<outDir>/<name>.png`; `idle: false` for a caller that has waited for the shown content itself. */
 export async function shoot(page, name, lang, options) {
-  const { whole = true } = options;
-  await settle(page);
+  const { whole = true, idle = true } = options;
+  await settle(page, idle);
   const dir = await page.evaluate(() => document.documentElement.dir);
   if (dir !== (lang === 'ar' ? 'rtl' : 'ltr')) fail(`${name}: dir is ${dir}`);
   const overflow = await page.evaluate(() => {
-    const dialogs = [...document.querySelectorAll('[role="dialog"]')];
-    const inner = dialogs.map((element) => element.scrollWidth - element.clientWidth);
+    const scrollers = [...document.querySelectorAll('[role="dialog"]')];
+    for (let pane = document.querySelector('h1')?.parentElement; pane; pane = pane.parentElement) scrollers.push(pane);
+    const inner = scrollers.map((element) => element.scrollWidth - element.clientWidth);
     return Math.max(document.documentElement.scrollWidth - window.innerWidth, 0, ...inner);
   });
   if (overflow > 1) finding(`${name}: ${overflow}px of horizontal overflow`);
@@ -130,4 +152,25 @@ export async function signedIn(browser, { base, lang, vp, email, channelToken })
   }
   await page.setViewportSize(VIEWPORTS[vp].viewport);
   return { page, context };
+}
+
+/** Takes each walk as its member, `[email, channelToken, { name: walk }]`; a failed one is printed and the rest go on. */
+export async function walkScreens(members, { base, tag }) {
+  const [lang, vp] = tag.split('-');
+  const browser = await chromium.launch();
+  let failed = false;
+  for (const [email, channelToken, walks] of members) {
+    const { page, context } = await signedIn(browser, { base, lang, vp, email, channelToken });
+    for (const [name, walk] of Object.entries(walks)) {
+      try {
+        await walk(page);
+      } catch (error) {
+        failed = true;
+        finding(`${tag} ${name}: ${error.message.split('\n').slice(0, 4).join(' ')}`);
+      }
+    }
+    await context.close();
+  }
+  await browser.close();
+  if (failed) process.exit(1);
 }

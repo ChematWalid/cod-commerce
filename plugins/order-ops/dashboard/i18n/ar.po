@@ -4,8 +4,76 @@ msgstr ""
 "Language: ar\n"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-at-carrier"
+msgstr "الطرد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-never-sent"
+msgstr "لم يُرسل الطرد قط"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-by-hand-back"
+msgstr "عولج الطرد يدويًا: عادت منتجاته"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-by-hand-gone"
+msgstr "عولج الطرد يدويًا: لم تعد منتجاته"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-before-count"
+msgstr "{name}: كانت القطع قد عادت عند آخر جرد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-after-count"
+msgstr "{name}: عادت القطع بعد آخر جرد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-followed-after-hand"
+msgstr "هذا الطرد لدى شركة التوصيل. سبق تعليم هذا الطلب يدويًا على أنه مشحون، لذلك يتابع الطرد من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-found-parcel-order"
+msgstr "حصل طرد من هذا الطلب على طلب خاص به"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-made-for-found-parcel"
+msgstr "أُنشئ لطرد وُجد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-street-left-out"
+msgstr "تُرك عنوان الشارع فارغًا: تغيّرت بلدية الطلب الأول بعد إرسال هذا الطرد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-title"
+msgstr "طرد تم العثور عليه"
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-made-for"
+msgstr "أُنشئ هذا الطلب من أجل طرد من الطلب {number} عُثر عليه لدى شركة التوصيل. لم يطلب المشتري مرتين."
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-own-order"
+msgstr "كان لدى شركة التوصيل طرد لم يعد بإمكان هذا الطلب متابعته. أصبح له طلب خاص به: {number}."
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-open"
+msgstr "فتح الطلب {number}"
+
+#. js-lingui-explicit-id
 msgid "order-ops.page-title"
 msgstr "تخصيص الحالات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-in-doubt"
+msgstr "لم تؤكد شركة التوصيل إن كان لديها طرد هذا الطلب. أجيبوا أولًا في صفحة الطلب: هل أُرسل الطرد أم لا؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-forbidden"
+msgstr "لم تؤكد شركة التوصيل إن كان لديها طرد هذا الطلب. يجب أن يجيب شخص لديه صلاحية الإجابة عن الطرود إن كان قد أُرسل، وبعدها يمكن إلغاء الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-outdated"
+msgstr "أصبح يُعرف أكثر عن طرد هذا الطلب. أعيدوا تحميل الصفحة وانظروا إلى الطرد، ثم قرروا."
 
 #. js-lingui-explicit-id
 msgid "order-ops.statuses-title"
@@ -396,6 +464,10 @@ msgid "order-ops.changed-discount"
 msgstr "التخفيض"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-contents"
+msgstr "محتوى حزمة"
+
+#. js-lingui-explicit-id
 msgid "order-ops.changed-items"
 msgstr "المنتجات"
 
@@ -694,6 +766,10 @@ msgstr "إرسال"
 #. js-lingui-explicit-id
 msgid "order-ops.detail-edit"
 msgstr "تعديل الطلب"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-edit-contact-note"
+msgstr "تعديل بيانات الاتصال والملاحظة"
 
 #. js-lingui-explicit-id
 msgid "order-ops.detail-error-amount"
@@ -1092,6 +1168,10 @@ msgid "order-ops.status-returned"
 msgstr "مرتجعة"
 
 #. js-lingui-explicit-id
+msgid "order-ops.status-returned-lost"
+msgstr "مرتجعة، مفقودة"
+
+#. js-lingui-explicit-id
 msgid "order-ops.status-scheduled"
 msgstr "مجدولة"
 
@@ -1312,6 +1392,10 @@ msgid "order-ops.form-total-changed-title"
 msgstr "تغيّر المجموع"
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-no-price-today"
+msgstr "لا يمكن المقارنة بأسعار اليوم: أحد منتجات هذا الطلب لم يعد يُباع."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-total-changed-body"
 msgstr "لم يتم إنشاء أي طلب. راجع المجموع الجديد ثم أكّد من جديد."
 
@@ -1337,7 +1421,7 @@ msgstr "جارٍ حساب المجموع…"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-unavailable"
-msgstr "أزل المنتجات غير المتوفرة اليوم للمتابعة."
+msgstr "غيّر المنتجات غير المتوفرة اليوم أو أزلها للمتابعة."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-delivery"
@@ -1400,6 +1484,10 @@ msgid "order-ops.form-edit-blocked-closed"
 msgstr "الطلب مغلق. لا يمكن تغيير سوى ملاحظته من صفحة الطلب."
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-shipped"
+msgstr "الطرد عند شركة التوصيل، لذا لم يعد ممكنًا تغيير منتجاته، ولا يسمح لك دورك بتغيير بيانات المشتري."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-edit-blocked-denied"
 msgstr "ليست لديك صلاحية تعديل هذا الطلب."
 
@@ -1408,8 +1496,24 @@ msgid "order-ops.form-edit-blocked-masked"
 msgstr "رقم هاتف هذا الطلب مخفي، لذا لا يمكن تعديله هنا."
 
 #. js-lingui-explicit-id
+msgid "order-ops.edit-permission-required"
+msgstr "لا تسمح صلاحياتك بكل هذه التغييرات: تعديل منتجات الطلب وتعديل بقية تفاصيله لكل منهما صلاحية خاصة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-items-only"
+msgstr "يمكنك تغيير منتجات هذا الطلب. أما بيانات المشتري والتوصيل فللاطلاع فقط."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-details-only"
+msgstr "يمكنك تغيير بيانات المشتري والتوصيل لهذا الطلب. أما منتجاته فللاطلاع فقط."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-edit-reach-contact"
 msgstr "الطرد عند شركة التوصيل. يمكنك تغيير الاسم والهاتف والعنوان والملاحظة؛ أما المنتجات والتوصيل فمقفلان."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-parcel-in-doubt"
+msgstr "لا يُعرف بعد إن كان طرد هذا الطلب قد أُرسل. يمكنك تغيير الاسم والهاتف والعنوان والملاحظة؛ أما المنتجات والتوصيل فمقفلان إلى أن يجيب أحد في صفحة الطلب."
 
 #. js-lingui-explicit-id
 msgid "order-ops.order-total-changed"
@@ -1428,6 +1532,10 @@ msgid "order-ops.exchange-restore-refused"
 msgstr "لا يمكن استعادة استبدال ملغى. أنشئ استبدالا جديدا من الطلب الأول."
 
 #. js-lingui-explicit-id
+msgid "order-ops.found-parcel-restore-refused"
+msgstr "لم يطلب الزبون هذا مرة ثانية، لذلك لا يمكن استعادته. إذا أراده الآن، أنشئ طلبا جديدا."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-merge-restore-refused"
 msgstr "تم دمج هذا الطلب في طلب آخر، لذلك لا يمكن استعادته."
 
@@ -1438,6 +1546,18 @@ msgstr "هذان الطلبان معًا أكبر من أن يُدمجا في ط
 #. js-lingui-explicit-id
 msgid "order-ops.order-out-of-stock"
 msgstr "منتج غير متوفر أو مخزونه غير كافٍ. أزله أو خفّض كميته."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-refused"
+msgstr "لا يمكن طلب حزمة في هذا الطلب كما هي: لم تُختر منتجاتها، أو تغيّرت، أو لم تعد متوفرة. اختر منتجاتها من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.too-many-units"
+msgstr "لا يمكن أن يتجاوز الطلب الواحد 5000 قطعة، بما فيها المنتجات داخل الحزم. خفّض الكميات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.too-many-products"
+msgstr "تحتوي حزم هذا الطلب على عدد كبير جدًا من المنتجات المختلفة (200 كحد أقصى). قسّمه إلى طلبين."
 
 #. js-lingui-explicit-id
 msgid "order-ops.delivery-unavailable"
@@ -1464,8 +1584,12 @@ msgid "order-ops.idempotency-claim-unfinished"
 msgstr "ما زال الطلب قيد الإنشاء. انتظر قليلاً ثم راجع قائمة الطلبات قبل المحاولة مجدداً."
 
 #. js-lingui-explicit-id
+msgid "order-ops.edit-delivery-unpriced"
+msgstr "لم يعد المتجر يوصل إلى هذا المكان، فيبقى التوصيل بلا سعر بعد هذا التغيير. اكتب سعر التوصيل أو اختر مكاناً آخر أو أبقِ الطلب كما كان."
+
+#. js-lingui-explicit-id
 msgid "order-ops.edit-variant-unavailable"
-msgstr "منتج في هذا الطلب لم يعد متوفراً. أزله للمتابعة."
+msgstr "منتج في هذا الطلب لم يعد يُباع. ارجع إلى الكمية التي طُلبت أو أزله."
 
 #. js-lingui-explicit-id
 msgid "order-ops.upsell-title"
@@ -1936,6 +2060,10 @@ msgid "order-ops.cancel-order-keep"
 msgstr "إبقاء الطلب"
 
 #. js-lingui-explicit-id
+msgid "order-ops.cancel-never-sent-hint"
+msgstr "{count, plural, zero {سيُحفظ أن الطرود لم تُرسل قط.} one {سيُحفظ أن الطرد لم يُرسل قط.} two {سيُحفظ أن الطردين لم يُرسلا قط.} few {سيُحفظ أن الطرود لم تُرسل قط.} many {سيُحفظ أن الطرود لم تُرسل قط.} other {سيُحفظ أن الطرود لم تُرسل قط.}} تعود المنتجات إلى المخزون."
+
+#. js-lingui-explicit-id
 msgid "order-ops.cancel-order-confirm"
 msgstr "إلغاء الطلب"
 
@@ -2094,6 +2222,10 @@ msgstr "تعذّر تغيير هذا الطلب. حاول مرة أخرى."
 #. js-lingui-explicit-id
 msgid "order-ops.export-too-many-rows"
 msgstr "عدد الطلبات أكبر من أن يُصدَّر دفعة واحدة. ضيّق عوامل التصفية وحاول مرة أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-stock-refused"
+msgstr "لا يمكنك معرفة الطلبات التي مخزونها غير كافٍ. أزل عامل التصفية هذا لعرض الطلبات."
 
 #. js-lingui-explicit-id
 msgid "order-ops.list-store-refused"
@@ -2336,6 +2468,10 @@ msgid "order-ops.tracking-delivery-failed"
 msgstr "فشل التوصيل"
 
 #. js-lingui-explicit-id
+msgid "order-ops.tracking-lost"
+msgstr "مفقود"
+
+#. js-lingui-explicit-id
 msgid "order-ops.tracking-returning"
 msgstr "في طريق الإرجاع"
 
@@ -2360,16 +2496,32 @@ msgid "order-ops.event-return-processed"
 msgstr "تمت معالجة المرتجع"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-reversed"
+msgstr "أُلغي مرتجع تمت معالجته: السلع لم تعد أصلًا"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-return-void"
 msgstr "أُلغي المرتجع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-paid-first"
+msgstr "مرتجع: الوحدة التي وصلت هي التي دفع المشتري ثمنها"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-refused-first"
+msgstr "مرتجع: الوحدة التي وصلت هي المرفوضة عند التسليم"
 
 #. js-lingui-explicit-id
 msgid "order-ops.event-exchange"
 msgstr "استبدال"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-acceptance"
+msgstr "سُجّل ما احتفظ به الزبون أو دفعه، أو تغيّر"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-exchange-conflict"
-msgstr "تم تسليم الاستبدال، لكن تعذّرت إعادة فتح مرتجعه. تحققوا من السلع والمبلغ."
+msgstr "لم يعد الاستبدال ومرتجع الطلب الأول متوافقين. تحققوا من السلع والمبلغ."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-amounts-changed"
@@ -2393,11 +2545,11 @@ msgstr "للتحصيل"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-collected"
-msgstr "المُحصَّل عند التسليم"
+msgstr "المُحصَّل"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-conflict"
-msgstr "تم تسليم هذا الاستبدال، لكن تعذّرت إعادة فتح مرتجعه. قد تكون سلع الطلب الأول محسوبة من قبل في مرتجع أو استبدال آخر. تحققوا من السلع التي رجعت ومن المبلغ المُحصَّل."
+msgstr "لم يعد هذا الاستبدال ومرتجع الطلب الأول متوافقين: قد تكون سلعه محسوبة في مرتجع آخر، أو لم ينتهِ أحد الطردين كما سُجّل. تحققوا من السلع التي رجعت ومن المبلغ المُحصَّل."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-credit"
@@ -2422,6 +2574,10 @@ msgstr "يُرَدّ إلى الزبون"
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-owed-pending"
 msgstr "يُرَدّ بعد تسليم الاستبدال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-see-refunds"
+msgstr "عرض المبالغ الواجب إرجاعها"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-page-title"
@@ -2481,7 +2637,7 @@ msgstr "إغلاق"
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-note"
-msgstr "يسجّل هذا السلع فقط. المبالغ المردودة لا تُتابَع بعد."
+msgstr "يسجّل هذا السلع. بعد معالجة الإرجاع، يظهر المبلغ المسترد في المالية ضمن «مبالغ للإرجاع»."
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-nothing-left"
@@ -2504,6 +2660,14 @@ msgid "order-ops.pick-max"
 msgstr "حتى {max}"
 
 #. js-lingui-explicit-id
+msgid "order-ops.pick-from-pack"
+msgstr "من الحزمة {pack}: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-name-in-pack"
+msgstr "{name}، من الحزمة {pack}: {contents}"
+
+#. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"
 msgstr "بعض المعلومات غير صحيحة. أعيدوا تحميل الصفحة ثم حاولوا مرة أخرى."
 
@@ -2522,6 +2686,10 @@ msgstr "لهذا الطلب مرتجع قيد المعالجة. أنهوه أو�
 #. js-lingui-explicit-id
 msgid "order-ops.returns-units-exceeded"
 msgstr "اختاروا وحدات ما زال يمكن إرجاعها."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-pack-product-required"
+msgstr "اختاروا المنتجات التي ترجع من الحزمة، لا الحزمة كلها."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-not-delivered"
@@ -2550,3 +2718,531 @@ msgstr "لم تؤكّد شركة التوصيل طرد استبدال سابق �
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-nothing-left"
 msgstr "لم تبق في هذا الطلب أي وحدة يمكن استبدالها. أنشئوا طلبًا جديدًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-title"
+msgstr "عندما تخطئ شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-description"
+msgstr "نهاية الطرد تأتي من شركة التوصيل. يمكن لفريقك تصحيحها بعد أن تسكت الشركة عن ذلك الطرد مدة كافية."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days"
+msgstr "عدد الأيام دون أخبار قبل أن يصحّح فريقك"
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-hint"
+msgstr "من {min} إلى {max} يومًا. اتركه فارغًا لاعتماد {usual} يومًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-wrong"
+msgstr "أدخل عددًا صحيحًا من الأيام ضمن الحدود، أو اترك الخانة فارغة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-save"
+msgstr "حفظ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-stock"
+msgstr "المخزون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-short"
+msgstr "مخزونها غير كافٍ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-parcel"
+msgstr "الطرد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-filter-in-doubt"
+msgstr "طرد غير مؤكد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-checking"
+msgstr "جارٍ التحقق من المخزون…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-check-failed"
+msgstr "تعذّر التحقق من المخزون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough"
+msgstr "متوفر في المخزون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough-count"
+msgstr "متوفر في المخزون · المتاح {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short"
+msgstr "المخزون غير كافٍ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short-count"
+msgstr "المخزون غير كافٍ · المتبقي بعد الطلبات الأخرى {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-title"
+msgstr "تحقّق قبل التأكيد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-confirm-anyway"
+msgstr "تأكيد على أي حال"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short"
+msgstr "الطلبات المفتوحة تحتاج من هذه المنتجات أكثر مما لديك في المخزون:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short-then"
+msgstr "إذا أكّدت الطلب، تأخذ الطلبات التي ترسلها أولًا المخزون، وتنتظر البقية حتى تضيف كمية أخرى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-sells-on-then"
+msgstr "يمكنك تأكيد هذا الطلب وإرساله، وسينزل المخزون تحت الصفر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short"
+msgstr "{count, plural, zero {لا طلب من هذه الطلبات مخزونه غير كافٍ:} one {طلب واحد من هذه الطلبات مخزونه غير كافٍ:} two {طلبان من هذه الطلبات مخزونهما غير كافٍ:} few {# طلبات من هذه الطلبات مخزونها غير كافٍ:} many {# طلبًا من هذه الطلبات مخزونها غير كافٍ:} other {# طلب من هذه الطلبات مخزونها غير كافٍ:}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short-then"
+msgstr "يمكنك تأكيدها على أي حال. الطلبات التي ترسلها أولًا تأخذ المخزون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-failed"
+msgstr "تعذّر التحقق من المخزون. يمكنك تأكيد هذه الطلبات على أي حال."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-not-checked"
+msgstr "تعذّر التحقق من مخزون هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-not-confirmed"
+msgstr "لم يُؤكَّد الطلب {order} بعد: قد لا يكفي المخزون. افتحه لتقرّر."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-short"
+msgstr "تم تأكيدها، لكن مخزونها غير كافٍ:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-unchecked"
+msgstr "تم تأكيدها، لكن تعذّر التحقق من مخزونها:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-title"
+msgstr "منتجات الحزمة {pack}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-hint"
+msgstr "اختر ما يوضع في الحزمة الواحدة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-units"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-chosen"
+msgstr "تم اختيار {chosen} من {total}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-more"
+msgstr "زيادة واحدة: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-fewer"
+msgstr "إنقاص واحدة: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-sold-out"
+msgstr "نفدت الكمية"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-still-to-choose"
+msgstr "بقي أن تختار: {products}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-use-choice"
+msgstr "اعتمد هذا الاختيار"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-unavailable"
+msgstr "لا يمكن طلب هذه الحزمة حاليًا: أحد منتجاتها لم يعد متوفرًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose"
+msgstr "اختر المنتجات"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose-named"
+msgstr "اختر منتجات {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-sold-out"
+msgstr "نفدت الكمية. لا يمكن طلبه حاليًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-few-left"
+msgstr "الكمية المتبقية لا تكفي لهذا العدد. اختر عددًا أقل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choice-needed"
+msgstr "اختر منتجات هذه الحزمة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-changed"
+msgstr "تغيّرت هذه الحزمة. اختر منتجاتها من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-units"
+msgstr "لا يمكن أن يتجاوز الطلب الواحد {max} قطعة، بما فيها المنتجات داخل الحزم. اختر عددًا أقل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-products"
+msgstr "لا يمكن أن تضم حزم الطلب الواحد أكثر من {max} منتج مختلف. قسّمها على طلبين."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-pack"
+msgstr "اختر منتجات الحزم المحددة للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-too-large"
+msgstr "الطلب أكبر من المسموح. غيّر المنتج المحدد للمتابعة."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-payment"
+msgstr "تمت تسوية دفع هذا الطلب، لذا لم يعد ممكنًا تعديله."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share"
+msgstr "حصته من السعر: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-from-packs"
+msgstr "من الحزمة {pack}، لكل حزمة: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-name"
+msgstr "{name}: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share-of-all"
+msgstr "حصته من سعر كل الحزم ({packs}): {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-all-chosen"
+msgstr "تم اختيار {total} من {total}. استعمل − و + للتغيير."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-name-in-packs"
+msgstr "{name}، من الحزمة {pack}، لكل حزمة: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-packs-name"
+msgstr "{name}، لكل حزمة: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-partly-accepted"
+msgstr "مقبول جزئيًا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-on-return"
+msgstr "دفع الزبون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-void-paid"
+msgstr "لم يتم هذا الاستبدال. لا شيء للرد، ويحتفظ الزبون بسلع الطلب الأول."
+
+#. js-lingui-explicit-id
+msgid "order-ops.item-refused"
+msgstr "{count, plural, zero {لم يرفض الزبون شيئًا} one {رفض الزبون وحدة واحدة} two {رفض الزبون وحدتين} few {رفض الزبون # وحدات} many {رفض الزبون # وحدة} other {رفض الزبون # وحدة}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-record-acceptance"
+msgstr "ما احتفظ به الزبون أو دفعه"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-correct-acceptance"
+msgstr "تصحيح ما احتفظ به الزبون أو دفعه"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-title"
+msgstr "ما احتفظ به الزبون أو دفعه"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-body"
+msgstr "سجّلوه هنا بعد انتهاء مسار الطرد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-kept-title"
+msgstr "بماذا احتفظ الزبون؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-kept-body"
+msgstr "أنقصوا عدد كل منتج رفضه الزبون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-paid-title"
+msgstr "هل دفع الزبون شيئًا؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-paid-body"
+msgstr "رجع الطرد. أدخلوا ما دفعه الزبون رغم ذلك، مثل التوصيل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-ordered"
+msgstr "المطلوب: {count}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash"
+msgstr "المبلغ الذي حصّله الموصّل، مع التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-paid"
+msgstr "المبلغ الذي دفعه الزبون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash-hint"
+msgstr "ثمن ما احتفظ به مع التوصيل: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-shipping-hint"
+msgstr "توصيل هذا الطلب: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash-differs"
+msgstr "هذا المبلغ يختلف عن ثمن ما احتفظ به. احفظوه إن كان هو ما حصّله الموصّل فعلًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-owed"
+msgstr "يُرَدّ إلى الزبون"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-amounts-waiting"
+msgstr "جارٍ حساب المبالغ…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-amounts-failed"
+msgstr "تعذّر حساب المبالغ."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-reason"
+msgstr "لماذا تغيّرون هذا؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-outcome-goods"
+msgstr "{count, plural, zero {لم تُرفض أي وحدة.} one {رُفضت وحدة واحدة.} two {رُفضت وحدتان.} few {رُفضت # وحدات.} many {رُفضت # وحدة.} other {رُفضت # وحدة.}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-outcome-cash"
+msgstr "سيظهر في الطلب أن المُحصَّل هو {amount}."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undo"
+msgstr "أخذ الزبون كل شيء"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undo-title"
+msgstr "هل أخذ الزبون كل شيء؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undo-body"
+msgstr "سيُحسب الطلب مقبولًا بالكامل ومدفوعًا بالكامل، ولا يُنتظر رجوع أي منتج مرفوض."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-unpaid"
+msgstr "لم يدفع الزبون شيئًا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-unpaid-title"
+msgstr "ألم يدفع الزبون شيئًا؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-unpaid-body"
+msgstr "سيظهر في الطلب أن الطرد رجع كاملًا وأنه لم يُحصَّل أي مبلغ."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-back"
+msgstr "رجوع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-saved"
+msgstr "تم الحفظ."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undone"
+msgstr "تم التصحيح."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-load-failed"
+msgstr "تعذّر التحميل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-not-allowed"
+msgstr "ليست لديكم صلاحية للقيام بهذا. اطلبوا ذلك من مالك النشاط."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-refused"
+msgstr "أنقصوا عدد منتج واحد على الأقل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-undo"
+msgstr "لا يوجد منتج مرفوض. إن احتفظ الزبون بكل شيء ودفع ثمنه فاستعملوا «أخذ الزبون كل شيء»."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-nothing"
+msgstr "إن لم يحتفظ الزبون بشيء فسجّلوا الطرد كمرتجع."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-cash"
+msgstr "أدخلوا المبلغ الذي حصّله الموصّل، بالدينار، دون فواصل أو مسافات."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-paid"
+msgstr "أدخلوا ما دفعه الزبون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-unpaid"
+msgstr "أدخلوا ما دفعه الزبون. إن لم يدفع شيئًا فاستعملوا «لم يدفع الزبون شيئًا»."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-amounts"
+msgstr "يجب أن تجهز المبالغ قبل الحفظ."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-reason"
+msgstr "اذكروا سبب هذا التغيير."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-everything"
+msgstr "إن احتفظ الزبون بكل شيء، فالمبلغ هو مجموع الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-units"
+msgstr "تغيّرت منتجات هذا الطلب. راجعوا الأعداد ثم احفظوا من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash-refused"
+msgstr "أدخلوا المبلغ الذي حصّله الموصّل، دون تجاوز مجموع الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-changed"
+msgstr "غيّر شخص آخر هذا الطلب في هذه الأثناء. حُدّثت المعلومات: راجعوها ثم احفظوا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-not-delivered"
+msgstr "لم يُسلَّم هذا الطلب بعد، فلا يمكن تسجيل شيء."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-parcel-travelling"
+msgstr "قد يصل طرد من هذا الطلب بعد. انتظروا أن تحدّد شركة التوصيل كيف انتهى."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-in-progress"
+msgstr "يوجد مرتجع يشمل منتجات من هذا الطلب. إن كان ما زال مفتوحًا فألغوه أولًا من المرتجعات، ويمكنكم فتحه من جديد بعد ذلك. وإن تمت معالجته فلا يمكن تغيير ما احتفظ به الزبون ما دام ذلك المرتجع قائمًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-exchanged"
+msgstr "استُبدل هذا الطلب، فلم يعد ممكنًا تغيير ما احتفظ به الزبون."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-collected"
+msgstr "هذا الطلب ضمن تحصيل من شركة التوصيل. تراجعوا عن ذلك التحصيل في المالية، ثم سجّلوا هذا، ثم أعيدوا التحصيل."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-not-now"
+msgstr "لا يمكن تغيير هذا في هذا الطلب الآن. اطلبوا ذلك من مالك النشاط."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-title"
+msgstr "مقبول جزئيًا"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-partly"
+msgstr "احتفظ الزبون بجزء فقط من هذا الطلب."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-paid-title"
+msgstr "دفع على طرد مرتجع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-paid"
+msgstr "رجع الطرد، لكن الزبون دفع مبلغًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid-title"
+msgstr "رجع دون دفع"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid"
+msgstr "رجع الطرد كاملًا ولم يدفع الزبون شيئًا."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-correct"
+msgstr "تصحيح"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-question"
+msgstr "هل دفع الزبون ثمن كل شيء؟"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-hint"
+msgstr "إن رجع الموصّل بمنتجات رفضها الزبون، فسجّلوا أولًا ما احتفظ به."
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-yes"
+msgstr "نعم، دُفع كل شيء"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-no"
+msgstr "لا، احتفظ بجزء فقط"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-returns"
+msgstr "تمت معالجة مرتجعات لهذه السلع. الحفظ يلغيها:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-returns-refused"
+msgstr "تمت معالجة مرتجعات لهذه السلع. اطلبوا هذا من مالك النشاط أو ممن يملك صلاحية التراجع عن المرتجعات المعالَجة:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-returns-save"
+msgstr "إلغاء المرتجعات والحفظ"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-return"
+msgstr "مرتجع معالَج: على الرف {restock}، تالف {damaged}، ناقص {missing}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-off-shelf"
+msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من الرف."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-back-on-shelf"
+msgstr "{name}: {count, plural, zero {لا تعود أي قطعة} one {تعود قطعة واحدة} two {تعود قطعتان} few {تعود # قطع} many {تعود # قطعة} other {تعود # قطعة}} إلى الرف."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-off-damaged"
+msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من التالف."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-no-longer-missing"
+msgstr "{name}: {count, plural, zero {لا تُخصم أي قطعة} one {تُخصم قطعة واحدة} two {تُخصم قطعتان} few {تُخصم # قطع} many {تُخصم # قطعة} other {تُخصم # قطعة}} من الناقص."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-no-longer-written-off"
+msgstr "{name}: {count, plural, zero {لا يُلغى شطب أي قطعة} one {يُلغى شطب قطعة واحدة} two {يُلغى شطب قطعتين} few {يُلغى شطب # قطع} many {يُلغى شطب # قطعة} other {يُلغى شطب # قطعة}}."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-shelf-stays"
+msgstr "{name}: جُرد الرف بعد ذلك، فيبقى عدده كما هو."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-damaged-stays"
+msgstr "{name}: جُرد التالف بعد ذلك، فيبقى عدده كما هو."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-no-stock"
+msgstr "لا يتغيّر المخزون."

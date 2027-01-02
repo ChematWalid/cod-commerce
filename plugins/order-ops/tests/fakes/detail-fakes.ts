@@ -11,7 +11,7 @@ export const PLAIN_SOURCE: OrderSource = {
 export const plainDetailPorts = (orders: InMemoryOrders, edit: InMemoryEditPorts): OrderDetailPorts => ({
   ...{ orders, projection: edit, editor: edit },
   sources: { sourceOf: () => Promise.resolve(PLAIN_SOURCE) },
-  variants: { namesOf: () => Promise.resolve(new Map()) },
+  variants: { namesOf: () => Promise.resolve(new Map()), packsAmong: () => Promise.resolve(new Set()) },
   manual: { listOf: () => Promise.resolve([]) },
   statuses: { find: () => Promise.resolve(null) },
   fields: { list: () => Promise.resolve([]) },
@@ -23,4 +23,5 @@ export const plainDetailPorts = (orders: InMemoryOrders, edit: InMemoryEditPorts
   assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 0, flagged: false }) },
   events: { listOf: () => Promise.resolve([]), isMergedAway: () => Promise.resolve(false) },
   conflicts: { conflictOf: () => Promise.resolve(null) },
+  madeOrders: { madeForParcelsOf: () => Promise.resolve([]) },
 });

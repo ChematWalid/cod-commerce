@@ -9,6 +9,8 @@ export const DOMAIN_EVENT_NAMES = {
   OrderDelivered: 'order.delivered',
   OrderReturned: 'order.returned',
   ReturnProcessed: 'return.processed',
+  ReturnReversed: 'return.reversed',
+  ParcelEndCorrected: 'parcel.end_corrected',
   DeviceTrusted: 'device.trusted',
   SalaryPaid: 'salary.paid',
   ProductChanged: 'product.changed',
@@ -18,6 +20,11 @@ export const DOMAIN_EVENT_NAMES = {
   CustomerBanned: 'customer.banned',
   CustomerUnbanned: 'customer.unbanned',
   SpamDailySummary: 'spam.daily-summary',
+  StockMovementRecorded: 'stock.movement_recorded',
+  OrderFulfilmentChanged: 'order.fulfilment_changed',
+  OrderAcceptanceChanged: 'order.acceptance_changed',
+  ReturnStandingChanged: 'return.standing_changed',
+  ReturnMissingSettled: 'return.missing_settled',
 } as const;
 
 /** One of the {@link DOMAIN_EVENT_NAMES} values. */

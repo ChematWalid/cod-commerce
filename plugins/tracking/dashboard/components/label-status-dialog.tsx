@@ -1,10 +1,10 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, SelectField } from '@cod/plugin-merchant-shell/shell-api';
 import { TRACKING_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
+import { mayHaveSaved } from '../model/errors';
 import { useLabelStatuses, useTrackingWrite } from '../queries';
-import { SelectField } from './fields';
-import { Modal } from './modal';
 
 const NO_LABEL = 'none';
 
@@ -19,6 +19,9 @@ export function LabelStatusDialog({ scope, ids, onClose }: LabelStatusDialogProp
   const { i18n } = useLingui();
   const statuses = useLabelStatuses(scope);
   const write = useTrackingWrite(scope);
+  const closeOnceSent = (_data: unknown, error: unknown) => {
+    if (mayHaveSaved(error)) onClose();
+  };
   const [chosen, setChosen] = useState(NO_LABEL);
   return (
     <Modal
@@ -30,7 +33,7 @@ export function LabelStatusDialog({ scope, ids, onClose }: LabelStatusDialogProp
         pending: write.isPending,
         onSubmit: () => {
           const body = { ids: [...ids], statusId: chosen === NO_LABEL ? null : chosen };
-          write.mutate({ path: TRACKING_ROUTES.labelStatus, method: 'PUT', body }, { onSuccess: onClose });
+          write.mutate({ path: TRACKING_ROUTES.labelStatus, method: 'PUT', body }, { onSettled: closeOnceSent });
         },
       }}
       onClose={onClose}

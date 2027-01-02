@@ -9,7 +9,7 @@ import { pricingOfExchangeQuote } from '../../dashboard/order-create/model/prici
 import { typedQuantityOf } from '../../dashboard/order-create/model/quantity';
 import { attemptOf } from '../../dashboard/order-create/model/refusal';
 import { exchangeBodyOf } from '../../dashboard/order-create/model/requests';
-import { exchangeMoneyLinesOf } from '../../dashboard/order-detail/model/exchange-money';
+import { exchangeMoneyLinesOf, orderExchangeMoneyOf } from '../../dashboard/order-detail/model/exchange-money';
 import { goodsBackLinesOf, picksOf, suggestedPicksOf } from '../../dashboard/order-detail/model/goods-back';
 import { chosenUnitsOf } from '../../dashboard/order-detail/model/line-picks';
 import { dialogOfAction, menuItemsOf, orderMenuOf } from '../../dashboard/order-detail/model/menu';
@@ -23,6 +23,8 @@ const textOf = (po: string, id: string): string | undefined =>
 
 const RETURNABLE = {
   itemId: '1',
+  componentId: null,
+  pack: null,
   productId: '5',
   variantId: '11',
   label: 'Shoe',
@@ -64,15 +66,19 @@ describe('exchange reason texts', () => {
     expect(textOf(catalogue('ar'), id)).toMatch(/\p{Script=Arabic}/u);
   });
 
-  it.each(['INVALID_INPUT', 'NOT_FOUND', 'NOT_DELIVERED', 'IN_PROGRESS', 'UNITS_EXCEEDED'] as const)(
-    'has its own sentence for %s',
-    (name) => {
-      const id = errorMessageIdOf({ status: 409, code: RETURN_ERROR_CODES[name] });
+  it.each([
+    'INVALID_INPUT',
+    'NOT_FOUND',
+    'NOT_DELIVERED',
+    'IN_PROGRESS',
+    'UNITS_EXCEEDED',
+    'PACK_PRODUCT_REQUIRED',
+  ] as const)('has its own sentence for %s', (name) => {
+    const id = errorMessageIdOf({ status: 409, code: RETURN_ERROR_CODES[name] });
 
-      expect(id).not.toBe('order-ops.error-generic');
-      expect(textOf(catalogue('ar'), id)).toBeDefined();
-    },
-  );
+    expect(id).not.toBe('order-ops.error-generic');
+    expect(textOf(catalogue('ar'), id)).toBeDefined();
+  });
 });
 
 describe('return refusal texts', () => {
@@ -95,17 +101,42 @@ describe('exchange money wording', () => {
     expect(labelsOf('due')).toContain('order-ops.exchange-owed-due');
   });
 
-  it('says "to collect" until delivery and "collected on delivery" after it', () => {
+  it('says "to collect" until delivery and "collected" once the parcel ended', () => {
     expect(labelsOf('pending')).toContain('order-ops.exchange-collect');
     expect(labelsOf('due')).toContain('order-ops.exchange-collected');
-    expect(textOf(catalogue('en'), 'order-ops.exchange-collected')).toBe('Collected on delivery');
-    expect(textOf(catalogue('ar'), 'order-ops.exchange-collected')).toMatch(/\p{Script=Arabic}/u);
+    expect(textOf(catalogue('en'), 'order-ops.exchange-collected')).toBe('Collected');
+    expect(textOf(catalogue('ar'), 'order-ops.exchange-collected')).toBe('المُحصَّل');
   });
 
   it('asks for nothing when the exchange did not happen', () => {
     const lines = exchangeMoneyLinesOf({ ...money, state: 'void' });
 
     expect(lines).toEqual({ rows: [], noteId: 'order-ops.exchange-void' });
+  });
+
+  it('says what the buyer paid on an exchange that came back (issue 811)', () => {
+    const lines = exchangeMoneyLinesOf({ ...money, state: 'void', paidOnReturn: 500 });
+
+    expect(lines).toEqual({
+      rows: [{ labelId: 'order-ops.paid-on-return', amount: 500 }],
+      noteId: 'order-ops.exchange-void-paid',
+    });
+    for (const id of ['order-ops.paid-on-return', 'order-ops.exchange-void-paid']) {
+      expect(textOf(catalogue('en'), id)).toBeDefined();
+      expect(textOf(catalogue('ar'), id)).toMatch(/\p{Script=Arabic}/u);
+    }
+  });
+
+  it('says what was paid on an exchange that came back, also when it is its whole total', () => {
+    const exchange = {
+      ...{ ofOrderId: '1', siblingOrderId: null, conflictWith: null },
+      money: { credit: 3_000, collect: 0, owed: 0, state: 'void' },
+    } as const;
+    const acceptance = { acceptanceId: '78', kind: 'paid-on-return', cash: 3_500 } as const;
+
+    expect(orderExchangeMoneyOf({ exchange, acceptance })?.paidOnReturn).toBe(3_500);
+    expect(orderExchangeMoneyOf({ exchange, acceptance: null })?.paidOnReturn).toBeNull();
+    expect(orderExchangeMoneyOf({ exchange: null, acceptance: null })).toBeNull();
   });
 
   it('shows no amount to give back when nothing is owed', () => {
@@ -123,7 +154,26 @@ describe('exchange form state', () => {
 
   it('sends only the chosen units, never more than can come back', () => {
     expect(chosenUnitsOf(lines, {})).toEqual([]);
-    expect(chosenUnitsOf(lines, { '1': 9, '2': 1 })).toEqual([{ itemId: '1', quantity: 2 }]);
+    expect(chosenUnitsOf(lines, { '1': 9, '2': 1 })).toEqual([{ itemId: '1', componentId: null, quantity: 2 }]);
+  });
+
+  it('offers each product of a pack apart, with the pack it is in, and sends the one that was chosen', () => {
+    const contents = [
+      { variantId: '31', label: 'Shirt', quantity: 1 },
+      { variantId: '41', label: 'Cap', quantity: 1 },
+    ];
+    const pack = { variantId: '90', label: 'Summer pack', packs: 1, contents };
+    const shirt = { ...RETURNABLE, itemId: '7', componentId: '71', pack, label: 'Shirt' };
+    const cap = { ...shirt, componentId: '72', label: 'Cap', suggested: 0 };
+
+    const packed = goodsBackLinesOf([shirt, cap]);
+
+    expect(packed).toMatchObject([
+      { id: '71', label: 'Shirt', pack },
+      { id: '72', label: 'Cap', pack },
+    ]);
+    expect(chosenUnitsOf(packed, { '72': 1 })).toEqual([{ itemId: '7', componentId: '72', quantity: 1 }]);
+    expect(suggestedPicksOf([shirt, cap])).toEqual({ '71': 1 });
   });
 
   it('fills in the goods a refused exchange was to bring back', () => {
@@ -162,9 +212,9 @@ describe('exchange form state', () => {
       shippingOverride: '',
     };
     const quote = { goods: 5000, shipping: 400, discounts: 0, total: 5400, credit: 3000, collect: 2400, owed: 0 };
-    const priced = pricingOfExchangeQuote({ ...quote, unavailableVariantIds: [], deliveryPriced: true });
+    const priced = pricingOfExchangeQuote({ ...quote, lineProblems: [], deliveryPriced: true }, []);
 
-    const body = exchangeBodyOf(form, [{ itemId: '1', quantity: 1 }], { total: 5400, credit: 3000 });
+    const body = exchangeBodyOf(form, [{ itemId: '1', componentId: null, quantity: 1 }], { total: 5400, credit: 3000 });
 
     expect(body).toMatchObject({ returned: [{ itemId: '1', quantity: 1 }], total: 5400, credit: 3000 });
     expect(priced.amounts).toEqual({ credit: 3000, collect: 2400, owed: 0 });
@@ -212,10 +262,19 @@ describe('exchange timeline rows', () => {
     ]);
   });
 
+  it.each(['en', 'ar'] as const)('has words in %s for a row that says what the buyer kept', (language) => {
+    const [row] = timelineRowsOf({ statusHistory: [], events: [{ ...event, kind: 'acceptance' }] });
+
+    expect(row?.kindId).toBe('order-ops.event-acceptance');
+    expect(textOf(catalogue(language), row?.kindId ?? '')).toBeTruthy();
+  });
+
   it.each([
     ['open', 'order-ops.event-return-open'],
     ['processed', 'order-ops.event-return-processed'],
     ['void', 'order-ops.event-return-void'],
+    ['paid-first', 'order-ops.event-return-paid-first'],
+    ['refused-first', 'order-ops.event-return-refused-first'],
     ['lost', 'order-ops.event-return'],
     [null, 'order-ops.event-return'],
   ])('words a return row in the state %s', (returnState, kindId) => {

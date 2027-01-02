@@ -1,4 +1,11 @@
-import type { DashboardOrderClient, ExchangeOrderBody, ExchangeQuoteBody, OrderStatus, TenantScope } from '@cod/shared';
+import type {
+  DashboardOrderClient,
+  ExchangeOrderBody,
+  ExchangeQuoteBody,
+  LineProblem,
+  OrderStatus,
+  TenantScope,
+} from '@cod/shared';
 import type { Failure } from '../errors';
 import type { ReturnCaller } from './returned-orders.port';
 
@@ -28,7 +35,7 @@ export interface NewOrderTotals {
   readonly total: number;
   readonly shipping: number;
   readonly discounts: number;
-  readonly unavailableVariantIds: readonly string[];
+  readonly lineProblems: readonly LineProblem[];
   readonly deliveryPriced: boolean;
 }
 
@@ -74,7 +81,16 @@ export interface OrderCopies {
 export interface ExchangeLinks {
   link(
     scope: TenantScope,
-    link: { readonly originalId: string; readonly exchangeId: string; readonly credit: number },
+    link: {
+      readonly originalId: string;
+      readonly exchangeId: string;
+      readonly credit: number;
+      readonly isCurrent: boolean;
+    },
+  ): Promise<void>;
+  makeCurrent(
+    scope: TenantScope,
+    exchange: { readonly originalId: string; readonly exchangeId: string },
   ): Promise<void>;
 }
 

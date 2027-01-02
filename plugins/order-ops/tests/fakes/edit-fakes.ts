@@ -1,8 +1,18 @@
-import type { DashboardOrderClient, OrderEditInput, Quote, QuoteLine, TenantScope } from '@cod/shared';
+import {
+  type DashboardOrderClient,
+  type LineProblem,
+  type OrderEditInput,
+  type Quote,
+  type TenantScope,
+  toBusinessId,
+} from '@cod/shared';
 import type {
   EditableOrder,
   EditedOrderFields,
+  EditItemIds,
   HeldOffer,
+  LinkedOrder,
+  LinkedOrders,
   LockedOrder,
   ManualDiscountTotals,
   OrderContactEdited,
@@ -15,58 +25,23 @@ import type {
   RepricedEdit,
   RepriceRequest,
 } from '../../application/edit/ports';
-import type { EditItem } from '../../domain/edit/cart';
+import type { OrderEditCaller } from '../../application/edit/edit-request';
+import type { EditItem, NewEditItem, RecordedPack, StoredEditItem } from '../../domain/edit/cart';
 import type { OrderTimelineEntry, OrderTimelineWriter } from '../../domain/ports/order-event-store.port';
+import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
+import { OrderEditRefusedError } from '../../domain/edit/errors';
+import { aQuote, aQuoteLine } from './quote-fakes';
 
-/** A priced line of `quantity` units of `variantId` at `unitPrice`. */
-export const aQuoteLine = (variantId: string, quantity: number, unitPrice: number, over: Partial<QuoteLine> = {}) => ({
-  key: `${variantId}:${String(quantity)}`,
-  productId: `7${variantId}`,
-  variantId,
-  quantity,
-  originalPrice: unitPrice,
-  unitPrice,
-  totalPrice: unitPrice * quantity,
-  discounts: [],
+export const anEditCaller = (over: Partial<OrderEditCaller> = {}): OrderEditCaller => ({
+  scope: { businessId: toBusinessId('1') },
+  storeIds: ['1'],
+  itemStoreIds: ['1'],
+  detailStoreIds: ['1'],
+  discountStoreIds: [],
   ...over,
 });
 
-/** A quote of `lines` with `shipping` and `discountTotal` of order discounts: `total` follows (D2415). */
-export function aQuote(lines: readonly QuoteLine[], shipping: number, discountTotal = 0): Quote {
-  const subtotal = lines.reduce((sum, line) => sum + line.totalPrice, 0);
-  return {
-    currency: 'DZD',
-    lines: [...lines],
-    discounts: [],
-    subtotal,
-    discountTotal,
-    delivery: {
-      resolved: true,
-      fee: shipping,
-      overweightFee: 0,
-      waived: false,
-      price: shipping,
-      freeShipping: false,
-      speed: null,
-    },
-    total: subtotal - discountTotal + shipping,
-    savings: 0,
-    nudge: null,
-    applied: [],
-    skipped: [],
-    rejectedCodes: [],
-    rejectedAddons: [],
-    suggestions: [],
-    quoteToken: null,
-    expiresAt: null,
-    available: true,
-    orderPricingMode: 'quote',
-    unavailableVariantIds: [],
-  };
-}
-
-/** A cart line row of the read model. */
-export const anItem = (
+export const aLine = (
   variantId: string,
   quantity: number,
   unitPrice: number,
@@ -83,7 +58,21 @@ export const anItem = (
   giftOfferId: null,
   addonOfferId: null,
   parentVariantId: null,
+  contents: null,
   ...over,
+});
+
+export const anItem = (
+  variantId: string,
+  quantity: number,
+  unitPrice: number,
+  { packed = [], ...over }: Partial<StoredEditItem> = {},
+): StoredEditItem => ({ ...aLine(variantId, quantity, unitPrice, over), packed });
+
+export const aRecordedPack = (contents: RecordedPack['contents'], listPrice = 2_000): RecordedPack => ({
+  variantId: '90',
+  contents,
+  products: new Map(contents.map(({ variantId }) => [variantId, { productId: '71', listPrice }])),
 });
 
 export const BUYER = {
@@ -110,7 +99,11 @@ export const anEditableOrder = (over: Partial<EditableOrder> = {}): EditableOrde
   appliedOffers: [],
   buyerOrdersBefore: 0,
   hasFixedLines: false,
+  hasParcelInDoubt: false,
+  hasUnsettledParcel: false,
   isExchange: false,
+  isForFoundParcel: false,
+  recordedContents: [],
   items: [anItem('7', 1, 2_500)],
   ...over,
 });
@@ -142,37 +135,55 @@ export const anEditInput = (
 export class InMemoryEditPorts
   implements
     OrderEditProjection,
+    LinkedOrders,
     OrderRepricer,
     OrderEditor,
     ManualDiscountTotals,
     OrderTimelineWriter,
-    OrderEditedPublisher
+    OrderEditedPublisher,
+    EditItemIds
 {
+  private lastId = 0;
   order: EditableOrder | null = anEditableOrder();
   locked: LockedOrder = {
     quotedShipping: 600,
     hasLiveFulfilment: false,
     paymentEditable: true,
     quoteDiscounts: null,
+    variantIds: ['7'],
   };
   manualDiscount = 0;
   shipping = 600;
-  unavailable: string[] = [];
+  lineProblems: LineProblem[] = [];
+  hasPriceToday = true;
+  hasDeliveryPrice = true;
+  deletedVariantIds: readonly string[] = [];
   readonly writes: string[] = [];
   readonly requests: RepriceRequest[] = [];
-  readonly saved: { fields: EditedOrderFields; items: readonly EditItem[] | null }[] = [];
+  readonly saved: { fields: EditedOrderFields; items: readonly NewEditItem[] | null }[] = [];
   readonly applied: OrderLinesEdit[] = [];
   readonly entries: OrderTimelineEntry[] = [];
   readonly published: OrderEdited[] = [];
   readonly contactEdits: OrderContactEdited[] = [];
   readonly relinked: string[] = [];
+  linkedOrders: readonly LinkedOrder[] = [];
+  readonly followed: string[] = [];
   readonly moved: { held: readonly HeldOffer[]; taken: readonly HeldOffer[] }[] = [];
+
+  next(): string {
+    return `item-${String((this.lastId += 1))}`;
+  }
 
   find(_scope: TenantScope, id: string): Promise<EditableOrder | null> {
     return Promise.resolve(this.order?.id === id ? this.order : null);
   }
 
-  save(_scope: TenantScope, _id: string, fields: EditedOrderFields, items: readonly EditItem[] | null): Promise<void> {
+  save(
+    _scope: TenantScope,
+    _id: string,
+    fields: EditedOrderFields,
+    items: readonly NewEditItem[] | null,
+  ): Promise<void> {
     this.writes.push('save');
     this.saved.push({ fields, items });
     return Promise.resolve();
@@ -184,14 +195,24 @@ export class InMemoryEditPorts
     return Promise.resolve();
   }
 
+  lockAround(): Promise<readonly LinkedOrder[]> {
+    return Promise.resolve(this.linkedOrders);
+  }
+
+  followPhone(_scope: TenantScope, from: LinkedOrder, to: LinkedOrder, phoneE164: string): Promise<void> {
+    this.followed.push(`${to.id} takes ${phoneE164} of ${from.id}`);
+    return Promise.resolve();
+  }
+
   reprice(_scope: TenantScope, _storeId: string, request: RepriceRequest): Promise<RepricedEdit> {
     this.requests.push(request);
-    if (this.unavailable.length > 0)
-      return Promise.resolve({ available: false, unavailableVariantIds: this.unavailable });
+    const { lineProblems } = this;
+    if (lineProblems.length > 0) return Promise.resolve({ available: false, lineProblems });
     return Promise.resolve({
       available: true,
-      before: this.priced(request.current),
+      before: this.hasPriceToday ? this.priced(request.current) : null,
       after: this.priced(request.next),
+      hasDeliveryPrice: this.hasDeliveryPrice,
       quoteDiscounts: '[]',
       appliedOffers: [{ offerId: '501' }],
       buyerOrdersBefore: request.buyerOrdersBefore,
@@ -212,6 +233,16 @@ export class InMemoryEditPorts
   lockUses(): Promise<void> {
     this.writes.push('lock-uses');
     return Promise.resolve();
+  }
+
+  lockStock(): Promise<void> {
+    this.writes.push('lock-stock');
+    return Promise.resolve();
+  }
+
+  assertCanGain(_scope: TenantScope, _storeId: string, variantIds: Iterable<string>): Promise<void> {
+    const isRefused = [...variantIds].some((variantId) => this.deletedVariantIds.includes(variantId));
+    return isRefused ? Promise.reject(new OrderEditRefusedError(C.EDIT_VARIANT_UNAVAILABLE)) : Promise.resolve();
   }
 
   lock(_scope: TenantScope, _storeId: string, _orderId: string, forUpdate: boolean): Promise<LockedOrder> {

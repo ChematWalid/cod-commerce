@@ -1,17 +1,17 @@
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
+import { OrderEditService } from '../../application/edit/order-edit.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
-import { EditVariantUnavailableError, OrderTotalChangedError } from '../../domain/edit/errors';
+import { EditedCartRefusedError, OrderTotalChangedError } from '../../domain/edit/errors';
 import { OrderNotFoundError } from '../../domain/errors';
-import { anEditableOrder, anEditInput, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { anEditableOrder, anEditCaller, anEditInput, aLine, anItem, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
-const caller: OrderEditCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
-const discounter: OrderEditCaller = { ...caller, discountStoreIds: ['1'] };
+const caller = anEditCaller();
+const discounter = anEditCaller({ discountStoreIds: ['1'] });
 
 /** The code a refused call throws with. */
 const codeOf = async (call: Promise<unknown>): Promise<unknown> =>
@@ -31,11 +31,13 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     service = new OrderEditService({
       orders,
       projection: ports,
+      linked: ports,
       editor: ports,
       repricer: ports,
       discounts: ports,
       timeline: ports,
       publisher: ports,
+      ids: ports,
       administrator: { idOf: () => Promise.resolve(42) },
       signals: recordingSignals().signals,
     });
@@ -49,18 +51,11 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
     expect(preview).toMatchObject({ after: { goods: 4_500, shipping: 600, total: 5_100 }, delta: 2_000, drift: 0 });
     // Offer-use counters before Vendure's stock rows, the order intake takes them in (no deadlock).
     expect(ports.writes).toEqual(['lock', 'uses', 'vendure', 'save', 'timeline', 'outbox']);
+    const lines = [{ ...aLine('7', 2, 2_250), id: 'item-1' }];
     expect(ports.applied).toEqual([
       {
-        lines: [
-          {
-            variantId: '7',
-            giftOfferId: null,
-            addonOfferId: null,
-            quantity: 2,
-            unitPrice: 2_250,
-            parentVariantId: null,
-          },
-        ],
+        lines,
+        packs: { lines, recorded: [] },
         quotedShipping: 600,
         quoteDiscounts: '[]',
         expectedTotal: 5_100,
@@ -86,7 +81,9 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
 
     // Assert
     expect(preview.fields).toEqual(['items', 'total']);
-    expect(preview.lines).toEqual([{ variantId: '7', quantity: 2, unitPrice: 2_250, lineTotal: 4_500 }]);
+    expect(preview.lines).toEqual([
+      { variantId: '7', quantity: 2, unitPrice: 2_250, lineTotal: 4_500, contents: null },
+    ]);
     expect(ports.writes).toEqual([]);
   });
 
@@ -263,7 +260,7 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
 
   it('refuses a cart with a variant the store cannot sell, naming it', async () => {
     // Arrange
-    ports.unavailable = ['8'];
+    ports.lineProblems = [{ variantId: '8', reason: 'not-available' }];
 
     // Act
     const refused = await service
@@ -271,8 +268,20 @@ describe('OrderEditService (D4301–D4303, D4309)', () => {
       .catch((error: unknown) => error);
 
     // Assert
-    expect(refused).toBeInstanceOf(EditVariantUnavailableError);
-    expect((refused as EditVariantUnavailableError).variantIds).toEqual(['8']);
+    expect(refused).toBeInstanceOf(EditedCartRefusedError);
+    expect(refused).toMatchObject({ code: C.EDIT_VARIANT_UNAVAILABLE, lineProblems: ports.lineProblems });
+  });
+
+  it('refuses a pack that does not fit with its own error, writing nothing', async () => {
+    // Arrange
+    ports.lineProblems = [{ variantId: '7', reason: 'choice-needed' }];
+
+    // Act
+    const refused = await service.edit(caller, '1001', anEditInput(2, 5_100)).catch((error: unknown) => error);
+
+    // Assert
+    expect(refused).toMatchObject({ code: C.PACK_REFUSED, lineProblems: ports.lineProblems });
+    expect(ports.writes).toEqual(['lock']);
   });
 
   it("answers not found for another business's order and locks nothing", async () => {

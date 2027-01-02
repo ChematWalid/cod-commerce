@@ -1,5 +1,6 @@
 const DAY_MS = 86_400_000;
 const SECOND_MS = 1000;
+const ISO_MONTH_LENGTH = 'YYYY-MM'.length;
 const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
 const DATE_TIME_LENGTH = 'YYYY-MM-DDTHH:mm'.length;
 
@@ -21,7 +22,7 @@ function offsetAt(at: number, timeZone: string): number {
 }
 
 /** The instant `day` (`YYYY-MM-DD`) starts in `timeZone`; the second offset read keeps a daylight saving day right. */
-function dayStartIn(day: string, timeZone: string): Date {
+export function dayStartIn(day: string, timeZone: string): Date {
   const midnight = Date.parse(`${day}T00:00:00Z`);
   const guess = midnight - offsetAt(midnight, timeZone);
   return new Date(midnight - offsetAt(guess, timeZone));
@@ -36,8 +37,17 @@ export const dateTimeOf = (at: Date, timeZone: string): string => {
   return new Date(second + offsetAt(second, timeZone)).toISOString().slice(0, DATE_TIME_LENGTH).replace('T', ' ');
 };
 
-const nextDay = (day: string): string =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + DAY_MS).toISOString().slice(0, ISO_DAY_LENGTH);
+/** The day (`YYYY-MM-DD`) that is `count` days after `day`. */
+export const daysAfter = (day: string, count: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + count * DAY_MS).toISOString().slice(0, ISO_DAY_LENGTH);
+
+/** The first and the last day of the month of `day`. */
+export const monthOf = (day: string): { readonly first: string; readonly last: string } => {
+  const month = day.slice(0, ISO_MONTH_LENGTH);
+  const [year, number] = month.split('-').map(Number) as [number, number];
+  const last = new Date(Date.UTC(year, number, 0)).toISOString().slice(0, ISO_DAY_LENGTH);
+  return { first: `${month}-01`, last };
+};
 
 /** A range of whole days in `timeZone`: from the start of `first`, and before the start of the day after `last`. */
 export interface DayRange {
@@ -49,6 +59,6 @@ export interface DayRange {
 export function dayRangeIn(first: string | undefined, last: string | undefined, timeZone: string): DayRange {
   return {
     from: first === undefined ? undefined : dayStartIn(first, timeZone),
-    before: last === undefined ? undefined : dayStartIn(nextDay(last), timeZone),
+    before: last === undefined ? undefined : dayStartIn(daysAfter(last, 1), timeZone),
   };
 }

@@ -1,12 +1,15 @@
 import type { CodOrderState, ParcelInput, TenantScope } from '@cod/shared';
 
-/** One line of an order to dispatch. */
-export interface DispatchOrderItem {
+export interface DispatchGoods {
   readonly variantId: string;
   readonly productId: string | null;
   /** The variant's name today, or null once it is gone. */
   readonly label: string | null;
   readonly quantity: number;
+}
+
+export interface DispatchOrderItem extends DispatchGoods {
+  readonly components: readonly DispatchGoods[];
 }
 
 /** An order as a dispatch reads it: every buyer value is `cod_order`'s (#509). */
@@ -25,6 +28,7 @@ export interface DispatchOrderFacts extends Pick<ParcelInput, 'recipient' | 'del
    * discounts, without delivery; null for an ordinary order (P5.S3).
    */
   readonly exchange: { readonly originalId: string; readonly isCurrent: boolean; readonly goodsValue: number } | null;
+  readonly isForFoundParcel: boolean;
   readonly items: readonly DispatchOrderItem[];
 }
 

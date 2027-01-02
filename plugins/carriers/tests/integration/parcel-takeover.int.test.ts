@@ -2,31 +2,21 @@ import { CarrierNoAnswerError, DISPATCH_ROUTES } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { ParcelTakeoverService } from '../../application/parcel-takeover.service';
-import { failing, losing } from '../fixtures/dispatching-carrier';
+import { ParcelRepository } from '../../infrastructure/parcel.repository';
 import { TEST_TIMEOUT_MS } from './carriers-kit';
+import { aTrackedVariant } from '../../../order-intake/tests/integration/order-mechanics-kit';
+import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
+import { byHandKit } from './dispatch-by-hand-kit';
 import { dispatchKit, dispatchSuite, fakes } from './dispatch-kit';
+import { takeoverKit } from './parcel-takeover-kit';
 
 const suite = dispatchSuite(973);
-const kit = dispatchKit(suite);
-
-/** An order whose dispatch got no answer and ended so; `madeIt`: the carrier has the parcel all the same. */
-async function unconfirmed(madeIt: boolean) {
-  const order = await kit.confirmed();
-  const accountId = await kit.account('finds');
-  const script = madeIt ? losing : failing;
-  fakes.finds.script.push(script(new CarrierNoAnswerError()));
-  await kit.dispatch({ ids: [order.codOrderId], agentId: accountId });
-  const parcelId = kit.jobs[0]?.parcelId ?? '';
-  await kit.run(parcelId).catch(() => undefined);
-  // What the reconciler does once the last attempt is gone.
-  await kit.api().sql('UPDATE parcel SET attempts = 5 WHERE id = $1', [parcelId]);
-  await kit.expire(parcelId);
-  await kit.reconcile();
-  const row = await kit.rowOf(parcelId);
-  expect(row).toMatchObject({ state: 'failed', reason: 'carrierNoAnswer', trackingNumber: null });
-  const numberAtCarrier = fakes.finds.parcels.find(({ input }) => input.reference === row['reference'])?.trackingNumber;
-  return { order, accountId, parcelId, numberAtCarrier: numberAtCarrier ?? '' };
-}
+const orders = orderEditKit(suite);
+const buyers = orderProcessKit(suite);
+const kit = dispatchKit(suite, orders);
+const { unconfirmed, saidNeverSent } = takeoverKit(suite, kit);
+const { cancelOrder } = byHandKit(suite, kit);
 
 const service = () => suite.app.get(ParcelTakeoverService);
 const reportOf = (...trackingNumbers: string[]) => ({ trackingNumbers, reportedAt: new Date() });
@@ -67,6 +57,39 @@ describe('taking over a parcel the carrier never confirmed (issue 662)', { timeo
     expect(await kit.rowOf(missing.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
   });
 
+  it('ships the order of one the carrier has although the shelf was emptied meanwhile', async () => {
+    const store = suite.fixtures.a.stores[0];
+    const variantId = await aTrackedVariant(suite.app, store, 'Emptied shawl', { listPrice: 900, stockOnHand: 2 });
+    const placed = await buyers.place(store, variantId, 2);
+    await buyers.move(store, placed.orderId, 'Confirmed');
+    const empty = () =>
+      kit.api().sql('UPDATE stock_level SET "stockOnHand" = 0 WHERE "productVariantId" = $1', [variantId]);
+
+    const { order } = await unconfirmed(true, { ...placed, storeId: store.id });
+    await empty();
+    await service().runDue();
+
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Shipped' });
+    expect((await kit.fulfilmentsOf(order)).map(({ state }) => state)).toEqual(['Shipped']);
+    expect(await orders.stockOf(variantId)).toEqual({ onHand: 0, allocated: 0 });
+    expect(await kit.eventsOf(order)).toHaveLength(1);
+  });
+
+  it('does not follow the parcel of an order cancelled after "never sent", and moves no unit', async () => {
+    const unplaced = await kit.stockIn();
+    const { order, parcelId, numberAtCarrier } = await unconfirmed(true);
+    await saidNeverSent(parcelId);
+    await cancelOrder(order);
+
+    await service().runDue();
+
+    expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'failed', foundNumber: numberAtCarrier });
+    expect(await kit.orderRowOf(order)).toMatchObject({ status: 'Cancelled', trackingNumber: null });
+    expect(await kit.fulfilmentsOf(order)).toMatchObject([{ state: 'Cancelled' }]);
+    expect(await kit.eventsOf(order)).toEqual([]);
+    expect(await kit.stockIn()).toEqual(unplaced);
+  });
+
   it('adopts nothing for another business, whatever number or account it names (two-business isolation)', async () => {
     // Arrange
     const ofA = await unconfirmed(true);
@@ -83,18 +106,15 @@ describe('taking over a parcel the carrier never confirmed (issue 662)', { timeo
     expect(await kit.rowOf(ofA.parcelId)).toMatchObject({ state: 'failed', trackingNumber: null });
   });
 
-  it('takes over on a reported number only when the carrier answers with that number', async () => {
+  it('takes over a parcel its carrier has, whatever number the report named', async () => {
     // Arrange
     const { accountId, parcelId, numberAtCarrier } = await unconfirmed(true);
     const scope = await kit.api().scopeOf(suite.fixtures.a);
 
     // Act
     await service().byNumbers(scope, accountId, reportOf('T-of-another-parcel'));
-    const ignored = await kit.rowOf(parcelId);
-    await service().byNumbers(scope, accountId, reportOf(numberAtCarrier));
 
     // Assert
-    expect(ignored).toMatchObject({ state: 'failed' });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', trackingNumber: numberAtCarrier });
   });
 });
@@ -142,6 +162,21 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
     expect(fakes.finds.finds - before).toBe(1);
   });
 
+  it('passes by a number dealt with by hand without asking about another parcel, and only in its own business', async () => {
+    const accountId = await kit.account('finds');
+    const { parcelId } = await planted(accountId);
+    await planted(accountId);
+    await kit.api().sql(`UPDATE parcel SET "foundNumber" = 'T-by-hand', "handledAt" = now() WHERE id = $1`, [parcelId]);
+    const before = fakes.finds.finds;
+    const parcels = suite.app.get(ParcelRepository);
+    const scopeOfB = await kit.api().scopeOf(suite.fixtures.b);
+
+    const heard = await service().byNumbers(await scopeOfA(), accountId, reportOf('T-by-hand'));
+
+    expect([heard, fakes.finds.finds - before]).toEqual(['done', 0]);
+    expect(await parcels.handledAmong(scopeOfB, accountId, ['T-by-hand'])).toEqual([]);
+  });
+
   it('remembers the number it found, and asks no more for another one', async () => {
     const accountId = await kit.account('finds');
     const { parcelId } = await planted(accountId, 'T-kept');
@@ -187,26 +222,15 @@ describe('the limits and re-checks of a takeover (issue 662)', { timeout: TEST_T
     expect(await askedAt(old.parcelId)).toBeNull();
   });
 
-  it('leaves an order edited since to a person, and marks it once the carrier reports it', async () => {
-    const { order, accountId, parcelId, numberAtCarrier } = await unconfirmed(true);
+  it('takes over an order whose amount changed since, and marks it', async () => {
+    const { order, parcelId } = await unconfirmed(true);
     await kit.api().sql('UPDATE cod_order SET total = 1234 WHERE id = $1', [order.codOrderId]);
 
     await service().runDue();
-    const left = await kit.rowOf(parcelId);
-    // A newer failed parcel must not hide the live one's warning. Its own reference, or the older one is over.
-    const newer = await kit.parcel(order, accountId);
-    await kit
-      .api()
-      .sql(
-        `UPDATE parcel SET state = 'failed', reason = 'carrierRejected', reference = reference || '-2' WHERE id = $1`,
-        [newer],
-      );
-    await service().byNumbers(await scopeOfA(), accountId, reportOf(numberAtCarrier));
 
-    expect(left).toMatchObject({ state: 'failed' });
     expect(await kit.rowOf(parcelId)).toMatchObject({ state: 'dispatched', reasonDetail: 'outdated' });
     const view = await kit.api().rest('GET', DISPATCH_ROUTES.parcel.replace(':id', order.codOrderId));
-    expect(view.body).toMatchObject({ parcel: { check: 'amountUnsure' } });
+    expect(view.body).toMatchObject({ parcel: { check: 'amountUnsure' }, doubts: [] });
   });
 
   it('takes nothing whose number another live parcel already has', async () => {

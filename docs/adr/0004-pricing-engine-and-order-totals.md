@@ -74,7 +74,7 @@ Option 3, with 3a and P0.
 | Quote `subtotal` / `discountTotal` / `total` | `subtotal` = Σ `line.linePriceWithTax` (pre-proration); `discountTotal` = −Σ `order.discounts[].amountWithTax`; `t` = `order.totalWithTax`. Note: Vendure's `subTotalWithTax` is **after** order-level discounts (8 500), so it is not the quote subtotal. | `totalWithTax` 9 100 = 5 000 + 4 000 + 600 − 500 |
 | Order total check | Intake asserts `order.totalWithTax === t` after `ArrangingPayment` (where Vendure re-runs `applyPriceAdjustments`) and before adding the payment; otherwise the transaction rolls back and the mismatch alert fires. | the re-run on `ArrangingPayment` kept 9 100 (strategies are deterministic over the custom fields) |
 
-**Re-pricing after intake** (agent upsell P4.S3, edits): goes through `PricingService.reprice(order, change)`, which sets the same custom fields and lets Vendure recalculate. It never writes totals directly. A timeline audit diff is recorded. An edit re-prices every line of the changed cart at the current snapshot, untouched lines included, and its delta is measured from the order's stored total, with the part due to prices that moved since intake reported apart (D2446).
+**Re-pricing after intake** (agent upsell P4.S3, edits): goes through `PricingService.reprice(order, change)`, which sets the same custom fields and lets Vendure recalculate. It never writes totals directly. A timeline audit diff is recorded. An edit re-prices every line of the changed cart at the current snapshot, untouched lines included, and its delta is measured from the order's stored total, with the part due to prices that moved since intake reported apart (D2446). A product no longer sold has no price at that snapshot: an order that holds it keeps it at the list price it recorded, with the offers of the snapshot applied as on any line, and the part due to moved prices is then not reported. A place without a delivery price at that snapshot is never priced 0: a new one is refused, the order's own keeps the delivery price it charges, and a change that ends a free delivery whose fee was not recorded needs a price typed by staff (7b-1 to 7b-12, `docs/roadmap/plans/P6.S1-7b-plan.md`).
 
 ## Consequences
 
@@ -157,3 +157,12 @@ Accepted (2026-11-21, standing user authorization for P2; confirmed by the user 
 - **`h` and add-ons.** `h` covers the accepted add-ons as a key `addons: [[offerId, variantId, quantity], …]` sorted by offer id then variant id, **present only when non-empty**, so every hash of a cart without add-ons is unchanged.
 - **Placement is internal.** Whether an add-on is offered on the order form or the thank-you page is an internal option of the trusted scoped core, `quoteForScope(ctx, scope, request, { addonPlacement })` (default `order_form`), never a field of the public request. The post-order add-on (`OrderAddonService`, P3.S4/P4.S1 wire it) quotes the order's cart with `thank_you` and gives the order's own uses back (`orderUsage`, D2542).
 - **Add-ons always combine (D2507, D2531).** An accepted add-on never competes with other offers and enters the subtotal before the order stage, so order minimums, order discounts and delivery thresholds see it.
+
+## Amendment (2026-12-28): what is in a pack is part of the cart (P6.S7 D6700, D6702)
+
+Accepted 2026-12-28, user.
+
+- **`h` covers the contents.** A cart line of a pack names its contents: the variants and units of one pack. `h` covers them as a key `packs`, sorted so the order of lines and of contents does not matter, **present only when a line has contents**, so every hash of a cart without packs is unchanged. A token of a red pack is refused for a blue one.
+- **The token stays the same size.** The payload, its fields and the total `t` do not change: the contents have no price of their own, and the engine still prices a pack per pack variant.
+- **Contents are checked, never trusted.** A pack whose contents it does not allow makes the quote unavailable, without a token, and is listed in `Quote.lineProblems` with its reason.
+- **A pack changed inside the token's 15 minutes.** Intake prices the cart again at submit, so a pack whose contents changed since the quote answers 409 with a fresh quote that names the problem; the order is not placed.

@@ -24,7 +24,7 @@ describe('TeamMemberView', () => {
     expectTypeOf<TeamMemberView>().not.toHaveProperty('tokenHash');
   });
 
-  it('hides the salary unless the caller may see it (D207)', () => {
+  it('leaves the salary out unless the caller may see it (D6421)', () => {
     // Arrange
     const member = invitedMember(scopeA, { baseSalary: 45_000 });
 
@@ -34,8 +34,8 @@ describe('TeamMemberView', () => {
     const allowed = toTeamMemberView(member, { canSeeSalary: true });
 
     // Assert
-    expect(byDefault.baseSalary).toBeNull();
-    expect(denied.baseSalary).toBeNull();
+    expect(byDefault).not.toHaveProperty('baseSalary');
+    expect(denied).not.toHaveProperty('baseSalary');
     expect(allowed.baseSalary).toBe(45_000);
   });
 });

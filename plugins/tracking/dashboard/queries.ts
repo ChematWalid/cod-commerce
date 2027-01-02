@@ -19,7 +19,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, toast } from '@vendure/dashboard';
 import { trackingRequest } from './api';
 import { POLL_MS, TRACKING_QUERY_KEY } from './constants';
-import { errorMessageIdOf } from './model/errors';
+import { contradictionIn, errorMessageIdOf } from './model/errors';
 import { apiParamsOf, type TrackingSearch, without } from './model/tracking-search';
 
 /** `route` with its one parameter filled in. */
@@ -126,7 +126,7 @@ export interface Write {
 }
 
 /**
- * One change sent only while requests still go to the page's store; a refusal is a toast, and every tracking read is
+ * One change sent only while requests still go to the page's store; a refusal is a toast unless a dialog lists it, and every tracking read is
  * asked again either way.
  */
 export function useTrackingWrite<T = unknown>(scope: StoreScope | null) {
@@ -136,7 +136,7 @@ export function useTrackingWrite<T = unknown>(scope: StoreScope | null) {
     mutationFn: ({ path, method, body }: Write) =>
       sendForStore(scope?.channelToken ?? null, readRequestToken, () => trackingRequest<T>(path, { method, body })),
     onError: (error) => {
-      toast.error(i18n._(errorMessageIdOf(error)));
+      if (contradictionIn(error) === null) toast.error(i18n._(errorMessageIdOf(error)));
     },
     onSettled: refresh,
   });

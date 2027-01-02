@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { publicOrderDraftSchema, toBusinessId, toStoreId } from '@cod/shared';
+import { type PublicOrderDraft, publicOrderDraftSchema, toBusinessId, toStoreId } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
 import type { INestApplication } from '@nestjs/common';
 import { IntakeTransaction } from '../../application/intake-transaction';
@@ -14,11 +14,17 @@ import { storeContext } from './order-mechanics-kit';
  */
 export async function placeVerifiedToken(
   app: INestApplication,
-  at: { readonly business: BusinessFixture; readonly store: StoreFixture },
+  at: {
+    readonly business: BusinessFixture;
+    readonly store: StoreFixture;
+    readonly orderItems?: PublicOrderDraft['orderItems'];
+  },
   token: VerifiedQuoteToken,
   phone: string,
 ): Promise<string> {
-  const draft = publicOrderDraftSchema.parse(aDraftOf({ variantId: token.lines[0]?.variantId ?? '', phone }));
+  const parsed = publicOrderDraftSchema.parse(aDraftOf({ variantId: token.lines[0]?.variantId ?? '', phone }));
+  const { orderItems = token.lines.map(({ variantId, quantity }) => ({ variantId, quantity })) } = at;
+  const draft = { ...parsed, orderItems };
   const { business, store } = at;
   const ctx = asOperationContext(await storeContext(app, store));
   const outcome = await app.get(IntakeTransaction).place(ctx, {

@@ -7,12 +7,13 @@ import { COD_PAYMENT_METHOD_CODE } from '../../domain/constants';
 import { OrderBuildRefusedError } from '../../domain/errors';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import { VendureOrderWriter } from '../../infrastructure/vendure-order-writer';
+import { serializeQuoteDiscounts } from '../../domain/quote-discounts';
 import { isIntakeContext } from '../../infrastructure/vendure/intake-context';
 import { OrderChannelConvergeService } from '../../infrastructure/vendure/order-channel-converge.service';
 import {
-  aStockLocation,
   aTrackedVariant,
   aVariant,
+  buildThroughWriter,
   BUYER,
   orderOf,
   placeThroughWriter,
@@ -85,7 +86,7 @@ describe('order mechanics (ADR 0004/0009, D3406, D3407)', () => {
       { variantId: variants.second, quantity: 1, unitPrice: 4_000 },
     ],
     shipping: 600,
-    discounts: [{ offerId: '1', amount: 500 }],
+    quoteDiscounts: serializeQuoteDiscounts([{ offerId: '1', amount: 500 }]),
     total: SPIKE_B_TOTAL,
     channel: 'storefront' as const,
   });
@@ -120,13 +121,12 @@ describe('order mechanics (ADR 0004/0009, D3406, D3407)', () => {
   it('places only one of two orders racing for the last unit', async () => {
     // Arrange
     const store = fixtures.a.stores[0];
-    await aStockLocation(server.app, store);
     const lastUnit = await aTrackedVariant(server.app, store, 'Last unit', { listPrice: 3_000, stockOnHand: 1 });
     const orderFor = (phoneE164: string) => ({
       recipient: { ...BUYER, phoneE164 },
       lines: [{ variantId: lastUnit, quantity: 1, unitPrice: 3_000 }],
       shipping: 600,
-      discounts: [],
+      quoteDiscounts: null,
       total: 3_600,
       channel: 'storefront' as const,
     });
@@ -156,8 +156,7 @@ describe('order mechanics (ADR 0004/0009, D3406, D3407)', () => {
     // Act
     const refusal = await server.app.get(TenantTransaction).run(requestContext, scope, async (txCtx) => {
       const tx = asOperationContext(txCtx);
-      const customerId = await writer.ensureGuest(tx, business.businessId, BUYER);
-      const { orderId } = await writer.buildOrder(tx, { ...spikeOrder(), customerId });
+      const { orderId } = await buildThroughWriter(writer, tx, business.businessId, spikeOrder());
       return server.app
         .get(OrderService)
         .addPaymentToOrder(txCtx, orderId, { method: COD_PAYMENT_METHOD_CODE, metadata: {} });

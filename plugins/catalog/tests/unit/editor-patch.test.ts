@@ -26,6 +26,23 @@ describe('editor patch', () => {
     expect(isEmptyPatch(patchOf(saved, saved))).toBe(true);
   });
 
+  it('never sends for a pack whether orders go on without stock', () => {
+    const pack = editorFormOf({
+      ...savedRunner,
+      type: 'pack',
+      settings: { ...savedRunner.settings, allowOutOfStockOrders: null },
+    });
+    const switched = { ...pack.settings, soldOut: true, allowOutOfStockOrders: !pack.settings.allowOutOfStockOrders };
+
+    const patch = patchOf(pack, { ...pack, settings: switched });
+    const created = createInputOf({ ...emptyEditorForm(), title: 'Duo', type: 'pack' });
+
+    expect(patch).toEqual({ settings: { soldOut: true } });
+    expect(created.settings).not.toHaveProperty('allowOutOfStockOrders');
+    expect(productInputSchema.safeParse(created).success).toBe(true);
+    expect(createInputOf(saved).settings.allowOutOfStockOrders).toBe(true);
+  });
+
   it('clears an optional field with null', () => {
     // Arrange
     const form = { ...saved, weight: '', description: '' };
@@ -66,6 +83,17 @@ describe('editor patch', () => {
       { id: '101', sku: 'RUN-1-X' },
       { id: '103', sku: 'RUN-3-X' },
     ]);
+  });
+
+  it('sends what an old variant becomes, with the edits of that variant', () => {
+    const options = [{ name: 'Model', values: ['One'] }];
+    const variants = saved.variants.map((row) => ({ ...row, sku: `${row.sku}-X` }));
+    const becomes = [{ variantId: '101', optionValues: ['One'] }];
+
+    const patch = patchOf(saved, { ...saved, options, variants }, becomes);
+
+    expect(patch).toEqual({ optionGroups: options, variants: [{ id: '101', sku: 'RUN-1-X' }], becomes });
+    expect(productPatchSchema.safeParse(patch).success).toBe(true);
   });
 
   it('builds a create input the shared schema accepts, with the options and full settings', () => {

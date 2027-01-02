@@ -1,11 +1,12 @@
-import { DispatchDialogSlot, type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
+import { DispatchDialogSlot, LtrRun, type StoreScope, useHeldPermissions } from '@cod/plugin-merchant-shell/shell-api';
 import { idSchema, ORDER_DETAIL_TEST_ID } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
 import { Button, EmptyState, FullWidthPageBlock, Page, PageLayout, PageTitle, Skeleton } from '@vendure/dashboard';
 import { type ReactNode, useState } from 'react';
-import { DISPATCH_KEY, ORDER_OPS_QUERY_KEY } from '../../constants';
+import { DISPATCH_KEY, ORDER_OPS_QUERY_KEY, SETTLE_DOUBT_KEY } from '../../constants';
+import { ConfirmWarningDialog } from '../../components/confirm-warning-dialog';
 import { OrderDialogs } from '../components/order-dialogs';
 import {
   ORDER_DETAIL_BLOCK_IDS as BLOCKS,
@@ -17,8 +18,8 @@ import type { OrderDetailDto } from '../dto';
 import { useBanDialog } from '../hooks/use-ban-dialog';
 import { useOrderCommands } from '../hooks/use-order-commands';
 import { useOrderStore } from '../hooks/use-order-store';
+import { usePageDialog } from '../hooks/use-page-dialog';
 import { codeOf } from '../../model/api-error';
-import type { OrderDialog } from '../model/menu';
 import { orderBlocks } from './order-blocks';
 import { useCustomFieldDefinitions, useOrderDetail } from '../queries';
 
@@ -120,6 +121,7 @@ function useDispatchDialog(scope: StoreScope | null, { id, orderNumber }: OrderD
   return {
     blocks: {
       canDispatch: held.has(DISPATCH_KEY),
+      canSettleParcels: held.has(SETTLE_DOUBT_KEY),
       onDispatch: (): void => {
         setOpen(true);
       },
@@ -134,9 +136,9 @@ function useDispatchDialog(scope: StoreScope | null, { id, orderNumber }: OrderD
 /** The loaded order: header and cards. Store-bound cards wait until requests go to the order's store. */
 function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
   const { i18n } = useLingui();
-  const [dialog, setDialog] = useState<OrderDialog | null>(null);
+  const { dialog, setDialog, recordKept, closeDialog } = usePageDialog(order.id);
   const { state, scope } = useOrderStore(order.storeId);
-  const commands = useOrderCommands(scope, order.id, setDialog);
+  const commands = useOrderCommands(scope, order, setDialog);
   const ban = useBanDialog(order, state);
   const definitions = useCustomFieldDefinitions(scope);
   const dispatch = useDispatchDialog(scope, order);
@@ -147,7 +149,7 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
     showFields: definitions.data === undefined || definitions.data.some((field) => field.active),
     busy: commands.busy,
     confirmPending: commands.confirmPending,
-    onConfirm: commands.confirm,
+    confirmCheck: commands.confirmCheck,
     onSelect: commands.select,
     onEditContact: () => {
       setDialog('contact');
@@ -160,14 +162,15 @@ function OrderView({ order }: { readonly order: OrderDetailDto }): ReactNode {
       <PageLayout>{blocks}</PageLayout>
       {ban.slot}
       {dispatch.slot}
-      <OrderDialogs
-        dialog={state === 'ready' ? dialog : null}
-        scope={scope}
-        order={order}
-        onClose={() => {
-          setDialog(null);
-        }}
-      />
+      <ConfirmWarningDialog check={commands.confirmCheck} label={<LtrRun>{order.orderNumber ?? order.id}</LtrRun>} />
+      {state === 'ready' && dialog !== null && (
+        <OrderDialogs
+          {...{ dialog, scope, order }}
+          onChanged={dispatch.blocks.onCarrierChanged}
+          onRecordKept={recordKept}
+          onClose={closeDialog}
+        />
+      )}
     </Frame>
   );
 }
@@ -182,8 +185,8 @@ export function OrderDetailPage(): ReactNode {
   const parsed = idSchema.safeParse(params[ORDER_ID_PARAM]);
   const detail = useOrderDetail(parsed.success ? parsed.data : undefined);
   if (!parsed.success) return <NotFound />;
-  if (detail.isError) {
-    if (codeOf(detail.error) === NOT_FOUND_CODE) return <NotFound />;
+  if (detail.isError && codeOf(detail.error) === NOT_FOUND_CODE) return <NotFound />;
+  if (detail.isError && detail.data === undefined) {
     return (
       <LoadError
         onRetry={() => {

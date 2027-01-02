@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   type AssignmentSettings,
   type AssignmentSummary,
@@ -17,7 +17,6 @@ import { parseBody, scopeOf } from './request-body';
 
 /** The business's assignment settings and the distribution summary (D4417), REST for every client (ADR 0017). */
 @Controller()
-@RequireJson()
 @UseFilters(DistributionRestErrorFilter)
 export class AssignmentSettingsController {
   constructor(

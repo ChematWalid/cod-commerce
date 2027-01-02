@@ -1,0 +1,15 @@
+{
+  "goods": { "group": "collected" },
+  "goods-cost": { "group": "goods" },
+  "goods-lost": { "group": "goods" },
+  "stock-lost": { "group": "goods" },
+  "packaging-used": { "group": "goods" },
+  "delivery-charged": { "group": "delivery" },
+  "carrier-delivery-fees": { "group": "delivery" },
+  "return-fees": { "group": "returns" },
+  "refunds": { "group": "returns" },
+  "unpaid-cash": { "group": "carriers" },
+  "compensation": { "group": "carriers" },
+  "ad-spend": { "group": "ads" },
+  "expenses": { "group": "expenses" }
+}

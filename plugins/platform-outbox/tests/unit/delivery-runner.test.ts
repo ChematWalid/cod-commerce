@@ -16,7 +16,7 @@ beforeEach(() => {
 
 const ends: [string, DeliveryResult][] = [];
 
-function runnerWhoseHandlerThrows(error: Error | undefined): DeliveryRunner {
+function runnerWhoseHandlerThrows(error: Error | undefined, isStillOpen = true): DeliveryRunner {
   const ports = {
     scopes: {
       plain: <T>(_id: string, work: (s: TenantScope) => Promise<T>) => work(scope),
@@ -27,7 +27,7 @@ function runnerWhoseHandlerThrows(error: Error | undefined): DeliveryRunner {
       recordAttempt: () => Promise.resolve(1),
       lockDelivery: () => Promise.resolve({ status: 'enqueued' }),
       findEvent: () => Promise.resolve({ storeId: null, topic: OUTBOX_TOPICS[0], aggregateId: null, payload: {} }),
-      finishDelivery: () => Promise.resolve(),
+      finishDelivery: () => Promise.resolve(isStillOpen),
     },
   } as unknown as OutboxPorts;
   const registry = {
@@ -81,6 +81,12 @@ describe('DeliveryRunner counts (S7)', () => {
       ['c', 'retry'],
       ['c', 'failed'],
     ]);
+  });
+
+  it('counts no second end when the reconciler ended the delivery during its last attempt', async () => {
+    await runnerWhoseHandlerThrows(new HandlerError('x'), false).run(data, { attempts: 4, retries: 3 });
+
+    expect(ends).toEqual([]);
   });
 
   it('counts a parked delivery at once', async () => {

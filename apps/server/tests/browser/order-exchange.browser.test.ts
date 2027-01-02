@@ -6,7 +6,6 @@ import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
 import type { PlacedOrder } from './dispatch-fixtures';
 import { dispatchedOrders, parcelEnds } from './returns-fixtures';
-import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 /**
  * The demo courier does not exchange, so this proves the refused side and "Goods are coming back". The form, the
@@ -35,9 +34,7 @@ describe('exchange from the order page', () => {
     browser = await chromium.launch();
     const setup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(setup, DASHBOARD_URL);
-    await setDisplayLanguage(setup, 'en');
-    await addActiveMember(browser, setup, uniqueEmail('exchange'));
-    const [placed] = await dispatchedOrders(setup, `Exchange courier ${runId}`, [`Salma ${runId}`]);
+    const [placed] = await dispatchedOrders(browser, setup, `Exchange courier ${runId}`, [`Salma ${runId}`]);
     delivered = placed as PlacedOrder;
     await parcelEnds(setup, delivered, 'deliver');
     await setup.context().close();
@@ -81,7 +78,8 @@ describe('exchange from the order page', () => {
     await openMenu(page, delivered);
     await page.getByRole('menuitem', { name: 'سلع ستعود' }).click();
     const dialog = page.getByTestId('order-goods-back');
-    await dialog.getByText('المبالغ المردودة لا تُتابَع بعد.').waitFor();
+    await dialog.getByText('يظهر المبلغ المسترد في المالية').waitFor();
+    await dialog.getByRole('button', { name: 'نعم، دُفع كل شيء' }).click();
     const submit = dialog.getByRole('button', { name: 'فتح المرتجع' });
     await dialog.getByText('اختاروا ما الذي سيرجع.').waitFor();
     expect(await submit.isDisabled()).toBe(true);

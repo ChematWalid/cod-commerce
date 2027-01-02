@@ -8,11 +8,16 @@ import {
   type IntakeSignalFlag,
   type OrderActorKind,
   type OrderChannel,
+  type PayoutState,
   type ShippingPriceSource,
 } from '@cod/shared';
 import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import type { AppliedOfferRecord, CodOrderStatus } from '../domain/rows';
+import { AcceptanceChecks } from './acceptance-checks';
+import { CodOrderNamedIndexes } from './cod-order-indexes';
 import { CORE_ID_COLUMN } from './core-id.column';
+import { FoundParcelConstraints, FoundParcelOfOrder } from './found-parcel-link';
+import { PayoutConstraints } from './payout-constraints';
 import { STORE_REQUIRED_CHECK } from './store-required';
 
 /**
@@ -23,29 +28,16 @@ import { STORE_REQUIRED_CHECK } from './store-required';
  */
 @Entity('cod_order')
 @Check('CHK_cod_order_store', STORE_REQUIRED_CHECK)
+@AcceptanceChecks
+@PayoutConstraints
 @Index(['businessId', 'storeId', 'id'], { unique: true })
 @Index(['businessId', 'quoteHash'], { unique: true, where: '"quoteHash" IS NOT NULL' })
 @Index(['businessId', 'orderNumber'], { unique: true, where: '"orderNumber" IS NOT NULL' })
 @Index(['businessId', 'phoneE164'])
 @Index(['businessId', 'storeId', 'status', 'createdAt', 'id'])
 @Index(['businessId', 'cancelReasonId'])
-// The order list's indexes (P4.S2, migration `CodOrderListIndexes1796000000004`): one store's and the whole business's
-// newest first, a wilaya's, and the pending orders a duplicates-only list self-joins.
-@Index('cod_order_list_newest', ['businessId', 'storeId', 'createdAt', 'id'])
-@Index('cod_order_list_business_newest', ['businessId', 'createdAt', 'id'])
-@Index('cod_order_list_wilaya', ['businessId', 'wilayaCode', 'createdAt'])
-@Index('cod_order_pending_twins', ['businessId', 'storeId', 'phoneE164', 'createdAt', 'id'], {
-  where: `"status" = 'Pending'`,
-})
-// Operator-class GIN indexes TypeORM cannot declare (`appliedOffers jsonb_path_ops`; `btree_gin` store id, then
-// `searchText gin_trgm_ops`): the migration creates them and TypeORM leaves them alone (ADR 0014).
-@Index('cod_order_list_applied_offers', { synchronize: false })
-@Index('cod_order_list_search', { synchronize: false })
-// Each assignee's open orders (P4.S4, D4403): partial, built concurrently by migration 1796200000001.
-@Index('cod_order_open_assignee', { synchronize: false })
-// The tracking list and its search by tracking number (P5.S2), built concurrently.
-@Index('cod_order_tracking_list', { synchronize: false })
-@Index('cod_order_tracking_number', { synchronize: false })
+@FoundParcelConstraints
+@CodOrderNamedIndexes
 export class CodOrderEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -209,12 +201,6 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'jsonb', default: () => "'{}'" })
   customFieldValues!: CustomFieldValues;
 
-  /*
-   * Distribution (P4.S4, D4403): written only by `CodOrderAssignmentWriter`. `assignedAt` is stamped by every assign
-   * and by the unassign of an assigned order, so the automatic path acts on never-assigned orders only (m10). Nullable or constant
-   * defaults: metadata-only adds.
-   */
-
   @Column({ type: 'timestamptz', nullable: true })
   assignedAt!: Date | null;
 
@@ -234,18 +220,11 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   lastTouchedById!: number | null;
 
-  /*
-   * Carriers (P5.S1, D5119): copies for the tracking list, which sorts by and searches on them; `parcel` owns both.
-   * Nullable without a default: metadata-only adds.
-   */
-
   @Column({ type: 'text', nullable: true })
   trackingNumber!: string | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   dispatchedAt!: Date | null;
-
-  /* Tracking (P5.S2): copies the tracking list shows and filters on. Metadata-only adds. */
 
   @Column({ type: 'text', nullable: true })
   rawTrackingStatus!: string | null;
@@ -259,32 +238,56 @@ export class CodOrderEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   returnedAt!: Date | null;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  lostAt!: Date | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  endId!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  goodsSettledAt!: Date | null;
+
   /** When the late scan flagged the current stage; a new stage clears it. */
   @Column({ type: 'timestamptz', nullable: true })
   lateSince!: Date | null;
 
-  /** A custom status of kind `label`. */
   @Column({ type: 'bigint', nullable: true })
   labelStatusId!: string | null;
 
-  /** Written by payouts (P6.S3); null on a delivered order reads as awaiting payment. */
   @Column({ type: 'text', nullable: true })
-  payoutState!: string | null;
+  payoutState!: PayoutState | null;
 
   @Column({ type: 'boolean', default: false })
   hasCourierNotes!: boolean;
 
-  /* Exchanges (P5.S3): written only by `CodOrderReturnsWriter`. Metadata-only adds. */
-
-  /** On an exchange: the public id of the order it exchanges. */
   @Column({ type: 'bigint', nullable: true })
   exchangeOfOrderId!: string | null;
 
-  /** On an exchanged order: the public id of its latest exchange. */
   @Column({ type: 'bigint', nullable: true })
   exchangeSiblingOrderId!: string | null;
 
   /** On an exchange: what the buyer paid for the goods they give back, whole DZD, frozen at placement (D5315). */
   @Column({ type: 'integer', nullable: true })
   exchangeCredit!: number | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  foundParcelOfOrderId!: string | null;
+
+  @FoundParcelOfOrder
+  foundParcelOf?: CodOrderEntity | null;
+
+  @Column({ type: 'integer', nullable: true })
+  acceptedTotal!: number | null;
+
+  @Column({ type: 'integer', nullable: true })
+  returnedCash!: number | null;
+
+  @Column({ type: 'boolean', default: false })
+  keptEverything!: boolean;
+
+  @Column({ type: 'bigint', nullable: true })
+  acceptanceId!: string | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  acceptanceVersion!: string | null;
 }

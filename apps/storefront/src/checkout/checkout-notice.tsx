@@ -67,7 +67,7 @@ function submitNoticeText({ locale, labels, submit }: SubmitNoticeProps): string
 /** Why the last submit placed no order; field errors speak for themselves. */
 export function SubmitNoticeLine(props: SubmitNoticeProps): ReactNode {
   const { status } = props.submit;
-  if (status === 'idle' || status === 'submitting') return null;
+  if (status === 'idle' || status === 'submitting' || status === 'unavailable') return null;
   return (
     <p className="checkout-notice" role="alert">
       {submitNoticeText(props)}

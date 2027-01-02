@@ -119,7 +119,8 @@ function MembersBody(props: {
     return <p className="text-muted-foreground py-8 text-center text-sm">{i18n._('team.empty')}</p>;
   }
   const roleOptions = props.roleOptions.data ?? [];
-  return <MembersTable members={members.data.items} held={held} roleOptions={roleOptions} {...rows} />;
+  const { items, canPaySalaries } = members.data;
+  return <MembersTable {...{ members: items, held, canPaySalaries, roleOptions }} {...rows} />;
 }
 
 /** The team of the business: status tabs, search, the members table and its dialogs (the `team.members` leaf). */

@@ -27,8 +27,7 @@ export interface StoreChangedEvent {
  * makes the change (D56): `ctx` carries it, so a hook's writes commit with it and a throw rolls everything back.
  */
 export interface TenantLifecycleHook {
-  businessProvisioned(ctx: OperationContext, event: BusinessProvisionedEvent): Promise<void>;
-  storeCreated(ctx: OperationContext, event: StoreCreatedEvent): Promise<void>;
-  /** Optional: only the hooks that care about store changes (the outbox's `store.changed`, D3218) implement it. */
+  businessProvisioned?(ctx: OperationContext, event: BusinessProvisionedEvent): Promise<void>;
+  storeCreated?(ctx: OperationContext, event: StoreCreatedEvent): Promise<void>;
   storeChanged?(ctx: OperationContext, event: StoreChangedEvent): Promise<void>;
 }

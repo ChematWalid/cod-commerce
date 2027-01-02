@@ -11,18 +11,17 @@ import { FormFrame, FormLoadError, FormLoading, FormNotice } from '../components
 import { OrderFormView } from '../components/order-form-view';
 import { EDIT_BLOCKED_TEST_ID, ORDER_EDIT_PAGE_ID } from '../constants';
 import { useEditForm } from '../hooks/use-edit-form';
-import { blockedReasonOf } from '../model/edit-access';
+import { blockedReasonOf, editNoticeIdOf } from '../model/edit-access';
 
 const NOT_FOUND_CODE = 'order-ops.order-not-found';
 const ORDER_ID_PARAM = 'orderId';
 
-/** What a narrowed edit says it can still change; the rest of the form is shown but locked. */
-function ReachNotice({ reach }: { readonly reach: string }): ReactNode {
+function EditNotice({ messageId }: { readonly messageId: string | null }): ReactNode {
   const { i18n } = useLingui();
-  if (reach === 'all') return null;
+  if (messageId === null) return null;
   return (
     <p role="status" className="border-warning bg-warning/10 rounded-md border-s-4 p-3 text-sm text-pretty">
-      {i18n._('order-ops.form-edit-reach-contact')}
+      {i18n._(messageId)}
     </p>
   );
 }
@@ -37,13 +36,13 @@ function EditForm({
   readonly ready: boolean;
 }): ReactNode {
   const form = useEditForm(order, scope, ready);
-  return <OrderFormView {...form} top={<ReachNotice reach={order.editReach} />} />;
+  return <OrderFormView {...form} top={<EditNotice messageId={editNoticeIdOf(order)} />} />;
 }
 
 function EditBody({ orderId }: { readonly orderId: string }): ReactNode {
   const detail = useOrderDetail(orderId);
   const { state, scope } = useOrderStore(detail.data?.storeId);
-  if (detail.isError) {
+  if (detail.isError && detail.data === undefined) {
     if (codeOf(detail.error) === NOT_FOUND_CODE) {
       return (
         <FormNotice

@@ -1,5 +1,7 @@
+import { STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { describe, expect, it } from 'vitest';
 import { InvalidQuoteRequestError } from '../../domain/errors';
+import { anAddonConfig } from '../support/addon';
 import { aCode, anActiveOffer, scopeA } from '../support/offer-records';
 import { aRequest, PRODUCT_1_TARGET, setUpPricing } from '../support/pricing-service';
 import { payloadOf } from '../support/quote-token';
@@ -110,7 +112,9 @@ describe('PricingService.repriceOrder', () => {
 
     // Assert
     if (!result.available) throw new Error('expected a priced order change');
-    const payload = payloadOf((await service.quoteForScope(ctx, scopeA, aRequest(2))).quoteToken ?? '');
+    const payload = payloadOf(
+      (await service.quoteForScope(ctx, scopeA, aRequest(2), STAFF_QUOTE_OPTIONS)).quoteToken ?? '',
+    );
     expect(payload.d).toHaveLength(1);
     expect(JSON.parse(result.orderFields.quoteDiscounts)).toEqual(payload.d);
     expect(result.orderFields.lines).toEqual([
@@ -119,22 +123,36 @@ describe('PricingService.repriceOrder', () => {
     expect(result.orderFields.quotedShipping).toBe(result.after.delivery.price);
   });
 
-  it('refuses to reprice an order whose current cart has an unavailable variant', async () => {
-    // Arrange
+  it('prices an edit that takes an unavailable variant out, with no drift to show', async () => {
     const { service, stores } = setUpPricing();
 
-    // Act
     const result = await service.repriceOrder(stores.contextOf(scopeA), {
       current: withUnavailableLine(1),
-      storedTotal: 4_900,
+      storedTotal: 6_400,
       next: aRequest(1),
       orderUsage: NOTHING_HELD,
     });
 
-    // Assert
-    expect(result).toMatchObject({ available: false, unavailableVariantIds: ['99'] });
-    expect(result).not.toHaveProperty('delta');
-    expect(result).not.toHaveProperty('orderFields');
+    expect(result).toMatchObject({ available: true, delta: -1_500, drift: null, after: { total: 4_900 } });
+  });
+
+  it('has no drift to show when an add-on of the order is unavailable', async () => {
+    const { service, stores, seed } = setUpPricing();
+    const offer = anActiveOffer({
+      kind: 'addon',
+      config: anAddonConfig(),
+      targets: [{ role: 'addon', refType: 'variant', refId: '99' }],
+    });
+    seed(scopeA, offer);
+
+    const result = await service.repriceOrder(stores.contextOf(scopeA), {
+      current: aRequest(1, { addons: [{ offerId: offer.id, variantId: '99', quantity: 1 }] }),
+      storedTotal: 6_100,
+      next: aRequest(1),
+      orderUsage: NOTHING_HELD,
+    });
+
+    expect(result).toMatchObject({ available: true, delta: -1_200, drift: null });
   });
 
   it('returns no order fields when the changed cart has an unavailable variant', async () => {
@@ -150,7 +168,7 @@ describe('PricingService.repriceOrder', () => {
     });
 
     // Assert
-    expect(result).toMatchObject({ available: false, unavailableVariantIds: ['99'] });
+    expect(result).toMatchObject({ available: false, lineProblems: [{ variantId: '99', reason: 'not-available' }] });
     expect(result).not.toHaveProperty('delta');
     expect(result).not.toHaveProperty('orderFields');
   });

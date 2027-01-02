@@ -81,6 +81,66 @@ export const ACTIVITY_ACTIONS = {
   CARRIER_ACCOUNT_UPDATED: 'delivery.carrier-account.updated',
   CARRIER_REFUND_RATES_UPDATED: 'delivery.carrier-account.refund-rates-updated',
   CARRIER_ACCOUNT_DELETED: 'delivery.carrier-account.deleted',
+  STOCK_ADDED: 'inventory.stock.added',
+  STOCK_ADJUSTED: 'inventory.stock.adjusted',
+  STOCK_COUNTING_STOPPED: 'inventory.stock.counting-stopped',
+  STOCK_TRANSFERRED: 'inventory.stock.transferred',
+  STOCK_CONSOLIDATED: 'inventory.stock.consolidated',
+  STOCK_EXPORTED: 'inventory.stock.exported',
+  STOCK_IMPORTED: 'inventory.stock.imported',
+  MISSING_UNITS_SETTLED: 'inventory.missing.settled',
+  LOW_STOCK_CHANGED: 'inventory.low-stock.changed',
+  BUY_PRICE_CHANGED: 'inventory.buy-price.changed',
+  ORDER_COSTS_FILLED: 'inventory.order-costs.filled',
+  LOCATION_CREATED: 'inventory.location.created',
+  LOCATION_UPDATED: 'inventory.location.updated',
+  LOCATION_DEFAULT_CHANGED: 'inventory.location.default-changed',
+  LOCATION_CLOSED: 'inventory.location.closed',
+  LOCATION_REOPENED: 'inventory.location.reopened',
+  PACKAGING_CREATED: 'inventory.packaging.created',
+  PACKAGING_UPDATED: 'inventory.packaging.updated',
+  PACKAGING_ARCHIVED: 'inventory.packaging.archived',
+  PACKAGING_RESTORED: 'inventory.packaging.restored',
+  PACKAGING_ADJUSTED: 'inventory.packaging.adjusted',
+  PRODUCT_STUDY_CREATED: 'finance.product-study.created',
+  PRODUCT_STUDY_UPDATED: 'finance.product-study.updated',
+  PRODUCT_STUDY_DUPLICATED: 'finance.product-study.duplicated',
+  PRODUCT_STUDY_DELETED: 'finance.product-study.deleted',
+  WALLET_CREATED: 'finance.wallet.created',
+  WALLET_RENAMED: 'finance.wallet.renamed',
+  WALLET_ARCHIVED: 'finance.wallet.archived',
+  WALLET_RESTORED: 'finance.wallet.restored',
+  WALLET_BALANCE_CORRECTED: 'finance.wallet.balance-corrected',
+  CASH_ADDED: 'finance.cash.added',
+  CASH_SPENT: 'finance.cash.spent',
+  CASH_MOVED: 'finance.cash.moved',
+  CAPITAL_ADDED: 'finance.capital.added',
+  CAPITAL_REDUCED: 'finance.capital.reduced',
+  CARRIER_CHARGE_PAID: 'finance.carrier-charge.paid',
+  CARRIER_CHARGE_CORRECTED: 'finance.carrier-charge.corrected',
+  CARRIER_PAYOUT_OWED_BACK_CORRECTED: 'finance.carrier-charge.owed-back-corrected',
+  CARRIER_CHARGE_PAYMENT_UNDONE: 'finance.carrier-charge.payment-undone',
+  CARRIER_COLLECTION_RECORDED: 'finance.carrier-collection.recorded',
+  CARRIER_COLLECTION_UNDONE: 'finance.carrier-collection.undone',
+  CARRIER_OPENING_BALANCE_RECORDED: 'finance.carrier-collection.opening-balance-recorded',
+  REFUND_PAID: 'finance.refund.paid',
+  REFUND_PAYMENT_CORRECTED: 'finance.refund.payment-corrected',
+  REFUND_AMOUNT_CHANGED: 'finance.refund.amount-changed',
+  COMPENSATION_AMOUNT_CHANGED: 'finance.compensation.amount-changed',
+  COMPENSATION_RECEIVED: 'finance.compensation.received',
+  COMPENSATION_GIVEN_BACK: 'finance.compensation.given-back',
+  COMPENSATION_KEPT: 'finance.compensation.kept',
+  COMPENSATION_CORRECTED: 'finance.compensation.corrected',
+  RETURN_FEE_CHANGED: 'finance.return-fee.changed',
+  FIXED_COSTS_TOLD: 'finance.fixed-costs.told',
+  EXPENSE_ADDED: 'finance.expense.added',
+  EXPENSE_CHANGED: 'finance.expense.changed',
+  EXPENSE_STOPPED: 'finance.expense.stopped',
+  EXPENSE_CORRECTED: 'finance.expense.corrected',
+  SALARY_CORRECTED: 'finance.salary.corrected',
+  AD_SPEND_RECORDED: 'finance.ad-spend.recorded',
+  AD_SPEND_CORRECTED: 'finance.ad-spend.corrected',
+  EXCHANGE_RATE_SET: 'finance.exchange-rate.set',
 } as const;
 
 /** One of the {@link ACTIVITY_ACTIONS} values. */
@@ -107,19 +167,53 @@ export const ACTIVITY_ENTITY_TYPES = {
   /** A customers export; one business's exports share its id, as `order-settings` does. */
   CUSTOMER_EXPORT: 'customer-export',
   CARRIER_ACCOUNT: 'carrier-account',
+  STOCK_ITEM: 'stock-item',
+  STOCK_LOCATION: 'stock-location',
+  PACKAGING: 'packaging',
+  STOCK_SHEET: 'stock-sheet',
+  PRODUCT_STUDY: 'product-study',
+  WALLET: 'wallet',
+  WALLET_ENTRY: 'wallet-entry',
+  WALLET_TRANSFER: 'wallet-transfer',
+  CARRIER_CHARGE: 'carrier-charge',
+  CARRIER_COLLECTION: 'carrier-collection',
+  REFUND_ENTRY: 'refund-entry',
+  COMPENSATION_ENTRY: 'compensation-entry',
+  FINANCE_SETTINGS: 'finance-settings',
+  EXPENSE: 'expense',
+  EXPENSE_ENTRY: 'expense-entry',
+  AD_SPEND: 'ad-spend',
+  EXCHANGE_RATE: 'exchange-rate',
 } as const;
 
 /** One of the {@link ACTIVITY_ENTITY_TYPES} values. */
 export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[keyof typeof ACTIVITY_ENTITY_TYPES];
 
+const ALL_STORES_ONLY_PREFIXES = [
+  'team.',
+  'finance.wallet.',
+  'finance.cash.',
+  'finance.capital.',
+  'finance.carrier-charge.',
+  'finance.carrier-collection.',
+  'finance.return-fee.',
+  'finance.fixed-costs.',
+  'finance.expense.',
+  'finance.salary.',
+  'finance.ad-spend.',
+  'finance.exchange-rate.',
+] as const;
+
 /**
- * Actions whose rows carry no store and describe a team member, its access or a commission (D217). rbac's activity
- * query shows them only to viewers with all-store access, so a store-limited viewer never learns of members outside
- * its reach (D211). The member-access change counts too: every Team action that touches access writes one next to
- * its team row, and its diff names the member's roles and stores.
+ * Actions whose rows carry no store and describe a team member, its access or a commission (D217), or the money of
+ * the whole business (D6326). rbac's activity query shows them only to viewers with all-store access, so a
+ * store-limited viewer never learns of members outside its reach (D211). The member-access change counts too: every
+ * Team action that touches access writes one next to its team row, and its diff names the member's roles and stores.
  */
 export const ALL_STORES_ONLY_ACTIVITY_ACTIONS: readonly ActivityAction[] = Object.values(ACTIVITY_ACTIONS).filter(
-  (action) => action.startsWith('team.') || action === ACTIVITY_ACTIONS.MEMBER_ACCESS_CHANGED,
+  (action) =>
+    ALL_STORES_ONLY_PREFIXES.some((prefix) => action.startsWith(prefix)) ||
+    action === ACTIVITY_ACTIONS.MEMBER_ACCESS_CHANGED,
 );
 
 const ALL_STORES_ONLY_SET: ReadonlySet<string> = new Set(ALL_STORES_ONLY_ACTIVITY_ACTIONS);

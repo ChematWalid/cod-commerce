@@ -1,17 +1,18 @@
-import { type Quote, toBusinessId, toStoreId } from '@cod/shared';
+import { type CartRefusal, cartRefusalOf, type LineProblem, type Quote, toBusinessId, toStoreId } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 import { IntakeTransaction, type PlacementOutcome, snapshotOfferIds } from '../application/intake-transaction';
 import { DASHBOARD_INTAKE_CHANNEL, STORE_SETUP_REFUSAL_STEPS } from '../domain/constants';
 import { type DashboardOrder, dashboardDraftOf, dashboardQuoteRequestOf } from '../domain/dashboard-order';
 import {
+  type DashboardOrderRefusal,
   DashboardOrderRefusedError,
   IntakeDraftInvalidError,
   IntakeStoreUnavailableError,
   OrderBuildRefusedError,
 } from '../domain/errors';
 import type { IntakeScope, VerifiedQuoteToken } from '../domain/intake';
-import { asOperationContext, type OperationContext } from '../domain/ports/operation-context.port';
+import { asOperationContext } from '../domain/ports/operation-context.port';
 import type { ReadModelScope } from '../domain/rows';
 import { TypeOrmCodOrderStore } from './cod-order.writer';
 import { OffersIntakePricing } from './offers-pricing.adapter';
@@ -29,10 +30,20 @@ const intakeScopeOf = ({ businessId, storeId }: ReadModelScope): IntakeScope => 
   storeId: toStoreId(storeId),
 });
 
+const REFUSAL_OF_CART: Readonly<Record<CartRefusal, DashboardOrderRefusal>> = {
+  unavailable: 'out_of_stock',
+  pack: 'pack_refused',
+  'too-many-units': 'too_many_units',
+  'too-many-products': 'too_many_products',
+};
+
+const cartRefused = (lineProblems: readonly LineProblem[]): DashboardOrderRefusedError =>
+  new DashboardOrderRefusedError(REFUSAL_OF_CART[cartRefusalOf(lineProblems)], lineProblems);
+
 /** Whether a fresh quote can be ordered: every line available, a token issued, and the delivery priced. */
 function orderableToken(quote: Quote): string {
-  if (!quote.available || quote.unavailableVariantIds.length > 0 || quote.quoteToken === null) {
-    throw new DashboardOrderRefusedError('out_of_stock');
+  if (!quote.available || quote.quoteToken === null) {
+    throw cartRefused(quote.lineProblems);
   }
   if (!quote.delivery.resolved) throw new DashboardOrderRefusedError('delivery_unavailable');
   return quote.quoteToken;
@@ -61,10 +72,19 @@ export class DashboardOrderPlacer {
    * @throws {DashboardOrderRefusedError} `store_unavailable` for an archived store, `invalid` for details today's rules
    * refuse (an old order's buyer, D4123).
    */
-  async quote(ctx: RequestContext, store: ReadModelScope, order: DashboardOrder): Promise<Quote> {
+  quote(ctx: RequestContext, store: ReadModelScope, order: DashboardOrder): Promise<Quote> {
+    return this.quoteFor('staff', ctx, store, order);
+  }
+
+  private async quoteFor(
+    mode: 'staff' | 'staff_order',
+    ctx: RequestContext,
+    store: ReadModelScope,
+    order: DashboardOrder,
+  ): Promise<Quote> {
     const request = dashboardQuoteRequestOf(order);
     try {
-      return await this.pricing.quote(asOperationContext(ctx), intakeScopeOf(store), request, 'read');
+      return await this.pricing.quote(asOperationContext(ctx), intakeScopeOf(store), request, mode);
     } catch (error: unknown) {
       if (error instanceof IntakeStoreUnavailableError) throw new DashboardOrderRefusedError('store_unavailable');
       if (error instanceof IntakeDraftInvalidError) throw new DashboardOrderRefusedError('invalid');
@@ -88,7 +108,7 @@ export class DashboardOrderPlacer {
     const offerIds = snapshotOfferIds((await this.priced(ctx, store, order)).token);
     const pricedWith = await this.orders.buyerSnapshot(op, scope, order.client.phone, offerIds);
     const { quote, token } = await this.priced(ctx, store, order);
-    const outcome = await this.placed(op, scope, {
+    const outcome = await this.placed(ctx, store, {
       token,
       order,
       overweightFee: quote.delivery.overweightFee,
@@ -105,7 +125,7 @@ export class DashboardOrderPlacer {
     store: ReadModelScope,
     order: DashboardOrder,
   ): Promise<{ quote: Quote; token: VerifiedQuoteToken }> {
-    const quote = await this.quote(ctx, store, order);
+    const quote = await this.quoteFor('staff_order', ctx, store, order);
     const request = dashboardQuoteRequestOf(order);
     const verdict = this.pricing.verifySignature({
       scope: intakeScopeOf(store),
@@ -116,11 +136,11 @@ export class DashboardOrderPlacer {
     return { quote, token: verdict.token };
   }
 
-  private async placed(op: OperationContext, scope: IntakeScope, priced: Priced): Promise<PlacementOutcome> {
+  private async placed(ctx: RequestContext, store: ReadModelScope, priced: Priced): Promise<PlacementOutcome> {
     const { carrierAccountId } = priced.order;
     try {
-      return await this.placement.place(op, {
-        scope,
+      return await this.placement.place(asOperationContext(ctx), {
+        scope: intakeScopeOf(store),
         quoteHash: null,
         token: priced.token,
         draft: dashboardDraftOf(priced.order, priced.overweightFee),
@@ -132,7 +152,8 @@ export class DashboardOrderPlacer {
       });
     } catch (error: unknown) {
       if (!(error instanceof OrderBuildRefusedError)) throw error;
-      if (error.stockShortfall) throw new DashboardOrderRefusedError('out_of_stock');
+      if (error.stockShortfall)
+        throw cartRefused((await this.quoteFor('staff_order', ctx, store, priced.order)).lineProblems);
       if (STORE_SETUP_REFUSAL_STEPS.includes(error.step)) throw new DashboardOrderRefusedError('store_unavailable');
       throw error;
     }

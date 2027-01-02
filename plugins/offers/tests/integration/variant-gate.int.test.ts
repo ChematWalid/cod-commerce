@@ -22,6 +22,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { toCoreId } from '../../domain/core-id';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import type { StoreScope } from '../../domain/store-scope';
+import { VendureLiveVariants } from '../../infrastructure/live-variants';
 import { VendureVariantGate } from '../../infrastructure/variant-gate';
 import { OffersPlugin } from '../../offers.plugin';
 import { aQuoteKeyRing } from '../support/quote-keys';
@@ -195,5 +196,35 @@ describe('VendureVariantGate (D2423)', () => {
 
     // Assert
     expect(accepted.size).toBe(0);
+  });
+});
+
+describe('VendureLiveVariants: the contents an order already has', () => {
+  const liveOf = async (store: StoreFixture, variantIds: readonly string[]) =>
+    server.app.get(VendureLiveVariants).liveIdsAmong(asOperationContext(await storeContext(store)), variantIds);
+
+  it('finds a variant on sale and a hidden one, and none that is disabled, deleted, a draft or not of the store', async () => {
+    // Arrange
+    const { a, b } = fixtures;
+    const store = a.stores[0];
+    const [onSale, hidden, disabled, deleted] = [
+      await aVariantIn(store),
+      await aVariantIn(store),
+      await aVariantIn(store),
+      await aVariantIn(store),
+    ];
+    const elsewhere = [await aVariantIn(store, false), await aVariantIn(a.stores[1]), await aVariantIn(b.stores[0])];
+    await editVariant(store, hidden.variantId, { customFields: { isHidden: true } });
+    await editVariant(store, disabled.variantId, { enabled: false });
+    await server.app.get(ProductVariantService).softDelete(await storeContext(store), deleted.variantId);
+
+    // Act
+    const live = await liveOf(
+      store,
+      [onSale, hidden, disabled, deleted, ...elsewhere].map(({ variantId }) => variantId),
+    );
+
+    // Assert
+    expect(live).toEqual(new Set([onSale.variantId, hidden.variantId]));
   });
 });

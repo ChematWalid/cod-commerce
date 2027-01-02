@@ -1,4 +1,4 @@
-import { type CodOrderState, DomainError } from '@cod/shared';
+import { type CodOrderState, DomainError, type LineProblem } from '@cod/shared';
 import { ORDER_OPS_ERROR_CODES } from './constants';
 
 /** The order cannot move from its state to the asked one (ADR 0009 §1): a shipped order is never cancelled, say. */
@@ -176,13 +176,36 @@ export class OrderMoveRefusedError extends DomainError {
   }
 }
 
+export class ParcelAnswerForbiddenError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.PARCEL_ANSWER_FORBIDDEN;
+  constructor() {
+    super('This member may not answer for parcels');
+  }
+}
+
+export class ParcelAnswerOutdatedError extends DomainError {
+  readonly code = ORDER_OPS_ERROR_CODES.PARCEL_ANSWER_OUTDATED;
+  constructor() {
+    super('The parcel is no longer waiting for this answer');
+  }
+}
+
+export class VendureMutationRefusedError extends DomainError {
+  constructor(readonly code: string) {
+    super(`Vendure's own mutation was refused: ${code}`);
+  }
+}
+
 /**
  * A merchant's order (a duplicate, D4110) could not be placed; nothing was written. `code` is
  * `ORDER_OUT_OF_STOCK`, `DELIVERY_UNAVAILABLE`, `ORDER_CHANGED`, `STORE_UNAVAILABLE` or `INVALID_INPUT` (D4123), or for a
  * create placed at another total than the agent saw, `ORDER_TOTAL_CHANGED` (D4301).
  */
 export class OrderPlacementRefusedError extends DomainError {
-  constructor(readonly code: string) {
+  constructor(
+    readonly code: string,
+    readonly lineProblems: readonly LineProblem[] = [],
+  ) {
     super(`The order could not be placed: ${code}`);
   }
 }
@@ -234,10 +257,9 @@ export class OrderListRefusedError extends DomainError {
   }
 }
 
-/** A cancelled exchange is never restored: another one may hold its credit and its goods by now (D5317, 409). */
-export class ExchangeRestoreRefusedError extends DomainError {
-  readonly code = ORDER_OPS_ERROR_CODES.EXCHANGE_RESTORE_REFUSED;
-  constructor() {
-    super('A cancelled exchange cannot be restored');
+export class PackUnitsCheckIncompleteError extends DomainError {
+  readonly code = 'order-ops.pack-units-check-incomplete';
+  constructor(unreadStores: number) {
+    super(`The packs of ${String(unreadStores)} stores could not be read`);
   }
 }

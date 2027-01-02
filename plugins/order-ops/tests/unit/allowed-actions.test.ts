@@ -14,6 +14,7 @@ const ALL_PERMISSIONS: readonly PermissionKey[] = [
   'orders.cancel',
   'orders.schedule',
   'orders.edit',
+  'orders.items.edit',
   'orders.create',
   'orders.discount',
   'orders.dispatch',
@@ -23,8 +24,11 @@ const FLAGS: ActionFlags = {
   isSpam: false,
   mergedAway: false,
   isExchange: false,
+  isForFoundParcel: false,
   editReach: 'all',
   paymentEditable: true,
+  takesAcceptance: false,
+  hasAcceptance: false,
 };
 
 const allowed = (status: CodOrderState, permissions = ALL_PERMISSIONS, flags = FLAGS): OrderDetailAction[] =>
@@ -49,6 +53,7 @@ describe('allowedActionsOf, per status with every permission', () => {
         'trust_device',
         'duplicate',
         'edit',
+        'edit_items',
         'discount',
       ],
     ],
@@ -64,10 +69,11 @@ describe('allowedActionsOf, per status with every permission', () => {
         'trust_device',
         'duplicate',
         'edit',
+        'edit_items',
         'discount',
       ],
     ],
-    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'discount', 'dispatch']],
+    ['Confirmed', EDITABLE, ['cancel', ...OFTEN, 'edit', 'edit_items', 'discount', 'dispatch']],
     ['Cancelled', NOTE_ONLY, ['restore', ...OFTEN]],
     ['Shipped', CONTACT, [...OFTEN, 'edit']],
     ['Delivered', NOTE_ONLY, OFTEN],
@@ -94,6 +100,7 @@ describe('allowedActionsOf, per permission', () => {
     mark_spam: 'orders.edit',
     trust_device: 'orders.edit',
     edit: 'orders.edit',
+    edit_items: 'orders.items.edit',
     duplicate: 'orders.create',
     discount: 'orders.discount',
   };
@@ -153,6 +160,27 @@ describe('allowedActionsOf, assign (P4.S4, R1, m12)', () => {
   );
 });
 
+describe('allowedActionsOf, what the buyer kept (D6618)', () => {
+  const BOTH: PermissionKey[] = ['orders.acceptance.record', 'orders.acceptance.correct'];
+  const ENDED: ActionFlags = { ...FLAGS, takesAcceptance: true };
+  const RECORDED: ActionFlags = { ...ENDED, hasAcceptance: true };
+
+  it.each(['Delivered', 'Returned'] as const)('records it once on a %s order, and corrects it afterwards', (status) => {
+    expect(allowed(status, BOTH, ENDED)).toEqual(['record_acceptance']);
+    expect(allowed(status, BOTH, RECORDED)).toEqual(['correct_acceptance']);
+  });
+
+  it('lists neither while the parcel is out', () => {
+    expect(COD_ORDER_STATES.flatMap((status) => allowed(status, BOTH))).toEqual([]);
+    expect(allowed('Delivered', BOTH, { ...FLAGS, hasAcceptance: true })).toEqual([]);
+  });
+
+  it('asks for the key of each: neither includes the other', () => {
+    expect(allowed('Delivered', ['orders.acceptance.correct'], ENDED)).toEqual([]);
+    expect(allowed('Delivered', ['orders.acceptance.record'], RECORDED)).toEqual([]);
+  });
+});
+
 describe('allowedActionsOf, per fact', () => {
   it('lists trust-device only for an order that has a device', () => {
     expect(allowed('Pending', ALL_PERMISSIONS, { ...FLAGS, hasDevice: false })).not.toContain('trust_device');
@@ -172,8 +200,13 @@ describe('allowedActionsOf, per fact', () => {
     expect(actions).toContain('duplicate');
   });
 
-  it('leaves restore out for a cancelled exchange, which is never restored (D5317)', () => {
-    expect(allowed('Cancelled', ALL_PERMISSIONS, { ...FLAGS, isExchange: true })).not.toContain('restore');
+  it('leaves dispatch out for an order made for a found parcel, which the server never sends again', () => {
+    expect(allowed('Confirmed', ALL_PERMISSIONS, { ...FLAGS, isForFoundParcel: true })).not.toContain('dispatch');
+    expect(allowed('Confirmed')).toContain('dispatch');
+  });
+
+  it.each(['isExchange', 'isForFoundParcel'] as const)('leaves restore out for a cancelled order with %s', (flag) => {
+    expect(allowed('Cancelled', ALL_PERMISSIONS, { ...FLAGS, [flag]: true })).not.toContain('restore');
   });
 
   it('lists exchange for a delivered order only, to a member with both of its keys (D5308)', () => {
@@ -186,7 +219,7 @@ describe('allowedActionsOf, per fact', () => {
     }
   });
 
-  it('lists edit for a dispatched order (contact only) but discount only while fully editable', () => {
+  it('lists edit for a dispatched order (contact only) but its products and discount only while fully editable', () => {
     // Arrange
     const dispatched: ActionFlags = { ...FLAGS, editReach: 'contact' };
 
@@ -195,6 +228,7 @@ describe('allowedActionsOf, per fact', () => {
 
     // Assert
     expect(actions).toContain('edit');
+    expect(actions).not.toContain('edit_items');
     expect(actions).not.toContain('discount');
   });
 
@@ -204,6 +238,7 @@ describe('allowedActionsOf, per fact', () => {
 
     // Assert
     expect(actions).not.toContain('edit');
+    expect(actions).not.toContain('edit_items');
     expect(actions).not.toContain('discount');
   });
 });

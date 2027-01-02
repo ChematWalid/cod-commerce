@@ -1,5 +1,6 @@
 import { type CarrierAdapter, type TenantScope } from '@cod/shared';
 import { ACCOUNT_CHANGED_DELAY_SECONDS, MAX_CARRIER_CALLS, OUTDATED_DETAIL } from '../domain/constants';
+import { markOfCallAt } from '../domain/dispatch-wait';
 import { loginStampOf } from '../domain/login-stamp';
 import { hashOf, type parcelInputOf } from '../domain/parcel-input';
 import type { CarrierAccountRecord } from '../domain/ports/account-store.port';
@@ -7,7 +8,7 @@ import type { DispatchOrders, ParcelProducts } from '../domain/ports/dispatch-or
 import type { DispatchSignals, OrderParcels, ParcelStore } from '../domain/ports/dispatch-job.port';
 import type { ReturnedGoods } from '../domain/ports/returned-goods.port';
 import { waitOf } from '../domain/retry-after';
-import { canAskAgain } from '../domain/unanswered';
+import { canAskAgain, provesNotFound } from '../domain/unanswered';
 import type { CarrierAdapterRegistry } from './adapter-registry';
 import { type CarrierCallFailure, type CarrierCallResult, type CarrierCalls, type CarrierWork } from './carrier-calls';
 import {
@@ -48,6 +49,11 @@ interface Sending {
   readonly hash: string;
   /** Whether the order still may leave: it may have been cancelled since the dispatch was asked. */
   readonly isConfirmed: boolean;
+  readonly earlierCall: EarlierCall;
+}
+
+interface EarlierCall {
+  mayHaveMadeItAt: Date | null;
 }
 
 type PlainFailure = Exclude<CarrierCallFailure['kind'], 'rate_limited' | 'bucket_empty' | 'account_changed'>;
@@ -96,7 +102,8 @@ export class CarrierHandover {
     const hash = hashOf(input);
     const hopeless = hopelessRetryOf(parcel, adapter, { hash, account });
     if (hopeless !== null) return hopeless;
-    const sending = { scope, claim, input, hash, isConfirmed: order.status === 'Confirmed' };
+    const earlierCall = { mayHaveMadeItAt: callStartedAt };
+    const sending = { scope, claim, input, hash, isConfirmed: order.status === 'Confirmed', earlierCall };
     return this.verdictOf(sending, adapter, await this.ports.calls.call(scope, account.id, this.workOf(sending)));
   }
 
@@ -106,41 +113,51 @@ export class CarrierHandover {
    * version every create that may have made a parcel was of, or none, until one is known to have made it (issue 691).
    * An order that is no longer confirmed is still asked for, never created (R23).
    */
-  private workOf({ scope, claim, input, hash, isConfirmed }: Sending): CarrierWork<Answer | NotAsked> {
-    const { reference, attempts, callStartedAt, inputHash, loginStamp } = claim.parcel;
-    const counted = { attempts: attempts + 1 };
+  private workOf(sending: Sending): CarrierWork<Answer | NotAsked> {
+    const { callStartedAt, loginStamp } = sending.claim.parcel;
     return async (adapter, account, call) => {
       if (callStartedAt !== null && loginStamp !== loginStampOf(account))
         throw new OwnStepError(new LoginChangedError());
       const sinceSeconds = secondsBetween(callStartedAt, this.ports.now());
-      if (callStartedAt !== null && adapter.findParcel !== undefined) {
-        await this.mark(scope, claim, counted);
-        // The time may have run out while we saved; a call the caller gave up on must not start.
-        call.signal.throwIfAborted();
-        const outcome = await adapter.findParcel(account, reference, call);
-        if (outcome !== null)
-          return {
-            outcome: outcome.reference === reference ? outcome : undefined,
-            hash: inputHash,
-            startedAt: callStartedAt,
-            isAlone: true,
-          };
-        const waitSeconds = graceOf(adapter, inputHash === hash) - sinceSeconds;
-        if (waitSeconds > 0) return { end: tooEarly(claim.parcel, waitSeconds) };
-      }
-      return this.create({ scope, claim, input, hash, isConfirmed }, { adapter, account, call, sinceSeconds });
+      const asking = { adapter, account, call, sinceSeconds };
+      const earlier = await this.earlierOf(sending, asking);
+      return earlier ?? this.create(sending, asking);
     };
+  }
+
+  private async earlierOf(
+    { scope, claim, input, hash }: Sending,
+    { adapter, account, call, sinceSeconds }: Asking,
+  ): Promise<Answer | NotAsked | null> {
+    const { reference, attempts, callStartedAt, inputHash } = claim.parcel;
+    if (callStartedAt === null || adapter.findParcel === undefined) return null;
+    await this.mark(scope, claim, { attempts: attempts + 1 });
+    call.signal.throwIfAborted();
+    const found = await adapter.findParcel(account, reference, call);
+    if (found !== null) {
+      const outcome = found.reference === reference ? found : undefined;
+      return { outcome, hash: inputHash, startedAt: callStartedAt, isAlone: true };
+    }
+    const isSameVersion = inputHash === hash;
+    const waitSeconds = graceOf(adapter, isSameVersion) - sinceSeconds;
+    if (waitSeconds > 0) return { end: tooEarly(claim.parcel, waitSeconds) };
+    const dedupes = adapter.capabilities.idempotentReference && isSameVersion;
+    const isNoneProof = provesNotFound(adapter, { isExchange: input.exchangeOf !== null });
+    return dedupes || isNoneProof ? null : { end: noAnswer(callStartedAt) };
   }
 
   /** Asks for a new parcel, its mark saved first. */
   private async create(
-    { scope, claim, input, hash, isConfirmed }: Sending,
+    { scope, claim, input, hash, isConfirmed, earlierCall }: Sending,
     { adapter, account, call, sinceSeconds }: Asking,
   ): Promise<Answer | NotAsked> {
     const { reference, attempts, callStartedAt, inputHash } = claim.parcel;
     const isAlone = sinceSeconds >= fullGraceOf(adapter);
-    if (!isConfirmed) return { end: notConfirmed(claim.parcel, isAlone) };
-    const markedAt = this.ports.now();
+    const hasLooked = adapter.findParcel !== undefined;
+    const isProvenNone = isAlone && hasLooked && provesNotFound(adapter, { isExchange: input.exchangeOf !== null });
+    if (!isConfirmed) return { end: notConfirmed(claim.parcel, isProvenNone) };
+    if (isProvenNone) earlierCall.mayHaveMadeItAt = null;
+    const markedAt = markOfCallAt(this.ports.now(), claim.parcel);
     await this.mark(scope, claim, {
       callStartedAt: markedAt,
       attempts: attempts + 1,
@@ -200,9 +217,10 @@ export class CarrierHandover {
     adapter: CarrierAdapter | undefined,
     failure: CarrierCallFailure,
   ): Handover | Promise<Handover> {
-    const { callStartedAt, attempts } = sending.claim.parcel;
+    const { attempts } = sending.claim.parcel;
+    const callStartedAt = sending.earlierCall.mayHaveMadeItAt;
     const { kind } = failure;
-    const unsent = notReached(failure, sending.claim.parcel);
+    const unsent = notReached(failure, { ...sending.claim.parcel, callStartedAt });
     if (unsent !== null) return unsent;
     if (kind === 'unavailable' || kind === 'no_answer') return this.maybeMade(sending, adapter, kind);
     if (kind === 'account_changed') {

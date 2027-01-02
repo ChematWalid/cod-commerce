@@ -5,9 +5,11 @@ import type { StatusColor } from '../orders/status-colors';
 import type { ParcelActionStatus } from '../carriers/parcel-actions';
 import type { ExportJobStatus } from '../catalog-import/constants';
 import { idSchema } from '../ids/id-schema';
-import { TRACKING_STATUSES } from '../statuses/tracking-statuses';
-import type { TrackingStatus } from '../statuses/tracking-statuses';
+import type { PermissionKey } from '../permissions/catalog';
+import { CARRIER_TRACKING_STATUSES, TRACKING_STATUSES, type TrackingStatus } from '../statuses/tracking-statuses';
+import { commaListOf } from '../text/comma-list';
 import views from './views.json';
+import type { ParcelEndCorrectionView, ParcelEndView } from './parcel-end-api';
 import type { ParcelEventSource } from './parcel-event';
 
 /** The routes of the tracking page, under the Vendure server. */
@@ -18,6 +20,8 @@ export const TRACKING_ROUTES = {
   parcel: '/orders/tracking/:id',
   deliver: '/orders/deliver/:id',
   return: '/orders/return/:id',
+  lost: '/orders/tracking/:id/lost',
+  correctEnd: '/orders/tracking/:id/correct-end',
   undispatch: '/orders/undispatch',
   validate: '/orders/validate',
   refresh: '/orders/tracking/refresh',
@@ -27,18 +31,20 @@ export const TRACKING_ROUTES = {
   actions: '/orders/tracking/actions/:batchId',
 } as const;
 
-/** What the payment filter offers; only delivered orders have a payment to follow (D5209). */
-export const PAYOUT_FILTERS = ['awaiting', 'paid', 'withdrawn'] as const;
+export const PAYOUT_AWAITING = 'awaiting';
+/** What a recorded payout leaves on an order: `withdrawn` when the money went into a wallet, else `paid`. */
+export const PAYOUT_STATES = ['paid', 'withdrawn'] as const;
+export type PayoutState = (typeof PAYOUT_STATES)[number];
+/** What the payment filter offers: only an order whose parcel ended with cash has a payment to follow (D5209). */
+export const PAYOUT_FILTERS = [PAYOUT_AWAITING, ...PAYOUT_STATES] as const;
 export type PayoutFilter = (typeof PAYOUT_FILTERS)[number];
+
+/** What the payout of an order needs, on every store of the business (D6342). */
+export const PAYOUT_PERMISSION = 'finance.carrier-cash.view' satisfies PermissionKey;
 
 /** Most values one filter takes. */
 const FILTER_MAX_VALUES = 50;
-/** URL text lists are comma separated. */
-const listOf = <Item extends z.ZodType>(item: Item) =>
-  z.preprocess(
-    (value) => (typeof value === 'string' ? value.split(',').filter((part) => part !== '') : value),
-    z.array(item).max(FILTER_MAX_VALUES),
-  );
+const listOf = <Item extends z.ZodType>(item: Item) => commaListOf(item, FILTER_MAX_VALUES);
 
 /**
  * The tracking page's own filters; the order filters (`q`, stores, wilayas, assignee, paging) are read by
@@ -61,10 +67,17 @@ export const TRACKING_ERROR_CODES = {
   NOT_FOUND: 'tracking.parcel-not-found',
   /** The carrier reports this parcel itself, so nobody sets its stage; only its end, once the login is refused (422). */
   NOT_MANUAL_CARRIER: 'tracking.not-manual-carrier',
-  /** Delivered or returned: nothing moves it again (409). */
+  /** Delivered, returned or lost: nothing moves it again (409). */
   PARCEL_FINISHED: 'tracking.parcel-finished',
   /** The order stayed open, and its fulfilments do not hold every unit as delivered (409): they must be put right first. */
   ORDER_NOT_CLOSABLE: 'tracking.order-not-closable',
+  ORDER_MARKED_DELIVERED: 'tracking.order-marked-delivered',
+  ORDER_NOT_SHIPPED: 'tracking.order-not-shipped',
+  LOST_DATE_INVALID: 'tracking.lost-date-invalid',
+  END_CHANGED: 'tracking.end-changed',
+  END_IS_THE_CARRIERS: 'tracking.end-is-the-carriers',
+  CORRECTION_REASON_REQUIRED: 'tracking.correction-reason-required',
+  RETURNS_CONTRADICTED: 'tracking.returns-contradicted',
   /** The dispatch, or another request to the carrier, has not finished yet (409); ask again. */
   PARCEL_BUSY: 'tracking.parcel-busy',
   /** Another member's batch or labels, another business's and unknown ones alike (404). */
@@ -148,17 +161,22 @@ export interface TrackingRow {
   readonly wilayaCode: string;
   readonly communeOns: number;
   readonly deliveryType: string;
-  /** The cash the courier collects, whole DZD: the order's total, less the credit on an exchange. */
+  /** The cash the courier collects, or really collected once the parcel ended with cash, whole DZD. */
   readonly total: number;
+  readonly orderTotal: number;
+  readonly isPartlyAccepted?: true;
   readonly products: readonly { readonly label: string | null; readonly quantity: number }[];
   readonly carrier: { readonly name: string; readonly system: string } | null;
   readonly trackingNumber: string | null;
   readonly trackingStatus: TrackingStatus | null;
   readonly rawTrackingStatus: string | null;
+  /** The carrier's present word is that the buyer kept only part, and what they kept is not recorded yet. */
+  readonly saysPartlyAccepted: boolean;
   readonly trackingStatusSince: string | null;
   readonly dispatchedAt: string | null;
   readonly late: boolean;
-  readonly payoutState: string | null;
+  /** Null while the carrier holds no cash of the order; absent for who lacks {@link PAYOUT_PERMISSION}. */
+  readonly payoutState?: PayoutFilter | null;
   readonly hasCourierNotes: boolean;
   /** Since when the carrier no longer has the parcel, ISO 8601; null while it does. */
   readonly carrierDeletedAt: string | null;
@@ -168,6 +186,8 @@ export interface TrackingRow {
 
 export interface TrackingListPage {
   readonly items: readonly TrackingRow[];
+  /** Whether the caller holds {@link PAYOUT_PERMISSION} on every store, so the rows and the filter tell payouts. */
+  readonly showsPayout: boolean;
   readonly pageInfo: {
     readonly startCursor: string | null;
     readonly endCursor: string | null;
@@ -190,6 +210,13 @@ export interface TrackingDetail extends TrackingRow {
   readonly canUpdateStatus: boolean;
   readonly canDeliver: boolean;
   readonly canReturn: boolean;
+  readonly canMarkLost: boolean;
+  readonly canRecordAcceptance: boolean;
+  /** The cash collected once what the buyer kept or paid is recorded, whole DZD; null before. */
+  readonly acceptance: { readonly cash: number } | null;
+  readonly end: ParcelEndView | null;
+  readonly corrections: readonly ParcelEndCorrectionView[];
+  readonly isEndRepeated: boolean;
   /** Why the carrier reports nothing more, so a member may only say how the parcel ended; null while it does. */
   readonly unheard: UnheardReason | null;
   /** The parcel is delivered but its order is still Confirmed: `deliver` brings the order there too (#636). */
@@ -216,7 +243,7 @@ export interface ParcelNote {
   readonly occurredAt: string;
 }
 
-/** The body of the manual update: every stage but the two final ones, which have their own routes. */
+/** The body of the manual update: every stage but the ends, which have their own routes. */
 export const parcelStatusBodySchema = z.strictObject({
-  trackingStatus: z.enum(TRACKING_STATUSES).exclude(['delivered', 'returned']),
+  trackingStatus: z.enum(CARRIER_TRACKING_STATUSES).exclude(['delivered', 'returned']),
 });

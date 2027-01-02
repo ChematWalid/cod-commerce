@@ -1,9 +1,11 @@
 import type { ProductType } from '@cod/shared';
 import { PACK_PRODUCT_TYPE } from './constants';
 
+type StockSettingChange = { readonly allowOutOfStockOrders?: boolean };
+
 /**
  * The parts of a product patch that cross the pack boundary: the type, and every value catalog-packs computes for a
- * pack (prices, the variant matrix, the weight).
+ * pack (prices, the variant matrix, the weight) or that its products decide (orders without stock, D6729).
  */
 export type PackBoundaryPatch = {
   readonly type?: ProductType;
@@ -12,6 +14,7 @@ export type PackBoundaryPatch = {
   readonly weight?: number | null;
   readonly optionGroups?: readonly unknown[];
   readonly variants?: readonly { readonly price?: number; readonly oldPrice?: number | null }[];
+  readonly settings?: StockSettingChange;
 };
 
 const touchesPrice = (patch: PackBoundaryPatch): boolean =>
@@ -19,8 +22,14 @@ const touchesPrice = (patch: PackBoundaryPatch): boolean =>
   patch.oldPrice !== undefined ||
   (patch.variants ?? []).some((variant) => variant.price !== undefined || variant.oldPrice !== undefined);
 
+const setsStockRule = (settings: StockSettingChange | undefined): boolean =>
+  settings?.allowOutOfStockOrders !== undefined;
+
 const touchesComputedValue = (patch: PackBoundaryPatch): boolean =>
-  touchesPrice(patch) || patch.optionGroups !== undefined || patch.weight !== undefined;
+  touchesPrice(patch) ||
+  patch.optionGroups !== undefined ||
+  patch.weight !== undefined ||
+  setsStockRule(patch.settings);
 
 /**
  * True when a catalog edit keeps the pack boundary (D2227): no product becomes or stops being a pack through an
@@ -39,6 +48,7 @@ export type PackCreateCommand = {
   readonly optionGroups: readonly unknown[];
   readonly weight?: number | null;
   readonly oldPrice?: number | null;
+  readonly settings?: StockSettingChange;
 };
 
 /**
@@ -48,5 +58,10 @@ export type PackCreateCommand = {
  */
 export function createsWithinPackBoundary(command: PackCreateCommand): boolean {
   if (command.type !== PACK_PRODUCT_TYPE) return true;
-  return command.optionGroups.length === 0 && (command.weight ?? null) === null && (command.oldPrice ?? null) === null;
+  return (
+    command.optionGroups.length === 0 &&
+    (command.weight ?? null) === null &&
+    (command.oldPrice ?? null) === null &&
+    !setsStockRule(command.settings)
+  );
 }

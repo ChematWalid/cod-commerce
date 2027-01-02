@@ -154,6 +154,19 @@ describe('product settings and their order managers (AC5, D2114)', () => {
     });
   });
 
+  it('tells Vendure when, and only when, taking orders without stock is switched', async () => {
+    const { product } = await create({});
+
+    await update(product, { settings: { isFragile: true } });
+    const untouched = [...world.soldPastStock];
+    await update(product, { settings: { allowOutOfStockOrders: false } });
+    await update(product, { settings: { allowOutOfStockOrders: false } });
+    await update(product, { settings: { allowOutOfStockOrders: true } });
+
+    expect(untouched).toEqual([]);
+    expect(world.soldPastStock).toEqual([product.id, product.id]);
+  });
+
   it('refuses a quantity step of zero', () => {
     // Act
     const parsed = productPatchSchema.safeParse({ settings: { quantityRules: { step: 0 } } });

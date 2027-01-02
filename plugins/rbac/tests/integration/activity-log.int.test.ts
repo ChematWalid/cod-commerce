@@ -263,6 +263,17 @@ describe('the activity log', () => {
       expect(asStoreOneViewer).toEqual(['role']);
       expect(asOwner.sort()).toEqual(['role', 'store-two-member', 'team']);
     });
+
+    it("shows what happened to the business's wallets only to an all-stores viewer (D6326)", async () => {
+      // Arrange
+      await seed(businesses.a, { entityType: 'wallet-entry', entityId: 'spent', action: ACTIVITY_ACTIONS.CASH_SPENT });
+
+      // Act and assert
+      await actAs(adminClient, storeOneViewer, businesses.a.stores[0]);
+      expect(await entityIds({ entityType: 'wallet-entry' })).toEqual([]);
+      await actAs(adminClient, businesses.a.owner, businesses.a.stores[0]);
+      expect(await entityIds({ entityType: 'wallet-entry' })).toEqual(['spent']);
+    });
   });
 
   describe('two businesses', () => {

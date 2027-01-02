@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@vendure/dashboard';
+import { heldPermissionsOf } from '../model/held-permissions';
 import { type StoreScope, storeQuery } from './store-query';
 
 /** The query key prefix of the caller's permissions on a store; each store adds its id. */
@@ -7,17 +8,22 @@ export const HELD_PERMISSIONS_QUERY_KEY = ['shell', 'effective-permissions'] as 
 
 const EFFECTIVE_PERMISSIONS_QUERY = 'query ShellEffectivePermissions { effectivePermissions { permissions } }';
 
-/**
- * What the server says the caller holds on the active store; empty until it answers for this store, so nothing shows
- * on a guess, not even a kept answer of an earlier key.
- */
-export function useHeldPermissions(scope: StoreScope | null): ReadonlySet<string> {
-  const { data, isSuccess, isPlaceholderData } = useQuery(
+const usePermissionsQuery = (scope: StoreScope | null) =>
+  useQuery(
     storeQuery(HELD_PERMISSIONS_QUERY_KEY, scope, () =>
       api.query<{ readonly effectivePermissions: { readonly permissions: readonly string[] } }>(
         EFFECTIVE_PERMISSIONS_QUERY,
       ),
     ),
   );
-  return new Set(isSuccess && !isPlaceholderData ? data.effectivePermissions.permissions : []);
+
+export const useHeldPermissions = (scope: StoreScope | null): ReadonlySet<string> =>
+  heldPermissionsOf(usePermissionsQuery(scope));
+
+/** The caller's permissions with how their read went: no `data` until this store's are known. */
+export function useHeldPermissionsAnswer(scope: StoreScope | null) {
+  const answer = usePermissionsQuery(scope);
+  const { data, isPlaceholderData, error, isError, refetch } = answer;
+  const isKnown = data !== undefined && !isPlaceholderData;
+  return { data: isKnown ? heldPermissionsOf(answer) : undefined, error, isError, refetch };
 }

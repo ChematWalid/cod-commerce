@@ -2,7 +2,10 @@ import {
   CARRIER_ACCOUNT_ERROR_CODES,
   type CarrierAccountErrorCode,
   type CarrierFieldProblemsBody,
+  type CountedSinceView,
   DomainError,
+  type DoubtAnswer,
+  ORDER_CARRIER_ERROR_CODES,
   type OrderCarrierErrorCode,
 } from '@cod/shared';
 
@@ -15,8 +18,11 @@ export class CarrierAccountRefusalError extends DomainError {
 
 /** A deletion that would cut off parcels still on the road: nobody would hear of their delivery or return. */
 export class CarrierAccountParcelsError extends CarrierAccountRefusalError {
-  constructor(readonly parcels: number) {
-    super(CARRIER_ACCOUNT_ERROR_CODES.HAS_PARCELS);
+  constructor(
+    code: CarrierAccountErrorCode,
+    readonly parcels: number,
+  ) {
+    super(code);
   }
 }
 
@@ -24,6 +30,41 @@ export class CarrierAccountParcelsError extends CarrierAccountRefusalError {
 export class OrderCarrierRefusalError extends DomainError {
   constructor(readonly code: OrderCarrierErrorCode) {
     super(`Carriers refused to change the order's carrier: ${code}`);
+  }
+}
+
+export type SettledAs = DoubtAnswer | 'ownOrder';
+
+export class DoubtAnsweredError extends OrderCarrierRefusalError {
+  constructor(readonly answer: SettledAs | null) {
+    super(ORDER_CARRIER_ERROR_CODES.PARCEL_ANSWERED);
+  }
+}
+
+export class ParcelCountedSinceError extends OrderCarrierRefusalError {
+  constructor(readonly countedSince: readonly CountedSinceView[]) {
+    super(ORDER_CARRIER_ERROR_CODES.PARCEL_COUNTED_SINCE);
+  }
+}
+
+export class StoreAwaitsParcelAnswerError extends DomainError {
+  readonly code = 'carriers.store-awaits-parcel-answer';
+
+  constructor() {
+    super(
+      'A parcel of this store is being sent or waits for an answer. Answer on the page of its order (the orders list has the filter "Parcel in doubt"), then archive the store.',
+    );
+  }
+}
+
+export class OwnOrderFailedError extends DomainError {
+  readonly code = 'carriers.own-order-failed';
+
+  constructor(
+    readonly parcel: { readonly id: string; readonly businessId: string },
+    override readonly cause: unknown,
+  ) {
+    super(`No order could be made for the found parcel ${parcel.id}`);
   }
 }
 
@@ -44,3 +85,5 @@ export class CarrierAdapterRegistrationError extends DomainError {
     super(`Carrier adapter cannot be registered: ${reason}`);
   }
 }
+
+export const errorNameOf = (error: unknown): string => (error instanceof Error ? error.name : typeof error);

@@ -174,12 +174,15 @@ emit() { # emit <file> <title> <query> <shown-vars> <session|-> <channel|->
 }
 rest() { # rest <method> <path> <body|-> <session> <channel> -> $status, $work/h, $work/b
   local -a args=(-sS -X "$1" -D "$work/h" -o "$work/b" --max-time 30 -H "Authorization: Bearer $4" -H "vendure-token: $5")
-  [[ "$3" != - ]] && args+=(-H "$json" --data "$3")
+  [[ "$1" != GET ]] && args+=(-H "$json")
+  [[ "$3" != - ]] && args+=(--data "$3")
   status=$(curl "${args[@]}" -w '%{http_code}' "$target$2") || status=000
   [[ "$status" != 000 ]] || fail "no HTTP answer from $target$2"
 }
 emit_rest() { # emit_rest <file> <title> <method> <path> <shown-body|->
-  SHOWN_HEADERS=$(printf 'Authorization: Bearer [REDACTED]\nvendure-token: [REDACTED]') SHOWN_BODY=$5 TITLE=$2 METHOD=$3 URL="$target$4" \
+  local headers=$'Authorization: Bearer [REDACTED]\nvendure-token: [REDACTED]'
+  [[ "$3" != GET ]] && headers+=$'\n'"$json"
+  SHOWN_HEADERS=$headers SHOWN_BODY=$5 TITLE=$2 METHOD=$3 URL="$target$4" \
     node scripts/evidence/transcript.mjs "$work/h" "$work/b" "$1"
 }
 expect_status() { [[ "$status" == "$2" ]] || fail "$1: HTTP $status, wanted $2: $(command cat "$work/b")"; }

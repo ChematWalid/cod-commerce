@@ -1,4 +1,9 @@
 import {
+  ACCEPTANCE_ERROR_CODES as A,
+  ACCEPTANCE_BLOCKS,
+  type AcceptanceBlockCode,
+  acceptanceBlockCodeOf,
+  type ContradictedReturn,
   DomainError,
   EXCHANGE_REASONS,
   type ExchangeErrorCode,
@@ -10,10 +15,13 @@ import {
   ORDER_PLACEMENT_CODES,
   RETURN_ERROR_CODES,
 } from '@cod/shared';
+import { STORE_HAS_OPEN_RETURNS_CODE } from './constants';
 
 type Code =
   | (typeof RETURN_ERROR_CODES)[keyof typeof RETURN_ERROR_CODES]
+  | (typeof A)[keyof typeof A]
   | ExchangeErrorCode
+  | AcceptanceBlockCode
   | typeof ORDER_PLACEMENT_CODES.TOTAL_CHANGED
   | typeof ORDER_PLACEMENT_CODES.KEY_REQUIRED;
 
@@ -24,13 +32,33 @@ export class ReturnRefusalError extends DomainError {
   }
 }
 
+/** Processed returns say otherwise than the member; the request must name them to undo them (D6611). */
+export class AcceptanceContradictedError extends ReturnRefusalError {
+  constructor(
+    readonly returns: readonly ContradictedReturn[],
+    readonly mayReverse: boolean,
+  ) {
+    super(A.CONTRADICTED);
+  }
+}
+
+export class StoreHasOpenReturnsError extends DomainError {
+  readonly code = STORE_HAS_OPEN_RETURNS_CODE;
+
+  constructor() {
+    super('This store still has open returns. Process them on the returns page, then archive the store.');
+  }
+}
+
 /** Every code that refuses a caller's request, order-ops' own included; any other error is a fault of the server. */
 const REFUSAL_CODES: ReadonlySet<string> = new Set([
   ...Object.values(RETURN_ERROR_CODES).filter((code) => code !== RETURN_ERROR_CODES.INTERNAL),
+  ...Object.values(A),
   MOVE_CONFLICT_CODE,
   ORDER_COMMENT_LIMIT_CODE,
   ORDER_NOT_FOUND_CODE,
   ...EXCHANGE_REASONS.map(exchangeErrorCodeOf),
+  ...ACCEPTANCE_BLOCKS.map(acceptanceBlockCodeOf),
   ...Object.values(ORDER_PLACEMENT_CODES),
 ]);
 

@@ -36,6 +36,22 @@ YAML
   export COMPOSE_FILE="$PWD/docker-compose.yml:$work/carrier.yml"
 }
 
+use_exchange_carrier() {
+  local role
+  {
+    echo 'services:'
+    for role in api worker; do
+      command cat <<YAML
+  $role:
+    volumes:
+      - $PWD/apps/server/tests/browser/exchange-carrier.cjs:/app/apps/server/tests/browser/exchange-carrier.cjs:ro
+    command: ['node', '--enable-source-maps', '--require', './apps/server/tests/browser/exchange-carrier.cjs', 'apps/server/dist/main-$role.js']
+YAML
+    done
+  } >"$work/exchange.yml"
+  export COMPOSE_FILE="$COMPOSE_FILE:$work/exchange.yml"
+}
+
 # Both app roles must run the replacement before anything connects an account.
 assert_synthetic_carrier() {
   local role

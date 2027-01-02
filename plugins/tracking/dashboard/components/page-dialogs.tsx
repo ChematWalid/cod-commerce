@@ -1,20 +1,22 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import type { UnheardReason } from '@cod/shared';
+import { Modal } from '@cod/plugin-merchant-shell/shell-api';
+import type { TrackingDetail, UnheardReason } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import type { OrderNumbers, ParcelActions } from '../hooks/use-parcel-actions';
 import type { TrackingSearch } from '../model/tracking-search';
+import { EndDialog } from './end-dialogs';
 import { ExportDialog } from './export-dialog';
 import { LabelStatusDialog } from './label-status-dialog';
 import { LabelsDialog } from './labels-dialog';
-import { Modal } from './modal';
-import { FinalMoveDialog, StatusDialog } from './move-dialogs';
+import { type FinalMove, FinalMoveDialog, StatusDialog } from './move-dialogs';
 import { ResultsDialog } from './results-dialog';
 
 /** The one dialog the list or the drawer has open. */
 export type PageDialog =
   | { readonly type: 'undispatch'; readonly numbers: OrderNumbers }
-  | { readonly type: 'status' | 'close'; readonly id: string; readonly number: string }
+  | { readonly type: 'status'; readonly id: string; readonly number: string }
+  | { readonly type: 'close'; readonly id: string; readonly number: string }
   | {
       readonly type: 'deliver' | 'return';
       readonly id: string;
@@ -22,6 +24,7 @@ export type PageDialog =
       readonly unheard: UnheardReason | null;
     }
   | { readonly type: 'labels' | 'label-status'; readonly ids: readonly string[] }
+  | { readonly type: 'end'; readonly detail: TrackingDetail }
   | { readonly type: 'export'; readonly pageIds: readonly string[] };
 
 export interface PageDialogsProps {
@@ -29,6 +32,7 @@ export interface PageDialogsProps {
   readonly search: TrackingSearch;
   readonly dialog: PageDialog | null;
   readonly actions: ParcelActions;
+  readonly heading: RefObject<HTMLElement | null>;
   readonly onClose: () => void;
 }
 
@@ -56,11 +60,15 @@ function UndispatchDialog({
   );
 }
 
+const moveOf = (dialog: Extract<PageDialog, { type: 'deliver' | 'return' | 'close' }>): FinalMove =>
+  dialog.type === 'close' || dialog.unheard === null ? dialog.type : `${dialog.type}-${dialog.unheard}`;
+
 function ChosenDialog({
   scope,
   search,
   dialog,
   actions,
+  heading,
   onClose,
 }: PageDialogsProps & { readonly dialog: PageDialog }): ReactNode {
   switch (dialog.type) {
@@ -69,12 +77,20 @@ function ChosenDialog({
     case 'status':
       return <StatusDialog scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />;
     case 'deliver':
-    case 'return': {
-      const move = dialog.unheard === null ? dialog.type : (`${dialog.type}-${dialog.unheard}` as const);
-      return <FinalMoveDialog move={move} scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />;
-    }
+    case 'return':
     case 'close':
-      return <FinalMoveDialog move="close" scope={scope} id={dialog.id} number={dialog.number} onClose={onClose} />;
+      return (
+        <FinalMoveDialog
+          move={moveOf(dialog)}
+          scope={scope}
+          id={dialog.id}
+          number={dialog.number}
+          heading={heading}
+          onClose={onClose}
+        />
+      );
+    case 'end':
+      return <EndDialog scope={scope} detail={dialog.detail} heading={heading} onClose={onClose} />;
     case 'labels':
       return <LabelsDialog scope={scope} ids={dialog.ids} onClose={onClose} />;
     case 'label-status':

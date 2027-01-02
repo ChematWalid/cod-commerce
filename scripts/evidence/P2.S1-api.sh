@@ -244,8 +244,8 @@ gql "$Q_UPDATE_PRODUCT" "$input" "$owner" "$demo"; expect_ok "mark sold out"
 assert_js "marked" "b.data.updateCatalogProduct.product.settings.soldOut===true" "$work/b"
 emit "$f" "updateCatalogProduct: mark the seed's hidden product sold out" "$Q_UPDATE_PRODUCT" "$input" "$owner" "$demo"
 Q_SOLD_OUT='query { catalogSoldOutProducts { totalItems items { productId title allowOutOfStockOrders } } }'
-Q_STOP='mutation ($input: CatalogSoldOutOrdersInput!) { stopCatalogSoldOutOrders(input: $input) { productId title allowOutOfStockOrders } }'
-Q_RESUME='mutation ($input: CatalogSoldOutOrdersInput!) { resumeCatalogSoldOutOrders(input: $input) { productId title allowOutOfStockOrders } }'
+Q_STOP='mutation ($input: CatalogSoldOutOrdersInput!) { stopCatalogSoldOutOrders(input: $input) { changed { productId title allowOutOfStockOrders } notSoldOut } }'
+Q_RESUME='mutation ($input: CatalogSoldOutOrdersInput!) { resumeCatalogSoldOutOrders(input: $input) { changed { productId title allowOutOfStockOrders } notSoldOut } }'
 gql "$Q_SOLD_OUT" '{}' "$owner" "$demo"; expect_ok "sold out"
 assert_js "sold out" "b.data.catalogSoldOutProducts.items.map((p)=>p.productId).join()==='$hidden_id'&&b.data.catalogSoldOutProducts.totalItems===1" "$work/b"
 emit "$f" "catalogSoldOutProducts" "$Q_SOLD_OUT" '{}' "$owner" "$demo"
@@ -254,21 +254,21 @@ list_sold
 assert_js "sold-out tab" "b.data.catalogProducts.items.map((p)=>p.id).join()==='$hidden_id'" "$work/b"
 emit "$f" "catalogProducts: the sold-out tab" "$Q_PRODUCTS" '{"options":{"tab":"sold-out"}}' "$owner" "$demo"
 gql "$Q_STOP" '{"input":{"productIds":[]}}' "$owner" "$demo"; expect_ok stop
-assert_js stop "b.data.stopCatalogSoldOutOrders.every((p)=>p.allowOutOfStockOrders===false)" "$work/b"
+assert_js stop "b.data.stopCatalogSoldOutOrders.changed.every((p)=>p.allowOutOfStockOrders===false)" "$work/b"
 emit "$f" "stopCatalogSoldOutOrders: every sold-out product" "$Q_STOP" '{"input":{"productIds":[]}}' "$owner" "$demo"
 gql "$Q_RESUME" "$(vars "{input:{productIds:['$hidden_id']}}")" "$owner" "$demo"; expect_ok resume
-assert_js resume "b.data.resumeCatalogSoldOutOrders.every((p)=>p.allowOutOfStockOrders===true)" "$work/b"
+assert_js resume "b.data.resumeCatalogSoldOutOrders.changed.every((p)=>p.allowOutOfStockOrders===true)" "$work/b"
 emit "$f" "resumeCatalogSoldOutOrders: one product" "$Q_RESUME" "$(vars "{input:{productIds:['$hidden_id']}}")" "$owner" "$demo"
 gql "$Q_RESUME" "$(vars "{input:{productIds:['$matrix_id']}}")" "$owner" "$demo"; expect_ok "resume not sold out"
-assert_js "resume not sold out" "b.data.resumeCatalogSoldOutOrders.length===0" "$work/b"
+assert_js "resume not sold out" "b.data.resumeCatalogSoldOutOrders.changed.length===0&&b.data.resumeCatalogSoldOutOrders.notSoldOut.join()==='$matrix_id'" "$work/b"
 emit "$f" "resumeCatalogSoldOutOrders on a product that is not sold out: nothing changes" "$Q_RESUME" "$(vars "{input:{productIds:['$matrix_id']}}")" "$owner" "$demo"
 rest GET /catalog/sold-out-products - "$owner" "$demo"; expect_status "GET sold out" 200
 emit_rest "$f" "GET /catalog/sold-out-products" GET /catalog/sold-out-products -
 rest POST /catalog/sold-out-products/stop-orders '{"productIds":[]}' "$owner" "$demo"; expect_status "REST stop" 200
-assert_js "REST stop" "b.every((p)=>p.allowOutOfStockOrders===false)" "$work/b"
+assert_js "REST stop" "b.changed.every((p)=>p.allowOutOfStockOrders===false)" "$work/b"
 emit_rest "$f" "POST /catalog/sold-out-products/stop-orders" POST /catalog/sold-out-products/stop-orders '{"productIds":[]}'
 rest POST /catalog/sold-out-products/resume-orders '{}' "$owner" "$demo"; expect_status "REST resume" 200
-assert_js "REST resume" "b.every((p)=>p.allowOutOfStockOrders===true)" "$work/b"
+assert_js "REST resume" "b.changed.every((p)=>p.allowOutOfStockOrders===true)" "$work/b"
 emit_rest "$f" "POST /catalog/sold-out-products/resume-orders (no list: every sold-out product)" POST /catalog/sold-out-products/resume-orders '{}'
 
 # --- logo-url.md --------------------------------------------------------------------------------

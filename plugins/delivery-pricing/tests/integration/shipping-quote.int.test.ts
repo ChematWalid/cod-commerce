@@ -1,4 +1,4 @@
-import { asOperationContext as asOffersContext, PricingService } from '@cod/plugin-offers';
+import { asOperationContext as asOffersContext, PricingService, STAFF_QUOTE_OPTIONS } from '@cod/plugin-offers';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { type QuoteRequestInput, toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
 import type { BusinessFixture, StoreFixture } from '@cod/testing';
@@ -140,7 +140,9 @@ describe('the offers quote carries the fee (D2423)', () => {
     const ctx = asOffersContext(await contextOn(store));
 
     // Act
-    const quote = await suite.kit.app.get(PricingService).quoteForScope(ctx, scopeOf(b, store), request);
+    const quote = await suite.kit.app
+      .get(PricingService)
+      .quoteForScope(ctx, scopeOf(b, store), request, STAFF_QUOTE_OPTIONS);
 
     // Assert
     expect(quote.delivery).toMatchObject({ resolved: true, fee: ALGER_DEFAULT_HOME, price: ALGER_DEFAULT_HOME });
@@ -160,7 +162,9 @@ describe('the offers quote carries the fee (D2423)', () => {
     const ctx = asOffersContext(await contextOn(store));
 
     // Act
-    const quote = await suite.kit.app.get(PricingService).quoteForScope(ctx, scopeOf(b, store), request);
+    const quote = await suite.kit.app
+      .get(PricingService)
+      .quoteForScope(ctx, scopeOf(b, store), request, STAFF_QUOTE_OPTIONS);
 
     // Assert
     expect(quote.delivery).toMatchObject({ resolved: false, fee: 0, price: 0 });

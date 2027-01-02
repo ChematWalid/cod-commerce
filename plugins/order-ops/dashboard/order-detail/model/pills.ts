@@ -36,6 +36,7 @@ export const DELIVERY_PILLS: Readonly<Record<string, PillStyle>> = {
   suspended: { tone: 'amber', labelId: 'order-ops.tracking-suspended' },
   'delivery-failed': { tone: 'red', labelId: 'order-ops.tracking-delivery-failed' },
   returning: { tone: 'orange', labelId: 'order-ops.tracking-returning' },
+  lost: { tone: 'red', labelId: 'order-ops.tracking-lost' },
 };
 
 /** Where the cash is (the server's payment pill names). */

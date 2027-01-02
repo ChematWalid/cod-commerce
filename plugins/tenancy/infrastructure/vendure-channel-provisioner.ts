@@ -8,12 +8,15 @@ import {
   ConfigService,
   CurrencyCode,
   GlobalSettingsService,
+  type ID,
   Injector,
   isGraphQlErrorResult,
   LanguageCode,
   type RequestContext,
   RoleService,
   SellerService,
+  StockLocation,
+  StockLocationService,
   TransactionalConnection,
   Zone,
 } from '@vendure/core';
@@ -41,7 +44,6 @@ const randomChannelValue = (): string => randomBytes(CHANNEL_SECRET_BYTES).toStr
 export class VendureChannelProvisioner implements ChannelProvisionerPort {
   private readonly injector: Injector;
 
-  // The adapter spans six Vendure services; resolving them here keeps the constructor to one dependency.
   constructor(moduleRef: ModuleRef) {
     this.injector = new Injector(moduleRef);
   }
@@ -88,6 +90,7 @@ export class VendureChannelProvisioner implements ChannelProvisionerPort {
     if (isGraphQlErrorResult(created)) {
       throw new UnsupportedStoreLanguageError(language);
     }
+    await this.putOnThePlatformStockLocation(requestContext, created.id);
     return created.id as number;
   }
 
@@ -115,6 +118,11 @@ export class VendureChannelProvisioner implements ChannelProvisionerPort {
       customFields: { businessId },
     });
     return administrator.id as number;
+  }
+
+  private async putOnThePlatformStockLocation(ctx: RequestContext, channelId: ID): Promise<void> {
+    const { id } = await this.injector.get(StockLocationService).defaultStockLocation(ctx);
+    await this.injector.get(ChannelService).assignToChannels(ctx, StockLocation, id, [channelId]);
   }
 
   private superadmin(ctx: OperationContext): Promise<RequestContext> {

@@ -1,24 +1,28 @@
-/** The variant and quantity picked on a product page, which the COD form of the same page orders. */
-export interface ProductSelection {
-  readonly variantId: string;
-  readonly quantity: number;
+import { cartLineKeyOf } from '@cod/shared';
+import type { CartLine } from './cart-store';
+
+export interface ProductSelection extends CartLine {
+  readonly isChoiceNeeded: boolean;
+  readonly isPackChanged: boolean;
 }
 
 let current: ProductSelection | null = null;
 const listeners = new Set<() => void>();
 
-/** Tells the form of this page what the picker selected; `null` when no variant matches the options. */
+const isSame = (left: ProductSelection, right: ProductSelection): boolean =>
+  cartLineKeyOf(left) === cartLineKeyOf(right) &&
+  left.quantity === right.quantity &&
+  left.isChoiceNeeded === right.isChoiceNeeded &&
+  left.isPackChanged === right.isPackChanged;
+
 export function publishSelection(next: ProductSelection | null): void {
-  const same =
-    next !== null && current !== null && next.variantId === current.variantId && next.quantity === current.quantity;
-  if (same || next === current) return;
+  if (next === current || (next !== null && current !== null && isSame(next, current))) return;
   current = next;
   listeners.forEach((listener) => {
     listener();
   });
 }
 
-/** Subscribes to selection changes; returns the unsubscribe. */
 export function subscribeSelection(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -26,7 +30,6 @@ export function subscribeSelection(listener: () => void): () => void {
   };
 }
 
-/** The selection now, a stable reference between changes (for `useSyncExternalStore`). */
 export function selectionSnapshot(): ProductSelection | null {
   return current;
 }

@@ -7,13 +7,14 @@ export type CatalogProductListInput = ProductListQueryInput;
 export interface CatalogProductRowDto {
   readonly id: string;
   readonly title: string;
+  readonly type: ProductType;
   readonly status: ProductStatus;
   readonly price: number;
   readonly featuredAsset: { readonly id: string } | null;
   readonly collectionIds: readonly string[];
   readonly createdAt: string;
-  /** Whether it is sold out and still takes orders, for the row's marks (D2108). */
-  readonly settings: { readonly soldOut: boolean; readonly allowOutOfStockOrders: boolean };
+  readonly soldOut: boolean;
+  readonly settings: Pick<CatalogProductSettingsDto, 'soldOut' | 'allowOutOfStockOrders'>;
 }
 
 export interface CatalogProductPageDto {
@@ -54,13 +55,14 @@ export interface CatalogVariantDto {
   readonly isHidden: boolean;
   readonly optionValues: readonly string[];
   readonly featuredAsset: CatalogMediaRefDto | null;
+  readonly soldOut: boolean;
 }
 
 export interface CatalogProductSettingsDto {
   readonly nameInDelivery: string | null;
   readonly isFragile: boolean;
   readonly allowParcelOpening: boolean;
-  readonly allowOutOfStockOrders: boolean;
+  readonly allowOutOfStockOrders: boolean | null;
   readonly soldOut: boolean;
   readonly quantityRules: { readonly enabled: boolean; readonly min: number; readonly step: number };
   readonly orderManagerIds: readonly string[];
@@ -94,6 +96,8 @@ export interface CatalogProductDto {
   readonly optionGroups: readonly CatalogOptionGroupDto[];
   readonly variants: readonly CatalogVariantDto[];
   readonly settings: CatalogProductSettingsDto;
+  readonly soldOut: boolean;
+  readonly countedFromStock: boolean;
 }
 
 /** What a create or an update answers: the saved product and the warnings that did not block it (AC3). */

@@ -40,6 +40,7 @@ const productAdminApiSchema = gql`
     isHidden: Boolean!
     optionValues: [String!]!
     featuredAsset: CatalogMediaRef
+    soldOut: Boolean!
   }
 
   type CatalogQuantityRules {
@@ -57,7 +58,7 @@ const productAdminApiSchema = gql`
     nameInDelivery: String
     isFragile: Boolean!
     allowParcelOpening: Boolean!
-    allowOutOfStockOrders: Boolean!
+    allowOutOfStockOrders: Boolean
     soldOut: Boolean!
     quantityRules: CatalogQuantityRules!
     orderManagerIds: [String!]!
@@ -92,6 +93,8 @@ const productAdminApiSchema = gql`
     optionGroups: [CatalogOptionGroup!]!
     variants: [CatalogVariant!]!
     settings: CatalogProductSettings!
+    soldOut: Boolean!
+    countedFromStock: Boolean!
     createdAt: DateTime!
     updatedAt: DateTime!
   }
@@ -190,6 +193,11 @@ const productAdminApiSchema = gql`
     featuredAssetId: ID
   }
 
+  input CatalogVariantBecomesInput {
+    variantId: ID!
+    optionValues: [String!]!
+  }
+
   input UpdateCatalogProductInput {
     title: String
     slug: String
@@ -216,6 +224,7 @@ const productAdminApiSchema = gql`
     optionGroups: [CatalogOptionGroupInput!]
     settings: CatalogProductSettingsInput
     variants: [CatalogVariantInput!]
+    becomes: [CatalogVariantBecomesInput!]
   }
 
   "A collection of the active store the product list can filter by (D2324)."

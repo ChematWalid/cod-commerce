@@ -1,4 +1,4 @@
-import { DomainError, type SettlementState } from '@cod/shared';
+import { DomainError, type PayoutFilter, type SettlementState } from '@cod/shared';
 import { type CodOrderListFilter, CodOrderFilterInvalidError } from './cod-order-list-filter';
 import { COD_ORDER_STATUSES, ORDER_INTAKE_ERROR_CODES } from './constants';
 import type { CodOrderRow, CodOrderStatus } from './rows';
@@ -38,12 +38,15 @@ export type CodOrderListItem = Pick<
   | 'buyerOrdersBefore'
   | 'address'
 > & {
-  /** The cash the courier collects: `total`, less the credit on an exchange (D5315). */
+  /** The cash the courier collects, or really collected once the parcel ended: 0 when it brought in none (D6623). */
   readonly collect: number;
-  /** Where an exchange's money stands, the words for `collect`; null on an order that is no exchange. */
+  /** Where an exchange's money stands; null on an order that is no exchange. */
   readonly exchangeState: SettlementState | null;
   /** Another pending order of the same phone and variant lies within the duplicate window (D4512). */
   readonly isDuplicate: boolean;
+  readonly isLost: boolean;
+  /** The buyer kept only a part of the parcel; absent on any other order. */
+  readonly isPartlyAccepted?: true;
   readonly customStatusId: string | null;
   /** When the order was first confirmed (P4.S1). */
   readonly confirmedAt: Date | null;
@@ -64,11 +67,14 @@ export type CodOrderTrackingFacts = Pick<
   | 'trackingStatusSince'
   | 'dispatchedAt'
   | 'lateSince'
-  | 'payoutState'
   | 'hasCourierNotes'
   | 'labelStatusId'
   | 'deliveredAt'
->;
+> & {
+  readonly payoutState?: PayoutFilter | null;
+  readonly acceptanceId?: string | null;
+  readonly takesAcceptance?: boolean;
+};
 
 /** The keyset position of a row: its `createdAt` as UTC ISO text with microseconds, and its id. */
 export interface CodOrderCursor {
@@ -128,6 +134,13 @@ export class CodOrderStoreRefusedError extends DomainError {
   readonly code = ORDER_INTAKE_ERROR_CODES.COD_ORDER_STORE_REFUSED;
   constructor() {
     super('The store is not reachable');
+  }
+}
+
+export class StockWarningsRefusedError extends DomainError {
+  readonly code = ORDER_INTAKE_ERROR_CODES.STOCK_WARNINGS_REFUSED;
+  constructor() {
+    super('The caller may not see which orders are short on stock');
   }
 }
 

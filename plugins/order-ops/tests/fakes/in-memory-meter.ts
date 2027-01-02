@@ -12,6 +12,7 @@ export class InMemoryOrderOpsMeter implements OrderOpsMeter {
   readonly lists: { labels: ListLabels; seconds: number }[] = [];
   readonly done: { end: ExportEnd; rowCount: number }[] = [];
   readonly ended: { end: ExportEnd; outcome: string; error: { code: string; errorClass: string } }[] = [];
+  readonly givenUp: string[] = [];
   readonly queued: string[] = [];
   readonly bulk: string[] = [];
   readonly standingsFailures: string[] = [];
@@ -27,6 +28,10 @@ export class InMemoryOrderOpsMeter implements OrderOpsMeter {
 
   exportEnded(end: ExportEnd, outcome: string, error: { code: string; errorClass: string }): void {
     this.ended.push({ end, outcome, error });
+  }
+
+  exportGivenUp({ exportId, format }: { exportId: string; format: string }, errorCode: string): void {
+    this.givenUp.push(`${exportId}:${format}:${errorCode}`);
   }
 
   exportQueued(exportId: string): void {

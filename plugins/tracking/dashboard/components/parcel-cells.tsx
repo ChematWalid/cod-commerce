@@ -1,11 +1,12 @@
-import { CopyIcon, LtrRun } from '@cod/plugin-merchant-shell/shell-api';
-import { formatDzdAmount, type TrackingRow } from '@cod/shared';
+import { CopyIcon, LtrRun, TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { formatDzdAmount, isolateName, type TrackingRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge, Button, toast } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import type { PlaceName } from '../hooks/use-place-names';
-import { PAYOUT_LABEL_IDS } from '../model/statuses';
-import { StatusBadge, TapButton, When } from './atoms';
+import { cashLabelIdOf, goneSince } from '../model/parcel-view';
+import { payoutLabelIdOf } from '../model/payout';
+import { StatusBadge, When } from './atoms';
 
 export interface CellProps {
   readonly row: TrackingRow;
@@ -84,7 +85,7 @@ export function ShipmentCell({ row }: CellProps): ReactNode {
       {row.carrier !== null && <bdi className="[overflow-wrap:anywhere]">{row.carrier.name}</bdi>}
       {number !== null && (
         <span className="flex items-center gap-2">
-          <span className="min-w-0 break-words">
+          <span className="min-w-0 [overflow-wrap:anywhere]">
             <LtrRun>{number}</LtrRun>
           </span>
           <Button
@@ -128,34 +129,43 @@ function GoneMark({ since }: { readonly since: string | null }): ReactNode {
 /** The status, with only what is unusual under it: late, gone, the carrier's own words, labels and courier notes. */
 export function StatusCell({ row }: CellProps): ReactNode {
   const { i18n } = useLingui();
+  const payoutLabelId = payoutLabelIdOf(row);
   return (
     <div className="grid justify-items-start gap-1">
       {row.trackingStatus !== null && <StatusBadge status={row.trackingStatus} />}
       {row.late && <Badge variant="destructive">{i18n._('tracking.late')}</Badge>}
-      <GoneMark since={row.carrierDeletedAt} />
+      <GoneMark since={goneSince(row)} />
       {row.rawTrackingStatus !== null && (
         <bdi className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{row.rawTrackingStatus}</bdi>
       )}
+      {row.saysPartlyAccepted && (
+        <Badge variant="outline" className="h-auto whitespace-normal text-start">
+          {i18n._('tracking.says-partly-accepted')}
+        </Badge>
+      )}
+      {row.isPartlyAccepted && <Badge variant="outline">{i18n._('tracking.partly-accepted')}</Badge>}
       {row.labelStatus !== null && (
         <Badge variant="outline" className="whitespace-normal">
           <bdi>{row.labelStatus.name}</bdi>
         </Badge>
       )}
       {row.hasCourierNotes && <span className="text-xs">{i18n._('tracking.has-notes')}</span>}
-      {row.trackingStatus === 'delivered' && row.total > 0 && (
-        <span className="text-muted-foreground text-xs">
-          {i18n._(
-            PAYOUT_LABEL_IDS[
-              row.payoutState === 'paid' || row.payoutState === 'withdrawn' ? row.payoutState : 'awaiting'
-            ],
-          )}
-        </span>
-      )}
+      {payoutLabelId !== null && <span className="text-muted-foreground text-xs">{i18n._(payoutLabelId)}</span>}
     </div>
   );
 }
 
 export function TotalCell({ row }: CellProps): ReactNode {
   const { i18n } = useLingui();
-  return <bdi className="tabular-nums">{formatDzdAmount(row.total, i18n.locale)}</bdi>;
+  const cashLabelId = cashLabelIdOf(row);
+  return (
+    <span className="grid gap-1">
+      <bdi className="tabular-nums">{formatDzdAmount(row.orderTotal, i18n.locale)}</bdi>
+      {cashLabelId !== null && (
+        <span className="text-muted-foreground text-xs">
+          {i18n._(cashLabelId, { amount: isolateName(formatDzdAmount(row.total, i18n.locale)) })}
+        </span>
+      )}
+    </span>
+  );
 }

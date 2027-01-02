@@ -60,7 +60,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   {
     method: 'PATCH',
     route: '/employees/:id',
-    access: 'team.members.edit',
+    access: ['team.members.edit', 'team.salaries.edit'],
     foreign: 'not-found',
     url: memberUrl(),
     body: () => ({ baseSalary: 0 }),
@@ -99,7 +99,7 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   {
     method: 'POST',
     route: '/employees/:id/pay',
-    access: 'team.members.edit',
+    access: 'team.salaries.pay',
     foreign: 'not-found',
     url: memberUrl('/pay'),
     body: () => ({ idempotencyKey: IDEMPOTENCY_KEY }),

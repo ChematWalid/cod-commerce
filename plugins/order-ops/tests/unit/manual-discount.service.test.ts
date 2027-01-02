@@ -97,7 +97,8 @@ describe('ManualDiscountService (D4303)', () => {
     expect(added.discount).toMatchObject({ id: '1', amount: 500, note: 'Late delivery', actorId: '42' });
     expect(ports.writes).toEqual(['lock', 'row', 'vendure', 'save', 'timeline', 'outbox']);
     expect(ports.requests).toEqual([]);
-    expect(ports.applied[0]).toMatchObject({ quotedShipping: 600, expectedTotal: 2_400 });
+    expect(ports.applied[0]).toMatchObject({ quotedShipping: 600, expectedTotal: 2_400, packs: null });
+    expect(ports.saved[0]?.items).toBeNull();
     expect(JSON.parse(ports.applied[0]?.quoteDiscounts ?? '')).toEqual([
       { amount: 200, offerId: '501' },
       { amount: 500, kind: 'manual' },

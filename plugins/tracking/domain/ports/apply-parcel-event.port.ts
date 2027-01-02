@@ -1,4 +1,8 @@
 import type {
+  CarrierTrackingStatus,
+  CodOrderState,
+  ParcelEnd,
+  ParcelEndCorrectedInput,
   ParcelEventSource,
   ParcelState,
   ParcelStatusChangedInput,
@@ -7,6 +11,7 @@ import type {
 } from '@cod/shared';
 import type { ParcelEventKind } from '../constants';
 import type { HandMoves } from '../hand-moves';
+import type { ParcelLoss } from '../loss';
 
 /** One thing heard about a parcel, from a carrier, a member or the platform. */
 export interface ParcelEventInput {
@@ -15,7 +20,7 @@ export interface ParcelEventInput {
   readonly eventKey: string;
   readonly occurredAt: Date;
   /** Null for a carrier word we do not map: kept as `rawStatus`, the parcel does not move. */
-  readonly status: TrackingStatus | null;
+  readonly status: CarrierTrackingStatus | null;
   readonly rawStatus: string | null;
   readonly source: ParcelEventSource;
   /** Applies only to a parcel still at this stage. */
@@ -25,6 +30,11 @@ export interface ParcelEventInput {
   readonly actorId?: number | null;
   readonly note?: string;
   readonly driverPhone?: string;
+}
+
+export interface MarkedLoss extends ParcelLoss {
+  readonly parcelId: string;
+  readonly actorId: number | null;
 }
 
 /** The parcel as tracking reads and moves it. */
@@ -43,8 +53,10 @@ export interface TrackedParcel {
   readonly rawStatus: string | null;
   /** When the carrier said it no longer has the parcel. */
   readonly carrierDeletedAt: Date | null;
-  /** When the carrier last said it ended otherwise than a member said. */
   readonly disputedAt: Date | null;
+  readonly lastReportedAt: Date | null;
+  readonly checksStoppedAt: Date | null;
+  readonly reopenedAt: Date | null;
 }
 
 export interface TrackedParcels {
@@ -60,7 +72,11 @@ export interface TrackedParcels {
       rawStatus?: string;
       carrierDeletedAt?: null;
       unknownChecks?: 0;
+      lastReportedAt?: Date;
       disputedAt?: Date | null;
+      checksStoppedAt?: null;
+      reopenedAt?: Date | null;
+      nextCheckAt?: null;
     },
   ): Promise<void>;
 }
@@ -94,9 +110,7 @@ export interface ParcelHistoryRow {
 export interface ParcelHistory {
   /** Records the key; false when the parcel had it already. The caller holds the parcel's row lock. */
   claim(scope: TenantScope, parcel: TrackedParcel, eventKey: string): Promise<boolean>;
-  append(scope: TenantScope, row: ParcelHistoryRow): Promise<void>;
-  /** Every row of the parcel, oldest first. */
-  of(scope: TenantScope, parcelId: string): Promise<readonly ParcelHistoryRow[]>;
+  append(scope: TenantScope, row: ParcelHistoryRow): Promise<Date>;
 }
 
 /** The copies on the order's read model. */
@@ -107,24 +121,43 @@ export interface TrackedOrderCopy {
   lateSince?: null;
   deliveredAt?: Date;
   returnedAt?: Date;
+  lostAt?: Date;
+  endId?: string;
   hasCourierNotes?: true;
+}
+
+export interface EndedBy {
+  readonly source: ParcelEventSource;
+  readonly actorId: number | null;
+}
+
+/** The order of a parcel whose recorded end was wrong. */
+export interface ReopenedOrders {
+  takeBackEnd(
+    scope: TenantScope,
+    codOrderId: string,
+    before: { readonly trackingStatus: TrackingStatus; readonly trackingStatusSince: Date },
+  ): Promise<void>;
+  reopen(scope: TenantScope, parcel: TrackedParcel, by: EndedBy): Promise<void>;
 }
 
 export interface TrackedOrders {
   /** Takes the order's row lock. */
   lock(scope: TenantScope, parcel: TrackedParcel): Promise<void>;
+  lockWithOriginals(scope: TenantScope, parcels: readonly TrackedParcel[]): Promise<void>;
   copy(scope: TenantScope, codOrderId: string, copy: TrackedOrderCopy): Promise<void>;
-  /** Moves the order to Delivered or Returned; one that is no longer Shipped is left alone. */
-  finish(
-    scope: TenantScope,
-    parcel: TrackedParcel,
-    to: 'delivered' | 'returned',
-    by: { source: ParcelEventSource; actorId: number | null },
-  ): Promise<void>;
+  statusOf(scope: TenantScope, parcel: TrackedParcel): Promise<CodOrderState | null>;
+  finish(scope: TenantScope, parcel: TrackedParcel, to: ParcelEnd, by: EndedBy): Promise<void>;
 }
 
 export interface ParcelEvents {
   statusChanged(scope: TenantScope, payload: ParcelStatusChangedInput): Promise<void>;
+  endCorrected(scope: TenantScope, payload: ParcelEndCorrectedInput): Promise<void>;
+}
+
+export interface ParcelEndActivity {
+  markedLost(scope: TenantScope, parcel: TrackedParcel): Promise<void>;
+  corrected(scope: TenantScope, parcel: TrackedParcel): Promise<void>;
 }
 
 export interface ScopedTransactions {

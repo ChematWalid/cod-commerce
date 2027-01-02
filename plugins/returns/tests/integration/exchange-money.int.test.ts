@@ -12,6 +12,7 @@ import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit'
 import { labelledCollectOf } from '../../../tracking/tests/integration/label-reads-kit';
 import { consumerKit } from './consumer-kit';
 import { exchangeKit } from './exchange-kit';
+import { processKit } from './process-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
 
 const suite = returnsSuite(992);
@@ -23,6 +24,7 @@ const kit = {
   ...exchangeKit(suite, orders, dispatching, returns),
 };
 const { placeFor, discounted } = fixedLinesKit(suite, orders);
+const { goodsOf, processReturn } = processKit(dispatching);
 
 let phones = 0;
 const aPhone = (): string => `05557700${String((phones += 1)).padStart(2, '0')}`;
@@ -46,6 +48,26 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
   };
   const itemOf = (listed: unknown, id: string) =>
     (listed as { items: Record<string, unknown>[] }).items.find((item) => item['id'] === id);
+
+  it.each(['Shipped', 'Cancelled'])('is void once the carrier loses its parcel, its order %s', async (state) => {
+    const original = await kit.aDelivered(1);
+    const exchange = await kit.exchange(original.codOrderId);
+    const { codOrderId, orderId } = exchange;
+    const parcelId = await kit.sent(exchange);
+    await kit.set(codOrderId, `status = '${state}'`);
+    await kit.api().sql('UPDATE "order" SET state = $2 WHERE id = $1', [orderId, state]);
+    await kit.markLost(parcelId);
+
+    await kit.consume(codOrderId);
+    await kit.consume(codOrderId);
+
+    expect((await kit.detailOf(codOrderId))['exchange']).toMatchObject({
+      money: { state: 'void', collect: 0, owed: 0 },
+    });
+    expect((await kit.returnsOf(original.codOrderId)).map((found) => found.state)).toEqual(['void']);
+    expect(await kit.returnsOf(codOrderId)).toEqual([]);
+    expect(await kit.viewOf(original.codOrderId)).toMatchObject({ status: 'ok', items: [{ left: 1, suggested: 0 }] });
+  });
 
   it('credits what the buyer paid for the goods, never the delivery, and owes what the new order leaves', async () => {
     // Arrange: 7,500 of goods given back for one scarf of 2,000
@@ -143,7 +165,7 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     const amountsIn = async (path: string, template: string) => {
       const answer = await kit.ask('POST', path, { body: { ...page, template }, expected: 200 });
       const [header = [], row = []] = await fileRowsOf(suite.app, String(fieldsOf(answer)['downloadUrl']), 'csv');
-      return [row[header.indexOf('Total')], row[header.indexOf('To collect')]];
+      return [row[header.indexOf('Total')], row[header.indexOf('Cash at delivery')]];
     };
 
     // Act
@@ -225,11 +247,13 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(delivered).toBe((first ?? 0) + exchange.amounts.collect);
   });
 
-  it('never credits more than the goods cost, over an exchange that was refused and the one after it', async () => {
+  it('credits exactly what the goods cost, with a return before, over an exchange that was refused and the one after it', async () => {
     // Arrange
     const { codOrderId } = await aDeal((id) => discounted({ codOrderId: id, orderId: '' }));
     const itemId = await kit.lineOf(codOrderId);
-    await kit.process(await kit.opened(codOrderId, { itemId, quantity: 1 }));
+    const returned = await processReturn(await kit.opened(codOrderId, { itemId, quantity: 1 }), {
+      products: [{ ...(await goodsOf(codOrderId)), totalQuantity: 1, damageQuantity: 0 }],
+    });
     const refused = await kit.exchange(codOrderId, [{ itemId, quantity: 2 }]);
     await kit.hear(await kit.sent(refused), 'returned');
     await kit.consume(refused.codOrderId);
@@ -240,7 +264,8 @@ describe('the money of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     await kit.consume(second.codOrderId);
 
     // Assert
-    expect([refused.amounts.credit, second.amounts.credit]).toEqual([4_866, 4_866]);
+    expect(returned.status).toBe(200);
+    expect([refused.amounts.credit, second.amounts.credit]).toEqual([4_867, 4_867]);
     const live = (await kit.returnsOf(codOrderId)).filter(({ state }) => state !== 'void');
     expect(live.map(({ units }) => units)).toEqual([{ [itemId]: 1 }, { [itemId]: 2 }]);
     expect((await kit.prefill(codOrderId)).body).toEqual({ eligible: false, reason: 'already-exchanged' });

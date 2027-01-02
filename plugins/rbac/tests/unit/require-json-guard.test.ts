@@ -1,12 +1,29 @@
-import { REQUEST_ERROR_CODES } from '@cod/shared';
-import type { ArgumentsHost, ExecutionContext } from '@nestjs/common';
-import { Logger } from '@vendure/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { JsonRequiredError, JsonRequiredFilter, RequireJsonGuard } from '../../api/require-json.guard';
+import { JsonRequiredError } from '@cod/plugin-tenancy';
+import type { ExecutionContext } from '@nestjs/common';
+import { describe, expect, it } from 'vitest';
+import { AcceptsOtherBody, RequireJsonGuard } from '../../api/require-json.guard';
 
-const contextOf = (method: string, contentType?: string, type = 'http'): ExecutionContext =>
+class Receiver {
+  @AcceptsOtherBody()
+  signed(): string {
+    return 'signed';
+  }
+
+  plain(): string {
+    return 'plain';
+  }
+}
+const receiver = Receiver.prototype as unknown as Record<'signed' | 'plain', () => string>;
+
+const contextOf = (
+  method: string,
+  contentType?: string | string[],
+  type = 'http',
+  handler = receiver.plain,
+): ExecutionContext =>
   ({
     getType: () => type,
+    getHandler: () => handler,
     switchToHttp: () => ({
       getRequest: () => ({ method, headers: contentType === undefined ? {} : { 'content-type': contentType } }),
     }),
@@ -21,11 +38,7 @@ const refusalOf = (context: ExecutionContext): unknown => {
   }
 };
 
-describe('RequireJsonGuard (CSRF, D4981)', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
+describe('RequireJsonGuard (CSRF, D4981, D6363)', () => {
   it('lets safe methods through whatever their content type', () => {
     // Act
     const passed = ['GET', 'HEAD', 'OPTIONS', 'get'].map((method) => refusalOf(contextOf(method, 'text/plain')));
@@ -54,6 +67,10 @@ describe('RequireJsonGuard (CSRF, D4981)', () => {
       contextOf('PUT', 'application/jsonp'),
       contextOf('PATCH', 'application/json-patch+json'),
       contextOf('DELETE'),
+      contextOf('POST', 'text/plain; application/json'),
+      contextOf('POST', 'text/plain, application/json'),
+      contextOf('POST', 'application/json, text/plain'),
+      contextOf('POST', ['application/json', 'text/plain']),
     ].map(refusalOf);
 
     // Assert
@@ -68,46 +85,13 @@ describe('RequireJsonGuard (CSRF, D4981)', () => {
     expect(passed).toBeNull();
   });
 
-  it('answers the refusal with 415 and the shared code, without the query string, and logs its route template', () => {
-    // Arrange
-    const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
-    const request = {
-      url: '/orders/confirm/1?x=0555',
-      method: 'post',
-      headers: { 'content-type': 'text/plain' },
-      route: { path: '/orders/confirm/:id' },
-    };
-    const sent: { status?: number; body?: unknown } = {};
-    const res = {
-      status: (status: number) => {
-        sent.status = status;
-        return {
-          json: (body: unknown) => {
-            sent.body = body;
-          },
-        };
-      },
-    };
-    const host = {
-      getType: () => 'http',
-      switchToHttp: () => ({ getRequest: () => request, getResponse: () => res }),
-    } as unknown as ArgumentsHost;
-
+  it('lets another body through on the one handler that says it takes it', () => {
     // Act
-    new JsonRequiredFilter().catch(new JsonRequiredError(), host);
+    const refused = [receiver.signed, receiver.plain].map(
+      (handler) => refusalOf(contextOf('POST', 'text/plain', 'http', handler)) !== null,
+    );
 
     // Assert
-    expect(sent).toEqual({
-      status: 415,
-      body: {
-        statusCode: 415,
-        code: REQUEST_ERROR_CODES.JSON_REQUIRED,
-        message: REQUEST_ERROR_CODES.JSON_REQUIRED,
-        path: '/orders/confirm/1',
-      },
-    });
-    expect(warn.mock.calls.map(([line]) => JSON.parse(line) as unknown)).toEqual([
-      { event: 'request.json-required', route: '/orders/confirm/:id', method: 'POST', contentType: 'text' },
-    ]);
+    expect(refused).toEqual([false, true]);
   });
 });

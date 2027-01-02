@@ -1,4 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr, type ReturnRow } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, type RefObject, useEffect, useState } from 'react';
@@ -10,9 +11,9 @@ import { bodyOf, numberOf } from '../model/split';
 import { useReturn } from '../queries';
 import { CancelReturn } from './cancel-return';
 import { LoadError, LoadingRows } from './list-states';
-import { Modal } from './modal';
 import { EMPTY_DRAFT, type ProcessDraft, ProcessFields } from './process-fields';
 import { ReadOnlyReturn } from './read-only';
+import { SeeRefunds } from './see-refunds';
 
 export interface DialogActions {
   readonly scope: StoreScope | null;
@@ -32,6 +33,7 @@ const HINT_IDS: Readonly<Record<ReturnRow['kind'], string>> = {
   undelivered: 'returns.hint-undelivered',
   'after-delivery': 'returns.hint-after-delivery',
   exchange: 'returns.hint-exchange',
+  refused: 'returns.hint-refused',
 };
 
 interface DialogBodyProps {
@@ -49,10 +51,11 @@ function DialogBody({ row, actions, draft, onDraft, error }: DialogBodyProps): R
   return (
     <>
       {isOpen && actions.canProcess ? (
-        <ProcessFields kind={row.kind} products={row.items} draft={draft} onChange={onDraft} />
+        <ProcessFields kind={row.kind} products={row.items} draft={draft} onChange={onDraft} scope={actions.scope} />
       ) : (
-        <ReadOnlyReturn row={row} />
+        <ReadOnlyReturn row={row} scope={actions.scope} canProcess={actions.canProcess} />
       )}
+      <SeeRefunds scope={actions.scope} kind={row.kind} />
       {actions.notice}
       {error !== null && (
         <p role="alert" className="text-destructive text-sm">
@@ -99,11 +102,12 @@ export function ReturnDialog({ row, ...actions }: DialogActions & { readonly row
     label: i18n._('returns.process-return'),
     pending: process.pending,
     onSubmit: () => {
-      process.submit(bodyOf(row.items, draft.arrivals, draft.notes));
+      process.submit(bodyOf(row.items, draft.arrivals, draft));
     },
   };
   return (
     <Modal
+      scannerSafe
       testId={DIALOG_TEST_ID}
       title={i18n._('returns.dialog-title', { number: isolateLtr(numberOf(row)) })}
       description={i18n._(isOpen ? HINT_IDS[row.kind] : 'returns.hint-processed')}
@@ -123,6 +127,7 @@ export function ReturnDialogById({ id, ...actions }: DialogActions & { readonly 
   if (found.data !== undefined) return <ReturnDialog key={id} row={found.data} {...actions} />;
   return (
     <Modal
+      scannerSafe
       testId={DIALOG_TEST_ID}
       title={i18n._('returns.dialog-loading')}
       description={i18n._('returns.dialog-loading-hint')}

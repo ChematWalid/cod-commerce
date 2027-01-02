@@ -1,9 +1,9 @@
-import type { ProductSaveResult, ProductView } from '../application/product-view';
+import type { ProductSaveResult, ProductView, VariantView } from '../application/product-view';
 import type { SlugAvailability } from '../application/slug-availability.service';
 import type { ProductViewPage } from '../application/list-products.service';
 import type { ProductSettingsValues } from '../domain/product-settings';
 import type { CoreId } from '../domain/core-id';
-import type { OptionGroupRecord, VariantRecord } from '../domain/product';
+import type { OptionGroupRecord } from '../domain/product';
 
 /** A media item a product or variant points at; Task 13 adds its URL. */
 export interface CatalogMediaRefDto {
@@ -21,6 +21,7 @@ export interface CatalogVariantDto {
   readonly isHidden: boolean;
   readonly optionValues: readonly string[];
   readonly featuredAsset: CatalogMediaRefDto | null;
+  readonly soldOut: boolean;
 }
 
 /** One product as both API surfaces answer it (`CatalogProduct`). */
@@ -52,6 +53,8 @@ export interface CatalogProductDto {
   readonly optionGroups: readonly OptionGroupRecord[];
   readonly variants: readonly CatalogVariantDto[];
   readonly settings: ProductSettingsValues;
+  readonly soldOut: boolean;
+  readonly countedFromStock: boolean;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -73,9 +76,10 @@ export type CatalogSlugAvailabilityDto = SlugAvailability;
 
 const mediaRefOf = (id: CoreId | null): CatalogMediaRefDto | null => (id === null ? null : { id });
 
-function toVariantDto(variant: VariantRecord): CatalogVariantDto {
-  const { featuredAssetId, ...rest } = variant;
-  return { ...rest, featuredAsset: mediaRefOf(featuredAssetId) };
+function toVariantDto(variant: VariantView): CatalogVariantDto {
+  const { id, name, sku, price, oldPrice, barcode, isHidden, optionValues, featuredAssetId, soldOut } = variant;
+  const featuredAsset = mediaRefOf(featuredAssetId);
+  return { id, name, sku, price, oldPrice, barcode, isHidden, optionValues, featuredAsset, soldOut };
 }
 
 export function toProductDto(view: ProductView): CatalogProductDto {

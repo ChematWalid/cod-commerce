@@ -73,7 +73,7 @@ describe('P4 customer block', () => {
     // Assert
     expect([blocked.status, blocked.body]).toEqual([
       200,
-      { created: true, cancelled: 3, skipped: 0, failed: 0, remaining: 0 },
+      { created: true, cancelled: 3, skipped: 0, failed: 0, inDoubt: 0, remaining: 0, madeForParcels: [] },
     ]);
     expect(await statusesOf(world, Object.values(orders))).toEqual({
       [orders.pending]: 'Cancelled',

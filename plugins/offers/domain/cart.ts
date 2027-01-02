@@ -47,6 +47,7 @@ export interface AddonPricing {
   readonly productId: string;
   readonly originalPrice: number;
   readonly collectionIds: readonly string[];
+  readonly agreedUnitPrice?: number;
 }
 
 /** An add-on the buyer accepted (D2506): the offer offering it, the variant, how many and its gated price. */
@@ -54,8 +55,9 @@ export interface CartAddon {
   readonly offerId: string;
   readonly variantId: string;
   readonly quantity: number;
-  /** The gate's price of the variant, or null when the gate refused it (`unavailable`, never a failed quote). */
+  /** The gate's price of the variant or the one the order agreed, or null for neither (`unavailable`, never a failed quote). */
   readonly priced: AddonPricing | null;
+  readonly isPack: boolean;
 }
 
 /** An add-on an offer reads: one the buyer accepted for it, offered by it and priced by the gate (D2506). */

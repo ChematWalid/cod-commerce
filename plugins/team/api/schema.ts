@@ -26,7 +26,7 @@ export const teamAdminApiSchema = gql`
     lastName: String
     status: TeamMemberStatus!
     commissionConfigIds: [String!]!
-    "Whole DZD; null for a caller without team.members.edit (D207)."
+    "Whole DZD; null for a caller without team.salaries.view (D6421)."
     baseSalary: Int
     maxOpenOrders: Int
     receivingOrders: Boolean!
@@ -63,7 +63,7 @@ export const teamAdminApiSchema = gql`
     storeIds: [String!]!
     storeNames: [String!]!
     commissionConfigIds: [String!]!
-    "Whole DZD; null for a caller without team.members.edit (D207)."
+    "Whole DZD; null for a caller without team.salaries.view (D6421)."
     baseSalary: Int
     "Always 0 until orders exist."
     ordersCount: Int!
@@ -86,6 +86,8 @@ export const teamAdminApiSchema = gql`
     counts: TeamMemberCounts!
     "Members of the requested tab, all pages together."
     total: Int!
+    "Whether the caller has team.salaries.pay on every store, which paying a salary needs (D6365)."
+    canPaySalaries: Boolean!
   }
 
   input TeamMembersInput {
@@ -100,12 +102,13 @@ export const teamAdminApiSchema = gql`
     roleIds: [String!]!
     storeAccess: TeamStoreAccess!
     storeIds: [String!]
-    baseSalary: Int!
+    "Needs team.salaries.edit; 0 when left out."
+    baseSalary: Int
     commissionConfigIds: [String!]
     locale: TeamEmailLocale
   }
 
-  "Roles, stores, salary and commissions to change; at least one."
+  "At least one change: the salary needs team.salaries.edit, everything else team.members.edit."
   input UpdateTeamMemberInput {
     roleIds: [String!]
     storeAccess: TeamStoreAccess
@@ -117,8 +120,8 @@ export const teamAdminApiSchema = gql`
   type TeamSalaryPayment {
     id: String!
     memberId: String!
-    "Whole DZD: the member's base salary when paid."
-    amount: Int!
+    "Whole DZD: the member's base salary when paid; null for a caller without team.salaries.view."
+    amount: Int
     idempotencyKey: String!
     paidByAdministratorId: String!
     paidAt: DateTime!
@@ -215,7 +218,7 @@ export const teamAdminApiSchema = gql`
     reactivateTeamMember(id: String!): TeamMember!
     "Removes the member and its account; an invited member's invitation is revoked."
     removeTeamMember(id: String!): Boolean!
-    "Books one payment of the member's base salary per idempotency key."
+    "Books one payment of the member's base salary per idempotency key; needs team.salaries.pay on every store."
     payTeamMember(id: String!, idempotencyKey: String!): TeamSalaryPayment!
     "Adds a commission config; its name is unique in the business, whatever its case."
     createTeamCommissionConfig(input: TeamCommissionConfigInput!): TeamCommissionConfig!

@@ -1,4 +1,12 @@
-import { compareLockIds, type TenantScope } from '@cod/shared';
+import {
+  asOperationContext,
+  heldUnitsOfLines,
+  isPackContentLine,
+  OrderGoodsWriter,
+  StockRowLocks,
+  stockUnitsOf,
+} from '@cod/plugin-order-intake';
+import type { PackedUnits, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
   type Order,
@@ -7,27 +15,31 @@ import {
   OrderService,
   type Payment,
   Logger,
+  type ProductVariant,
   ProductVariantService,
   type RequestContext,
-  StockLevelService,
   StockMovementService,
   TransactionalConnection,
 } from '@vendure/core';
-import type { LockedOrder, OrderEditor, OrderLinesEdit } from '../../application/edit/ports';
+import type { LockedOrder, OrderEditor, OrderLinesEdit, OrderPacksEdit } from '../../application/edit/ports';
 import {
   addedUnitsOf,
+  gainingVariantsOf,
   type KeyedQuantity,
   type LineChange,
   lineChangesOf,
-  lineKeyOf,
+  type LineIdentity,
   stockChangeOf,
+  stockKeyOf,
   type TargetLine,
+  touchedVariantsOf,
+  vendureLinesOf,
 } from '../../domain/edit/cart';
 import { OrderEditRefusedError } from '../../domain/edit/errors';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { OrderNotFoundError } from '../../domain/errors';
 import { OrderStoreChannels } from '../order-store-channels';
-import { allocatedUnitsOf, lockOrderRow, setPaymentAmount } from '../vendure/vendure-order-rows';
+import { lockOrderRow, setPaymentAmount } from '../vendure/vendure-order-rows';
 
 /** Payment states that hold no money claim: the order's one COD payment is any other. */
 const DEAD_PAYMENT_STATES: ReadonlySet<string> = new Set(['Cancelled', 'Declined', 'Error']);
@@ -39,8 +51,11 @@ const keyedOf = (line: OrderLine): KeyedQuantity => ({
   giftOfferId: line.customFields.giftOfferId ?? null,
   addonOfferId: line.customFields.addonOfferId ?? null,
   parentVariantId: line.customFields.addonParentVariantId ?? null,
+  isPackContent: isPackContentLine(line),
   quantity: line.quantity,
 });
+
+const goodsLinesOf = ({ lines }: OrderPacksEdit) => lines.map(({ id, ...line }) => ({ ...line, itemId: id }));
 
 const livePaymentsOf = (payments: readonly Payment[]) =>
   payments.filter((payment) => !DEAD_PAYMENT_STATES.has(payment.state));
@@ -61,8 +76,9 @@ export class VendureOrderEditor implements OrderEditor {
     private readonly orders: OrderService,
     private readonly modifier: OrderModifier,
     private readonly variants: ProductVariantService,
-    private readonly stockLevels: StockLevelService,
+    private readonly stockRows: StockRowLocks,
     private readonly stock: StockMovementService,
+    private readonly goods: OrderGoodsWriter,
   ) {}
 
   async lock(scope: TenantScope, storeId: string, orderId: string, forUpdate: boolean): Promise<LockedOrder> {
@@ -76,19 +92,42 @@ export class VendureOrderEditor implements OrderEditor {
       hasLiveFulfilment: fulfilments.some((fulfilment) => fulfilment.state !== 'Cancelled'),
       paymentEditable: payments.length === 1 && payments[0]?.state === AUTHORIZED,
       quoteDiscounts: order.customFields.quoteDiscounts ?? null,
+      variantIds: [...stockUnitsOf(order).keys()],
     };
+  }
+
+  async lockStock(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void> {
+    await this.stockRows.lockForOrder(await this.stores.onStore(scope, storeId), variantIds);
   }
 
   async apply(scope: TenantScope, storeId: string, orderId: string, edit: OrderLinesEdit): Promise<void> {
     const ctx = await this.stores.onStore(scope, storeId);
+    const { packs } = edit;
+    if (packs === null) return this.write(ctx, orderId, edit, null);
+    const goods = {
+      ...{ scope: { businessId: scope.businessId, storeId }, orderId },
+      ...{ lines: goodsLinesOf(packs), recorded: packs.recorded },
+    };
+    await this.goods.write(asOperationContext(ctx), goods, {
+      setContents: (_ctx, _orderId, contents) => this.write(ctx, orderId, edit, contents),
+    });
+  }
+
+  private async write(
+    ctx: RequestContext,
+    orderId: string,
+    edit: OrderLinesEdit,
+    contents: readonly PackedUnits[] | null,
+  ): Promise<void> {
     const held = await this.orderOf(ctx, orderId);
-    const changes = await this.stockChangesOf(ctx, held, edit.lines);
+    const targets = vendureLinesOf(edit.lines, contents ?? []);
+    const edited = held.lines.filter((line) => contents !== null || !isPackContentLine(line));
+    const changes = await this.lockedStockChangesOf(ctx, edited, targets);
     await this.assertStock(ctx, changes);
-    // `applyPriceAdjustments` saves lines but not the order's custom fields: write them first (D4302 gotcha 2).
     const quoteDiscounts = edit.quoteDiscounts === '[]' ? null : edit.quoteDiscounts;
     await this.orders.updateCustomFields(ctx, orderId, { quotedShipping: edit.quotedShipping, quoteDiscounts });
     const order = await this.orderOf(ctx, orderId);
-    const lines = await this.applyLines(ctx, order, edit.lines, changes);
+    const lines = await this.applyLines(ctx, order, targets, changes);
     const priced = await this.orders.applyPriceAdjustments(ctx, order, lines);
     if (priced.totalWithTax !== edit.expectedTotal) {
       const totals = `${String(priced.totalWithTax)}, expected ${String(edit.expectedTotal)}`;
@@ -98,31 +137,43 @@ export class VendureOrderEditor implements OrderEditor {
     await this.followPayment(ctx, orderId, priced.totalWithTax);
   }
 
-  /** The held lines' changes to `targets`, each capped at the units its line holds allocated ({@link stockChangeOf}). */
-  private async stockChangesOf(
+  private async lockedStockChangesOf(
     ctx: RequestContext,
-    order: Order,
+    lines: readonly OrderLine[],
     targets: readonly TargetLine[],
   ): Promise<LineChange[]> {
-    const live = order.lines.filter((line) => line.quantity > 0);
-    const changes: LineChange[] = [];
-    for (const change of lineChangesOf(live.map(keyedOf), targets)) {
-      const line = live.find((held) => lineKeyOf(keyedOf(held)) === lineKeyOf(change));
-      const allocated = line === undefined ? 0 : await allocatedUnitsOf(this.connection, ctx, line);
-      changes.push(stockChangeOf(change, allocated));
-    }
-    return changes;
+    const live = lines.filter((line) => line.quantity > 0);
+    const wanted = lineChangesOf(live.map(keyedOf), targets);
+    await this.stockRows.lockForOrder(ctx, touchedVariantsOf(wanted));
+    const held = await heldUnitsOfLines(
+      this.connection,
+      ctx,
+      live.map(({ id }) => id),
+    );
+    return wanted.map((change) => {
+      const line = live.find((candidate) => stockKeyOf(keyedOf(candidate)) === stockKeyOf(change));
+      return stockChangeOf(change, line === undefined ? 0 : (held.get(String(line.id)) ?? 0));
+    });
   }
 
-  /** Locks every touched variant's stock once, then refuses before any write when one lacks its net added units. */
+  async assertCanGain(scope: TenantScope, storeId: string, variantIds: Iterable<string>): Promise<void> {
+    const ctx = await this.stores.onStore(scope, storeId);
+    for (const variantId of variantIds) await this.storedVariant(ctx, variantId);
+  }
+
+  private async storedVariant(ctx: RequestContext, variantId: string): Promise<ProductVariant> {
+    const variant = await this.variants.findOne(ctx, variantId);
+    if (variant === undefined) throw new OrderEditRefusedError(C.EDIT_VARIANT_UNAVAILABLE);
+    return variant;
+  }
+
   private async assertStock(ctx: RequestContext, changes: readonly LineChange[]): Promise<void> {
-    const touched = [...new Set(changes.map((change) => change.variantId))].sort(compareLockIds);
-    if (touched.length === 0) return;
-    await this.stockLevels.lockStockLevelsForVariants(ctx, touched);
-    for (const [variantId, units] of addedUnitsOf(changes)) {
-      const variant = await this.variants.findOne(ctx, variantId);
-      const saleable =
-        variant === undefined ? 0 : await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
+    const added = addedUnitsOf(changes);
+    for (const variantId of gainingVariantsOf(changes)) {
+      const variant = await this.storedVariant(ctx, variantId);
+      const units = added.get(variantId) ?? 0;
+      if (units <= 0) continue;
+      const saleable = await this.variants.getSaleableStockLevel(ctx, variant, { lockStockLevels: true });
       if (saleable < units) throw new OrderEditRefusedError(C.ORDER_OUT_OF_STOCK);
     }
   }
@@ -142,7 +193,6 @@ export class VendureOrderEditor implements OrderEditor {
       const line = await this.lineFor(ctx, order, change);
       await this.moveStock(ctx, line, change);
       line.quantity = change.to;
-      // An order discount's share is divided by max(orderPlacedQuantity, quantity) (D4302 gotcha 1).
       line.orderPlacedQuantity = change.to;
       touched.add(line);
     }
@@ -155,15 +205,16 @@ export class VendureOrderEditor implements OrderEditor {
   }
 
   /** The order's line of `identity`'s key, preferring one that holds units; a new line when it has none. */
-  private async lineFor(ctx: RequestContext, order: Order, identity: LineChange | TargetLine): Promise<OrderLine> {
-    const key = lineKeyOf(identity);
-    const same = order.lines.filter((line) => lineKeyOf(keyedOf(line)) === key);
+  private async lineFor(ctx: RequestContext, order: Order, identity: LineIdentity): Promise<OrderLine> {
+    const key = stockKeyOf(identity);
+    const same = order.lines.filter((line) => stockKeyOf(keyedOf(line)) === key);
     const found = same.find((line) => line.quantity > 0) ?? same[0];
     if (found !== undefined) return found;
     return this.modifier.getOrCreateOrderLine(ctx, order, identity.variantId, {
       giftOfferId: identity.giftOfferId,
       addonOfferId: identity.addonOfferId,
       addonParentVariantId: identity.parentVariantId,
+      isPackContent: identity.isPackContent ? true : null,
     });
   }
 

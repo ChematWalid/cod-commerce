@@ -25,8 +25,12 @@ export type PermissionKey = (typeof DECLARED)[number]['key'];
 /** One entry of {@link PERMISSION_CATALOG}. */
 export type PermissionDefinitionEntry = PermissionDefinition<PermissionKey>;
 
-/** The 97 permissions, grouped by area in display order. */
+/** The permissions, grouped by area in display order. */
 export const PERMISSION_CATALOG: readonly PermissionDefinitionEntry[] = DECLARED;
+
+/** What a permission is called, in the language of the reader. */
+export const permissionNameOf = (key: PermissionKey, language: string): string =>
+  DECLARED.find((entry) => entry.key === key)?.label[language.startsWith('ar') ? 'ar' : 'en'] ?? key;
 
 const KEY_SET: ReadonlySet<string> = new Set(DECLARED.map((entry) => entry.key));
 

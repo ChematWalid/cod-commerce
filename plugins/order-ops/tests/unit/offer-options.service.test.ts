@@ -1,6 +1,6 @@
 import { toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { OrderEditCaller } from '../../application/edit/order-edit.service';
+import type { EditPricingCaller } from '../../application/edit/edit-request';
 import { OrderEditService } from '../../application/edit/order-edit.service';
 import { OfferOptionsService } from '../../application/upsell/offer-options.service';
 import { OrderNotFoundError } from '../../domain/errors';
@@ -12,7 +12,7 @@ import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
 
 const A = { businessId: toBusinessId('1') };
 const B = { businessId: toBusinessId('2') };
-const caller: OrderEditCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
+const caller: EditPricingCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
 
 describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
   let ports: InMemoryEditPorts;
@@ -30,11 +30,13 @@ describe('OfferOptionsService (P4.S3 Task 7, D4304)', () => {
     const edits = new OrderEditService({
       orders,
       projection: ports,
+      linked: ports,
       editor: ports,
       repricer: ports,
       discounts: ports,
       timeline: ports,
       publisher: ports,
+      ids: ports,
       administrator: { idOf: () => Promise.resolve(42) },
       signals: (recording = recordingSignals()).signals,
     });

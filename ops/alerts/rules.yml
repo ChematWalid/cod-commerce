@@ -340,6 +340,29 @@ groups:
         annotations:
           summary: The order read model drifted from Vendure's order states
           description: Some cod_order rows hold another status than their Vendure order. See docs/ops/runbook.md "Order operations".
+      - alert: OrderCheckStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="order-read-model-consistency"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly order check has not succeeded for 26 hours
+          description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
+      - alert: OrderCheckNeverRan
+        expr: absent(scheduler_task_last_success_age_seconds{task="order-read-model-consistency"})
+        for: 26h
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly order check has never succeeded
+          description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
+      - alert: PackUnitsMismatch
+        expr: max(last_over_time(order_pack_units_mismatch_orders[26h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: Open orders hold other stock than the products of their packs
+          description: The wrong units may be held or sent. See docs/ops/runbook.md "Order operations".
       # More than 30 % of order edits refused or failed over 5 minutes, with at least 10 of them: an expected total that
       # moved (stale_409) is the agent's normal retry and is left out. The second clause counts edits, not edit kinds:
       # the duration histogram counts each edit once, the kinds counter once per kind.
@@ -373,14 +396,14 @@ groups:
         annotations:
           summary: More than 30 % of dashboard creates and duplicates are refused or fail
           description: Merchants cannot enter orders by hand. Check the api logs for order_ops.placement.refused and order_ops.placement.failed.
-      # A pre-confirm check that threw blocks the confirm (D4105): any such answer means a plugin's check is broken.
+      # A pre-confirm check that threw blocks the confirm (D4105) or, when it only warns, loses its warning (D6165).
       - alert: PreConfirmCheckFailing
         expr: sum(increase(order_ops_pre_confirm_total{result="failed"}[10m])) > 0
         labels:
           severity: notify
         annotations:
           summary: A pre-confirm check threw instead of answering
-          description: Confirms are blocked while the check fails. Find the check id in the order_ops.pre_confirm.failed log line.
+          description: While the stock check fails, confirms go through and members read that the stock was not checked; any other check blocks them. Find the check id in the order_ops.pre_confirm.failed log line.
 
   # Spam protection (issue 507, plugins/spam). Every signal is platform-wide: no label names a business or store, so
   # an alert says "something is wrong with spam checks" and the runbook says how to find whose.
@@ -586,14 +609,14 @@ groups:
         annotations:
           summary: More than 20 % of dispatches to a carrier system have failed for 15 minutes
           description: The carrier is down, slow, rate limiting or refusing. See the Delivery dashboard and docs/ops/runbook.md "Carriers and dispatch".
-      - alert: DispatchStuck
-        expr: max(dispatch_oldest_dispatching_seconds) > 600
-        for: 1m
+      - alert: ParcelDispatchOverdue
+        expr: max by (accepted) (parcels_dispatch_overdue) > 0
+        for: 2m
         labels:
           severity: notify
         annotations:
-          summary: A parcel has been dispatching for more than 10 minutes
-          description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".
+          summary: A parcel has been dispatching for longer than it may
+          description: 'accepted="true": the delivery company has it, we are still recording it. Otherwise: nothing ends it. See docs/ops/runbook.md "Carriers and dispatch".'
       - alert: CarrierAdapterProblems
         expr: |
           sum by (carrier_system, problem) (increase(carrier_adapter_problems_total[1h])) >= 5
@@ -729,6 +752,21 @@ groups:
         annotations:
           summary: Processing returns keeps failing
           description: Returned goods are not recorded. See docs/ops/runbook.md "Returns and exchanges".
+      - alert: ReturnStockFailing
+        expr: sum by (move) (increase(return_stock_failures_total[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: The stock of a return could not move
+          description: The return was rolled back and stays as it was. See docs/ops/runbook.md "Returns and exchanges".
+      - alert: AcceptanceFailing
+        expr: sum(increase(returns_acceptances_total{outcome="failed"}[30m])) > 3
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: Recording what buyers kept keeps failing
+          description: Cash and refused goods are not recorded. See docs/ops/runbook.md "Returns and exchanges".
       # One is enough: staff must check goods and cash on two orders (R19).
       - alert: ExchangeReturnConflict
         expr: sum(increase(returns_exchange_conflicts_total[1h])) > 0
@@ -745,6 +783,21 @@ groups:
         annotations:
           summary: Checking an unconfirmed parcel failed
           description: A parcel may be moving at a carrier unnoticed. See docs/ops/runbook.md "Carriers and dispatch".
+      - alert: ParcelInDoubtLong
+        expr: max(parcel_in_doubt_oldest_seconds) > 86400
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: Nobody has known for more than a day whether a carrier has a parcel
+          description: Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".
+      - alert: ParcelNotAdopted
+        expr: sum by (carrier_system) (increase(parcel_takeovers_total{result="not_adopted"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: A carrier has a parcel that no order follows
+          description: Its goods, cash and return are in no figure until an order follows it. The order page says whether one click can make that order, or lets staff deal with the parcel by hand. See docs/ops/runbook.md "Carriers and dispatch".
       # Every minute and every 5 minutes (its run may take 30 min): no success for longer than a normal run can take.
       - alert: CarrierTasksStalled
         expr: |
@@ -756,7 +809,7 @@ groups:
           severity: notify
         annotations:
           summary: A carrier task has not succeeded on time
-          description: Carrier prices go stale, or unconfirmed parcels are not looked up. See docs/ops/runbook.md "Carriers and dispatch".
+          description: Carrier prices go stale, or overdue parcels are not ended and unconfirmed ones not looked up. See docs/ops/runbook.md "Carriers and dispatch".
       # A histogram cannot be seeded: the first refusal of a new series is not counted.
       - alert: CarrierAuthRefused
         expr: sum by (carrier_system) (increase(carrier_call_duration_seconds_count{result="auth"}[1h])) >= 3
@@ -772,6 +825,100 @@ groups:
         annotations:
           summary: Opening returns keeps failing
           description: Goods coming back are not recorded. See docs/ops/runbook.md "Returns and exchanges".
+      - alert: StockEventsFailing
+        expr: sum by (consumer) (increase(outbox_deliveries_total{consumer=~"inventory-.*", result="failed"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: Stock did not follow an order
+          description: The shelf, the history or the buy price of an order is behind. See docs/ops/runbook.md "Stock".
+      - alert: FinanceEventsFailing
+        expr: sum by (consumer) (increase(outbox_deliveries_total{consumer=~"finance-.*", result="failed"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: A money entry may be missing
+          description: The wallets, what a carrier owes, a refund or a lost parcel is behind. See docs/ops/runbook.md "Finance".
+      - alert: InventoryHoldMismatch
+        expr: max(last_over_time(inventory_hold_mismatch_items[26h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: Products hold other units than their open orders
+          description: The shop may sell too much or too little of them. See docs/ops/runbook.md "Stock counts differ".
+      - alert: InventoryHoldCheckStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="inventory-hold-check"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly hold check has not succeeded for 26 hours
+          description: Held units that differ from the open orders go unseen. See docs/ops/runbook.md "Stock counts differ".
+      - alert: InventoryHoldCheckNeverRan
+        expr: absent(scheduler_task_last_success_age_seconds{task="inventory-hold-check"})
+        for: 26h
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly hold check has never succeeded
+          description: Held units that differ from the open orders go unseen. See docs/ops/runbook.md "Stock counts differ".
+      - alert: FinanceExpensesFailing
+        expr: sum(increase(finance_expenses_booked_total{outcome="failed"}[26h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: Costs that fall due could not be booked
+          description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+      - alert: FinanceExpensesStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="expenses-process-due"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The daily booking of costs has not succeeded for 26 hours
+          description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+      - alert: FinanceExpensesNeverRan
+        expr: absent(scheduler_task_last_success_age_seconds{task="expenses-process-due"})
+        for: 26h
+        labels:
+          severity: notify
+        annotations:
+          summary: The daily booking of costs has never succeeded
+          description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+      - alert: ProfitReportSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le, view) (increase(profit_report_duration_seconds_bucket[6h]))) > 3
+          and
+          sum by (view) (increase(profit_report_duration_seconds_count[6h])) >= 20
+        for: 15m
+        labels:
+          severity: notify
+        annotations:
+          summary: The {{ $labels.view }} view of the profit report is often over its 3 s target
+          description: Merchants wait for their figures, and a busy database waits with them. See docs/ops/runbook.md "Profit report".
+      - alert: ParcelOrderNotReopened
+        expr: sum(increase(parcel_orders_not_reopened_total[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: An order did not follow its corrected parcel
+          description: The parcel is on its way again, its order still ended. See docs/ops/runbook.md "Tracking".
+      - alert: ParcelEndBackfillStalled
+        expr: max(scheduler_task_last_success_age_seconds{task="parcel-end-backfill"}) > 93600
+        for: 5m
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly recording of parcel ends has not succeeded for 26 hours
+          description: Parcels that ended under an older version may have no recorded end. See docs/ops/runbook.md "Tracking".
+      - alert: ParcelEndBackfillNeverRan
+        expr: absent(scheduler_task_last_success_age_seconds{task="parcel-end-backfill"})
+        for: 26h
+        labels:
+          severity: notify
+        annotations:
+          summary: The nightly recording of parcel ends has never succeeded
+          description: Parcels that ended under an older version may have no recorded end. See docs/ops/runbook.md "Tracking".
       - alert: ParcelLabelsFailing
         expr: sum(increase(parcel_labels_total{outcome="failed"}[30m])) > 2
         for: 5m
@@ -832,15 +979,29 @@ groups:
           description: 'An outbox consumer is slow or behind (SLO, p95 < 5 min). See docs/ops/runbook.md "Platform alerts".'
       - alert: OutboxConsumerFailingRatio
         expr: |
-          sum by (consumer) (increase(outbox_deliveries_total{result!="ok"}[15m]))
-            / sum by (consumer) (increase(outbox_deliveries_total[15m])) > 0.2
-          and sum by (consumer) (increase(outbox_deliveries_total[15m])) >= 10
+          sum by (consumer) (increase(outbox_deliveries_total{consumer!="unknown", result!="ok"}[15m]))
+            / sum by (consumer) (increase(outbox_deliveries_total{consumer!="unknown"}[15m])) > 0.2
+          and sum by (consumer) (increase(outbox_deliveries_total{consumer!="unknown"}[15m])) >= 10
         for: 10m
         labels:
           severity: notify
         annotations:
           summary: "More than 20 % of an outbox consumer's attempts have failed for 10 minutes"
           description: 'A consumer is failing, before or after its attempts run out. See docs/ops/runbook.md "Platform alerts".'
+      - alert: OutboxEventsFailing
+        expr: sum by (consumer) (increase(outbox_deliveries_total{consumer!~"inventory-.*|finance-.*", result="failed"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: 'An event was given up'
+          description: 'What its consumer does for that event did not happen. See docs/ops/runbook.md "Platform alerts".'
+      - alert: JobsGivenUp
+        expr: sum by (queue, source) (increase(job_reconciler_exhausted_total{source!~"outbox-delivery|inbound-webhook"}[1h])) > 0
+        labels:
+          severity: notify
+        annotations:
+          summary: 'Work whose worker was lost was given up'
+          description: 'It ended as failed and will not run again by itself. See docs/ops/runbook.md "Platform alerts".'
 
   - name: cod-storefront
     rules:

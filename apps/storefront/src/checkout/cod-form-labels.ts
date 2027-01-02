@@ -1,7 +1,7 @@
-import type { StorefrontLocale, StorefrontProduct } from '@cod/shared';
+import { DISPLAY_NAME_SEPARATOR, type StorefrontLocale, type StorefrontProduct } from '@cod/shared';
 import { lineTitle } from '../cart/cart-lines';
-import { DISPLAY_NAME_SEPARATOR } from '../cart/constants';
 import { t } from '../i18n/messages';
+import { type LineProblemTexts, lineProblemTextsOf } from '../i18n/line-problem-texts';
 import type { SubmitNoticeLabels } from './checkout-notice';
 import type { DeliveryOptionsLabels } from './delivery-options';
 import type { DiscountCodeLabels } from './discount-code';
@@ -29,6 +29,7 @@ export interface CodFormLabels
   /** The summary name of a cart line stored without a display snapshot. */
   readonly lineFallback: string;
   readonly notices: Readonly<Record<QuoteNotice, string>>;
+  readonly lineProblems: LineProblemTexts;
   readonly errors: Readonly<Record<CheckoutErrorKey, string>>;
 }
 
@@ -36,6 +37,13 @@ function errorLabelsOf(locale: StorefrontLocale): Readonly<Record<CheckoutErrorK
   const entries = checkoutErrorKeys().map((key) => [key, t(locale, key)] as const);
   return Object.fromEntries(entries) as Record<CheckoutErrorKey, string>;
 }
+
+const noticesOf = (locale: StorefrontLocale): CodFormLabels['notices'] => ({
+  notDelivered: t(locale, 'checkout.notDelivered'),
+  unavailable: t(locale, 'checkout.lineProblem.not-available'),
+  chooseAgain: t(locale, 'checkout.lineProblem.choice-needed'),
+  quoteFailed: t(locale, 'checkout.quoteFailed'),
+});
 
 /** Every label of the COD form in the store's language, written on the server (ADR 0005). */
 export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
@@ -69,11 +77,8 @@ export function codFormLabelsOf(locale: StorefrontLocale): CodFormLabels {
     codeApply: t(locale, 'checkout.codeApply'),
     codeRemove: t(locale, 'cart.remove'),
     lineFallback: t(locale, 'cart.lineFallback'),
-    notices: {
-      notDelivered: t(locale, 'checkout.notDelivered'),
-      unavailable: t(locale, 'checkout.unavailable'),
-      quoteFailed: t(locale, 'checkout.quoteFailed'),
-    },
+    notices: noticesOf(locale),
+    lineProblems: lineProblemTextsOf(locale),
     errors: errorLabelsOf(locale),
   };
 }

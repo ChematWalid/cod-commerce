@@ -7,6 +7,7 @@ import { type Channel, EntityHydrator, Logger, Order, type RequestContext } from
 import { ORDER_OPS_SIGNALS, type OrderMoveSignals } from '../../domain/ports/order-signals.port';
 import { CodOrderRowMissingError, OrderMoveConflictError, OrderStoreAmbiguousError } from '../../domain/errors';
 import { TypeOrmOrderEventStore } from '../order-event.repository';
+import { RegisteredLiveParcels } from '../live-parcel.registry';
 import { orderStatusEvents } from '../order-status.outbox';
 import { type OrderMove, projectionOf, signalOf, statusEventOf } from './order-move-projection';
 
@@ -33,6 +34,7 @@ export class OrderMoveRecorder {
     @Inject(OutboxService) private readonly outbox: Pick<OutboxService, 'add'>,
     @Inject(ORDER_OPS_SIGNALS) private readonly signals: Pick<OrderMoveSignals, 'moved'>,
     private readonly reader: CodOrderReader,
+    private readonly parcels: RegisteredLiveParcels,
   ) {}
 
   /**
@@ -46,10 +48,16 @@ export class OrderMoveRecorder {
     return codOrderId !== null && this.events.isMergedAway(tenant, codOrderId);
   }
 
-  /** Whether the store's order exchanges another one, so no restore may bring it back (D5317), whoever moves it. */
-  async isExchange(ctx: RequestContext, order: Order): Promise<boolean> {
+  async madeForOf(ctx: RequestContext, order: Order): ReturnType<CodOrderReader['madeForOf']> {
     const tenant = await this.tenantOf(ctx, order);
-    return tenant !== null && this.reader.isExchange(tenant, String(order.id));
+    return tenant === null ? null : this.reader.madeForOf(tenant, String(order.id));
+  }
+
+  async hasUnsettledParcel(ctx: RequestContext, order: Order): Promise<boolean> {
+    const tenant = await this.tenantOf(ctx, order);
+    if (tenant === null) return false;
+    const codOrderId = await this.reader.idOfOrder(tenant, String(order.id));
+    return codOrderId !== null && this.parcels.hasUnsettled(tenant, codOrderId);
   }
 
   private async tenantOf(ctx: RequestContext, order: Order): Promise<TenantScope | null> {

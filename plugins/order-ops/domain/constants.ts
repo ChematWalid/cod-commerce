@@ -1,4 +1,4 @@
-import { CANCEL_REFUSAL_CODES } from '@cod/shared';
+import { CANCEL_REFUSAL_CODES, PARCEL_IN_DOUBT_CODE } from '@cod/shared';
 
 /** The stable codes of the order-ops domain errors and refusals; the API surfaces map them, never their messages. */
 export const ORDER_OPS_ERROR_CODES = {
@@ -13,6 +13,24 @@ export const ORDER_OPS_ERROR_CODES = {
   RESTORE_OFFER_LIMIT: 'order-ops.restore-offer-limit',
   /** A cancel or un-confirm refused while a fulfilment holds the units: Vendure sold them; cancel the fulfilment first. */
   CANCEL_FULFILMENT_FIRST: 'order-ops.cancel-fulfilment-first',
+  VENDURE_CANCEL_REFUSED: 'order-ops.vendure-cancel-refused',
+  VENDURE_ORDER_CHANGE_REFUSED: 'order-ops.vendure-order-change-refused',
+  VENDURE_DRAFT_REFUSED: 'order-ops.vendure-draft-refused',
+  VENDURE_PAYMENT_REFUSED: 'order-ops.vendure-payment-refused',
+  VENDURE_FULFILMENT_REFUSED: 'order-ops.vendure-fulfilment-refused',
+  VENDURE_IMPORT_REFUSED: 'order-ops.vendure-import-refused',
+  VENDURE_STOCK_LOCATION_REFUSED: 'order-ops.vendure-stock-location-refused',
+  VENDURE_PRODUCT_REMOVAL_REFUSED: 'order-ops.vendure-product-removal-refused',
+  VENDURE_STOCK_REFUSED: 'order-ops.vendure-stock-refused',
+  VENDURE_STORE_DELETE_REFUSED: 'order-ops.vendure-store-delete-refused',
+  GOODS_ARRIVED: 'order-ops.goods-arrived',
+  PARCEL_LIVE: 'order-ops.parcel-live',
+  PARCEL_IN_DOUBT: PARCEL_IN_DOUBT_CODE,
+  PARCEL_ANSWER_FORBIDDEN: 'order-ops.parcel-answer-forbidden',
+  PARCEL_ANSWER_OUTDATED: 'order-ops.parcel-answer-outdated',
+  SHIPMENT_MISSING: 'order-ops.shipment-missing',
+  SHIPMENT_CHANGED: 'order-ops.shipment-changed',
+  ORDER_ENDED: 'order-ops.order-ended',
   /** Another transition of the same order committed first; this one rolled back with its stock moves (409). */
   MOVE_CONFLICT: 'order-ops.move-conflict',
   /** The order's channels belong to more than one store, so its read-model row is ambiguous. */
@@ -40,8 +58,12 @@ export const ORDER_OPS_ERROR_CODES = {
   COMMENT_NOT_FOUND: 'order-ops.comment-not-found',
   /** A merchant's order has a line that is unavailable or short of stock (D4110, 422). */
   ORDER_OUT_OF_STOCK: 'order-ops.order-out-of-stock',
+  PACK_REFUSED: 'order-ops.pack-refused',
+  TOO_MANY_UNITS: 'order-ops.too-many-units',
+  TOO_MANY_PRODUCTS: 'order-ops.too-many-products',
   /** A merchant's order goes where the store's delivery fees price nothing (D4110, 422). */
   DELIVERY_UNAVAILABLE: 'order-ops.delivery-unavailable',
+  EDIT_DELIVERY_UNPRICED: 'order-ops.edit-delivery-unpriced',
   /** The buyer ordered, or an offer reached its limit, while a merchant's order was priced; asking again re-prices (409). */
   ORDER_CHANGED: 'order-ops.order-changed',
   /** A merchant's order is for a store that is archived or not set up for COD (D4123, 409). */
@@ -71,10 +93,12 @@ export const ORDER_OPS_ERROR_CODES = {
   MANUAL_DISCOUNT_NOT_FOUND: 'order-ops.manual-discount-not-found',
   /** A manual shipping price needs `orders.discount` on the order's store (D4303, 403). */
   DISCOUNT_PERMISSION_REQUIRED: 'order-ops.discount-permission-required',
+  EDIT_PERMISSION_REQUIRED: 'order-ops.edit-permission-required',
   /** A client history asked for a phone that is not the order's, or of a masked order (D4305, 403). */
   CLIENT_HISTORY_REFUSED: 'order-ops.client-history-refused',
   /** The orders list names a store the caller may not list: another business's, unknown or out of reach (403). */
   LIST_STORE_REFUSED: 'order-ops.list-store-refused',
+  LIST_STOCK_REFUSED: 'order-ops.list-stock-refused',
   /** The orders list was given an `after` or `before` it never issued (400). */
   LIST_CURSOR_INVALID: 'order-ops.list-cursor-invalid',
   /** The orders list was given a filter it cannot apply, such as `assignee=me` with no administrator (400). */
@@ -93,6 +117,7 @@ export const ORDER_OPS_ERROR_CODES = {
   ORDER_MERGE_RESTORE_REFUSED: 'order-ops.order-merge-restore-refused',
   /** A restore of a cancelled exchange: its credit and goods may be on another one by now (P5.S3, D5317, 409). */
   EXCHANGE_RESTORE_REFUSED: 'order-ops.exchange-restore-refused',
+  FOUND_PARCEL_RESTORE_REFUSED: 'order-ops.found-parcel-restore-refused',
   /** Both carts summed go over the quote bounds: a variant over `MAX_LINE_QUANTITY` or over `MAX_QUOTE_LINES` (422). */
   ORDER_MERGE_TOO_LARGE: 'order-ops.order-merge-too-large',
 } as const;
@@ -101,7 +126,15 @@ export const ORDER_OPS_ERROR_CODES = {
 export const NO_REASON_GIVEN = 'no-reason-given';
 
 /** What an `order_event` row records: a status change, an edit, a comment or an assignment (D4103). */
-export const ORDER_EVENT_KINDS = ['status', 'edit', 'comment', 'assignment', 'return', 'exchange'] as const;
+export const ORDER_EVENT_KINDS = [
+  'status',
+  'edit',
+  'comment',
+  'assignment',
+  'return',
+  'exchange',
+  'acceptance',
+] as const;
 
 /**
  * Comments one order may hold, deleted ones counted, so a scripted add/delete loop cannot grow its timeline without
@@ -131,6 +164,7 @@ export const ORDER_EVENT_ARCHIVE_PENDING_REASON = 'archive target not built (ADR
 export const DEFAULT_ORDER_SETTINGS = {
   requireCancelReason: false,
   useLabelStatuses: false,
+  carrierSilenceDays: null,
   suggestedSeededAt: null,
 } as const;
 
@@ -145,6 +179,10 @@ export const CONSISTENCY_DRIFT_LOG_MAX = 100;
 /** The OTel counter of drifted orders found per run, on the platform meter. */
 export const CONSISTENCY_DRIFT_METRIC = 'order_read_model_drift_total';
 export const CONSISTENCY_METER_NAME = 'cod-platform';
+export const PACK_UNITS_MISMATCH_METRIC = 'order_pack_units_mismatch_orders';
+export const PACK_UNITS_CHECK_STORES = 100;
+export const PACK_UNITS_FAILURES_NAMED = 100;
+export const NIGHTLY_CHECK_FAILURE_MAX_LENGTH = 200;
 
 /** The note a customer block's cancel records (D4705). */
 export const BLOCK_CANCEL_NOTE = 'customer blocked';

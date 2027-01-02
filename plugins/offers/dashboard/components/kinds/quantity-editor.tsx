@@ -1,3 +1,4 @@
+import { ChoiceGroup } from '@cod/plugin-merchant-shell/shell-api';
 import type { QuantityConfig, QuantityPriceMode } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
@@ -6,7 +7,6 @@ import { DEFAULT_QUANTITY_CONFIG } from '../../model/default-configs';
 import { readConfig } from '../../model/kind-editors';
 import { warningMessageIdOf } from '../../model/preview-warnings';
 import { addTier, canAddTier, changeTier, preselectTier, removeTier } from '../../model/quantity-tiers';
-import { ChoiceGroup } from '../choice-group';
 import type { KindEditorProps } from '../kind-editor-slot';
 import { TierRow } from '../tier-row';
 import { RolePicker } from './role-picker';

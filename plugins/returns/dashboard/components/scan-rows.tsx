@@ -1,4 +1,4 @@
-import { LtrRun } from '@cod/plugin-merchant-shell/shell-api';
+import { LtrRun, TapButton } from '@cod/plugin-merchant-shell/shell-api';
 import { isolateLtr } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Badge } from '@vendure/dashboard';
@@ -6,7 +6,6 @@ import type { ReactNode } from 'react';
 import { codeMessageIdOf } from '../model/errors';
 import type { ScanEntry, ScanList } from '../model/scan-list';
 import { numberOf } from '../model/split';
-import { TapButton } from './atoms';
 import { ActionCell, type ActionProps, ItemsCell, ShipmentCell } from './cells';
 
 type RowActions = Pick<ActionProps, 'canProcess' | 'onOpen'> & { readonly onRemove: (id: string) => void };

@@ -27,6 +27,7 @@ export const sourceOf = (index: number): OrderExportSource => ({
   discountTotal: 0,
   total: 2_400,
   collect: 2_400,
+  refusedUnits: 0,
   offers: [],
 });
 
@@ -34,8 +35,7 @@ export const sourceOf = (index: number): OrderExportSource => ({
 export class FakeExportReads implements OrderExportReadsPort<string> {
   readonly pages: OrderListQuery[] = [];
   readonly counted: { storeIds: readonly string[] | undefined; cap: number }[] = [];
-  /** Whether the worker's actor still sees every order of the job's store. */
-  wholeStore = true;
+  stillAllowed = true;
 
   constructor(
     private readonly rows: readonly OrderExportSource[],
@@ -51,8 +51,8 @@ export class FakeExportReads implements OrderExportReadsPort<string> {
     return Promise.resolve(new Map());
   }
 
-  holdsWholeStore(): Promise<boolean> {
-    return Promise.resolve(this.wholeStore);
+  mayStillExport(): Promise<boolean> {
+    return Promise.resolve(this.stillAllowed);
   }
 
   page(_ctx: string, query: OrderListQuery): Promise<OrderExportPage> {
@@ -71,6 +71,7 @@ export class FakeExportReads implements OrderExportReadsPort<string> {
 export class FakeExportJobs implements OrderExportJobsPort<string> {
   readonly created: NewOrderExportJob[] = [];
   readonly moves: string[] = [];
+  endedMeanwhile = false;
 
   constructor(private readonly rows: readonly OrderExportJob[] = []) {}
 
@@ -89,14 +90,14 @@ export class FakeExportJobs implements OrderExportJobsPort<string> {
     return Promise.resolve();
   }
 
-  finish(ctx: string, id: string, done: { readonly rowCount: number }): Promise<void> {
+  finish(ctx: string, id: string, done: { readonly rowCount: number }): Promise<boolean> {
     this.moves.push(`done:${id}:${String(done.rowCount)}:${ctx}`);
-    return Promise.resolve();
+    return Promise.resolve(!this.endedMeanwhile);
   }
 
-  fail(_ctx: string, id: string, failure: { readonly errorCode: string }): Promise<void> {
+  fail(_ctx: string, id: string, failure: { readonly errorCode: string }): Promise<boolean> {
     this.moves.push(`failed:${id}:${failure.errorCode}`);
-    return Promise.resolve();
+    return Promise.resolve(!this.endedMeanwhile);
   }
 }
 

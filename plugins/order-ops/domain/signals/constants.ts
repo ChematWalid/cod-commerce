@@ -55,6 +55,7 @@ export const OUTCOME_OK = 'ok';
 export const OUTCOME_REPLAY = 'replay';
 /** The outcome label of an edit whose `expectedTotal` no longer held. */
 export const OUTCOME_STALE = 'stale_409';
+export const NO_PRICE_TODAY = 'no_price_today';
 /** The outcome label of an unexpected failure. */
 export const OUTCOME_ERROR = 'error';
 /** The prefix of a refusal's outcome label, followed by the domain error code. */

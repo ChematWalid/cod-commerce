@@ -18,6 +18,7 @@
     "offers-order-not-editable": "لم يعد بالإمكان إضافة منتج إضافي إلى هذا الطلب.",
     "offers-order-not-found": "الطلب غير موجود.",
     "offers-addon-not-offered": "هذا المنتج الإضافي غير متاح لهذا الطلب.",
+    "offers-addon-pack-unsupported": "لا يمكن استعمال حزمة كعرض إضافي حاليًا. اختر منتجًا بدلًا منها.",
     "offers-internal": "تعذر إتمام الطلب."
   }
 }

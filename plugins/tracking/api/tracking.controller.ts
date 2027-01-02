@@ -1,12 +1,14 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
+  type CarrierTrackingStatus,
+  correctParcelEndBodySchema,
   labelStatusBodySchema,
+  lostParcelBodySchema,
   parcelStatusBodySchema,
   TRACKING_ERROR_CODES,
   TRACKING_ROUTES as R,
   type TrackingDetail,
   type TrackingListPage,
-  type TrackingStatus,
   type TrackingViewCount,
 } from '@cod/shared';
 import { Body, Controller, Get, Param, Patch, Post, Put, Query, UseFilters } from '@nestjs/common';
@@ -17,27 +19,27 @@ import { TrackingListService } from '../application/tracking-list.service';
 import { TrackingRefusalError } from '../domain/errors';
 import { TrackingRestErrorFilter } from './error-mapping';
 import { TRACKING_PERMISSIONS as P } from './permissions';
-import { trackingQueryOf } from './tracking-query';
+import { TrackingQueries } from './tracking-queries';
 
 /**
  * The tracking page over REST (ADR 0017). The guard asks `tracking.view` on the active store; each row needs it on its
  * own store and, without `tracking.view-all`, to be assigned to the caller.
  */
 @Controller()
-@RequireJson()
 @UseFilters(TrackingRestErrorFilter)
 export class TrackingController {
   constructor(
     private readonly tracking: TrackingListService<RequestContext>,
     private readonly statuses: ParcelStatusService<RequestContext>,
     private readonly labels: LabelStatusService<RequestContext>,
+    private readonly queries: TrackingQueries,
   ) {}
 
   /** A keyset page, newest dispatch first; the query string is the dashboard's URL state. */
   @Get(R.list)
   @requirePermission(P.view)
   async page(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<TrackingListPage> {
-    const { orders, tracking } = trackingQueryOf(query);
+    const { orders, tracking } = await this.queries.read(ctx, query);
     return this.tracking.page(ctx, orders, tracking);
   }
 
@@ -45,7 +47,7 @@ export class TrackingController {
   @Get(R.counts)
   @requirePermission(P.view)
   async counts(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<TrackingViewCount[]> {
-    const { orders, tracking } = trackingQueryOf(query);
+    const { orders, tracking } = await this.queries.read(ctx, query);
     return this.tracking.counts(ctx, orders, tracking);
   }
 
@@ -92,7 +94,29 @@ export class TrackingController {
     return this.moved(ctx, id, 'returned');
   }
 
-  private async moved(ctx: RequestContext, id: string, status: TrackingStatus): Promise<TrackingDetail> {
+  @Post(R.lost)
+  @requirePermission(P.markLost)
+  async lost(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<TrackingDetail> {
+    const parsed = lostParcelBodySchema.safeParse(body);
+    if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
+    await this.statuses.markLost(ctx, id, parsed.data);
+    return this.tracking.detail(ctx, id);
+  }
+
+  @Post(R.correctEnd)
+  @requirePermission(P.correctEnd)
+  async correctEnd(
+    @Ctx() ctx: RequestContext,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ): Promise<TrackingDetail> {
+    const parsed = correctParcelEndBodySchema.safeParse(body);
+    if (!parsed.success) throw new TrackingRefusalError(TRACKING_ERROR_CODES.INVALID_INPUT);
+    await this.statuses.correctEnd(ctx, id, parsed.data);
+    return this.tracking.detail(ctx, id);
+  }
+
+  private async moved(ctx: RequestContext, id: string, status: CarrierTrackingStatus): Promise<TrackingDetail> {
     await this.statuses.set(ctx, id, status, 'update');
     return this.tracking.detail(ctx, id);
   }

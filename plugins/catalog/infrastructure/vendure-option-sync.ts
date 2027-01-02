@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { engineIdOf } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { type DeletionResponse, DeletionResult } from '@vendure/common/lib/generated-types';
 import {
   type ID,
+  isGraphQlErrorResult,
   type LanguageCode,
   ProductOptionGroupService,
   ProductOptionService,
@@ -13,7 +15,7 @@ import { comparableText } from '../domain/comparable-text';
 import type { CoreId } from '../domain/core-id';
 import type { OptionGroupRecord, OptionValueRecord } from '../domain/product';
 import type { OptionGroupSpec } from '../domain/variant-matrix';
-import { coreIdOf, engineIdOf } from './vendure-product-mapper';
+import { coreIdOf } from './vendure-product-mapper';
 
 /** The options of a product after a sync, and what must go once the variants that use it are removed. */
 export interface OptionSyncResult {
@@ -146,6 +148,14 @@ export class VendureOptionSync {
       values.push({ id: option.id, name });
     }
     return { id: existing.id, name: spec.name, values };
+  }
+
+  async detachStale({ ctx, productId }: OptionTarget, { staleGroupIds }: OptionSyncResult): Promise<void> {
+    for (const groupId of staleGroupIds) {
+      const detached = await this.products.removeOptionGroupFromProduct(ctx, productId, groupId, true);
+      if (isGraphQlErrorResult(detached))
+        throw new Error(`Core kept stale option group ${groupId}: ${detached.message}`);
+    }
   }
 
   /** Deletes options and groups no variant uses any more; Vendure soft-deletes those removed variants still name. */

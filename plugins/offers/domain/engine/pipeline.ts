@@ -95,7 +95,7 @@ export function priceCart(input: PriceCartInput): PricedQuote {
     suggestions: suggestionsOf({ entries: eligible, lines: settled.lines, delivery, waived: settled.waived }),
     available: true,
     orderPricingMode: QUOTE_PRICING_MODE,
-    unavailableVariantIds: [],
+    lineProblems: [],
     tokenLines: tokenLinesOf(quoteLines),
     tokenAddons: tokenAddonsOf(quoteLines),
     tokenDiscounts: tokenDiscountsOf(discounts),

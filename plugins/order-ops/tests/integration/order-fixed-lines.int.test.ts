@@ -130,7 +130,12 @@ describe('the lines of an order whose goods can come back (P5.S3)', () => {
     const projector = suite.app.get(CodOrderProjector);
 
     // Act
-    const withLines = projector.applyEdit(scope, codOrderId, fields, items);
+    const withLines = projector.applyEdit(
+      scope,
+      codOrderId,
+      fields,
+      items.map((item, index) => ({ ...item, id: String(index + 1) })),
+    );
     await expect(withLines).rejects.toBeInstanceOf(FixedOrderLinesError);
     const repriced = projector.applyEdit(scope, codOrderId, { ...fields, total: fields.total - 1 }, null);
     await expect(repriced).rejects.toBeInstanceOf(FixedOrderLinesError);

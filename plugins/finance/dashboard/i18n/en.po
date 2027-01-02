@@ -1,0 +1,1992 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: en\n"
+
+#. js-lingui-explicit-id
+msgid "finance.title"
+msgstr "Wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.money-now"
+msgstr "Your money right now"
+
+#. js-lingui-explicit-id
+msgid "finance.in-wallets"
+msgstr "In your wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.at-carriers"
+msgstr "At delivery companies"
+
+#. js-lingui-explicit-id
+msgid "finance.on-the-road"
+msgstr "On the road"
+
+#. js-lingui-explicit-id
+msgid "finance.on-the-road-note"
+msgstr "Cash to collect on parcels not delivered yet"
+
+#. js-lingui-explicit-id
+msgid "finance.in-stock"
+msgstr "In stock, at buy price"
+
+#. js-lingui-explicit-id
+msgid "finance.working-money"
+msgstr "Working money"
+
+#. js-lingui-explicit-id
+msgid "finance.working-money-note"
+msgstr "At delivery companies, on the road and in stock"
+
+#. js-lingui-explicit-id
+msgid "finance.units-without-price"
+msgstr "{count, plural, one {# unit has no buy price} other {# units have no buy price}}"
+
+#. js-lingui-explicit-id
+msgid "finance.last-collection"
+msgstr "Last collection: {amount},"
+
+#. js-lingui-explicit-id
+msgid "finance.owes-you"
+msgstr "Owes you"
+
+#. js-lingui-explicit-id
+msgid "finance.you-owe"
+msgstr "You owe"
+
+#. js-lingui-explicit-id
+msgid "finance.nothing-owed"
+msgstr "Nothing owed"
+
+#. js-lingui-explicit-id
+msgid "finance.below-zero-by"
+msgstr "Below zero by"
+
+#. js-lingui-explicit-id
+msgid "finance.flow-in"
+msgstr "In"
+
+#. js-lingui-explicit-id
+msgid "finance.flow-out"
+msgstr "Out"
+
+#. js-lingui-explicit-id
+msgid "finance.default-wallet"
+msgstr "Cash"
+
+#. js-lingui-explicit-id
+msgid "finance.open-order"
+msgstr "Open the order"
+
+#. js-lingui-explicit-id
+msgid "finance.order"
+msgstr "Order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook"
+msgstr "What's coming"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-window"
+msgstr "How far ahead"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-days"
+msgstr "{days} days"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-now"
+msgstr "Cash now"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-due"
+msgstr "Falls due"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-after"
+msgstr "Cash after that"
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-empty"
+msgstr "Nothing falls due yet. Add your rent and salaries to see what your cash must cover."
+
+#. js-lingui-explicit-id
+msgid "finance.outlook-without-wallet"
+msgstr "{amount} of costs have no wallet and are not counted."
+
+#. js-lingui-explicit-id
+msgid "finance.go-to-costs"
+msgstr "Go to Costs"
+
+#. js-lingui-explicit-id
+msgid "finance.tabs"
+msgstr "Parts of your money"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-wallets"
+msgstr "Wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-carrier-cash"
+msgstr "Delivery company cash"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-to-give-back"
+msgstr "To give back"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-lost-parcels"
+msgstr "Lost parcels"
+
+#. js-lingui-explicit-id
+msgid "finance.no-tab"
+msgstr "Your permissions open none of these parts on this store. Ask the owner for the one you need."
+
+#. js-lingui-explicit-id
+msgid "finance.cancel"
+msgstr "Cancel"
+
+#. js-lingui-explicit-id
+msgid "finance.save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+msgid "finance.clear-filters"
+msgstr "Clear filters"
+
+#. js-lingui-explicit-id
+msgid "finance.note"
+msgstr "Note"
+
+#. js-lingui-explicit-id
+msgid "finance.note-optional"
+msgstr "Note (optional)"
+
+#. js-lingui-explicit-id
+msgid "finance.note-needed"
+msgstr "Write a short note that says why."
+
+#. js-lingui-explicit-id
+msgid "finance.amount"
+msgstr "Amount"
+
+#. js-lingui-explicit-id
+msgid "finance.amount-needed"
+msgstr "Enter an amount."
+
+#. js-lingui-explicit-id
+msgid "finance.amount-invalid"
+msgstr "Enter an amount in digits only, such as 1500."
+
+#. js-lingui-explicit-id
+msgid "finance.name-needed"
+msgstr "Give the wallet a name."
+
+#. js-lingui-explicit-id
+msgid "finance.wallet-needed"
+msgstr "Choose a wallet."
+
+#. js-lingui-explicit-id
+msgid "finance.target-needed"
+msgstr "You need another open wallet in the same currency."
+
+#. js-lingui-explicit-id
+msgid "finance.when-needed"
+msgstr "Enter the date and time."
+
+#. js-lingui-explicit-id
+msgid "finance.when"
+msgstr "When the money moved"
+
+#. js-lingui-explicit-id
+msgid "finance.method"
+msgstr "How"
+
+#. js-lingui-explicit-id
+msgid "finance.method-cash"
+msgstr "Cash"
+
+#. js-lingui-explicit-id
+msgid "finance.method-bank-transfer"
+msgstr "Bank transfer"
+
+#. js-lingui-explicit-id
+msgid "finance.method-other"
+msgstr "Other"
+
+#. js-lingui-explicit-id
+msgid "finance.currency"
+msgstr "Currency"
+
+#. js-lingui-explicit-id
+msgid "finance.currency-dzd"
+msgstr "DA"
+
+#. js-lingui-explicit-id
+msgid "finance.currency-usd"
+msgstr "USD"
+
+#. js-lingui-explicit-id
+msgid "finance.currency-eur"
+msgstr "EUR"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet-name"
+msgstr "Wallet name"
+
+#. js-lingui-explicit-id
+msgid "finance.into-wallet"
+msgstr "Into wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.out-of-wallet"
+msgstr "Out of wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cash"
+msgstr "Add cash"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cash-body"
+msgstr "Record money that comes into a wallet."
+
+#. js-lingui-explicit-id
+msgid "finance.cash-added"
+msgstr "Cash added"
+
+#. js-lingui-explicit-id
+msgid "finance.spend"
+msgstr "Spend"
+
+#. js-lingui-explicit-id
+msgid "finance.spend-body"
+msgstr "Record money that leaves a wallet. This doesn't count in your profit. Record rent, ads and other costs in Costs instead."
+
+#. js-lingui-explicit-id
+msgid "finance.spent"
+msgstr "Spending recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.move-money"
+msgstr "Move money"
+
+#. js-lingui-explicit-id
+msgid "finance.move-money-body"
+msgstr "Move money from one of your wallets to another in the same currency."
+
+#. js-lingui-explicit-id
+msgid "finance.money-moved"
+msgstr "Money moved"
+
+#. js-lingui-explicit-id
+msgid "finance.capital-in"
+msgstr "Put in capital"
+
+#. js-lingui-explicit-id
+msgid "finance.capital-in-body"
+msgstr "Money the owner puts into the business. It is not income."
+
+#. js-lingui-explicit-id
+msgid "finance.capital-out"
+msgstr "Take out capital"
+
+#. js-lingui-explicit-id
+msgid "finance.capital-out-body"
+msgstr "Money the owner takes out of the business. It is not a cost."
+
+#. js-lingui-explicit-id
+msgid "finance.capital-saved"
+msgstr "Capital recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.capital"
+msgstr "Capital the owners put in, less what they took out:"
+
+#. js-lingui-explicit-id
+msgid "finance.new-wallet"
+msgstr "New wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.new-wallet-body"
+msgstr "A cash box, a bank account or an ad card: any place you keep money."
+
+#. js-lingui-explicit-id
+msgid "finance.new-wallet-save"
+msgstr "Create wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.wallet-made"
+msgstr "Wallet created"
+
+#. js-lingui-explicit-id
+msgid "finance.set-balance"
+msgstr "Record what you actually have"
+
+#. js-lingui-explicit-id
+msgid "finance.set-balance-of"
+msgstr "What do you actually have in {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.set-balance-body"
+msgstr "Count the money and enter it. The difference is added as one correction, and past entries stay as they are."
+
+#. js-lingui-explicit-id
+msgid "finance.actual"
+msgstr "Money there now"
+
+#. js-lingui-explicit-id
+msgid "finance.balance-saved"
+msgstr "Balance recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.rename"
+msgstr "Rename"
+
+#. js-lingui-explicit-id
+msgid "finance.rename-of"
+msgstr "Rename {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.rename-body"
+msgstr "Only the name changes."
+
+#. js-lingui-explicit-id
+msgid "finance.renamed"
+msgstr "Wallet renamed"
+
+#. js-lingui-explicit-id
+msgid "finance.archive"
+msgstr "Archive"
+
+#. js-lingui-explicit-id
+msgid "finance.archive-of"
+msgstr "Archive {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.archive-body"
+msgstr "It takes no more entries, and its past ones stay in the list. Its balance must be 0. You can bring it back."
+
+#. js-lingui-explicit-id
+msgid "finance.archived"
+msgstr "Wallet archived"
+
+#. js-lingui-explicit-id
+msgid "finance.bring-back"
+msgstr "Bring back"
+
+#. js-lingui-explicit-id
+msgid "finance.bring-back-of"
+msgstr "Bring back {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.bring-back-body"
+msgstr "You can add money to it and spend from it again."
+
+#. js-lingui-explicit-id
+msgid "finance.brought-back"
+msgstr "Wallet brought back"
+
+#. js-lingui-explicit-id
+msgid "finance.archived-wallets"
+msgstr "Archived wallets"
+
+#. js-lingui-explicit-id
+msgid "finance.overdrawn"
+msgstr "More went out than came in, usually because your starting cash was never recorded. Record what you actually have."
+
+#. js-lingui-explicit-id
+msgid "finance.now-below-zero"
+msgstr "This wallet is now below zero, usually because your starting cash was never recorded. Under Wallets, record what you actually have."
+
+#. js-lingui-explicit-id
+msgid "finance.ledger"
+msgstr "Money in and out"
+
+#. js-lingui-explicit-id
+msgid "finance.ledger-empty"
+msgstr "No money moved yet. Add your starting cash to begin."
+
+#. js-lingui-explicit-id
+msgid "finance.no-match"
+msgstr "Nothing matches these filters."
+
+#. js-lingui-explicit-id
+msgid "finance.ledger-totals"
+msgstr "Totals of this list"
+
+#. js-lingui-explicit-id
+msgid "finance.ledger-net"
+msgstr "Difference:"
+
+#. js-lingui-explicit-id
+msgid "finance.col-what"
+msgstr "What"
+
+#. js-lingui-explicit-id
+msgid "finance.col-date"
+msgstr "Date"
+
+#. js-lingui-explicit-id
+msgid "finance.col-wallet"
+msgstr "Wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.by"
+msgstr "By"
+
+#. js-lingui-explicit-id
+msgid "finance.unknown-member"
+msgstr "someone outside your team"
+
+#. js-lingui-explicit-id
+msgid "finance.every-wallet"
+msgstr "Every wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.every-type"
+msgstr "Everything"
+
+#. js-lingui-explicit-id
+msgid "finance.direction"
+msgstr "In or out"
+
+#. js-lingui-explicit-id
+msgid "finance.in-and-out"
+msgstr "In and out"
+
+#. js-lingui-explicit-id
+msgid "finance.from"
+msgstr "From"
+
+#. js-lingui-explicit-id
+msgid "finance.to"
+msgstr "To"
+
+#. js-lingui-explicit-id
+msgid "finance.type-stock-purchase"
+msgstr "Stock bought"
+
+#. js-lingui-explicit-id
+msgid "finance.type-stock-purchase-correction"
+msgstr "Stock entry corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.corrects-purchase-of"
+msgstr "Corrects the purchase of {date}"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-payout"
+msgstr "Collection from a delivery company"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-charge-paid"
+msgstr "Delivery company charges paid"
+
+#. js-lingui-explicit-id
+msgid "finance.type-add-cash"
+msgstr "Cash added"
+
+#. js-lingui-explicit-id
+msgid "finance.type-spend"
+msgstr "Spent"
+
+#. js-lingui-explicit-id
+msgid "finance.type-transfer-in"
+msgstr "Moved in from another wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.type-transfer-out"
+msgstr "Moved out to another wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.type-balance-correction"
+msgstr "Balance corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.type-capital-add"
+msgstr "Capital put in"
+
+#. js-lingui-explicit-id
+msgid "finance.type-capital-reduce"
+msgstr "Capital taken out"
+
+#. js-lingui-explicit-id
+msgid "finance.type-buyer-refund"
+msgstr "Refund to a buyer"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-compensation"
+msgstr "Compensation for a lost parcel"
+
+#. js-lingui-explicit-id
+msgid "finance.type-carrier-compensation-returned"
+msgstr "Compensation given back"
+
+#. js-lingui-explicit-id
+msgid "finance.type-expense"
+msgstr "Cost paid"
+
+#. js-lingui-explicit-id
+msgid "finance.type-expense-correction"
+msgstr "Cost corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.type-ad-spend"
+msgstr "Ad spend"
+
+#. js-lingui-explicit-id
+msgid "finance.type-ad-spend-correction"
+msgstr "Ad spend corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.type-salary"
+msgstr "Salaries paid"
+
+#. js-lingui-explicit-id
+msgid "finance.type-salary-correction"
+msgstr "Salary corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.type-undo"
+msgstr "Undone"
+
+#. js-lingui-explicit-id
+msgid "finance.col-carrier"
+msgstr "Delivery company"
+
+#. js-lingui-explicit-id
+msgid "finance.col-balance"
+msgstr "Balance"
+
+#. js-lingui-explicit-id
+msgid "finance.col-held"
+msgstr "Cash it holds"
+
+#. js-lingui-explicit-id
+msgid "finance.col-charges"
+msgstr "Charges"
+
+#. js-lingui-explicit-id
+msgid "finance.col-last-collection"
+msgstr "Last collection"
+
+#. js-lingui-explicit-id
+msgid "finance.col-difference"
+msgstr "Difference"
+
+#. js-lingui-explicit-id
+msgid "finance.carriers-empty"
+msgstr "No delivery company holds your cash yet. It shows here after the first delivery."
+
+#. js-lingui-explicit-id
+msgid "finance.carrier-deleted"
+msgstr "Account removed"
+
+#. js-lingui-explicit-id
+msgid "finance.a-carrier"
+msgstr "A delivery company"
+
+#. js-lingui-explicit-id
+msgid "finance.disputed"
+msgstr "The delivery company says otherwise:"
+
+#. js-lingui-explicit-id
+msgid "finance.orders"
+msgstr "Orders:"
+
+#. js-lingui-explicit-id
+msgid "finance.orders-title"
+msgstr "Orders"
+
+#. js-lingui-explicit-id
+msgid "finance.since"
+msgstr "since"
+
+#. js-lingui-explicit-id
+msgid "finance.none-yet"
+msgstr "None yet"
+
+#. js-lingui-explicit-id
+msgid "finance.paid-today"
+msgstr "Today:"
+
+#. js-lingui-explicit-id
+msgid "finance.record-collection"
+msgstr "Record collection"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-in-cash"
+msgstr "Pay in cash"
+
+#. js-lingui-explicit-id
+msgid "finance.opening-balance"
+msgstr "Opening balance"
+
+#. js-lingui-explicit-id
+msgid "finance.see-charges"
+msgstr "See charges"
+
+#. js-lingui-explicit-id
+msgid "finance.hide-charges"
+msgstr "Hide charges"
+
+#. js-lingui-explicit-id
+msgid "finance.charges"
+msgstr "Charges"
+
+#. js-lingui-explicit-id
+msgid "finance.charges-empty"
+msgstr "No charge from this delivery company yet."
+
+#. js-lingui-explicit-id
+msgid "finance.charge-return-fee"
+msgstr "Return fee"
+
+#. js-lingui-explicit-id
+msgid "finance.charge-fee-correction"
+msgstr "Return fee corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.charge-fee-reversed"
+msgstr "Return fee cancelled: the parcel didn't come back"
+
+#. js-lingui-explicit-id
+msgid "finance.charge-payout-owed-back"
+msgstr "Parcel not delivered after all"
+
+#. js-lingui-explicit-id
+msgid "finance.charge-payout-owed-back-correction"
+msgstr "Money the delivery company doesn't ask back"
+
+#. js-lingui-explicit-id
+msgid "finance.charge-compensation-returned"
+msgstr "Compensation to give back"
+
+#. js-lingui-explicit-id
+msgid "finance.charge-compensation-correction"
+msgstr "Compensation to give back, corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.charge-settled-by-collection"
+msgstr "Taken off a collection"
+
+#. js-lingui-explicit-id
+msgid "finance.charge-paid-in-cash"
+msgstr "Paid in cash"
+
+#. js-lingui-explicit-id
+msgid "finance.see-lost-parcel"
+msgstr "See the lost parcel"
+
+#. js-lingui-explicit-id
+msgid "finance.billed-another"
+msgstr "Billed another amount"
+
+#. js-lingui-explicit-id
+msgid "finance.billed-another-body"
+msgstr "Enter what the delivery company really billed for this return. The difference goes on its balance. No money moves."
+
+#. js-lingui-explicit-id
+msgid "finance.really-billed"
+msgstr "Really billed"
+
+#. js-lingui-explicit-id
+msgid "finance.not-asked-back"
+msgstr "The delivery company doesn't ask for it back"
+
+#. js-lingui-explicit-id
+msgid "finance.not-asked-back-body"
+msgstr "Enter what the delivery company still asks for, 0 for nothing. You keep the rest, and it counts in your profit."
+
+#. js-lingui-explicit-id
+msgid "finance.still-asked-back"
+msgstr "Still asked back"
+
+#. js-lingui-explicit-id
+msgid "finance.charge-corrected"
+msgstr "Balance corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-charges-of"
+msgstr "Pay {name} in cash"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-charges-body"
+msgstr "Record what you hand over for the charges you owe."
+
+#. js-lingui-explicit-id
+msgid "finance.pay"
+msgstr "Record payment"
+
+#. js-lingui-explicit-id
+msgid "finance.charges-paid"
+msgstr "Payment recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.undo"
+msgstr "Undo"
+
+#. js-lingui-explicit-id
+msgid "finance.undo-payment"
+msgstr "Undo this payment?"
+
+#. js-lingui-explicit-id
+msgid "finance.undo-payment-body"
+msgstr "The money goes back into the wallet and you owe the charges again. Both entries stay in the list."
+
+#. js-lingui-explicit-id
+msgid "finance.payment-undone"
+msgstr "Payment undone"
+
+#. js-lingui-explicit-id
+msgid "finance.undo-collection"
+msgstr "Undo this collection?"
+
+#. js-lingui-explicit-id
+msgid "finance.undo-collection-body"
+msgstr "The money leaves the wallet, the delivery company holds these orders' cash again, and its charges are open again."
+
+#. js-lingui-explicit-id
+msgid "finance.collection-undone"
+msgstr "Collection undone"
+
+#. js-lingui-explicit-id
+msgid "finance.payouts"
+msgstr "Past collections"
+
+#. js-lingui-explicit-id
+msgid "finance.payouts-empty"
+msgstr "No collection recorded yet."
+
+#. js-lingui-explicit-id
+msgid "finance.not-into-wallet"
+msgstr "Not into a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.undone-on"
+msgstr "Undone on"
+
+#. js-lingui-explicit-id
+msgid "finance.as-expected"
+msgstr "As expected"
+
+#. js-lingui-explicit-id
+msgid "finance.less-than-expected"
+msgstr "less than expected"
+
+#. js-lingui-explicit-id
+msgid "finance.more-than-expected"
+msgstr "more than expected"
+
+#. js-lingui-explicit-id
+msgid "finance.return-fee"
+msgstr "Default return fee"
+
+#. js-lingui-explicit-id
+msgid "finance.return-fee-body"
+msgstr "Counted for each returned parcel when the delivery company's account names no fee of its own."
+
+#. js-lingui-explicit-id
+msgid "finance.return-fee-saved"
+msgstr "Return fee saved"
+
+#. js-lingui-explicit-id
+msgid "finance.change"
+msgstr "Change"
+
+#. js-lingui-explicit-id
+msgid "finance.collection-from"
+msgstr "Collection from {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.collection-body"
+msgstr "Record the money this delivery company hands over for your delivered orders."
+
+#. js-lingui-explicit-id
+msgid "finance.collection-recorded"
+msgstr "Collection from {name} recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.record-amount"
+msgstr "Record {amount}"
+
+#. js-lingui-explicit-id
+msgid "finance.cash-covered"
+msgstr "Cash of these orders"
+
+#. js-lingui-explicit-id
+msgid "finance.charges-in-it"
+msgstr "Charges settled in it"
+
+#. js-lingui-explicit-id
+msgid "finance.expected"
+msgstr "Expected"
+
+#. js-lingui-explicit-id
+msgid "finance.amount-received"
+msgstr "Amount received"
+
+#. js-lingui-explicit-id
+msgid "finance.amount-received-hint"
+msgstr "Leave it empty if you received exactly what is expected."
+
+#. js-lingui-explicit-id
+msgid "finance.amount-changed"
+msgstr "The amount changed"
+
+#. js-lingui-explicit-id
+msgid "finance.held-now"
+msgstr "It holds now:"
+
+#. js-lingui-explicit-id
+msgid "finance.charges-now"
+msgstr "Charges now:"
+
+#. js-lingui-explicit-id
+msgid "finance.check-and-record-again"
+msgstr "Check the new amounts, then record again. What you typed is still here."
+
+#. js-lingui-explicit-id
+msgid "finance.why-different"
+msgstr "Why is it different?"
+
+#. js-lingui-explicit-id
+msgid "finance.more-hint"
+msgstr "Cash for a parcel marked returned? First correct the parcel in tracking, or enter the cash on the returned order. Then no reason is needed here."
+
+#. js-lingui-explicit-id
+msgid "finance.reason-delivery-fees"
+msgstr "Delivery fees it kept"
+
+#. js-lingui-explicit-id
+msgid "finance.reason-missing-parcels"
+msgstr "Parcels the delivery company didn't pay"
+
+#. js-lingui-explicit-id
+msgid "finance.reason-before-tracking"
+msgstr "Orders from before you began here"
+
+#. js-lingui-explicit-id
+msgid "finance.reason-other"
+msgstr "Another reason"
+
+#. js-lingui-explicit-id
+msgid "finance.reason-mixed"
+msgstr "Several reasons"
+
+#. js-lingui-explicit-id
+msgid "finance.missing-parcels-hint"
+msgstr "Not paid yet? Leave these orders out under “Orders in it”, and the delivery company still owes them. Tick a parcel here only if its money will never come."
+
+#. js-lingui-explicit-id
+msgid "finance.all-explained"
+msgstr "Every dinar of the difference is explained."
+
+#. js-lingui-explicit-id
+msgid "finance.still-unexplained"
+msgstr "Still to explain:"
+
+#. js-lingui-explicit-id
+msgid "finance.received-on"
+msgstr "Received on"
+
+#. js-lingui-explicit-id
+msgid "finance.leave-orders-out"
+msgstr "Leave orders out"
+
+#. js-lingui-explicit-id
+msgid "finance.more-options"
+msgstr "More options"
+
+#. js-lingui-explicit-id
+msgid "finance.charges-taken-out"
+msgstr "Charges taken out of it"
+
+#. js-lingui-explicit-id
+msgid "finance.charges-added"
+msgstr "What it owes you, paid with it"
+
+#. js-lingui-explicit-id
+msgid "finance.charges-hint"
+msgstr "Leave it empty to settle all of it. The rest stays open."
+
+#. js-lingui-explicit-id
+msgid "finance.orders-in-it"
+msgstr "Orders in it"
+
+#. js-lingui-explicit-id
+msgid "finance.orders-in-it-hint"
+msgstr "Untick an order the delivery company didn't pay for yet. It stays for the next collection."
+
+#. js-lingui-explicit-id
+msgid "finance.order-disputed"
+msgstr "The delivery company says it was not delivered, so it won't pay for it now"
+
+#. js-lingui-explicit-id
+msgid "finance.unknown-ends"
+msgstr "It is not known how the parcels of these orders ended: {orders}."
+
+#. js-lingui-explicit-id
+msgid "finance.leave-these-out"
+msgstr "Leave these orders out"
+
+#. js-lingui-explicit-id
+msgid "finance.opening-of"
+msgstr "Opening balance of {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.opening-body"
+msgstr "Mark orders delivered before a chosen day as settled before you began here. No money goes into a wallet."
+
+#. js-lingui-explicit-id
+msgid "finance.opening-day"
+msgstr "Everything before this day"
+
+#. js-lingui-explicit-id
+msgid "finance.opening-save"
+msgstr "Record opening balance"
+
+#. js-lingui-explicit-id
+msgid "finance.opening-saved"
+msgstr "Opening balance recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.charges-before-day"
+msgstr "Charges before that day"
+
+#. js-lingui-explicit-id
+msgid "finance.opening-orders-hint"
+msgstr "Untick an order that is not settled yet. It stays with the delivery company."
+
+#. js-lingui-explicit-id
+msgid "finance.paid-for-undelivered"
+msgstr "The delivery company paid you {amount} for it. It comes off the next collection."
+
+#. js-lingui-explicit-id
+msgid "finance.entry-worked-out"
+msgstr "Worked out:"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-set-to"
+msgstr "Set to"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-no-reduction"
+msgstr "Set back to the worked-out amount"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-paid"
+msgstr "Paid"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-corrected"
+msgstr "Corrected, taken off:"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-not-lost"
+msgstr "This parcel isn't lost"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-given-back"
+msgstr "Given back"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-kept"
+msgstr "Kept"
+
+#. js-lingui-explicit-id
+msgid "finance.from-next-payout"
+msgstr "The delivery company takes it off the next collection"
+
+#. js-lingui-explicit-id
+msgid "finance.history"
+msgstr "History"
+
+#. js-lingui-explicit-id
+msgid "finance.correct"
+msgstr "Correct"
+
+#. js-lingui-explicit-id
+msgid "finance.correct-entry"
+msgstr "Correct this entry"
+
+#. js-lingui-explicit-id
+msgid "finance.correct-entry-body"
+msgstr "Enter how much to take off it. The correction is dated the same day, and the first entry stays in the history."
+
+#. js-lingui-explicit-id
+msgid "finance.take-off"
+msgstr "Take off"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-put-right"
+msgstr "Entry corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.worked-out"
+msgstr "Worked out"
+
+#. js-lingui-explicit-id
+msgid "finance.for-exchange"
+msgstr "For an exchange"
+
+#. js-lingui-explicit-id
+msgid "finance.for-return"
+msgstr "For returned goods"
+
+#. js-lingui-explicit-id
+msgid "finance.paid-too-much"
+msgstr "Paid too much:"
+
+#. js-lingui-explicit-id
+msgid "finance.col-refund"
+msgstr "Refund"
+
+#. js-lingui-explicit-id
+msgid "finance.col-paid"
+msgstr "Paid"
+
+#. js-lingui-explicit-id
+msgid "finance.col-left"
+msgstr "Left"
+
+#. js-lingui-explicit-id
+msgid "finance.total"
+msgstr "Total:"
+
+#. js-lingui-explicit-id
+msgid "finance.amount-to-refund"
+msgstr "To refund"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-refund"
+msgstr "Pay"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-refund-of"
+msgstr "Pay the refund of order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.pay-refund-body"
+msgstr "Record the money you give back to the buyer."
+
+#. js-lingui-explicit-id
+msgid "finance.refund-paid"
+msgstr "Refund recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.change-amount"
+msgstr "Change the amount"
+
+#. js-lingui-explicit-id
+msgid "finance.change-refund-of"
+msgstr "Change the refund of order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.change-refund-body"
+msgstr "You can lower it, or raise it back up to the amount worked out, never above. It can't be less than what you already paid."
+
+#. js-lingui-explicit-id
+msgid "finance.refund-changed"
+msgstr "Refund changed"
+
+#. js-lingui-explicit-id
+msgid "finance.refund-states"
+msgstr "Refunds by state"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-owed"
+msgstr "To pay"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-overpaid"
+msgstr "Paid too much"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-settled"
+msgstr "Settled"
+
+#. js-lingui-explicit-id
+msgid "finance.refunds-to-review"
+msgstr "To review"
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-owed"
+msgstr "You owe no buyer a refund."
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-overpaid"
+msgstr "No buyer was paid too much."
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-settled"
+msgstr "No refund settled yet."
+
+#. js-lingui-explicit-id
+msgid "finance.no-refunds-to-review"
+msgstr "Nothing to review."
+
+#. js-lingui-explicit-id
+msgid "finance.ceiling"
+msgstr "Worked out {proposed}, set to {amount} by {member}, {date}"
+
+#. js-lingui-explicit-id
+msgid "finance.held-elsewhere"
+msgstr "{amount} already given for this order on another refund. Left to pay for the whole order: {rest}"
+
+#. js-lingui-explicit-id
+msgid "finance.get-back-for-order"
+msgstr "This order has other refunds. To get back from the buyer for the whole order: {rest}"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-expected"
+msgstr "Expected:"
+
+#. js-lingui-explicit-id
+msgid "finance.entry-received"
+msgstr "Received"
+
+#. js-lingui-explicit-id
+msgid "finance.expected-amount"
+msgstr "Expected amount"
+
+#. js-lingui-explicit-id
+msgid "finance.expected-now"
+msgstr "Expected now:"
+
+#. js-lingui-explicit-id
+msgid "finance.expect-of"
+msgstr "What do you expect for order {number}?"
+
+#. js-lingui-explicit-id
+msgid "finance.expect-body"
+msgstr "Enter what the delivery company should pay for this lost parcel, 0 if it refuses. Add a note when you expect less than before."
+
+#. js-lingui-explicit-id
+msgid "finance.expected-saved"
+msgstr "Expected amount saved"
+
+#. js-lingui-explicit-id
+msgid "finance.goods-cost"
+msgstr "Buy price of the goods:"
+
+#. js-lingui-explicit-id
+msgid "finance.receive"
+msgstr "Receive money"
+
+#. js-lingui-explicit-id
+msgid "finance.receive-of"
+msgstr "Money received for order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.receive-body"
+msgstr "Record the compensation the delivery company paid you. It counts as income on that day."
+
+#. js-lingui-explicit-id
+msgid "finance.received-saved"
+msgstr "Compensation recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.give-it-back"
+msgstr "Give it back"
+
+#. js-lingui-explicit-id
+msgid "finance.give-back"
+msgstr "Record"
+
+#. js-lingui-explicit-id
+msgid "finance.give-back-of"
+msgstr "Give back the money of order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.give-back-body"
+msgstr "The parcel isn't lost, so the compensation goes back to the delivery company: out of a wallet now, or off the next collection."
+
+#. js-lingui-explicit-id
+msgid "finance.given-back-saved"
+msgstr "Money given back"
+
+#. js-lingui-explicit-id
+msgid "finance.keep-it"
+msgstr "The delivery company lets you keep it"
+
+#. js-lingui-explicit-id
+msgid "finance.keep-of"
+msgstr "Keep the money of order {number}"
+
+#. js-lingui-explicit-id
+msgid "finance.keep-body"
+msgstr "Record that the delivery company doesn't want this money back. No money moves."
+
+#. js-lingui-explicit-id
+msgid "finance.kept-saved"
+msgstr "Recorded: you keep it"
+
+#. js-lingui-explicit-id
+msgid "finance.col-parcel"
+msgstr "Parcel"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-on"
+msgstr "lost on"
+
+#. js-lingui-explicit-id
+msgid "finance.not-lost-received"
+msgstr "This parcel isn't lost. You received {amount} for it."
+
+#. js-lingui-explicit-id
+msgid "finance.enter-expected"
+msgstr "Enter what you expect the delivery company to pay."
+
+#. js-lingui-explicit-id
+msgid "finance.found-parcels"
+msgstr "Not lost after all"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-states"
+msgstr "Lost parcels by state"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-owed"
+msgstr "To receive"
+
+#. js-lingui-explicit-id
+msgid "finance.lost-settled"
+msgstr "Settled"
+
+#. js-lingui-explicit-id
+msgid "finance.no-lost-owed"
+msgstr "No delivery company owes you for a lost parcel."
+
+#. js-lingui-explicit-id
+msgid "finance.no-lost-settled"
+msgstr "No lost parcel settled yet."
+
+#. js-lingui-explicit-id
+msgid "finance.still-to-receive"
+msgstr "Still to receive:"
+
+#. js-lingui-explicit-id
+msgid "finance.code-invalid-input"
+msgstr "Some of the details are not valid."
+
+#. js-lingui-explicit-id
+msgid "finance.code-invalid-amount"
+msgstr "This amount can't be recorded. Check it and try again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-currency-mismatch"
+msgstr "The currencies don't match. Choose a wallet in the same currency."
+
+#. js-lingui-explicit-id
+msgid "finance.code-same-wallet"
+msgstr "Choose two different wallets."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-not-found"
+msgstr "This wallet was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-archived"
+msgstr "This wallet is archived. Bring it back first, or choose another one."
+
+#. js-lingui-explicit-id
+msgid "finance.code-archived-wallet-named"
+msgstr "The wallet {name} is archived. Bring it back first, then try again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-is-default"
+msgstr "This is your main wallet. It can't be archived."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-not-empty"
+msgstr "This wallet's balance must be 0 before you can archive it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-in-use"
+msgstr "An unfinished cost still uses this wallet. Change its wallet or finish it, then archive this one."
+
+#. js-lingui-explicit-id
+msgid "finance.code-wallet-limit-reached"
+msgstr "You have as many wallets as you can have, archived ones included. Bring an archived wallet back and rename it instead."
+
+#. js-lingui-explicit-id
+msgid "finance.code-carrier-not-found"
+msgstr "This delivery company was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-not-found"
+msgstr "This charge was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-above-open"
+msgstr "You can't pay more than you owe this delivery company now. The amount may have just changed: close this window to see it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-not-a-payment"
+msgstr "Only a payment of charges can be undone here."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-not-a-fee"
+msgstr "Only a return fee, or collected money the delivery company takes back, can be corrected here."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-of-lost-parcel"
+msgstr "This amount belongs to a lost parcel. Correct it there, under Lost parcels."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-already-undone"
+msgstr "This payment was already undone."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-payout-undone"
+msgstr "The collection this amount came from was undone, so there is nothing left to correct."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charge-above-payout"
+msgstr "The delivery company can't take back more than it paid you for this order."
+
+#. js-lingui-explicit-id
+msgid "finance.code-held-changed"
+msgstr "What this delivery company holds changed while you were here. Check the new amounts and save again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-charges-out-of-range"
+msgstr "This part of the charges can't be taken off. It must be between 0 and what is open, and at most the cash you collect."
+
+#. js-lingui-explicit-id
+msgid "finance.code-difference-unexplained"
+msgstr "The reasons don't add up to the difference. Check each amount, and name the parcels that were not paid."
+
+#. js-lingui-explicit-id
+msgid "finance.code-parcel-end-unknown"
+msgstr "It is not known how the parcels of some orders ended. Leave those orders out and save again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-note-required"
+msgstr "Write a note. It is needed for “Another reason”, when you give up or pay in fees more than you received, or when the money goes into no wallet."
+
+#. js-lingui-explicit-id
+msgid "finance.code-write-off-not-allowed"
+msgstr "The owner, or a member who may correct what delivery companies owe, has to record this collection: no money goes into a wallet, or less than what is given up for unpaid parcels and other reasons."
+
+#. js-lingui-explicit-id
+msgid "finance.code-nothing-to-collect"
+msgstr "There is nothing to record: no order, no charge and no money."
+
+#. js-lingui-explicit-id
+msgid "finance.code-opening-balance-recorded"
+msgstr "This delivery company already has an opening balance. Undo it first to record another one."
+
+#. js-lingui-explicit-id
+msgid "finance.code-collection-not-found"
+msgstr "This collection was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-collection-already-undone"
+msgstr "This collection was already undone."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-not-found"
+msgstr "This refund was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-payment-not-found"
+msgstr "This payment was not found on this refund."
+
+#. js-lingui-explicit-id
+msgid "finance.code-more-than-owed"
+msgstr "You can't pay more than is still owed to this buyer. The amount may have just changed: what is left is shown above."
+
+#. js-lingui-explicit-id
+msgid "finance.code-given-elsewhere"
+msgstr "You can't pay this much: {amount} was already given for this order on another refund. What is left to pay is shown above."
+
+#. js-lingui-explicit-id
+msgid "finance.code-correction-above-payment"
+msgstr "You can't take off more than this payment still holds."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-above-proposal"
+msgstr "A refund can't be more than the amount worked out for it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-changed"
+msgstr "The amount worked out for this refund changed. Check it again before saving."
+
+#. js-lingui-explicit-id
+msgid "finance.code-refund-below-paid"
+msgstr "A refund can't be lower than what you already paid. Correct the payment first."
+
+#. js-lingui-explicit-id
+msgid "finance.code-date-in-future"
+msgstr "This date and time are still to come. Choose when the money really moved."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-not-found"
+msgstr "This compensation was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-entry-not-found"
+msgstr "This entry was not found on this compensation, or it can't be corrected."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-changed"
+msgstr "The amount expected for this parcel changed. Check it again before saving."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-note-required"
+msgstr "Add a note that says why you expect less."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-reversed"
+msgstr "This parcel isn't lost, so no compensation is expected for it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-not-reversed"
+msgstr "This parcel is still marked as lost, so there is nothing to give back or keep."
+
+#. js-lingui-explicit-id
+msgid "finance.code-more-than-to-answer"
+msgstr "This is more than what is left of the money you received for this parcel. The amount may have just changed: close this window to see it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-compensation-answered"
+msgstr "Part of this payment was already given back or kept. Correct that entry first."
+
+#. js-lingui-explicit-id
+msgid "finance.code-correction-above-entry"
+msgstr "You can't take off more than this entry still holds."
+
+#. js-lingui-explicit-id
+msgid "finance.code-store-not-found"
+msgstr "This store was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-product-not-found"
+msgstr "This product was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-range-too-large"
+msgstr "This period holds too many orders to work out at once. Choose a shorter one."
+
+#. js-lingui-explicit-id
+msgid "finance.code-product-of-another-store"
+msgstr "This product isn't in the store you chose. Choose its store, or another product."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-not-found"
+msgstr "This cost was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-entry-not-found"
+msgstr "This amount was not found among the recorded costs."
+
+#. js-lingui-explicit-id
+msgid "finance.code-own-salary"
+msgstr "You can't correct your own salary. Ask someone else who may."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-start-too-old"
+msgstr "A cost can start at most one year back. Choose a later day."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-day-out-of-range"
+msgstr "Choose a day while this cost runs, after the last payment already recorded for it."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-stop-in-past"
+msgstr "Choose today or a later day."
+
+#. js-lingui-explicit-id
+msgid "finance.code-expense-ended"
+msgstr "This cost has ended, so nothing of it is still to come. Add a new one instead."
+
+#. js-lingui-explicit-id
+msgid "finance.code-ad-spend-not-found"
+msgstr "This ad spend was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.code-ad-spend-too-old"
+msgstr "Ad spend can be recorded at most one year back. Choose a later day."
+
+#. js-lingui-explicit-id
+msgid "finance.code-ad-not-of-product"
+msgstr "No order of this product came from this ad. Choose another ad."
+
+#. js-lingui-explicit-id
+msgid "finance.code-rate-missing"
+msgstr "This currency has no exchange rate for that day. Set the rate first, then save again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-idempotency-key-reused"
+msgstr "This form was already used for something else. Reload the page and try again."
+
+#. js-lingui-explicit-id
+msgid "finance.code-conflict"
+msgstr "Someone else is changing this right now. Try again."
+
+#. js-lingui-explicit-id
+msgid "finance.adds-to-owed"
+msgstr "Adds to what you owe"
+
+#. js-lingui-explicit-id
+msgid "finance.takes-off-owed"
+msgstr "Takes off what you owe"
+
+#. js-lingui-explicit-id
+msgid "finance.not-lost"
+msgstr "This parcel isn't lost after all."
+
+#. js-lingui-explicit-id
+msgid "finance.enter-expected-received"
+msgstr "You already received {amount}. Enter what you expect the delivery company to pay in all."
+
+#. js-lingui-explicit-id
+msgid "finance.one-lost-parcel"
+msgstr "This lost parcel"
+
+#. js-lingui-explicit-id
+msgid "finance.every-lost-parcel"
+msgstr "Show every lost parcel"
+
+#. js-lingui-explicit-id
+msgid "finance.no-such-lost-parcel"
+msgstr "This lost parcel was not found."
+
+#. js-lingui-explicit-id
+msgid "finance.working-out"
+msgstr "Working out what is expected…"
+
+#. js-lingui-explicit-id
+msgid "finance.costs-title"
+msgstr "Costs"
+
+#. js-lingui-explicit-id
+msgid "finance.costs-tabs"
+msgstr "Parts of your costs"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-costs"
+msgstr "Costs"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-ad-spend"
+msgstr "Ad spend"
+
+#. js-lingui-explicit-id
+msgid "finance.tab-rates"
+msgstr "Exchange rates"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cost"
+msgstr "Add a cost"
+
+#. js-lingui-explicit-id
+msgid "finance.add-cost-body"
+msgstr "What you pay to run the business: rent, calls, packaging. Salaries you pay in Team are added by themselves."
+
+#. js-lingui-explicit-id
+msgid "finance.cost-added"
+msgstr "Cost added"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-saved"
+msgstr "Cost changed"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-stopped"
+msgstr "Cost stopped"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-corrected"
+msgstr "Amount corrected"
+
+#. js-lingui-explicit-id
+msgid "finance.category"
+msgstr "What it is for"
+
+#. js-lingui-explicit-id
+msgid "finance.category-needed"
+msgstr "Choose what it is for."
+
+#. js-lingui-explicit-id
+msgid "finance.packaging-note"
+msgstr "Boxes and bags you count under Inventory, Packaging are already taken off your profit when parcels use them. Add only packaging you do not count there, such as tape."
+
+#. js-lingui-explicit-id
+msgid "finance.cost-name"
+msgstr "Name"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-name-hint"
+msgstr "For example: shop rent"
+
+#. js-lingui-explicit-id
+msgid "finance.how-often"
+msgstr "How often"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-once"
+msgstr "Once"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-weekly"
+msgstr "Every week"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-monthly"
+msgstr "Every month"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-yearly"
+msgstr "Every year"
+
+#. js-lingui-explicit-id
+msgid "finance.schedule-per-order"
+msgstr "On every delivered order"
+
+#. js-lingui-explicit-id
+msgid "finance.day"
+msgstr "Day"
+
+#. js-lingui-explicit-id
+msgid "finance.day-needed"
+msgstr "Choose a day."
+
+#. js-lingui-explicit-id
+msgid "finance.first-payment-on"
+msgstr "First payment on"
+
+#. js-lingui-explicit-id
+msgid "finance.counts-from"
+msgstr "Counts from"
+
+#. js-lingui-explicit-id
+msgid "finance.payments-booked-now"
+msgstr "{count, plural, one {# payment is recorded now.} other {# payments are recorded now.}}"
+
+#. js-lingui-explicit-id
+msgid "finance.per-order-note"
+msgstr "No wallet moves. When you pay, use Spend in Wallets."
+
+#. js-lingui-explicit-id
+msgid "finance.paid-from"
+msgstr "Paid from"
+
+#. js-lingui-explicit-id
+msgid "finance.without-wallet"
+msgstr "Not from a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.from-a-wallet"
+msgstr "From a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.no-wallet-moves"
+msgstr "No wallet moves"
+
+#. js-lingui-explicit-id
+msgid "finance.recorded-without-wallet"
+msgstr "It is recorded without taking money out of a wallet: that needs a permission you do not have."
+
+#. js-lingui-explicit-id
+msgid "finance.counts-for"
+msgstr "Counts for"
+
+#. js-lingui-explicit-id
+msgid "finance.whole-business"
+msgstr "The whole business"
+
+#. js-lingui-explicit-id
+msgid "finance.a-product"
+msgstr "a product"
+
+#. js-lingui-explicit-id
+msgid "finance.a-store"
+msgstr "a store"
+
+#. js-lingui-explicit-id
+msgid "finance.only-for"
+msgstr "Only for"
+
+#. js-lingui-explicit-id
+msgid "finance.choose-product"
+msgstr "Only for one product"
+
+#. js-lingui-explicit-id
+msgid "finance.remove-product"
+msgstr "Remove"
+
+#. js-lingui-explicit-id
+msgid "finance.search-product"
+msgstr "Search for a product"
+
+#. js-lingui-explicit-id
+msgid "finance.products"
+msgstr "Products"
+
+#. js-lingui-explicit-id
+msgid "finance.no-product"
+msgstr "No product matches. Try another name."
+
+#. js-lingui-explicit-id
+msgid "finance.col-cost"
+msgstr "Cost"
+
+#. js-lingui-explicit-id
+msgid "finance.next-payment"
+msgstr "Next payment"
+
+#. js-lingui-explicit-id
+msgid "finance.until"
+msgstr "Until"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-ended"
+msgstr "Ended"
+
+#. js-lingui-explicit-id
+msgid "finance.every-amount"
+msgstr "Every amount"
+
+#. js-lingui-explicit-id
+msgid "finance.costs-empty"
+msgstr "No cost yet. Add your rent, calls and packaging, and your profit will count them."
+
+#. js-lingui-explicit-id
+msgid "finance.more-of"
+msgstr "More actions: {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.change-amount-of"
+msgstr "Change the amount of {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.change-amount-body"
+msgstr "What was already recorded stays as it is. To put a past payment right, use Correct under What was recorded."
+
+#. js-lingui-explicit-id
+msgid "finance.new-amount"
+msgstr "New amount"
+
+#. js-lingui-explicit-id
+msgid "finance.change-wallet"
+msgstr "Change the wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.change-wallet-of"
+msgstr "Which wallet pays {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.change-wallet-body"
+msgstr "It counts from the next payment on."
+
+#. js-lingui-explicit-id
+msgid "finance.change-category"
+msgstr "Change what it is for"
+
+#. js-lingui-explicit-id
+msgid "finance.change-category-of"
+msgstr "What is {name} for?"
+
+#. js-lingui-explicit-id
+msgid "finance.change-category-body"
+msgstr "What was already recorded moves with it, in past reports too."
+
+#. js-lingui-explicit-id
+msgid "finance.stop-cost"
+msgstr "Stop"
+
+#. js-lingui-explicit-id
+msgid "finance.stop-of"
+msgstr "Stop {name}?"
+
+#. js-lingui-explicit-id
+msgid "finance.stop-body"
+msgstr "Nothing is recorded after its last day. What was already recorded stays."
+
+#. js-lingui-explicit-id
+msgid "finance.last-day"
+msgstr "Last day it counts"
+
+#. js-lingui-explicit-id
+msgid "finance.booked"
+msgstr "What was recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.booked-empty"
+msgstr "Nothing recorded yet. Each payment of a cost shows here on its day."
+
+#. js-lingui-explicit-id
+msgid "finance.correct-of"
+msgstr "Correct {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.correct-cost-body"
+msgstr "Enter what it really was, or 0 to cancel it. It keeps its day, so the profit of that day changes. If it was paid from a wallet, the difference goes in or out of it."
+
+#. js-lingui-explicit-id
+msgid "finance.really-was"
+msgstr "It really was"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-cancelled"
+msgstr "Cancelled"
+
+#. js-lingui-explicit-id
+msgid "finance.corrections"
+msgstr "Corrections"
+
+#. js-lingui-explicit-id
+msgid "finance.first-recorded"
+msgstr "First recorded:"
+
+#. js-lingui-explicit-id
+msgid "finance.correction-added"
+msgstr "Corrected, added:"
+
+#. js-lingui-explicit-id
+msgid "finance.correction-taken-off"
+msgstr "Corrected, taken off:"
+
+#. js-lingui-explicit-id
+msgid "finance.salaries"
+msgstr "Salaries"
+
+#. js-lingui-explicit-id
+msgid "finance.see-payments"
+msgstr "See payments"
+
+#. js-lingui-explicit-id
+msgid "finance.hide-payments"
+msgstr "Hide payments"
+
+#. js-lingui-explicit-id
+msgid "finance.salary-payments"
+msgstr "Salaries paid"
+
+#. js-lingui-explicit-id
+msgid "finance.salaries-empty"
+msgstr "No salary was paid in this month."
+
+#. js-lingui-explicit-id
+msgid "finance.record-ad-spend"
+msgstr "Record ad spend"
+
+#. js-lingui-explicit-id
+msgid "finance.record-ad-spend-body"
+msgstr "What you paid for ads on one day. It counts in the profit of that day."
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend-recorded"
+msgstr "Ad spend recorded"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-spend-empty"
+msgstr "No ad spend yet. Record what your ads cost to see what you really earn."
+
+#. js-lingui-explicit-id
+msgid "finance.ad-platform"
+msgstr "Where the ads ran"
+
+#. js-lingui-explicit-id
+msgid "finance.spent-on"
+msgstr "Day it was spent"
+
+#. js-lingui-explicit-id
+msgid "finance.col-ads"
+msgstr "Ads"
+
+#. js-lingui-explicit-id
+msgid "finance.ad"
+msgstr "Ad"
+
+#. js-lingui-explicit-id
+msgid "finance.ad-of"
+msgstr "Ad {ad}"
+
+#. js-lingui-explicit-id
+msgid "finance.every-ad-of-product"
+msgstr "All ads of this product"
+
+#. js-lingui-explicit-id
+msgid "finance.more-ads-of-product"
+msgstr "Only the {count} ads that brought the most orders are listed."
+
+#. js-lingui-explicit-id
+msgid "finance.no-ads-of-product"
+msgstr "No order of this product came from an ad yet, so it counts for the product as a whole."
+
+#. js-lingui-explicit-id
+msgid "finance.set-rate"
+msgstr "Set a rate"
+
+#. js-lingui-explicit-id
+msgid "finance.set-rate-body"
+msgstr "Ads paid in this currency are counted in dinars at this rate, until you set a newer one."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-saved"
+msgstr "Exchange rate saved"
+
+#. js-lingui-explicit-id
+msgid "finance.rate-for-one"
+msgstr "1 {currency} in dinars"
+
+#. js-lingui-explicit-id
+msgid "finance.rate-needed"
+msgstr "Enter the rate in digits, such as 245.50."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-not-yours"
+msgstr "The exchange rate of {day} is missing. Setting it needs the permission “{permission}”."
+
+#. js-lingui-explicit-id
+msgid "finance.rate-from-day"
+msgstr "Rate from {day} on"
+
+#. js-lingui-explicit-id
+msgid "finance.col-rate"
+msgstr "Rate"
+
+#. js-lingui-explicit-id
+msgid "finance.rate-line"
+msgstr "1 {currency} = {rate} DA"
+
+#. js-lingui-explicit-id
+msgid "finance.rates-empty"
+msgstr "No exchange rate yet. You need one only for ads paid in dollars or euros."
+
+#. js-lingui-explicit-id
+msgid "finance.with-or-without-wallet"
+msgstr "With or without a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.due-within"
+msgstr "Due within"
+
+#. js-lingui-explicit-id
+msgid "finance.any-time"
+msgstr "Any time"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history"
+msgstr "History"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-of"
+msgstr "History of {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-empty"
+msgstr "Nothing was recorded for this cost yet."
+
+#. js-lingui-explicit-id
+msgid "finance.all-costs"
+msgstr "Back to all costs"
+
+#. js-lingui-explicit-id
+msgid "finance.see-these-costs"
+msgstr "See these costs"

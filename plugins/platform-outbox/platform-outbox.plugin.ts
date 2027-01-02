@@ -12,9 +12,11 @@ import { Logger, PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { OutboxConsumerRegistry } from './application/consumer-registry';
 import { DeliveryRunner } from './application/delivery-runner';
 import { OutboxReconcileSource } from './application/outbox-reconcile-source';
+import { OutboxRetry } from './application/outbox-retry.service';
 import { OutboxRelayService } from './application/outbox-relay.service';
 import { OutboxSweeper } from './application/outbox-sweeper';
 import { OutboxService } from './application/outbox.service';
+import { RemovedConsumers } from './application/removed-consumers';
 import type {
   OutboxAnnouncerPort,
   OutboxDueScanPort,
@@ -146,6 +148,16 @@ const outboxLogger: OutboxLogger = {
       inject: [OUTBOX_DUE_SCAN, OUTBOX_QUEUES, JOB_PRESENCE, OUTBOX_ENVIRONMENT],
     },
     {
+      provide: RemovedConsumers,
+      useFactory: (
+        scan: OutboxDueScanPort,
+        ports: OutboxPorts,
+        registry: OutboxConsumerRegistry,
+        environment: OutboxEnvironment,
+      ) => new RemovedConsumers(scan, ports, registry, environment),
+      inject: [OUTBOX_DUE_SCAN, OUTBOX_PORTS, OutboxConsumerRegistry, OUTBOX_ENVIRONMENT],
+    },
+    {
       provide: OutboxReconcileSource,
       useFactory: (
         scan: OutboxDueScanPort,
@@ -156,6 +168,12 @@ const outboxLogger: OutboxLogger = {
       inject: [OUTBOX_DUE_SCAN, OUTBOX_PORTS, OutboxConsumerRegistry, OUTBOX_ENVIRONMENT],
     },
     {
+      provide: OutboxRetry,
+      useFactory: (ports: OutboxPorts, registry: OutboxConsumerRegistry, environment: OutboxEnvironment) =>
+        new OutboxRetry(ports, registry, environment),
+      inject: [OUTBOX_PORTS, OutboxConsumerRegistry, OUTBOX_ENVIRONMENT],
+    },
+    {
       // Built at module start, which binds it to the registry: every consumer queue then runs deliveries through it.
       provide: DeliveryRunner,
       useFactory: (ports: OutboxPorts, registry: OutboxConsumerRegistry, environment: OutboxEnvironment) =>
@@ -163,7 +181,7 @@ const outboxLogger: OutboxLogger = {
       inject: [OUTBOX_PORTS, OutboxConsumerRegistry, OUTBOX_ENVIRONMENT],
     },
   ],
-  exports: [OutboxService, OutboxConsumerRegistry, OUTBOX_DUE_SCAN],
+  exports: [OutboxService, OutboxRetry, OutboxConsumerRegistry, OUTBOX_DUE_SCAN],
   compatibility: '^3.8.0',
 })
 export class PlatformOutboxPlugin {
@@ -174,14 +192,9 @@ export class PlatformOutboxPlugin {
     @Inject(OUTBOX_ENVIRONMENT) private readonly environment: OutboxEnvironment,
   ) {}
 
-  /** The reconciler checks the outbox's deliveries too (D105). */
-  onModuleInit(): void {
-    this.reconciler.registerSource(this.reconcileSource);
-  }
-
-  /** Every `onModuleInit` has run: consumers can no longer register, and each starts its delivery counts at 0. */
   onApplicationBootstrap(): void {
     this.registry.close();
     this.environment.meter?.seed(this.registry.names());
+    this.reconciler.registerSource(this.reconcileSource);
   }
 }

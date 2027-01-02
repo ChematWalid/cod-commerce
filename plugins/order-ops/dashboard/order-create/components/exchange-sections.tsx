@@ -7,7 +7,7 @@ import { LinePicker } from '../../order-detail/components/line-picker';
 import type { PickLine, Picks } from '../../order-detail/model/line-picks';
 import { EXCHANGE_RETURNED_TEST_ID } from '../constants';
 import type { PricingView } from '../model/pricing';
-import { Section } from './order-form-view';
+import { Section } from './section';
 
 interface ReturnedSectionProps {
   readonly lines: readonly PickLine[];

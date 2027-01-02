@@ -22,7 +22,12 @@ const GAUGE_SPECS: Readonly<Record<MetricName, { readonly description: string; r
   [METRIC_NAMES.intakeSpoolDeadLetterLength]: { description: 'Orders the spool replay gave up on', unit: '{order}' },
   [METRIC_NAMES.dispatchOldestAge]: { description: 'Age of the oldest parcel still dispatching', unit: 's' },
   [METRIC_NAMES.parcelActionOldestAge]: { description: 'Age of the oldest open parcel request', unit: 's' },
+  [METRIC_NAMES.parcelsInDoubt]: { description: 'Parcels a carrier neither confirmed nor denied', unit: '{parcel}' },
+  [METRIC_NAMES.parcelInDoubtOldestAge]: { description: 'Age of the oldest parcel in doubt', unit: 's' },
+  [METRIC_NAMES.parcelsNotAdopted]: { description: 'Parcels at a carrier that no order follows', unit: '{parcel}' },
+  [METRIC_NAMES.parcelsOverdue]: { description: 'Parcels dispatching for longer than they may', unit: '{parcel}' },
   [METRIC_NAMES.inboundWebhookBacklog]: { description: 'Stored webhooks not yet processed', unit: '{webhook}' },
+  [METRIC_NAMES.inventoryLocationsShort]: { description: 'Variants short at rest', unit: '{variant}' },
   [METRIC_NAMES.webhooksKillSwitch]: { description: '1 while the webhook gateway is off', unit: '{switch}' },
 };
 

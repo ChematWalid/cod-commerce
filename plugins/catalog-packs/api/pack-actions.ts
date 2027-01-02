@@ -36,6 +36,7 @@ export class PackActions {
       const request = { productId: idArgOf(productId), definition };
       const view = await this.useCases.saving.save(asOperationContext(ctx), scope, request);
       this.signals.saved('saved');
+      if (view.wentOffSale) this.signals.unavailable(scope, view.pack.productId);
       return toPackDto(view);
     } catch (error: unknown) {
       this.signals.saved(error instanceof DomainError ? 'refused' : 'failed');

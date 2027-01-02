@@ -70,6 +70,7 @@ const counted = ({ variantId }: ReturnsRows) => ({
   body: { products: [{ variantId, totalQuantity: 1, damageQuantity: 0 }] },
 });
 
+const kept = ({ itemId }: ReturnsRows) => [{ itemId, componentId: null, quantity: 1 }];
 const chosen = ({ itemId }: ReturnsRows) => [{ itemId, quantity: 1 }];
 
 /** A valid exchange body, so a refusal is about the order and not about the input. */
@@ -124,6 +125,7 @@ export const RETURNS_SWEEP: readonly Route[] = [
     assignedOnly: NOT_PROCESSED,
   },
   naming('POST', R.cancel, 'returnId', () => ({ body: {} })),
+  naming('PUT', R.arrivedFirst, 'returnId', ({ variantId }) => ({ body: { variantId, first: 'paid' } })),
   naming('GET', R.returnable, 'dispatchedOrderId'),
   naming('POST', R.open, 'dispatchedOrderId', (rows) => ({ body: { items: chosen(rows) } })),
   naming('GET', R.exchangePrefill, 'dispatchedOrderId'),
@@ -133,4 +135,8 @@ export const RETURNS_SWEEP: readonly Route[] = [
     headers: { [IDEMPOTENCY_KEY_HEADER]: EXCHANGE_KEY },
   })),
   naming('POST', R.exchangeReturn, 'dispatchedOrderId', counted),
+  naming('GET', R.acceptance, 'dispatchedOrderId'),
+  naming('POST', R.acceptanceQuote, 'dispatchedOrderId', (rows) => ({ body: { kept: kept(rows) } })),
+  naming('PUT', R.acceptance, 'dispatchedOrderId', (rows) => ({ body: { kept: kept(rows), cash: 100, seen: null } })),
+  naming('POST', R.acceptanceUndo, 'dispatchedOrderId', ({ itemId }) => ({ body: { seen: itemId, reason: 'Sweep' } })),
 ];

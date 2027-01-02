@@ -9,7 +9,6 @@ export const PLUGIN_METRIC_SOURCES = [
   ['platform-jobs', 'plugins/platform-jobs/domain/constants.ts'],
   ['rate-limit', 'plugins/rate-limit/domain/constants.ts'],
   ['tenancy', 'plugins/tenancy/domain/constants.ts'],
-  ['rbac', 'plugins/rbac/domain/constants.ts'],
   ['auth', 'plugins/auth/domain/constants.ts'],
   ['delivery-pricing', 'plugins/delivery-pricing/domain/constants.ts'],
   ['carriers', 'plugins/carriers/domain/constants.ts'],
@@ -22,5 +21,9 @@ export const PLUGIN_METRIC_SOURCES = [
   ['catalog-packs', 'plugins/catalog-packs/domain/constants.ts'],
   ['collections-rules', 'plugins/collections-rules/domain/constants.ts'],
   ['returns', 'plugins/returns/domain/constants.ts'],
+  ['inventory', 'plugins/inventory/domain/constants.ts'],
+  ['finance', 'plugins/finance/domain/constants.ts'],
+  ['profit', 'plugins/profit/domain/constants.ts'],
+  ['simulator', 'plugins/simulator/domain/constants.ts'],
   ['platform-secrets', 'plugins/platform-secrets/domain/constants.ts'],
 ] as const;

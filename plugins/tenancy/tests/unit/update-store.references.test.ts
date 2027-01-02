@@ -1,5 +1,6 @@
 import { type Snowflake, type StoreId, toBusinessId, toSnowflake, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
+import { RecordingTenancySignals } from './recording-signals';
 import type { StoreAdminPorts } from '../../application/store-admin-ports';
 import { StoreReferenceRegistry } from '../../application/store-reference.registry';
 import { UpdateStoreService } from '../../application/update-store.service';
@@ -103,6 +104,7 @@ function setUp(checks: readonly StoreReferenceCheck[], current: Partial<Store> =
     stores,
     hosts: new RecordingHostInvalidator(),
     references,
+    signals: new RecordingTenancySignals(),
   };
   return { stores, service: new UpdateStoreService(ports) };
 }

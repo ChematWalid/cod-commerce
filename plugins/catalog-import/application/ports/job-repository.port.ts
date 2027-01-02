@@ -74,8 +74,7 @@ export interface JobRowSource {
 
 /** Tenant-scoped writes of the job state machine shared by every handler (ADR 0002). */
 export interface JobRepositoryPort {
-  /** Ends a row that is not done or failed yet as `failed` with `failure.errorCode`; another scope's row is left. */
-  markFailed(scope: StoreScope, ref: JobRef, failure: JobFailure): Promise<void>;
+  markFailed(scope: StoreScope, ref: JobRef, failure: JobFailure): Promise<boolean>;
   /** Records that the row was handed to the queue again at `at`. */
   touch(scope: StoreScope, ref: JobRef, at: Date): Promise<void>;
 }

@@ -1,4 +1,4 @@
-import { CATALOG_ERROR_CODES, DomainError } from '@cod/shared';
+import { CATALOG_ERROR_CODES, DomainError, type NewOptions, type OptionInTheWay } from '@cod/shared';
 
 /** No product with that id in the active store; a foreign or malformed id answers the same (D2136). */
 export class ProductNotFoundError extends DomainError {
@@ -152,6 +152,37 @@ export class TaxonomyLimitError extends DomainError {
   }
 }
 
+export class SoldOutFromStockError extends DomainError {
+  readonly code = CATALOG_ERROR_CODES.SOLD_OUT_FROM_STOCK;
+  constructor() {
+    super('Stock decides whether this product is sold out');
+  }
+}
+
+export class OptionTakenError extends DomainError {
+  readonly code = CATALOG_ERROR_CODES.OPTION_TAKEN;
+  constructor() {
+    super('Two options cannot become the same one');
+  }
+}
+
+export class OptionHasStockError extends DomainError {
+  readonly code = CATALOG_ERROR_CODES.OPTION_HAS_STOCK;
+  constructor(
+    readonly inTheWay: readonly OptionInTheWay[] = [],
+    readonly newOptions?: NewOptions,
+  ) {
+    super('An option with stock is not removed');
+  }
+}
+
+export class ProductHasStockError extends DomainError {
+  readonly code = CATALOG_ERROR_CODES.PRODUCT_HAS_STOCK;
+  constructor(readonly inTheWay: readonly OptionInTheWay[] = []) {
+    super('A product with stock is not deleted');
+  }
+}
+
 /**
  * A second plugin tried to register a collection membership source (D2309): two sources would silently disagree. A
  * bootstrap wiring fault, never an API answer, so it carries no `CATALOG_ERROR_CODES` code.
@@ -184,4 +215,8 @@ export const CATALOG_ERROR_CLASSES = [
   NameTakenError,
   ConcurrentUpdateError,
   TaxonomyLimitError,
+  SoldOutFromStockError,
+  OptionHasStockError,
+  OptionTakenError,
+  ProductHasStockError,
 ] as const;

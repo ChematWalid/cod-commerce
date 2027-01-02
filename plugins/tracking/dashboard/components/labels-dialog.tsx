@@ -1,4 +1,5 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal } from '@cod/plugin-merchant-shell/shell-api';
 import { type LabelJobView, PARCEL_ACTION_ERROR_CODES, TRACKING_ROUTES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Button } from '@vendure/dashboard';
@@ -7,7 +8,6 @@ import { usePolledJob } from '../hooks/use-polled-job';
 import { codeMessageIdOf, errorMessageIdOf } from '../model/errors';
 import { routeOf } from '../queries';
 import { PollFailed } from './list-states';
-import { Modal } from './modal';
 
 interface LabelsDialogProps {
   readonly scope: StoreScope | null;
@@ -79,7 +79,11 @@ export function LabelsDialog({ scope, ids, onClose }: LabelsDialogProps): ReactN
       title={i18n._('tracking.labels-title')}
       description={i18n._('tracking.labels-body', { count: ids.length })}
       closeLabel={i18n._('tracking.close')}
-      submit={isOffered ? { label: i18n._('tracking.labels-make'), pending: job.working, onSubmit: make } : undefined}
+      submit={
+        isOffered
+          ? { label: i18n._('tracking.labels-make'), pending: job.working, background: true, onSubmit: make }
+          : undefined
+      }
       onClose={onClose}
     >
       <LabelsState job={job} />

@@ -55,8 +55,8 @@ const allUses = (workflow: Workflow, action: CompositeAction): string[] =>
     .map((step) => step.uses)
     .filter((uses): uses is string => uses !== undefined);
 
-/** The dashboard browser suite takes 12 to 13 minutes of test time (measured 2026-12-24), so it runs in five parts (#739). */
-const DASHBOARD_SHARDS = 5;
+/** The dashboard browser suite takes about 28 minutes of test time (measured 2027-01-02), so it runs in six parts (#739). */
+const DASHBOARD_SHARDS = 6;
 const EXPECTED_BROWSER_PARTS: readonly MatrixPart[] = [
   ...Array.from({ length: DASHBOARD_SHARDS }, (_, index) => ({
     part: `dashboard-${String(index + 1)}`,
@@ -103,6 +103,7 @@ const stepsRun = (job: Job): string[] =>
 
 describe('browser.yml', () => {
   const job = jobOf(browser, 'browser');
+  const build = jobOf(browser, 'build');
   const runs = stepsRun(job);
   const index = (needle: string): number => (job.steps ?? []).findIndex((step) => step.run?.includes(needle));
 
@@ -113,10 +114,10 @@ describe('browser.yml', () => {
     expect(read('.github/workflows/browser.yml')).not.toMatch(/pull_request/);
   });
 
-  it('has the browser job and the on-demand evidence job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
+  it('has the build job, the browser job and the on-demand evidence job, with mailpit, postgres and valkey service containers, the last two pinned like the integration job', () => {
     const integration = jobOf(ci, 'integration');
 
-    expect(Object.keys(browser.jobs)).toEqual(['browser', 'evidence']);
+    expect(Object.keys(browser.jobs)).toEqual(['build', 'browser', 'evidence']);
     expect(Object.keys(job.services ?? {}).sort()).toEqual(['mailpit', 'postgres', 'valkey']);
     expect(job.services?.['postgres']?.image).toBe(integration.services?.['postgres']?.image);
     expect(job.services?.['valkey']?.image).toBe(integration.services?.['valkey']?.image);
@@ -152,7 +153,7 @@ describe('browser.yml', () => {
   });
 
   it('signs the probe with the built adapter, so it covers the server signer (D2279)', () => {
-    expect(index('node scripts/check-presigned-put.mjs')).toBeGreaterThan(index('pnpm build'));
+    expect(index('node scripts/check-presigned-put.mjs')).toBeGreaterThan(index('tar -xf'));
     expect(read('scripts/check-presigned-put.mjs')).toContain(
       'plugins/catalog-import/dist/infrastructure/garage-object-storage.js',
     );
@@ -167,6 +168,7 @@ describe('browser.yml', () => {
   });
 
   it('stays inside the ADR 0001 time budget', () => {
+    expect(build['timeout-minutes']).toBeLessThanOrEqual(10);
     expect(job['timeout-minutes']).toBeLessThanOrEqual(10);
   });
 
@@ -199,13 +201,12 @@ describe('browser.yml', () => {
     expect(read('Dockerfile')).toContain('/out/server/tests');
   });
 
-  it('sets up, installs the browser, builds, migrates, starts the api and the storefront, waits, tests, in that order', () => {
+  it('sets up, installs the browser, unpacks the build, migrates, starts the api and the storefront, waits, tests, in that order', () => {
     const steps = job.steps ?? [];
     const order = [
       steps.findIndex((step) => step.uses === './.github/actions/setup'),
       index('playwright-core install chromium-headless-shell'),
-      index('pnpm build'),
-      index('build:dashboard'),
+      index('tar -xf'),
       index('apps/server/dist/main-migrate.js'),
       index('setsid'),
       index('wait_http 200 http://localhost:3100/readyz'),
@@ -262,7 +263,7 @@ describe('browser.yml', () => {
     expect(env['APP_ENV']).toBe('development');
     expect(env['NEXT_DEPLOYMENT_ID']).toBe('ci-${{ github.sha }}');
     expect(env['NEXT_DEPLOYMENT_ID']).toBe(
-      (job.steps ?? []).find((candidate) => candidate.run === 'pnpm build')?.env?.['NEXT_DEPLOYMENT_ID'],
+      (build.steps ?? []).find((candidate) => candidate.run === 'pnpm build')?.env?.['NEXT_DEPLOYMENT_ID'],
     );
   });
 

@@ -6,6 +6,7 @@ import {
   type CustomerBlockView,
   type CustomerUnblockView,
   DomainError,
+  PARCEL_IN_DOUBT_CODE,
   type TenantScope,
   UNSHIPPED_STATES,
 } from '@cod/shared';
@@ -27,7 +28,7 @@ import type { BlockCancels, CustomersSignals } from './ports/customers-signals.p
 /** What a block reads and writes through. */
 export interface CustomerBlockPorts {
   readonly customers: Pick<CustomerReadStore, 'findById'>;
-  readonly orders: Pick<BuyerOrdersPort, 'ordersOf'>;
+  readonly orders: Pick<BuyerOrdersPort, 'ordersOf' | 'madeForParcelsOf'>;
   readonly bans: Omit<BuyerBanPort, 'standingOf'>;
   readonly cancels: OrderCancellerPort;
   /** Re-reads the standing onto the customer row at once, as the ban event's delivery will (D4706). */
@@ -158,24 +159,29 @@ export class CustomerBlockService {
     const { scope, reach } = caller;
     const cancelStores = await this.ports.cancels.cancelStoresOf(scope);
     const states = UNSHIPPED_STATES;
-    const [inReach, all] = await Promise.all([
+    const [inReach, all, made] = await Promise.all([
       this.ports.orders.ordersOf(scope, cancelStores, phoneE164, { offset: 0, limit: this.ports.cancelCap, states }),
       this.ports.orders.ordersOf(scope, reach.businessStores, phoneE164, { offset: 0, limit: 1, states }),
+      this.ports.orders.madeForParcelsOf(scope, reach.businessStores, phoneE164, states),
     ]);
-    const cancels = { cancelled: 0, skipped: all.total - inReach.total, failed: 0 };
+    const named = made.filter(({ storeId }) => cancelStores.includes(storeId));
+    const skipped = all.total - inReach.total + made.length - named.length;
+    const cancels = { cancelled: 0, skipped, failed: 0, inDoubt: 0 };
     for (const order of inReach.items) {
       try {
         await this.ports.cancels.cancelForBlock(scope, order.id, request);
         cancels.cancelled += 1;
       } catch (error: unknown) {
         cancels.failed += 1;
+        if (error instanceof DomainError && error.code === PARCEL_IN_DOUBT_CODE) cancels.inDoubt += 1;
         this.ports.onCancelFailure(scope, order.id, error);
       }
     }
-    const outcome = { ...cancels, remaining: inReach.total - inReach.items.length };
+    const madeForParcels = named.map(({ orderNumber }) => orderNumber ?? '');
+    const outcome = { ...cancels, remaining: inReach.total - inReach.items.length, madeForParcels };
     this.ports.signals.blockCancelled(outcome);
     return outcome;
   }
 }
 
-const NO_CANCELS: BlockCancels = { cancelled: 0, skipped: 0, failed: 0, remaining: 0 };
+const NO_CANCELS: BlockCancels = { cancelled: 0, skipped: 0, failed: 0, inDoubt: 0, remaining: 0, madeForParcels: [] };

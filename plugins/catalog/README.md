@@ -41,7 +41,34 @@ reads live in `infrastructure/vendure-product-facts.query.ts`, a reviewed raw-da
 
 `ProductParcelFactsReader.of(scope, storeId, productIds)` answers `allowParcelOpening`, `nameInDelivery` and
 `weightGrams` per product for carriers. It finds the store's channel itself, so a job may call it from any context;
-another store's or business's product is left out.
+another store's or business's product is left out. A deleted product that had settings is answered, for its parcels;
+`hasLive(scope, storeId, productId)` says whether the store has the product today.
+
+`ProductNamesReader.of(scope, productIds)` answers the names of the business's own products, deleted ones too, for the
+profit views; another business's product is left out, so it also says whether a product is the business's.
+
+`StoreProductsReader.page(scope, { storeId, search, after, limit })` answers id, name and store of the products of a
+business's open stores, newest first, for finance's search; deleted products and archived stores are left out.
+
+### What a pack allows (P6.S7, D6711-D6713)
+
+`catalog_pack_option` holds one row per pack variant and position, by id; catalog-packs hands the rows over in
+`PackValues.options`, written with the price. `PackOptionsReader.of(ctx, scope, variantIds)` answers the positions of
+each asked pack variant with the variants to pick from now and their price. An empty list means the pack cannot be
+packed. `PacksHoldingReader.of(ctx, scope, productId)` names the packs holding a product and
+whether each is sold out; `isHeld` only says whether
+there is one. All need a context on the store's channel. `PacksHoldingReader.unitsNeededOf(ctx, scope,
+variantIds)` answers the most units any pack of the store needs of a variant, from any context.
+
+`CatalogProductNews.stockChanged(within, scope, changes)` takes what was left of variants before and after a stock
+change and sends `product.changed` once per product when the shop may show something else (D6715).
+
+A pack is sold out when a position cannot be filled from what is free of its products, or when the merchant switches it
+off (`infrastructure/sold-out.sql.ts`, D6714). It can still be ordered while every short product takes orders when out;
+a pack has no `allowOutOfStockOrders` of its own: it is null, and writing it is refused (D6747).
+
+`CatalogPackUpkeep` is for the platform's own upkeep of packs (the `migrate` role, the recompute consumer), never on a member's behalf: it also
+reaches the stores of a suspended business, which `CatalogProductCommands` refuses.
 
 ### Collection membership and visible reads (P2.S3, D2309-D2311, D2324)
 

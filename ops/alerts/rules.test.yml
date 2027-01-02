@@ -169,7 +169,7 @@ tests:
               summary: Visitor page views are dropped because Valkey is above half its maxmemory
               description: Analytics and live counts are incomplete. Find what holds Valkey's memory (spool, queues, cache) before it reaches 80 %.
 
-  - name: Order read model drift notifies after a nightly run that found some
+  - name: Order read model drift notifies at the first run that found some, since the count starts at 0 with the worker
     interval: 1h
     input_series:
       - series: 'order_read_model_drift_total{job="cod/cod-worker"}'
@@ -186,6 +186,64 @@ tests:
             exp_annotations:
               summary: The order read model drifted from Vendure's order states
               description: Some cod_order rows hold another status than their Vendure order. See docs/ops/runbook.md "Order operations".
+
+  - name: The nightly order check stalls after a missed run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="order-read-model-consistency"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: OrderCheckStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: OrderCheckStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The nightly order check has not succeeded for 26 hours
+              description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
+
+  - name: A nightly order check that never succeeded notifies once its first night is over
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="outbox-sweeper"}'
+        values: '30x1620'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: OrderCheckNeverRan
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: OrderCheckNeverRan
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: order-read-model-consistency
+            exp_annotations:
+              summary: The nightly order check has never succeeded
+              description: Read model drift and wrong units in packs go unseen. See docs/ops/runbook.md "Order operations".
+
+  - name: PackUnitsMismatch notifies while the last nightly check found an order, also after a restart
+    interval: 1h
+    input_series:
+      - series: 'order_pack_units_mismatch_orders{job="cod/cod-worker"}'
+        values: '0 0 0 2 2 _x10 0 0'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: PackUnitsMismatch
+        exp_alerts: []
+      - eval_time: 10h
+        alertname: PackUnitsMismatch
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Open orders hold other stock than the products of their packs
+              description: The wrong units may be held or sent. See docs/ops/runbook.md "Order operations".
+      - eval_time: 16h
+        alertname: PackUnitsMismatch
+        exp_alerts: []
 
   - name: Order edit refusals notify above 30 % with traffic, and a moved total does not count
     interval: 1m
@@ -269,7 +327,7 @@ tests:
               severity: notify
             exp_annotations:
               summary: A pre-confirm check threw instead of answering
-              description: Confirms are blocked while the check fails. Find the check id in the order_ops.pre_confirm.failed log line.
+              description: While the stock check fails, confirms go through and members read that the stock was not checked; any other check blocks them. Find the check id in the order_ops.pre_confirm.failed log line.
 
   - name: A spam hold-rate spike pages in the day once 30 % of busy traffic is held for 15 minutes
     interval: 1m
@@ -1088,27 +1146,50 @@ tests:
         alertname: DispatchFailureRatioHigh
         exp_alerts: []
 
-  - name: A parcel dispatching for more than 10 minutes notifies
+  - name: ParcelDispatchOverdue notifies for a parcel the carrier accepted, and stops once it shipped
     interval: 1m
     input_series:
-      - series: 'dispatch_oldest_dispatching_seconds{job="cod/cod-worker"}'
-        values: '0+60x20'
+      - series: 'parcels_dispatch_overdue{job="cod/cod-worker", accepted="true"}'
+        values: '0x15 1x20 0x20'
+      - series: 'parcels_dispatch_overdue{job="cod/cod-worker", accepted="false"}'
+        values: '0x57'
     alert_rule_test:
-      - eval_time: 9m
-        alertname: DispatchStuck
+      - eval_time: 17m
+        alertname: ParcelDispatchOverdue
         exp_alerts: []
-      # Five tries at a carrier that is down, each as long as it can be (D5712): 4 x 120 s and 5 x 30 s of calls.
-      - eval_time: 11m
-        alertname: DispatchStuck
-        exp_alerts: []
-      - eval_time: 13m
-        alertname: DispatchStuck
+      - eval_time: 19m
+        alertname: ParcelDispatchOverdue
         exp_alerts:
           - exp_labels:
               severity: notify
+              accepted: 'true'
             exp_annotations:
-              summary: A parcel has been dispatching for more than 10 minutes
-              description: The dispatch queue or a ship is not finishing. See docs/ops/runbook.md "Carriers and dispatch".
+              summary: A parcel has been dispatching for longer than it may
+              description: 'accepted="true": the delivery company has it, we are still recording it. Otherwise: nothing ends it. See docs/ops/runbook.md "Carriers and dispatch".'
+      - eval_time: 40m
+        alertname: ParcelDispatchOverdue
+        exp_alerts: []
+
+  - name: ParcelDispatchOverdue notifies for a parcel nothing ends, whichever worker saw it
+    interval: 1m
+    input_series:
+      - series: 'parcels_dispatch_overdue{job="cod/cod-worker", instance="a", accepted="false"}'
+        values: '0x60'
+      - series: 'parcels_dispatch_overdue{job="cod/cod-worker", instance="b", accepted="false"}'
+        values: '0x30 2x30'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ParcelDispatchOverdue
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: ParcelDispatchOverdue
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              accepted: 'false'
+            exp_annotations:
+              summary: A parcel has been dispatching for longer than it may
+              description: 'accepted="true": the delivery company has it, we are still recording it. Otherwise: nothing ends it. See docs/ops/runbook.md "Carriers and dispatch".'
 
   - name: Five unusable carrier answers within an hour notify, four stay quiet
     interval: 1m
@@ -1452,6 +1533,60 @@ tests:
         alertname: ReturnProcessingFailing
         exp_alerts: []
 
+  - name: AcceptanceFailing notifies over all actions and stays quiet at the start
+    interval: 1m
+    input_series:
+      - series: 'returns_acceptances_total{action="record", outcome="failed"}'
+        values: '0x10 2x50'
+      - series: 'returns_acceptances_total{action="correct", outcome="failed"}'
+        values: '0x10 2x50'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: AcceptanceFailing
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: AcceptanceFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Recording what buyers kept keeps failing
+              description: 'Cash and refused goods are not recorded. See docs/ops/runbook.md "Returns and exchanges".'
+
+  - name: AcceptanceFailing stays quiet at three failures
+    interval: 1m
+    input_series:
+      - series: 'returns_acceptances_total{action="record", outcome="failed"}'
+        values: '0x10 3x40'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: AcceptanceFailing
+        exp_alerts: []
+
+  - name: ReturnStockFailing notifies at the first failure, by move, and clears after an hour
+    interval: 1m
+    input_series:
+      - series: 'return_stock_failures_total{move="processed"}'
+        values: '0x100'
+      - series: 'return_stock_failures_total{move="reversed"}'
+        values: '0x10 1x90'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ReturnStockFailing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ReturnStockFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              move: reversed
+            exp_annotations:
+              summary: The stock of a return could not move
+              description: 'The return was rolled back and stays as it was. See docs/ops/runbook.md "Returns and exchanges".'
+      - eval_time: 90m
+        alertname: ReturnStockFailing
+        exp_alerts: []
+
   - name: ExchangeReturnConflict notifies on one conflict and clears after an hour
     interval: 1m
     input_series:
@@ -1622,6 +1757,119 @@ tests:
             exp_annotations:
               summary: "More than 20 % of an outbox consumer's attempts have failed for 10 minutes"
               description: 'A consumer is failing, before or after its attempts run out. See docs/ops/runbook.md "Platform alerts".'
+
+  - name: OutboxEventsFailing notifies at the first event a consumer gives up, one whose consumer is gone too, never at a retry
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="capi", result="failed"}'
+        values: '0x10 1x100'
+      - series: 'outbox_deliveries_total{consumer="unknown", result="failed"}'
+        values: '0x10 1x100'
+      - series: 'outbox_deliveries_total{consumer="returns-open", result="failed"}'
+        values: '0x110'
+      - series: 'outbox_deliveries_total{consumer="returns-open", result="retry"}'
+        values: '0+1x110'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: OutboxEventsFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: OutboxEventsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: capi
+            exp_annotations:
+              summary: 'An event was given up'
+              description: 'What its consumer does for that event did not happen. See docs/ops/runbook.md "Platform alerts".'
+          - exp_labels:
+              severity: notify
+              consumer: unknown
+            exp_annotations:
+              summary: 'An event was given up'
+              description: 'What its consumer does for that event did not happen. See docs/ops/runbook.md "Platform alerts".'
+      - eval_time: 90m
+        alertname: OutboxEventsFailing
+        exp_alerts: []
+
+  - name: An event of stock or of money that is given up notifies once, through its own alert
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="inventory-orders", result="failed"}'
+        values: '0x10 1x40'
+      - series: 'outbox_deliveries_total{consumer="finance-return-fee", result="failed"}'
+        values: '0x10 1x40'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: OutboxEventsFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: StockEventsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: inventory-orders
+            exp_annotations:
+              summary: 'Stock did not follow an order'
+              description: 'The shelf, the history or the buy price of an order is behind. See docs/ops/runbook.md "Stock".'
+      - eval_time: 20m
+        alertname: FinanceEventsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: finance-return-fee
+            exp_annotations:
+              summary: 'A money entry may be missing'
+              description: 'The wallets, what a carrier owes, a refund or a lost parcel is behind. See docs/ops/runbook.md "Finance".'
+
+  - name: OutboxConsumerFailingRatio leaves out the events whose consumer is gone, which only ever fail
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="unknown", result="failed"}'
+        values: '0+5x60'
+      - series: 'outbox_deliveries_total{consumer="unknown", result="ok"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: OutboxConsumerFailingRatio
+        exp_alerts: []
+
+  - name: JobsGivenUp notifies at the first job given up since the worker started
+    interval: 1m
+    input_series:
+      - series: 'job_reconciler_exhausted_total{queue="documents", source="parcel-labels"}'
+        values: '0 0 1x100'
+      - series: 'job_reconciler_exhausted_total{queue="dispatch", source="parcel-actions"}'
+        values: '0x102'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: JobsGivenUp
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: JobsGivenUp
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              queue: documents
+              source: parcel-labels
+            exp_annotations:
+              summary: 'Work whose worker was lost was given up'
+              description: 'It ended as failed and will not run again by itself. See docs/ops/runbook.md "Platform alerts".'
+      - eval_time: 90m
+        alertname: JobsGivenUp
+        exp_alerts: []
+
+  - name: JobsGivenUp leaves events and webhooks to the alerts of their own
+    interval: 1m
+    input_series:
+      - series: 'job_reconciler_exhausted_total{queue="capi", source="outbox-delivery"}'
+        values: '0x10 1x40'
+      - series: 'job_reconciler_exhausted_total{queue="inbound-webhooks", source="inbound-webhook"}'
+        values: '0x10 1x40'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: JobsGivenUp
+        exp_alerts: []
 
   - name: CheckoutClientFailures fires and stays quiet at the start
     interval: 1m
@@ -2124,6 +2372,68 @@ tests:
               summary: Checking an unconfirmed parcel failed
               description: 'A parcel may be moving at a carrier unnoticed. See docs/ops/runbook.md "Carriers and dispatch".'
 
+  - name: ParcelInDoubtLong notifies once a parcel is in doubt for more than a day
+    interval: 1m
+    input_series:
+      - series: 'parcel_in_doubt_oldest_seconds{job="cod/cod-worker"}'
+        values: '82800+60x120'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: ParcelInDoubtLong
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: ParcelInDoubtLong
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Nobody has known for more than a day whether a carrier has a parcel
+              description: 'Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".'
+
+  - name: ParcelInDoubtLong stops once the order is finished, though its parcel is still counted, and rings for a new one
+    interval: 1m
+    input_series:
+      - series: 'parcels_in_doubt{job="cod/cod-worker"}'
+        values: '1x240'
+      - series: 'parcel_in_doubt_oldest_seconds{job="cod/cod-worker"}'
+        values: '82800+60x90 0x29 82800+60x120'
+    alert_rule_test:
+      - eval_time: 100m
+        alertname: ParcelInDoubtLong
+        exp_alerts: []
+      - eval_time: 195m
+        alertname: ParcelInDoubtLong
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Nobody has known for more than a day whether a carrier has a parcel
+              description: 'Its units stay off the shelf and its order cannot change. See docs/ops/runbook.md "Carriers and dispatch".'
+
+  - name: ParcelNotAdopted notifies on the first one, and stops by itself
+    interval: 1m
+    input_series:
+      - series: 'parcel_takeovers_total{carrier_system="found", result="not_adopted"}'
+        values: '0x10 1x120'
+      - series: 'parcel_takeovers_total{carrier_system="quiet", result="not_adopted"}'
+        values: '0x130'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ParcelNotAdopted
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ParcelNotAdopted
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              carrier_system: found
+            exp_annotations:
+              summary: A carrier has a parcel that no order follows
+              description: 'Its goods, cash and return are in no figure until an order follows it. The order page says whether one click can make that order, or lets staff deal with the parcel by hand. See docs/ops/runbook.md "Carriers and dispatch".'
+      - eval_time: 100m
+        alertname: ParcelNotAdopted
+        exp_alerts: []
+
   - name: CarrierTasksStalled notifies when the price sync stops succeeding
     interval: 1m
     input_series:
@@ -2143,7 +2453,7 @@ tests:
               task: carrier-price-sync
             exp_annotations:
               summary: A carrier task has not succeeded on time
-              description: 'Carrier prices go stale, or unconfirmed parcels are not looked up. See docs/ops/runbook.md "Carriers and dispatch".'
+              description: 'Carrier prices go stale, or overdue parcels are not ended and unconfirmed ones not looked up. See docs/ops/runbook.md "Carriers and dispatch".'
 
   - name: CarrierAuthRefused notifies at three refused logins, two stay quiet
     interval: 1m
@@ -2183,6 +2493,302 @@ tests:
             exp_annotations:
               summary: Opening returns keeps failing
               description: 'Goods coming back are not recorded. See docs/ops/runbook.md "Returns and exchanges".'
+
+  - name: InventoryHoldMismatch notifies while the last nightly check found a product, also after a restart
+    interval: 1h
+    input_series:
+      - series: 'inventory_hold_mismatch_items{job="cod/cod-worker"}'
+        values: '0 0 0 2 2 _x10 0 0'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: InventoryHoldMismatch
+        exp_alerts: []
+      - eval_time: 10h
+        alertname: InventoryHoldMismatch
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Products hold other units than their open orders
+              description: The shop may sell too much or too little of them. See docs/ops/runbook.md "Stock counts differ".
+      - eval_time: 16h
+        alertname: InventoryHoldMismatch
+        exp_alerts: []
+
+  - name: The nightly hold check stalls after a missed run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="inventory-hold-check"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: InventoryHoldCheckStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: InventoryHoldCheckStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The nightly hold check has not succeeded for 26 hours
+              description: Held units that differ from the open orders go unseen. See docs/ops/runbook.md "Stock counts differ".
+      - eval_time: 25m
+        alertname: InventoryHoldCheckNeverRan
+        exp_alerts: []
+
+  - name: A nightly hold check that never succeeded notifies once its first night is over
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="outbox-sweeper"}'
+        values: '30x1620'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: InventoryHoldCheckNeverRan
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: InventoryHoldCheckNeverRan
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: inventory-hold-check
+            exp_annotations:
+              summary: The nightly hold check has never succeeded
+              description: Held units that differ from the open orders go unseen. See docs/ops/runbook.md "Stock counts differ".
+
+  - name: FinanceExpensesFailing notifies at the first cost that could not be booked, and ends a day later
+    interval: 1m
+    input_series:
+      - series: 'finance_expenses_booked_total{schedule="monthly", outcome="failed"}'
+        values: '0x10 1x1700'
+      - series: 'finance_expenses_booked_total{schedule="monthly", outcome="booked"}'
+        values: '0+5x1710'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: FinanceExpensesFailing
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: FinanceExpensesFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: Costs that fall due could not be booked
+              description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+      - eval_time: 27h
+        alertname: FinanceExpensesFailing
+        exp_alerts: []
+
+  - name: The daily booking of costs stalls after a missed run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="expenses-process-due"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: FinanceExpensesStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: FinanceExpensesStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The daily booking of costs has not succeeded for 26 hours
+              description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+
+  - name: A daily booking of costs that never succeeded notifies once its first morning is over
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="outbox-sweeper"}'
+        values: '30x1620'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: FinanceExpensesNeverRan
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: FinanceExpensesNeverRan
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: expenses-process-due
+            exp_annotations:
+              summary: The daily booking of costs has never succeeded
+              description: Rents and other costs that fall due are missing from wallets and profit. See docs/ops/runbook.md "Costs that fall due".
+
+  - name: ProfitReportSlow names a view that is often over 3 s, not a quick one or one slow answer
+    interval: 1m
+    input_series:
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="products", le="3"}'
+        values: '0+1x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="products", le="5"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="products", le="+Inf"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_count{job="cod/cod-api", view="products"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="report", le="2"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="report", le="3"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="report", le="+Inf"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_count{job="cod/cod-api", view="report"}'
+        values: '0+2x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="ads", le="3"}'
+        values: '0x120'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="ads", le="5"}'
+        values: '0x10 1x110'
+      - series: 'profit_report_duration_seconds_bucket{job="cod/cod-api", view="ads", le="+Inf"}'
+        values: '0x10 1x110'
+      - series: 'profit_report_duration_seconds_count{job="cod/cod-api", view="ads"}'
+        values: '0x10 1x110'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ProfitReportSlow
+        exp_alerts: []
+      - eval_time: 1h
+        alertname: ProfitReportSlow
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              view: products
+            exp_annotations:
+              summary: The products view of the profit report is often over its 3 s target
+              description: Merchants wait for their figures, and a busy database waits with them. See docs/ops/runbook.md "Profit report".
+
+  - name: StockEventsFailing notifies at the first delivery given up, never at a retry
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="inventory-orders", result="failed"}'
+        values: '0x10 1x100'
+      - series: 'outbox_deliveries_total{consumer="inventory-orders", result="retry"}'
+        values: '0+1x110'
+      - series: 'outbox_deliveries_total{consumer="returns-open", result="failed"}'
+        values: '0+1x110'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: StockEventsFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: StockEventsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: inventory-orders
+            exp_annotations:
+              summary: Stock did not follow an order
+              description: 'The shelf, the history or the buy price of an order is behind. See docs/ops/runbook.md "Stock".'
+      - eval_time: 90m
+        alertname: StockEventsFailing
+        exp_alerts: []
+
+  - name: FinanceEventsFailing notifies at the first delivery given up, never at a retry or a malformed event
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="finance-return-fee", result="failed"}'
+        values: '0x10 1x100'
+      - series: 'outbox_deliveries_total{consumer="finance-stock-purchase", result="retry"}'
+        values: '0+1x110'
+      - series: 'outbox_deliveries_total{consumer="finance-lost-parcel", result="parked"}'
+        values: '0+1x110'
+      - series: 'outbox_deliveries_total{consumer="returns-open", result="failed"}'
+        values: '0+1x110'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: FinanceEventsFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: FinanceEventsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: finance-return-fee
+            exp_annotations:
+              summary: A money entry may be missing
+              description: 'The wallets, what a carrier owes, a refund or a lost parcel is behind. See docs/ops/runbook.md "Finance".'
+      - eval_time: 90m
+        alertname: FinanceEventsFailing
+        exp_alerts: []
+
+  - name: FinanceEventsFailing notifies when the correction of a stock entry is given up
+    interval: 1m
+    input_series:
+      - series: 'outbox_deliveries_total{consumer="finance-stock-correction", result="failed"}'
+        values: '0x10 1x100'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: FinanceEventsFailing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: FinanceEventsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              consumer: finance-stock-correction
+            exp_annotations:
+              summary: A money entry may be missing
+              description: 'The wallets, what a carrier owes, a refund or a lost parcel is behind. See docs/ops/runbook.md "Finance".'
+
+  - name: ParcelOrderNotReopened notifies at the first order left behind by a correction
+    interval: 1m
+    input_series:
+      - series: 'parcel_orders_not_reopened_total'
+        values: '0x10 1x100'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ParcelOrderNotReopened
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: ParcelOrderNotReopened
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: An order did not follow its corrected parcel
+              description: 'The parcel is on its way again, its order still ended. See docs/ops/runbook.md "Tracking".'
+      - eval_time: 90m
+        alertname: ParcelOrderNotReopened
+        exp_alerts: []
+
+  - name: The nightly recording of parcel ends stalls after a missed run
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="parcel-end-backfill"}'
+        values: '90000+600x60'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ParcelEndBackfillStalled
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: ParcelEndBackfillStalled
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+            exp_annotations:
+              summary: The nightly recording of parcel ends has not succeeded for 26 hours
+              description: Parcels that ended under an older version may have no recorded end. See docs/ops/runbook.md "Tracking".
+      - eval_time: 25m
+        alertname: ParcelEndBackfillNeverRan
+        exp_alerts: []
+
+  - name: A recording of parcel ends that never succeeded notifies once its first night is over
+    interval: 1m
+    input_series:
+      - series: 'scheduler_task_last_success_age_seconds{job="cod/cod-worker", task="outbox-sweeper"}'
+        values: '30x1620'
+    alert_rule_test:
+      - eval_time: 25h
+        alertname: ParcelEndBackfillNeverRan
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: ParcelEndBackfillNeverRan
+        exp_alerts:
+          - exp_labels:
+              severity: notify
+              task: parcel-end-backfill
+            exp_annotations:
+              summary: The nightly recording of parcel ends has never succeeded
+              description: Parcels that ended under an older version may have no recorded end. See docs/ops/runbook.md "Tracking".
 
   - name: ParcelLabelsFailing notifies when a job runs out of tries
     interval: 1m

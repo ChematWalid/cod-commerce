@@ -4,8 +4,76 @@ msgstr ""
 "Language: en\n"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-at-carrier"
+msgstr "The carrier has the parcel"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-never-sent"
+msgstr "The parcel was never sent"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-by-hand-back"
+msgstr "The parcel was dealt with by hand: its goods came back"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-by-hand-gone"
+msgstr "The parcel was dealt with by hand: its goods did not come back"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-before-count"
+msgstr "{name}: already back at the last count"
+
+#. js-lingui-explicit-id
+msgid "order-ops.goods-back-after-count"
+msgstr "{name}: came back after the last count"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-followed-after-hand"
+msgstr "The delivery company has this parcel. This order was marked as shipped by hand, so it follows the parcel again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-found-parcel-order"
+msgstr "A parcel of this order got its own order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-made-for-found-parcel"
+msgstr "Made for a parcel found at the delivery company"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-street-left-out"
+msgstr "The street is left empty: the first order moved to another commune after this parcel was sent"
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-title"
+msgstr "Found parcel"
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-made-for"
+msgstr "This order was made for a parcel of order {number} that was found at the delivery company. The buyer did not order twice."
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-own-order"
+msgstr "The delivery company had a parcel this order could no longer follow. It has its own order: {number}."
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-open"
+msgstr "Open order {number}"
+
+#. js-lingui-explicit-id
 msgid "order-ops.page-title"
 msgstr "Status customization"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-in-doubt"
+msgstr "The delivery company did not confirm whether it has this order's parcel. First answer on the order page: was the parcel sent or not?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-forbidden"
+msgstr "The delivery company did not confirm whether it has this order's parcel. Someone who may answer for parcels has to say whether it was sent, then the order can be cancelled."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-answer-outdated"
+msgstr "More is known about this order's parcel by now. Reload the page, look at the parcel, then decide."
 
 #. js-lingui-explicit-id
 msgid "order-ops.statuses-title"
@@ -396,6 +464,10 @@ msgid "order-ops.changed-discount"
 msgstr "Discount"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-contents"
+msgstr "What is in a pack"
+
+#. js-lingui-explicit-id
 msgid "order-ops.changed-items"
 msgstr "Products"
 
@@ -694,6 +766,10 @@ msgstr "Dispatch"
 #. js-lingui-explicit-id
 msgid "order-ops.detail-edit"
 msgstr "Edit order"
+
+#. js-lingui-explicit-id
+msgid "order-ops.detail-edit-contact-note"
+msgstr "Edit contact and note"
 
 #. js-lingui-explicit-id
 msgid "order-ops.detail-error-amount"
@@ -1092,6 +1168,10 @@ msgid "order-ops.status-returned"
 msgstr "Returned"
 
 #. js-lingui-explicit-id
+msgid "order-ops.status-returned-lost"
+msgstr "Returned, lost"
+
+#. js-lingui-explicit-id
 msgid "order-ops.status-scheduled"
 msgstr "Scheduled"
 
@@ -1312,6 +1392,10 @@ msgid "order-ops.form-total-changed-title"
 msgstr "The total changed"
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-no-price-today"
+msgstr "Can't compare with today's prices: a product in this order is no longer sold."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-total-changed-body"
 msgstr "Nothing was placed. Check the new total, then confirm again."
 
@@ -1337,7 +1421,7 @@ msgstr "Calculating the total…"
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-unavailable"
-msgstr "Remove the products that are not available today to continue."
+msgstr "Change or remove the products that are not available today to continue."
 
 #. js-lingui-explicit-id
 msgid "order-ops.form-block-delivery"
@@ -1400,6 +1484,10 @@ msgid "order-ops.form-edit-blocked-closed"
 msgstr "The order is closed. Only its note can still change, from the order page."
 
 #. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-shipped"
+msgstr "The parcel is already with the carrier, so its products can no longer change, and your role does not allow changing the buyer's details."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-edit-blocked-denied"
 msgstr "You do not have permission to edit this order."
 
@@ -1408,8 +1496,24 @@ msgid "order-ops.form-edit-blocked-masked"
 msgstr "The phone number of this order is hidden, so it cannot be edited here."
 
 #. js-lingui-explicit-id
+msgid "order-ops.edit-permission-required"
+msgstr "Your role does not allow all of these changes: an order's products and its other details each need their own permission."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-items-only"
+msgstr "You can change the products of this order. Its buyer and delivery are shown for reading only."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-details-only"
+msgstr "You can change the buyer and delivery of this order. Its products are shown for reading only."
+
+#. js-lingui-explicit-id
 msgid "order-ops.form-edit-reach-contact"
 msgstr "The parcel is already with the carrier. You can change the name, phone, address and note; products and delivery are locked."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-parcel-in-doubt"
+msgstr "Nobody knows yet whether this order's parcel was sent. You can change the name, phone, address and note; products and delivery are locked until someone answers on the order page."
 
 #. js-lingui-explicit-id
 msgid "order-ops.order-total-changed"
@@ -1428,6 +1532,10 @@ msgid "order-ops.exchange-restore-refused"
 msgstr "A cancelled exchange cannot be restored. Make a new exchange from the first order."
 
 #. js-lingui-explicit-id
+msgid "order-ops.found-parcel-restore-refused"
+msgstr "The buyer did not order this a second time, so it cannot be restored. If they want it now, make a new order."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-merge-restore-refused"
 msgstr "This order was merged into another one, so it cannot be restored."
 
@@ -1438,6 +1546,18 @@ msgstr "These two orders together are too large to merge into one. Edit one of t
 #. js-lingui-explicit-id
 msgid "order-ops.order-out-of-stock"
 msgstr "A product is unavailable or short of stock. Remove it or lower its quantity."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-refused"
+msgstr "A pack in this order can't be ordered as it is: its products were not chosen, have changed or are unavailable. Choose its products again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.too-many-units"
+msgstr "An order can hold at most 5000 units, the products inside packs included. Lower the quantities."
+
+#. js-lingui-explicit-id
+msgid "order-ops.too-many-products"
+msgstr "The packs in this order hold too many different products (at most 200). Split it into two orders."
 
 #. js-lingui-explicit-id
 msgid "order-ops.delivery-unavailable"
@@ -1464,8 +1584,12 @@ msgid "order-ops.idempotency-claim-unfinished"
 msgstr "The order is still being placed. Wait a moment, then check the orders list before trying again."
 
 #. js-lingui-explicit-id
+msgid "order-ops.edit-delivery-unpriced"
+msgstr "The store no longer delivers to this place, so this change leaves the delivery without a price. Type a delivery price, choose another place, or keep the order as it was."
+
+#. js-lingui-explicit-id
 msgid "order-ops.edit-variant-unavailable"
-msgstr "A product of this order is no longer available. Remove it to continue."
+msgstr "A product of this order is no longer sold. Go back to the number that was ordered, or remove it."
 
 #. js-lingui-explicit-id
 msgid "order-ops.upsell-title"
@@ -1936,6 +2060,10 @@ msgid "order-ops.cancel-order-keep"
 msgstr "Keep order"
 
 #. js-lingui-explicit-id
+msgid "order-ops.cancel-never-sent-hint"
+msgstr "{count, plural, one {The parcel is saved as never sent.} other {The parcels are saved as never sent.}} The products go back into stock."
+
+#. js-lingui-explicit-id
 msgid "order-ops.cancel-order-confirm"
 msgstr "Cancel order"
 
@@ -2094,6 +2222,10 @@ msgstr "This order could not be changed. Try again."
 #. js-lingui-explicit-id
 msgid "order-ops.export-too-many-rows"
 msgstr "Too many orders to export at once. Narrow the filters and try again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.list-stock-refused"
+msgstr "You cannot see which orders are short on stock. Remove that filter to see the orders."
 
 #. js-lingui-explicit-id
 msgid "order-ops.list-store-refused"
@@ -2336,6 +2468,10 @@ msgid "order-ops.tracking-delivery-failed"
 msgstr "Delivery failed"
 
 #. js-lingui-explicit-id
+msgid "order-ops.tracking-lost"
+msgstr "Lost"
+
+#. js-lingui-explicit-id
 msgid "order-ops.tracking-returning"
 msgstr "Returning"
 
@@ -2360,16 +2496,32 @@ msgid "order-ops.event-return-processed"
 msgstr "Return processed"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-return-reversed"
+msgstr "Processed return undone: the goods never came back"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-return-void"
 msgstr "Return cancelled"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-paid-first"
+msgstr "Return: the unit that arrived is the one the buyer paid for"
+
+#. js-lingui-explicit-id
+msgid "order-ops.event-return-refused-first"
+msgstr "Return: the unit that arrived is the one refused at delivery"
 
 #. js-lingui-explicit-id
 msgid "order-ops.event-exchange"
 msgstr "Exchange"
 
 #. js-lingui-explicit-id
+msgid "order-ops.event-acceptance"
+msgstr "What the buyer kept or paid was recorded or changed"
+
+#. js-lingui-explicit-id
 msgid "order-ops.event-exchange-conflict"
-msgstr "Exchange delivered, but its return could not be reopened. Check the goods and the cash."
+msgstr "The exchange and the return of the first order no longer fit. Check the goods and the cash."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-amounts-changed"
@@ -2393,11 +2545,11 @@ msgstr "To collect"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-collected"
-msgstr "Collected on delivery"
+msgstr "Collected"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-conflict"
-msgstr "This exchange was delivered, but its return could not be reopened. The first order's goods may already be counted in another return or exchange. Check which goods came back and what was collected."
+msgstr "This exchange and the return of the first order no longer fit: another return may already count its goods, or a parcel did not end as recorded. Check which goods came back and what was collected."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-credit"
@@ -2422,6 +2574,10 @@ msgstr "To give back to the buyer"
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-owed-pending"
 msgstr "To give back once it is delivered"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-see-refunds"
+msgstr "See refunds to give back"
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-page-title"
@@ -2481,7 +2637,7 @@ msgstr "Close"
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-note"
-msgstr "This records the goods only. Money given back is not tracked yet."
+msgstr "This records the goods. Once the return is processed, the refund shows in Finance, under To give back."
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-nothing-left"
@@ -2504,6 +2660,14 @@ msgid "order-ops.pick-max"
 msgstr "Up to {max}"
 
 #. js-lingui-explicit-id
+msgid "order-ops.pick-from-pack"
+msgstr "From the pack {pack}: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-name-in-pack"
+msgstr "{name}, from the pack {pack}: {contents}"
+
+#. js-lingui-explicit-id
 msgid "order-ops.returns-invalid-input"
 msgstr "Some of the details are not valid. Reload the page and try again."
 
@@ -2522,6 +2686,10 @@ msgstr "This order already has a return in progress. Finish it first."
 #. js-lingui-explicit-id
 msgid "order-ops.returns-units-exceeded"
 msgstr "Choose units that can still come back."
+
+#. js-lingui-explicit-id
+msgid "order-ops.returns-pack-product-required"
+msgstr "Choose which products of the pack come back, not the pack as a whole."
 
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-not-delivered"
@@ -2550,3 +2718,531 @@ msgstr "The carrier never confirmed the parcel of an earlier exchange of this or
 #. js-lingui-explicit-id
 msgid "order-ops.exchange-reason-nothing-left"
 msgstr "No unit of this order is left to exchange. Make a new order instead."
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-title"
+msgstr "When a delivery company is wrong"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcels-description"
+msgstr "How a parcel ended comes from the delivery company. Your team may correct it once the company has been silent about that parcel for long enough."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days"
+msgstr "Days without news before your team may correct"
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-hint"
+msgstr "From {min} to {max} days. Leave it empty for {usual} days."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-wrong"
+msgstr "Enter a whole number of days within the limits, or leave it empty."
+
+#. js-lingui-explicit-id
+msgid "order-ops.silence-days-save"
+msgstr "Save"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-stock"
+msgstr "Stock"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-short"
+msgstr "Short on stock"
+
+#. js-lingui-explicit-id
+msgid "order-ops.filter-parcel"
+msgstr "Parcel"
+
+#. js-lingui-explicit-id
+msgid "order-ops.parcel-filter-in-doubt"
+msgstr "Parcel in doubt"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-checking"
+msgstr "Checking the stock…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.stock-check-failed"
+msgstr "We couldn't check the stock."
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough"
+msgstr "In stock"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-enough-count"
+msgstr "In stock · {count} available"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short"
+msgstr "Not enough stock"
+
+#. js-lingui-explicit-id
+msgid "order-ops.line-stock-short-count"
+msgstr "Not enough stock · {count} left after other orders"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-title"
+msgstr "Check before you confirm"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-confirm-anyway"
+msgstr "Confirm anyway"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short"
+msgstr "Open orders need more of these products than you have in stock:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-short-then"
+msgstr "If you confirm, the orders you send first get the stock. The others wait until you add more."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-sells-on-then"
+msgstr "You can still confirm and send this order. The stock then goes below zero."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short"
+msgstr "{count, plural, one {# of these orders is short on stock:} other {# of these orders are short on stock:}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-short-then"
+msgstr "You can still confirm them. The orders you send first get the stock."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-stock-failed"
+msgstr "We couldn't check the stock. You can still confirm these orders."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-stock-not-checked"
+msgstr "We couldn't check the stock of this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.warn-not-confirmed"
+msgstr "Order {order} is not confirmed yet: there may not be enough stock. Open it to decide."
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-short"
+msgstr "Confirmed, but short on stock:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.bulk-confirmed-unchecked"
+msgstr "Confirmed, but we couldn't check their stock:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-title"
+msgstr "Products of the pack {pack}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-dialog-hint"
+msgstr "Choose what goes in one pack."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-units"
+msgstr "{units} × {product}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-chosen"
+msgstr "{chosen} of {total} chosen"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-more"
+msgstr "One more: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-one-fewer"
+msgstr "One fewer: {choice}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-sold-out"
+msgstr "Sold out"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-still-to-choose"
+msgstr "Still to choose: {products}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-use-choice"
+msgstr "Use this choice"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-unavailable"
+msgstr "This pack can't be ordered now: one of its products is no longer available."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose"
+msgstr "Choose products"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choose-named"
+msgstr "Choose the products of {name}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-sold-out"
+msgstr "Sold out. It can't be ordered right now."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-few-left"
+msgstr "There aren't enough left for this quantity. Choose fewer."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-choice-needed"
+msgstr "Choose the products of this pack."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-changed"
+msgstr "This pack has changed. Choose its products again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-units"
+msgstr "One order can hold at most {max} units, the products inside packs included. Choose fewer."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-too-many-products"
+msgstr "The packs of one order can hold at most {max} different products. Split them into two orders."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-pack"
+msgstr "Choose the products of the marked packs to continue."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-block-too-large"
+msgstr "The order is too large. Change the marked product to continue."
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-edit-blocked-payment"
+msgstr "This order's payment is settled, so the order can no longer be edited."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share"
+msgstr "Share of the price: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-from-packs"
+msgstr "From the pack {pack}, in each: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-pack-name"
+msgstr "{name}: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-share-of-all"
+msgstr "Share of the price of all {packs} packs: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.pack-all-chosen"
+msgstr "{total} of {total} chosen. Use − and + to change."
+
+#. js-lingui-explicit-id
+msgid "order-ops.pick-name-in-packs"
+msgstr "{name}, from the pack {pack}, in each: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.form-line-packs-name"
+msgstr "{name}, per pack: {contents}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.chip-partly-accepted"
+msgstr "Partly accepted"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-on-return"
+msgstr "The buyer paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.exchange-void-paid"
+msgstr "This exchange did not happen. Nothing to give back; the buyer keeps the first order's goods."
+
+#. js-lingui-explicit-id
+msgid "order-ops.item-refused"
+msgstr "{count} refused by the buyer"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-record-acceptance"
+msgstr "What the buyer kept or paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.action-correct-acceptance"
+msgstr "Correct what the buyer kept or paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-title"
+msgstr "What the buyer kept or paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-body"
+msgstr "Record it here once the parcel has ended."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-kept-title"
+msgstr "What did the buyer keep?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-kept-body"
+msgstr "Lower the number of each product the buyer refused."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-paid-title"
+msgstr "Did the buyer pay anything?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-paid-body"
+msgstr "The parcel came back. Enter what the buyer still paid, for example the delivery."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-ordered"
+msgstr "{count} ordered"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash"
+msgstr "Cash the courier collected, delivery included"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-paid"
+msgstr "Cash the buyer paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash-hint"
+msgstr "For what they kept, with delivery: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-shipping-hint"
+msgstr "Delivery on this order: {amount}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash-differs"
+msgstr "This is not the amount for what they kept. Save it if it is what the courier really collected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-owed"
+msgstr "To give back"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-amounts-waiting"
+msgstr "Working out the amounts…"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-amounts-failed"
+msgstr "The amounts could not be worked out."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-reason"
+msgstr "Why are you changing this?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-outcome-goods"
+msgstr "{count, plural, one {# unit was refused.} other {# units were refused.}}"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-outcome-cash"
+msgstr "The order will show {amount} collected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undo"
+msgstr "The buyer took everything"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undo-title"
+msgstr "Did the buyer take everything?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undo-body"
+msgstr "The order will count as fully accepted and paid in full. No refused product is expected back."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-unpaid"
+msgstr "The buyer paid nothing"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-unpaid-title"
+msgstr "Did the buyer pay nothing?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-unpaid-body"
+msgstr "The order will show that the whole parcel came back and nothing was collected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-back"
+msgstr "Go back"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-saved"
+msgstr "Saved."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-undone"
+msgstr "Corrected."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-load-failed"
+msgstr "This could not be loaded."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-not-allowed"
+msgstr "You don't have permission to do this. Ask the business owner."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-refused"
+msgstr "Lower the number of at least one product."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-undo"
+msgstr "No product is refused. If the buyer kept and paid for everything, use “The buyer took everything”."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-nothing"
+msgstr "If the buyer kept nothing, mark the parcel as returned instead."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-cash"
+msgstr "Enter the cash the courier collected, in whole dinars, without separators or spaces."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-paid"
+msgstr "Enter what the buyer paid."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-unpaid"
+msgstr "Enter what the buyer paid. If they paid nothing, use “The buyer paid nothing”."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-amounts"
+msgstr "The amounts must be ready before you can save."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-wait-reason"
+msgstr "Say why you are changing this."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-everything"
+msgstr "If the buyer kept everything, the cash is the order's total."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-units"
+msgstr "The products of this order changed. Check the numbers and save again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-cash-refused"
+msgstr "Enter the cash the courier collected, up to the order's total."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-changed"
+msgstr "Someone changed this order in the meantime. The form is up to date again: check it, then save."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-not-delivered"
+msgstr "This order was not delivered yet, so nothing can be recorded."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-parcel-travelling"
+msgstr "A parcel of this order may still arrive. Wait until the delivery company says how it ended."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-in-progress"
+msgstr "A return already covers products of this order. If it is still open, cancel it in Returns first; you can open it again afterwards. If it was processed, what the buyer kept can't change while that return stands."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-exchanged"
+msgstr "This order was exchanged, so what the buyer kept can't change any more."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-collected"
+msgstr "This order is in a carrier collection. Undo that collection in Finance, record this, then collect again."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-not-now"
+msgstr "This can't be changed on this order now. Ask the business owner."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-title"
+msgstr "Partly accepted"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-partly"
+msgstr "The buyer kept only a part of this order."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-paid-title"
+msgstr "Paid on a returned parcel"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-paid"
+msgstr "The parcel came back, but the buyer paid something."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid-title"
+msgstr "Came back, nothing paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-card-unpaid"
+msgstr "The whole parcel came back and the buyer paid nothing."
+
+#. js-lingui-explicit-id
+msgid "order-ops.acceptance-correct"
+msgstr "Correct"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-question"
+msgstr "Did the buyer pay for everything?"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-hint"
+msgstr "If the courier brought back products the buyer refused, say what they kept first."
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-yes"
+msgstr "Yes, everything was paid"
+
+#. js-lingui-explicit-id
+msgid "order-ops.paid-in-full-no"
+msgstr "No, they kept only a part"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-returns"
+msgstr "Returns of these goods were already processed. Saving undoes them:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-returns-refused"
+msgstr "Returns of these goods were already processed. Ask the business owner, or someone who can undo processed returns, to do this:"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-returns-save"
+msgstr "Undo the returns and save"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-return"
+msgstr "Processed return: {restock} back on the shelf, {damaged} damaged, {missing} missing"
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-off-shelf"
+msgstr "{name}: {count, plural, one {# unit comes} other {# units come}} off the shelf."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-back-on-shelf"
+msgstr "{name}: {count, plural, one {# unit goes} other {# units go}} back on the shelf."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-off-damaged"
+msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer counted as damaged."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-no-longer-missing"
+msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer counted as missing."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-no-longer-written-off"
+msgstr "{name}: {count, plural, one {# unit is} other {# units are}} no longer written off."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-shelf-stays"
+msgstr "{name}: the shelf was counted since, so its number stays."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-damaged-stays"
+msgstr "{name}: the damaged units were counted since, so their number stays."
+
+#. js-lingui-explicit-id
+msgid "order-ops.undo-no-stock"
+msgstr "The stock does not change."

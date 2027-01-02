@@ -152,8 +152,16 @@ msgid "returns.kind-exchange"
 msgstr "Exchange"
 
 #. js-lingui-explicit-id
+msgid "returns.kind-refused"
+msgstr "Refused at delivery"
+
+#. js-lingui-explicit-id
 msgid "returns.item-unnamed"
 msgstr "Product without a name"
+
+#. js-lingui-explicit-id
+msgid "returns.from-pack"
+msgstr "{quantity} from the pack {pack}"
 
 #. js-lingui-explicit-id
 msgid "returns.no-parcel"
@@ -209,15 +217,23 @@ msgstr "This parcel was not delivered. Check what is inside, then process it."
 
 #. js-lingui-explicit-id
 msgid "returns.hint-after-delivery"
-msgstr "The buyer is sending these back after delivery. Processing records no refund."
+msgstr "The buyer is sending these back after delivery. Processing works out the refund. You pay it in Finance, under To give back."
+
+#. js-lingui-explicit-id
+msgid "returns.see-refunds"
+msgstr "See refunds to give back"
 
 #. js-lingui-explicit-id
 msgid "returns.hint-exchange"
 msgstr "These are the old goods of an exchange. Check them, then process them."
 
 #. js-lingui-explicit-id
+msgid "returns.hint-refused"
+msgstr "The buyer refused these when the parcel was delivered and didn't pay for them. Check them, then process them. No refund is due."
+
+#. js-lingui-explicit-id
 msgid "returns.hint-processed"
-msgstr "This return is processed. It can't be changed."
+msgstr "This return is processed. What arrived can't be changed."
 
 #. js-lingui-explicit-id
 msgid "returns.expected"
@@ -254,6 +270,30 @@ msgstr "Back to stock {restock} · Damaged {damaged}"
 #. js-lingui-explicit-id
 msgid "returns.split-missing"
 msgstr "Didn't arrive {missing}"
+
+#. js-lingui-explicit-id
+msgid "returns.short"
+msgstr "Counted as refused at delivery, no refund: {refused}. Paid for and still awaited: {paid}. The refund for what the buyer paid follows when the missing unit is found."
+
+#. js-lingui-explicit-id
+msgid "returns.paid-first"
+msgstr "Your team said that a paid unit arrived first. {paidArrived, plural, one {# paid unit arrived: the buyer is owed a refund for it.} other {# paid units arrived: the buyer is owed a refund for them.}}{refusedArrived, plural, =0 {} one { # unit refused at delivery arrived too, with no refund.} other { # units refused at delivery arrived too, with no refund.}}{paidAwaited, plural, =0 {} one { # paid unit is still awaited.} other { # paid units are still awaited.}}{refusedAwaited, plural, one { # refused unit is still awaited.} other { # refused units are still awaited.}}"
+
+#. js-lingui-explicit-id
+msgid "returns.choose-paid"
+msgstr "The one that arrived is the paid one"
+
+#. js-lingui-explicit-id
+msgid "returns.choose-refused"
+msgstr "Count it as the refused one"
+
+#. js-lingui-explicit-id
+msgid "returns.choice-saved"
+msgstr "Saved."
+
+#. js-lingui-explicit-id
+msgid "returns.code-nothing-to-choose"
+msgstr "There is nothing to choose for this product any more."
 
 #. js-lingui-explicit-id
 msgid "returns.notes"
@@ -350,6 +390,10 @@ msgstr "This order already has a return in progress. Finish it first."
 #. js-lingui-explicit-id
 msgid "returns.code-units-exceeded"
 msgstr "Choose only units that can still come back."
+
+#. js-lingui-explicit-id
+msgid "returns.code-pack-product-required"
+msgstr "Choose which products of the pack come back, not the pack as a whole."
 
 #. js-lingui-explicit-id
 msgid "returns.code-not-cancellable"
@@ -474,3 +518,31 @@ msgstr "Search by product name"
 #. js-lingui-explicit-id
 msgid "returns.all-missing"
 msgstr "All units are already counted as not arrived."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-forbidden"
+msgstr "You may not choose a stock location in this store."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-not-found"
+msgstr "This stock location is not in the order's store. Choose another one."
+
+#. js-lingui-explicit-id
+msgid "returns.code-location-closed"
+msgstr "This stock location is closed. Choose another one."
+
+#. js-lingui-explicit-id
+msgid "returns.location"
+msgstr "Put good items at"
+
+#. js-lingui-explicit-id
+msgid "returns.location-origin"
+msgstr "Where the parcel left from"
+
+#. js-lingui-explicit-id
+msgid "returns.location-hint"
+msgstr "If that location is closed, they go to the default one. Damaged items have no location."
+
+#. js-lingui-explicit-id
+msgid "returns.locations-failed"
+msgstr "The stock locations could not be loaded. Good items go back where the parcel left from."

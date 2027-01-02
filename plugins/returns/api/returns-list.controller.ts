@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { type ReturnRow, RETURN_ROUTES as R, type ReturnsPage, type ReturnViewCount } from '@cod/shared';
 import { Controller, Get, Param, Query, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
@@ -13,7 +13,6 @@ import { listQueryOf, scanCodeOf } from './returns-query';
  * order's store and, without `orders.view-all`, the order to be assigned to the caller (D5305).
  */
 @Controller()
-@RequireJson()
 @UseFilters(ReturnsRestErrorFilter)
 export class ReturnsListController {
   constructor(private readonly returns: ReturnsListService<RequestContext>) {}

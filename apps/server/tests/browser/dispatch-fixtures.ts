@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PackedUnits } from '@cod/shared';
 import type { Page } from 'playwright-core';
 import { carriersApi } from './carriers-fixtures';
 
@@ -18,9 +19,15 @@ async function query<T>(page: Page, path: string, text: string): Promise<T> {
   return answer.data;
 }
 
+export type OrderedItems = readonly { variantId: string; quantity: number; contents?: readonly PackedUnits[] }[];
+
 export interface PlacedOrder {
   readonly id: string;
   readonly orderNumber: string;
+}
+
+export interface PricedOrder extends PlacedOrder {
+  readonly total: number;
 }
 
 /** The active store's id and one variant it sells. */
@@ -28,16 +35,16 @@ export async function storeAndVariant(page: Page, adminApi: string): Promise<{ s
   const data = await query<{
     switchableStores: { stores: { id: string; channelId: string }[] };
     activeChannel: { id: string };
-    catalogProducts: { items: { status: string; variants: { id: string; isHidden: boolean }[] }[] };
+    catalogProducts: { items: { status: string; type: string; variants: { id: string; isHidden: boolean }[] }[] };
   }>(
     page,
     adminApi,
     `{ activeChannel { id } switchableStores { stores { id channelId } }
-       catalogProducts(options: { take: 20 }) { items { status variants { id isHidden } } } }`,
+       catalogProducts(options: { take: 20 }) { items { status type variants { id isHidden } } } }`,
   );
   const store = data.switchableStores.stores.find(({ channelId }) => channelId === data.activeChannel.id);
   const variant = data.catalogProducts.items
-    .filter(({ status }) => status.toLowerCase() === 'active')
+    .filter(({ status, type }) => status.toLowerCase() === 'active' && type !== 'pack')
     .flatMap(({ variants }) => variants)
     .find(({ isHidden }) => !isHidden);
   if (store === undefined || variant === undefined) throw new Error('The demo store has no product to order');
@@ -51,13 +58,13 @@ export async function placeOrder(
   input: {
     storeId: string;
     variantId: string;
-    items?: readonly { variantId: string; quantity: number }[];
+    items?: OrderedItems | undefined;
     name: string;
     /** The buyer's own number; without it every placed order shares one. */
     phone?: string;
     confirm: boolean;
   },
-): Promise<PlacedOrder> {
+): Promise<PricedOrder> {
   const { storeId, variantId, name, phone = BUYER.phone, confirm } = input;
   const body = {
     storeId,
@@ -83,5 +90,5 @@ export async function placeOrder(
     [`${origin}/orders`, JSON.stringify({ ...body, expectedTotal: total }), randomUUID()] as const,
   );
   if (confirm) await carriersApi(page, `${origin}/orders/confirm/${placed.id}`, 'POST', {});
-  return placed;
+  return { ...placed, total };
 }

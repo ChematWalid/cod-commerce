@@ -19,6 +19,17 @@ describe('deleting an account whose parcels are on the road', () => {
     expect(world.accounts.size).toBe(0);
   });
 
+  it('is refused while nobody knows whether the carrier has one, even for a courier moved by hand', async () => {
+    // Arrange
+    const world = accountsWorld({ manualStatus: true });
+    const id = await world.service.connect(SCOPE, CONNECT, 'en');
+    world.state.inDoubt = 1;
+
+    // Act and assert
+    await expect(world.service.delete(SCOPE, id)).rejects.toMatchObject({ code: C.HAS_PARCELS_IN_DOUBT, parcels: 1 });
+    expect(world.accounts.size).toBe(1);
+  });
+
   it('is allowed for a courier whose parcels staff move by hand, since they still can afterwards', async () => {
     // Arrange
     const world = accountsWorld({ manualStatus: true });

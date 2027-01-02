@@ -5,6 +5,7 @@ import {
   isSnowflake,
   ORDER_CARRIER_ERROR_CODES as C,
   type OrderParcelView,
+  type ReroutedUnits,
   type TenantScope,
 } from '@cod/shared';
 import { batchResultOf } from '../domain/batch-result';
@@ -13,9 +14,11 @@ import { orderDisagrees, parcelCheckOf } from '../domain/order-agreement';
 import { shownParcelOf, type ParcelRecord } from '../domain/parcel';
 import type { DispatchOrders } from '../domain/ports/dispatch-orders.port';
 import type { OrderParcels } from '../domain/ports/dispatch-job.port';
+import type { DispatchOrigins, LocationSight } from '../domain/ports/dispatch-origins.port';
 import type { DispatchAccounts, DispatchBatches } from '../domain/ports/dispatch-request.port';
 import type { DispatchCaller, DispatchReach } from '../domain/ports/order-carrier.port';
 import { reachesOrder } from '../domain/reach';
+import type { ParcelDoubtViews } from './parcel-doubt-views';
 
 /** What {@link DispatchViewsService} reads. */
 export interface DispatchViewsPorts<Ctx> {
@@ -24,7 +27,10 @@ export interface DispatchViewsPorts<Ctx> {
   readonly parcels: Pick<OrderParcels, 'ofOrders' | 'byIds'>;
   readonly batches: Pick<DispatchBatches, 'find'>;
   readonly accounts: Pick<DispatchAccounts, 'list' | 'named'>;
+  readonly doubts: Pick<ParcelDoubtViews, 'of'>;
   readonly requesterOf: (ctx: Ctx) => Promise<string | null>;
+  readonly origins: Pick<DispatchOrigins, 'openAt' | 'reroutedOf'>;
+  readonly sightOf: (ctx: Ctx) => Promise<LocationSight>;
 }
 
 /** What members read of dispatches: a batch they made, an order's parcel, the accounts to choose from. */
@@ -39,18 +45,21 @@ export class DispatchViewsService<Ctx> {
   }
 
   /** The orders of `ids` the caller reaches, as the dispatch dialog shows them: no phone and no address. */
-  orders(ctx: Ctx, ids: readonly string[]): Promise<readonly DispatchOrderView[]> {
+  async orders(ctx: Ctx, ids: readonly string[]): Promise<readonly DispatchOrderView[]> {
+    const sight = await this.ports.sightOf(ctx);
     return this.ports.reach.run(ctx, async (caller) => {
       const found = await this.ports.orders.findForDispatch(caller.scope, caller.storeIds, ids);
-      return found
-        .filter((order) => reachesOrder(caller, order))
-        .map(({ id, orderNumber, recipient, items, carrierAccountId }) => ({
-          id,
-          orderNumber,
-          customerName: recipient.name,
-          items: items.map(({ label, quantity }) => ({ label, quantity })),
-          carrierAccountId,
-        }));
+      const reached = found.filter((order) => reachesOrder(caller, order));
+      const seenStoreIds = [...new Set(reached.map(({ storeId }) => storeId))].filter((id) => sight.locations.has(id));
+      const origins = await this.ports.origins.openAt(caller.scope, seenStoreIds);
+      return reached.map(({ id, storeId, orderNumber, recipient, items, carrierAccountId }) => ({
+        id,
+        orderNumber,
+        customerName: recipient.name,
+        items: items.map(({ label, quantity }) => ({ label, quantity })),
+        carrierAccountId,
+        origins: origins.get(storeId) ?? [],
+      }));
     });
   }
 
@@ -83,32 +92,41 @@ export class DispatchViewsService<Ctx> {
    *
    * @throws {OrderCarrierRefusalError} `order-not-found` for an order out of the caller's reach.
    */
-  parcel(ctx: Ctx, codOrderId: string): Promise<OrderParcelView> {
+  async parcel(ctx: Ctx, codOrderId: string): Promise<OrderParcelView> {
+    const sight = await this.ports.sightOf(ctx);
     return this.ports.reach.run(ctx, async (caller) => {
       if (!(await this.reachedOf(caller, [codOrderId])).has(codOrderId)) {
         throw new OrderCarrierRefusalError(C.ORDER_NOT_FOUND);
       }
-      const shown = shownParcelOf(await this.ports.parcels.ofOrders(caller.scope, [codOrderId]));
-      if (shown === undefined) return { parcel: null };
+      const ofOrder = await this.ports.parcels.ofOrders(caller.scope, [codOrderId]);
+      const shown = shownParcelOf(ofOrder);
+      if (shown === undefined) return { parcel: null, doubts: [] };
+      const doubts = await this.ports.doubts.of(caller.scope, ofOrder);
       const [order] = await this.ports.orders.findForDispatch(caller.scope, caller.storeIds, [codOrderId]);
-      return { parcel: await this.viewOf(caller.scope, shown, order?.status) };
+      const rerouted = sight.locations.has(shown.storeId) ? await this.reroutedOf(caller.scope, shown) : null;
+      return { parcel: { ...(await this.viewOf(caller.scope, shown, order?.status)), rerouted }, doubts };
     });
+  }
+
+  private async reroutedOf(scope: TenantScope, { storeId, fulfilmentId }: ParcelRecord): Promise<ReroutedUnits | null> {
+    return fulfilmentId === null ? null : this.ports.origins.reroutedOf(scope, { storeId, fulfilmentId });
   }
 
   private async viewOf(
     scope: TenantScope,
     parcel: ParcelRecord,
     orderStatus: string | undefined,
-  ): Promise<NonNullable<OrderParcelView['parcel']>> {
+  ): Promise<Omit<NonNullable<OrderParcelView['parcel']>, 'rerouted'>> {
     const { id, state, reason, carrierAccountId, trackingNumber, trackingStatus, openingAllowed } = parcel;
     const agent = await this.ports.accounts.named(scope, carrierAccountId);
     return {
       id,
       state,
       reason,
+      hasOwnOrder: parcel.ownOrderId !== null,
       agent: agent ?? { id: carrierAccountId, name: '', system: '' },
       trackingNumber,
-      trackingStatus,
+      trackingStatus: state === 'failed' ? null : trackingStatus,
       openingAllowed,
       createdAt: parcel.createdAt.toISOString(),
       dispatchedAt: parcel.dispatchedAt?.toISOString() ?? null,

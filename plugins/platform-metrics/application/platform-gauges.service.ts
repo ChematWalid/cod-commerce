@@ -42,6 +42,9 @@ export class PlatformGaugesService {
       this.guarded('webhook backlog', async () => [
         reading(METRIC_NAMES.inboundWebhookBacklog, await this.sources.webhooks.backlog()),
       ]),
+      this.guarded('short locations', async () => [
+        reading(METRIC_NAMES.inventoryLocationsShort, await this.sources.locations.countShort()),
+      ]),
       this.guarded('webhook kill switch', async () => [
         reading(METRIC_NAMES.webhooksKillSwitch, (await this.sources.webhooks.isEnabled()) ? 0 : 1),
       ]),
@@ -75,9 +78,16 @@ export class PlatformGaugesService {
   private async dispatchReadings(): Promise<GaugeReading[]> {
     const { dispatch } = this.sources;
     const ageOf = (at: Date | null): number => (at === null ? 0 : ageSeconds(this.sources.now(), at.getTime()));
+    const inDoubt = await dispatch.parcelsInDoubt();
+    const overdue = await dispatch.parcelsOverdue();
     return [
       reading(METRIC_NAMES.dispatchOldestAge, ageOf(await dispatch.oldestDispatchingAt())),
       reading(METRIC_NAMES.parcelActionOldestAge, ageOf(await dispatch.oldestOpenActionAt())),
+      reading(METRIC_NAMES.parcelsInDoubt, inDoubt.count),
+      reading(METRIC_NAMES.parcelInDoubtOldestAge, ageOf(inDoubt.oldestAt)),
+      reading(METRIC_NAMES.parcelsNotAdopted, await dispatch.parcelsNotAdopted()),
+      reading(METRIC_NAMES.parcelsOverdue, overdue.accepted, { accepted: 'true' }),
+      reading(METRIC_NAMES.parcelsOverdue, overdue.notAccepted, { accepted: 'false' }),
     ];
   }
 

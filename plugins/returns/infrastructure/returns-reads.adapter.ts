@@ -19,17 +19,27 @@ import {
   tenantOf,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import { RETURN_ERROR_CODES as C, type ReturnRow, type ReturnRowItem, type TenantScope } from '@cod/shared';
+import {
+  type PackOfUnits,
+  RETURN_ERROR_CODES as C,
+  type ReturnResultLine,
+  type ReturnRow,
+  type ReturnRowItem,
+  type TenantScope,
+  goodsPlaceOf,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { AdministratorService, type RequestContext } from '@vendure/core';
 import { In } from 'typeorm';
+import { paidFirstOf, shortOf, withFound } from '../domain/arrived';
 import { ReturnRefusalError } from '../domain/errors';
 import type { ReturnKey, ReturnsReads, ReturnsSearch, ReturnsWindow } from '../domain/ports/returns-reads.port';
-import { goodsPlaceOf, isCancellable } from '../domain/return-state';
+import { isCancellable } from '../domain/return-state';
 import { codesOf } from '../domain/scanned-code';
 import { ReturnRecordItemEntity } from './return-record-item.entity';
 import { ReturnRecordLineEntity } from './return-record-line.entity';
 import { ReturnRecordEntity } from './return-record.entity';
+import { RegisteredReturnedStock } from './returned-stock.registry';
 import {
   keysSelect,
   matchingSelect,
@@ -57,16 +67,42 @@ const keyOf = (raw: ReturnKeyRaw): ReturnKey => ({
   cursor: encodeCodOrderCursor({ at: raw.cursorAt, id: raw.id }),
 });
 
-/** The expected units per variant, a paid line's and a gift line's added up, named as the order's lines are. */
+function namedIn(order: CodOrderForDispatch, { itemId, componentId, variantId }: ReturnRecordItemEntity) {
+  const line = order.items.find(({ id }) => id === itemId);
+  if (line === undefined || componentId === null) return { label: line?.label ?? null, pack: null };
+  const label = line.components.find((packed) => packed.variantId === variantId)?.label ?? null;
+  return { label, pack: { variantId: line.variantId, label: line.label } };
+}
+
+function withUnitsOf(
+  packs: ReturnRowItem['packs'],
+  pack: PackOfUnits | null,
+  quantity: number,
+): ReturnRowItem['packs'] {
+  if (pack === null) return packs;
+  const isSame = ({ variantId }: PackOfUnits): boolean => variantId === pack.variantId;
+  if (!packs.some(isSame)) return [...packs, { ...pack, quantity }];
+  return packs.map((known) => (isSame(known) ? { ...known, quantity: known.quantity + quantity } : known));
+}
+
 function itemsOf(items: readonly ReturnRecordItemEntity[], order: CodOrderForDispatch): ReturnRowItem[] {
   const byVariant = new Map<string, ReturnRowItem>();
-  for (const { productId, variantId, quantity } of items) {
-    const label = order.items.find((line) => line.variantId === variantId)?.label ?? null;
-    const sum = (byVariant.get(variantId)?.quantity ?? 0) + quantity;
-    byVariant.set(variantId, { productId, variantId, label, quantity: sum });
+  for (const item of items) {
+    const { productId, variantId, quantity } = item;
+    const { label, pack } = namedIn(order, item);
+    const known = byVariant.get(variantId);
+    byVariant.set(variantId, {
+      ...{ productId, variantId, label },
+      packs: withUnitsOf(known?.packs ?? [], pack, quantity),
+      quantity: (known?.quantity ?? 0) + quantity,
+    });
   }
   return [...byVariant.values()];
 }
+
+type FoundUnits = ReadonlyMap<string, number>;
+
+const NONE_FOUND: FoundUnits = new Map();
 
 /** What a page reads beside its keys, each once. */
 interface Details {
@@ -74,22 +110,30 @@ interface Details {
   readonly lines: readonly ReturnRecordLineEntity[];
   readonly orders: readonly CodOrderForDispatch[];
   readonly carriers: ReadonlyMap<string, ReturnRow['carrier']>;
+  readonly found: ReadonlyMap<string, FoundUnits>;
 }
 
-function rowOf(key: ReturnKey, { items, lines, orders, carriers }: Details): ReturnRow {
+function resultLineOf(
+  { productId, variantId, restockQty, damagedQty, missingQty, isPaidFirst }: ReturnRecordLineEntity,
+  expected: readonly ReturnRecordItemEntity[],
+  found: FoundUnits,
+): ReturnResultLine {
+  const line = { productId, variantId, restockQty, damagedQty, missingQty };
+  const counted = withFound({ ...line, isPaidFirst }, found);
+  const short = shortOf(expected, counted);
+  const paidFirst = paidFirstOf(expected, counted);
+  return { ...line, ...(short && { short }), ...(paidFirst && { paidFirst }) };
+}
+
+function rowOf(key: ReturnKey, { items, lines, orders, carriers, found }: Details): ReturnRow {
   const { id, codOrderId, storeId, kind, openedAt, processedAt, trackingNumber, cancellable } = key;
   const order = orders.find(({ id }) => id === key.codOrderId);
   if (order === undefined) throw new Error(`Return ${key.id} has no order`);
   const { name, phoneE164, wilayaCode } = order.recipient;
+  const expected = items.filter(({ returnId }) => returnId === key.id);
   const result = lines
     .filter(({ returnId }) => returnId === key.id)
-    .map(({ productId, variantId, restockQty, damagedQty, missingQty }) => ({
-      productId,
-      variantId,
-      restockQty,
-      damagedQty,
-      missingQty,
-    }));
+    .map((line) => resultLineOf(line, expected, found.get(key.id) ?? NONE_FOUND));
   return {
     ...{ id, codOrderId, storeId, kind, openedAt, processedAt, trackingNumber, cancellable },
     carrier: carriers.get(key.carrierAccountId ?? '') ?? null,
@@ -97,10 +141,7 @@ function rowOf(key: ReturnKey, { items, lines, orders, carriers }: Details): Ret
     customerName: name,
     phoneE164,
     wilayaCode,
-    items: itemsOf(
-      items.filter(({ returnId }) => returnId === key.id),
-      order,
-    ),
+    items: itemsOf(expected, order),
     result: key.processedAt === null ? null : result,
   };
 }
@@ -123,6 +164,7 @@ export class ReturnsReadsAdapter implements ReturnsReads<RequestContext> {
     private readonly details: CodOrderDispatchReader,
     private readonly orders: CodOrderReturnsReader,
     private readonly shipments: CarrierShipments,
+    private readonly stock: RegisteredReturnedStock,
   ) {
     this.records = repositories.for(ReturnRecordEntity);
     this.items = repositories.for(ReturnRecordItemEntity);
@@ -153,9 +195,10 @@ export class ReturnsReadsAdapter implements ReturnsReads<RequestContext> {
     if (keys.length === 0) return [];
     const scope = scopeOf(ctx);
     const where = { returnId: In(keys.map(({ id }) => id)) };
+    const items = await this.items.find(scope, { where, order: { id: 'ASC' } });
+    const lines = await this.lines.find(scope, { where, order: { id: 'ASC' } });
     const details: Details = {
-      items: await this.items.find(scope, { where, order: { id: 'ASC' } }),
-      lines: await this.lines.find(scope, { where, order: { id: 'ASC' } }),
+      ...{ items, lines, found: await this.foundOf(scope, keys, { items, lines }) },
       orders: await this.details.findForDispatch(
         scope,
         [...new Set(keys.map(({ storeId }) => storeId))],
@@ -184,6 +227,23 @@ export class ReturnsReadsAdapter implements ReturnsReads<RequestContext> {
     for (const id of new Set(keys.flatMap(({ carrierAccountId }) => carrierAccountId ?? []))) {
       const carrier = await this.shipments.of(scope, id);
       if (carrier !== null) found.set(id, { name: carrier.name, system: carrier.system });
+    }
+    return found;
+  }
+
+  private async foundOf(
+    scope: TenantScope,
+    keys: readonly ReturnKey[],
+    { items, lines }: Pick<Details, 'items' | 'lines'>,
+  ): Promise<Details['found']> {
+    const found = new Map<string, FoundUnits>();
+    for (const { id: returnId, storeId } of keys) {
+      const own = lines.filter((line) => line.returnId === returnId);
+      const isMissing = own.some(({ missingQty }) => missingQty > 0);
+      const isRefused = items.some((item) => item.returnId === returnId && item.refusedQuantity > 0);
+      if (isMissing && isRefused) {
+        found.set(returnId, await this.stock.foundOf(scope, { returnId, storeId, lines: own }));
+      }
     }
     return found;
   }

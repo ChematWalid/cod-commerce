@@ -45,9 +45,9 @@ export class FakeJobs implements JobScanPort, JobRepositoryPort {
     );
   }
 
-  markFailed(scope: StoreScope, ref: JobRef, failure: JobFailure): Promise<void> {
+  markFailed(scope: StoreScope, ref: JobRef, failure: JobFailure): Promise<boolean> {
     this.failed.push({ scope, ref, failure });
-    return Promise.resolve();
+    return Promise.resolve(true);
   }
 
   touch(scope: StoreScope, ref: JobRef, at: Date): Promise<void> {

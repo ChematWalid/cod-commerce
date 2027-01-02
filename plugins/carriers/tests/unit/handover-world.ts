@@ -32,6 +32,7 @@ const PARCEL = {
   reference: 'r1',
   attempts: 0,
   callStartedAt: null,
+  stateAt: NOW,
   carrierAccountId: '9',
 };
 export const LOGIN = { config: { baseUrl: 'https://api.invalid' }, credentialsVersion: 1 };
@@ -50,6 +51,7 @@ export const secondsAgo = (seconds: number): Date => new Date(NOW.getTime() - se
 interface Given {
   readonly kind?: DispatchFake;
   readonly capabilities?: Partial<CarrierCapabilities>;
+  readonly isNoneProof?: boolean;
   readonly signal?: AbortSignal;
   readonly failure?: CarrierCallFailure;
   readonly row?: Partial<ParcelRecord>;
@@ -68,7 +70,9 @@ interface Given {
 
 /** A handover whose guarded call runs its work on `signal`, or fails with `failure`. */
 export function handoverOf(given: Given = {}) {
-  const adapter = new DispatchingCarrier(given.kind ?? 'neither', given.capabilities);
+  const isNoneProof = given.kind === 'finds' && given.isNoneProof !== false;
+  const proof = isNoneProof ? ({ notFoundIsProof: 'every-parcel' } as const) : {};
+  const adapter = new DispatchingCarrier(given.kind ?? 'neither', { ...proof, ...given.capabilities });
   const row = { ...PARCEL, ...given.row } as ParcelRecord;
   const steps: string[] = [];
   const lost: unknown[] = [];

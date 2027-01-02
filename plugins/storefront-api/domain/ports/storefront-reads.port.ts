@@ -1,4 +1,4 @@
-import type { StorefrontCollection, StorefrontProduct } from '@cod/shared';
+import type { StorefrontCollection, StorefrontPack, StorefrontProduct } from '@cod/shared';
 import type { OperationContext } from './operation-context';
 
 /**
@@ -8,6 +8,8 @@ import type { OperationContext } from './operation-context';
 export interface StorefrontReadsPort {
   /** The product page of `slug` (catalog `productPage` visibility), or `undefined`. */
   productBySlug(ctx: OperationContext, slug: string): Promise<StorefrontProduct | undefined>;
+
+  packOfVariant(ctx: OperationContext, variantId: string): Promise<StorefrontPack | undefined>;
 
   /** The store's visible collections by position, at most `take`. */
   collections(ctx: OperationContext, take: number): Promise<readonly StorefrontCollection[]>;

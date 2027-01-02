@@ -5,6 +5,7 @@ import { type ReactNode, useId } from 'react';
 import { Money } from '../../order-detail/components/atoms';
 import {
   ORDER_FORM_ERROR_TEST_ID,
+  ORDER_FORM_NO_PRICE_TODAY_TEST_ID,
   ORDER_FORM_REASON_TEST_ID,
   ORDER_FORM_SUBMIT_TEST_ID,
   ORDER_FORM_TOTAL_CHANGED_TEST_ID,
@@ -13,7 +14,7 @@ import {
 import type { FormBinding } from '../hooks/use-order-form';
 import type { OrderSubmit } from '../hooks/use-order-submit';
 import type { PricingView } from '../model/pricing';
-import { TOTAL_CHANGED_MESSAGE_ID } from '../model/refusal';
+import { noticeIdsOf } from '../model/refusal';
 
 const EMPTY_VALUE = '—';
 
@@ -121,26 +122,35 @@ interface SummaryCardProps {
   readonly extra?: ReactNode;
 }
 
+function NoPriceToday(): ReactNode {
+  const { i18n } = useLingui();
+  return (
+    <p
+      role="status"
+      data-testid={ORDER_FORM_NO_PRICE_TODAY_TEST_ID}
+      className="text-muted-foreground text-sm text-pretty"
+    >
+      {i18n._('order-ops.form-no-price-today')}
+    </p>
+  );
+}
+
 /** What the server said about the delivery, the total and the last attempt, each announced as it appears. */
 function Notices({ pricing, submit }: Pick<SummaryCardProps, 'pricing' | 'submit'>): ReactNode {
   const { i18n } = useLingui();
-  const refusalId = submit.refusalId === TOTAL_CHANGED_MESSAGE_ID ? null : submit.refusalId;
-  const alerts = [
-    pricing.deliveryPriced || pricing.errorId !== null
-      ? null
-      : { id: 'order-ops.form-delivery-unavailable', testId: undefined },
-    pricing.errorId === null ? null : { id: pricing.errorId, testId: undefined },
-    refusalId === null ? null : { id: refusalId, testId: ORDER_FORM_ERROR_TEST_ID },
-  ];
+  const { pricing: pricingId, refusal } = noticeIdsOf(pricing, submit.refusalId);
   return (
     <>
       {submit.changedFrom !== null && <TotalChanged from={submit.changedFrom} to={pricing.total} />}
-      {alerts.map((alert) =>
-        alert === null ? null : (
-          <p key={alert.id} role="alert" data-testid={alert.testId} className="text-destructive text-sm">
-            {i18n._(alert.id)}
-          </p>
-        ),
+      {pricingId !== null && (
+        <p role="alert" className="text-destructive text-sm">
+          {i18n._(pricingId)}
+        </p>
+      )}
+      {refusal !== null && (
+        <p role="alert" data-testid={ORDER_FORM_ERROR_TEST_ID} className="text-destructive text-sm">
+          {i18n._(refusal)}
+        </p>
       )}
     </>
   );
@@ -154,6 +164,7 @@ export function SummaryCard(props: SummaryCardProps): ReactNode {
   return (
     <div className="grid gap-4">
       <Totals pricing={pricing} totalLabelId={props.totalLabelId} />
+      {!pricing.hasPriceToday && <NoPriceToday />}
       {props.extra}
       {props.mayTypeShipping && <ShippingField binding={props.binding} />}
       <Notices pricing={pricing} submit={submit} />

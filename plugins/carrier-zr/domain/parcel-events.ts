@@ -1,4 +1,4 @@
-import { CARRIER_LIMITS, carrierIdSchema, type ParcelStatusEvent, type TrackingStatus } from '@cod/shared';
+import { CARRIER_LIMITS, carrierIdSchema, type ParcelStatusEvent, type CarrierTrackingStatus } from '@cod/shared';
 import { z } from 'zod';
 import { situationStatusOf, trackingStatusOf } from './statuses';
 
@@ -62,7 +62,11 @@ function stateEventOf(parcel: ParcelSnapshot, heardAt: HeardAt): ParcelStatusEve
 }
 
 /** What a situation says of the parcel; null when the parcel has moved to another state since. */
-function situationStatusAt(parcel: ParcelSnapshot, situation: string, occurredAt: string): TrackingStatus | null {
+function situationStatusAt(
+  parcel: ParcelSnapshot,
+  situation: string,
+  occurredAt: string,
+): CarrierTrackingStatus | null {
   const stateAt = instantOf(parcel.lastStateUpdateAt);
   if (stateAt !== null && occurredAt < stateAt) return null;
   return situationStatusOf(situation, trackingStatusOf(parcel.state.name, parcel.isReturn === true));

@@ -1,21 +1,31 @@
 import { RequestTenantScope, type TenantRepository, TenantRepositoryFactory, tenantQuery } from '@cod/plugin-tenancy';
-import { cashToCollectOf, orderExchangeOf, SPAM_DUPLICATE_WINDOW_HOURS, toBusinessId } from '@cod/shared';
+import {
+  cashToCollectOf,
+  orderExchangeOf,
+  SPAM_DUPLICATE_WINDOW_HOURS,
+  takesAcceptance,
+  toBusinessId,
+} from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Brackets, type SelectQueryBuilder, type WhereExpressionBuilder } from 'typeorm';
+import { payoutStateOf } from '../domain/awaiting-payout';
 import type {
   CodOrderListEntry,
   CodOrderListItem,
   CodOrderListQuery,
   CodOrderListScope,
 } from '../domain/cod-order-list';
+import { partlyAcceptedMarkOf } from '../domain/order-outcome';
 import type { CodOrderListPort } from '../domain/ports/cod-order-list.port';
 import type { OperationContext } from '../domain/ports/operation-context.port';
 import { CodOrderEntity } from './cod-order.entity';
 import { DUPLICATE_SQL, DUPLICATE_WINDOW_PARAMETER, LIST_ALIAS, listFilterWhere } from './cod-order-list.filters';
+import { OrdersInDoubtRegistry } from './orders-in-doubt.registry';
 import { toRequestContext } from './request-context';
 
 const ALIAS = LIST_ALIAS;
 const COUNTED_ALIAS = 'counted';
+const DOUBT_BUSINESS_PARAMETER = 'doubtBusinessId';
 /** The raw column carrying a row's `createdAt` to the microsecond, as the cursor needs it. */
 const CURSOR_AT_COLUMN = 'cursor_at';
 /** What the list is ordered by: the tracking page by dispatch, every other by creation. */
@@ -48,10 +58,12 @@ const trackingOf = (row: CodOrderEntity): CodOrderListItem['tracking'] => ({
   trackingStatusSince: row.trackingStatusSince,
   dispatchedAt: row.dispatchedAt,
   lateSince: row.lateSince,
-  payoutState: row.payoutState,
+  payoutState: payoutStateOf(row),
   hasCourierNotes: row.hasCourierNotes,
   labelStatusId: row.labelStatusId,
   deliveredAt: row.deliveredAt,
+  acceptanceId: row.acceptanceId,
+  takesAcceptance: takesAcceptance(row),
 });
 
 const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => ({
@@ -62,6 +74,7 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
   status: row.status,
   isSpam: row.isSpam,
   isDuplicate,
+  isLost: row.lostAt !== null,
   riskLevel: row.riskLevel,
   riskReasons: row.riskReasons ?? [],
   assigneeId: row.assigneeId,
@@ -74,6 +87,7 @@ const itemOf = (row: CodOrderEntity, isDuplicate: boolean): CodOrderListItem => 
   itemCount: row.itemCount,
   total: row.total,
   collect: cashToCollectOf(row),
+  ...partlyAcceptedMarkOf(row),
   exchangeState: orderExchangeOf(row)?.money?.state ?? null,
   discountTotal: row.discountTotal,
   hasDiscount: row.hasDiscount,
@@ -132,14 +146,17 @@ function narrowed(
 export class CodOrderListRepository implements CodOrderListPort {
   private readonly orders: TenantRepository<CodOrderEntity>;
 
-  constructor(repositories: TenantRepositoryFactory) {
+  constructor(
+    repositories: TenantRepositoryFactory,
+    private readonly inDoubt: OrdersInDoubtRegistry,
+  ) {
     this.orders = repositories.for(CodOrderEntity);
   }
 
   async list(ctx: OperationContext, query: CodOrderListQuery): Promise<readonly CodOrderListEntry[]> {
     const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(query.businessId));
     const direction = query.before === undefined ? 'DESC' : 'ASC';
-    const select = narrowed(tenantQuery(scope, this.orders, ALIAS), query)
+    const select = this.narrowed(tenantQuery(scope, this.orders, ALIAS), query)
       .addSelect(cursorAtSql(sortOf(query)), CURSOR_AT_COLUMN)
       .addSelect(DUPLICATE_SQL, DUPLICATE_COLUMN)
       .setParameter(DUPLICATE_WINDOW_PARAMETER, SPAM_DUPLICATE_WINDOW_HOURS)
@@ -162,12 +179,23 @@ export class CodOrderListRepository implements CodOrderListPort {
   /** The matching ids, read no further than the cap, counted in an outer select (the counts reader's bounded count). */
   async countUpTo(ctx: OperationContext, query: CodOrderListQuery): Promise<number> {
     const scope = new RequestTenantScope(toRequestContext(ctx), toBusinessId(query.businessId));
-    const ids = narrowed(tenantQuery(scope, this.orders, ALIAS), { ...query, after: undefined, before: undefined })
+    const ids = this.narrowed(tenantQuery(scope, this.orders, ALIAS), { ...query, after: undefined, before: undefined })
       .select(`${ALIAS}.id`)
       .setParameter(DUPLICATE_WINDOW_PARAMETER, SPAM_DUPLICATE_WINDOW_HOURS)
       .limit(query.limit);
     return tenantQuery(scope, this.orders, COUNTED_ALIAS)
       .andWhere(`${COUNTED_ALIAS}.id IN (${ids.getQuery()})`, ids.getParameters())
       .getCount();
+  }
+
+  private narrowed(
+    select: SelectQueryBuilder<CodOrderEntity>,
+    query: CodOrderListQuery,
+  ): SelectQueryBuilder<CodOrderEntity> {
+    if (query.filter?.hasParcelInDoubt === true) {
+      const ids = this.inDoubt.idsSql(`CAST(:${DOUBT_BUSINESS_PARAMETER} AS bigint)`);
+      select.andWhere(`${ALIAS}.id IN (${ids})`, { [DOUBT_BUSINESS_PARAMETER]: query.businessId });
+    }
+    return narrowed(select, query);
   }
 }

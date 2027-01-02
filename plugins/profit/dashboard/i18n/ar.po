@@ -1,0 +1,652 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "profit.title"
+msgstr "تقرير الأرباح"
+
+#. js-lingui-explicit-id
+msgid "profit.days"
+msgstr "أيام التقرير"
+
+#. js-lingui-explicit-id
+msgid "profit.days-today"
+msgstr "اليوم"
+
+#. js-lingui-explicit-id
+msgid "profit.days-last-7"
+msgstr "آخر 7 أيام"
+
+#. js-lingui-explicit-id
+msgid "profit.days-this-month"
+msgstr "هذا الشهر"
+
+#. js-lingui-explicit-id
+msgid "profit.days-last-month"
+msgstr "الشهر الماضي"
+
+#. js-lingui-explicit-id
+msgid "profit.days-custom"
+msgstr "اختر الأيام"
+
+#. js-lingui-explicit-id
+msgid "profit.days-invalid"
+msgstr "اختر أول يوم وآخر يوم، على ألا تتجاوز المدة 366 يومًا."
+
+#. js-lingui-explicit-id
+msgid "profit.from"
+msgstr "من"
+
+#. js-lingui-explicit-id
+msgid "profit.to"
+msgstr "إلى"
+
+#. js-lingui-explicit-id
+msgid "profit.store"
+msgstr "المتجر"
+
+#. js-lingui-explicit-id
+msgid "profit.store-archived"
+msgstr "{name} (مؤرشف)"
+
+#. js-lingui-explicit-id
+msgid "profit.every-store"
+msgstr "كل المتاجر"
+
+#. js-lingui-explicit-id
+msgid "profit.store-not-found"
+msgstr "لم يعد هذا المتجر ضمن متاجرك. اختر متجرًا آخر."
+
+#. js-lingui-explicit-id
+msgid "profit.net"
+msgstr "صافي الربح"
+
+#. js-lingui-explicit-id
+msgid "profit.net-at-most"
+msgstr "صافي الربح، على الأكثر"
+
+#. js-lingui-explicit-id
+msgid "profit.exactly"
+msgstr "{amount}"
+
+#. js-lingui-explicit-id
+msgid "profit.at-most"
+msgstr "{amount} على الأكثر"
+
+#. js-lingui-explicit-id
+msgid "profit.loss-of"
+msgstr "خسارة {amount}"
+
+#. js-lingui-explicit-id
+msgid "profit.loss-at-least"
+msgstr "خسارة لا تقل عن {amount}"
+
+#. js-lingui-explicit-id
+msgid "profit.really-lower"
+msgstr "ربحك الحقيقي أقل: {count, plural, zero {لا ينقص شيء.} one {ينقص شيء واحد.} two {ينقص شيئان.} few {تنقص # أشياء.} many {ينقص # شيئًا.} other {ينقص # شيئًا.}}"
+
+#. js-lingui-explicit-id
+msgid "profit.shared-elsewhere"
+msgstr "مشترك بين كل متاجرك ولا يُحسب هنا:"
+
+#. js-lingui-explicit-id
+msgid "profit.loss"
+msgstr "خسارة"
+
+#. js-lingui-explicit-id
+msgid "profit.per-delivered"
+msgstr "الربح لكل طلب مُسلَّم"
+
+#. js-lingui-explicit-id
+msgid "profit.ads-per-delivered"
+msgstr "الإعلانات لكل طلب مُسلَّم"
+
+#. js-lingui-explicit-id
+msgid "profit.incomplete"
+msgstr "غير مكتمل"
+
+#. js-lingui-explicit-id
+msgid "profit.incomplete-note"
+msgstr "ينقص سعر شراء."
+
+#. js-lingui-explicit-id
+msgid "profit.none-delivered"
+msgstr "لم يُسلَّم أي طلب"
+
+#. js-lingui-explicit-id
+msgid "profit.delivery-rate"
+msgstr "نسبة التسليم"
+
+#. js-lingui-explicit-id
+msgid "profit.delivered-of"
+msgstr "سُلِّم {count} من أصل {of} انتهت"
+
+#. js-lingui-explicit-id
+msgid "profit.none-finished"
+msgstr "لم ينته أي طرد"
+
+#. js-lingui-explicit-id
+msgid "profit.confirmation-rate"
+msgstr "نسبة التأكيد"
+
+#. js-lingui-explicit-id
+msgid "profit.confirmed-of"
+msgstr "تأكد {count} من أصل {of} طلبًا"
+
+#. js-lingui-explicit-id
+msgid "profit.none-placed"
+msgstr "لم يصل أي طلب"
+
+#. js-lingui-explicit-id
+msgid "profit.waterfall"
+msgstr "أين ذهب المال"
+
+#. js-lingui-explicit-id
+msgid "profit.percent-note"
+msgstr "النسب من المال المحصَّل مقابل السلع."
+
+#. js-lingui-explicit-id
+msgid "profit.group-collected"
+msgstr "المحصَّل مقابل السلع"
+
+#. js-lingui-explicit-id
+msgid "profit.group-goods"
+msgstr "تكلفة السلع"
+
+#. js-lingui-explicit-id
+msgid "profit.group-delivery"
+msgstr "التوصيل"
+
+#. js-lingui-explicit-id
+msgid "profit.group-returns"
+msgstr "المرتجعات"
+
+#. js-lingui-explicit-id
+msgid "profit.group-carriers"
+msgstr "التسويات مع شركات التوصيل"
+
+#. js-lingui-explicit-id
+msgid "profit.group-ads"
+msgstr "الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "profit.group-expenses"
+msgstr "التكاليف الأخرى"
+
+#. js-lingui-explicit-id
+msgid "profit.gross"
+msgstr "الربح الإجمالي"
+
+#. js-lingui-explicit-id
+msgid "profit.line-goods"
+msgstr "السلع التي دفع المشترون ثمنها"
+
+#. js-lingui-explicit-id
+msgid "profit.line-goods-cost"
+msgstr "ما كلّفتك السلع المباعة"
+
+#. js-lingui-explicit-id
+msgid "profit.line-goods-lost"
+msgstr "سلع تلفت أو ضاعت في الطرود"
+
+#. js-lingui-explicit-id
+msgid "profit.line-stock-lost"
+msgstr "مخزون ضاع أو تلف أو أُهدي"
+
+#. js-lingui-explicit-id
+msgid "profit.line-packaging-used"
+msgstr "العلب والأكياس المستعملة"
+
+#. js-lingui-explicit-id
+msgid "profit.line-delivery-charged"
+msgstr "التوصيل الذي دفعه المشترون"
+
+#. js-lingui-explicit-id
+msgid "profit.line-carrier-delivery-fees"
+msgstr "رسوم التوصيل للشركات"
+
+#. js-lingui-explicit-id
+msgid "profit.line-return-fees"
+msgstr "رسوم الإرجاع"
+
+#. js-lingui-explicit-id
+msgid "profit.line-refunds"
+msgstr "المال المُعاد إلى المشترين"
+
+#. js-lingui-explicit-id
+msgid "profit.line-unpaid-cash"
+msgstr "فرق بين ما دفعته شركات التوصيل والمنتظر"
+
+#. js-lingui-explicit-id
+msgid "profit.line-compensation"
+msgstr "تعويضات عن الطرود الضائعة"
+
+#. js-lingui-explicit-id
+msgid "profit.line-ad-spend"
+msgstr "الإنفاق على الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "profit.line-expenses"
+msgstr "التكاليف والرواتب"
+
+#. js-lingui-explicit-id
+msgid "profit.missing"
+msgstr "ما ينقص هذا الربح"
+
+#. js-lingui-explicit-id
+msgid "profit.missing-buy-prices"
+msgstr "{count, plural, zero {لا ينقص سعر شراء أي منتج.} one {منتج واحد بلا سعر شراء، لذلك يحسبه هذا الربح مجانيًا.} two {منتجان بلا سعر شراء، لذلك يحسبهما هذا الربح مجانيين.} few {# منتجات بلا سعر شراء، لذلك يحسبها هذا الربح مجانية.} many {# منتجًا بلا سعر شراء، لذلك يحسبها هذا الربح مجانية.} other {# منتج بلا سعر شراء، لذلك يحسبها هذا الربح مجانية.}}"
+
+#. js-lingui-explicit-id
+msgid "profit.add-buy-prices"
+msgstr "إضافة أسعار الشراء"
+
+#. js-lingui-explicit-id
+msgid "profit.missing-fixed-costs"
+msgstr "لم تُضف أي تكلفة متكررة، مثل الإيجار أو الهاتف."
+
+#. js-lingui-explicit-id
+msgid "profit.add-cost"
+msgstr "إضافة مصروف"
+
+#. js-lingui-explicit-id
+msgid "profit.i-have-none"
+msgstr "ليس لدي أي منها"
+
+#. js-lingui-explicit-id
+msgid "profit.noted-none"
+msgstr "سُجّل: ليست لديك تكاليف متكررة"
+
+#. js-lingui-explicit-id
+msgid "profit.missing-units"
+msgstr "{count, plural, zero {لا تنقص أي وحدة.} one {وحدة واحدة لم ترجع مع مرتجعها ولم تُسوَّ بعد.} two {وحدتان لم ترجعا مع مرتجعهما ولم تُسوَّيا بعد.} few {# وحدات لم ترجع مع مرتجعاتها ولم تُسوَّ بعد.} many {# وحدة لم ترجع مع مرتجعاتها ولم تُسوَّ بعد.} other {# وحدة لم ترجع مع مرتجعاتها ولم تُسوَّ بعد.}}"
+
+#. js-lingui-explicit-id
+msgid "profit.see-missing-units"
+msgstr "عرض الوحدات الناقصة"
+
+#. js-lingui-explicit-id
+msgid "profit.missing-refunds"
+msgstr "{count, plural, zero {لا يوجد مال مستحق للمشترين.} one {مبلغ واحد ما زال مستحقًا لمشترٍ.} two {مبلغان ما زالا مستحقين للمشترين.} few {# مبالغ ما زالت مستحقة للمشترين.} many {# مبلغًا ما زالت مستحقة للمشترين.} other {# مبلغًا ما زالت مستحقة للمشترين.}}"
+
+#. js-lingui-explicit-id
+msgid "profit.see-refunds"
+msgstr "عرض المبالغ المستحقة"
+
+#. js-lingui-explicit-id
+msgid "profit.day-by-day"
+msgstr "يومًا بيوم"
+
+#. js-lingui-explicit-id
+msgid "profit.week-by-week"
+msgstr "أسبوعًا بأسبوع"
+
+#. js-lingui-explicit-id
+msgid "profit.day"
+msgstr "اليوم"
+
+#. js-lingui-explicit-id
+msgid "profit.week"
+msgstr "الأسبوع"
+
+#. js-lingui-explicit-id
+msgid "profit.series-collected"
+msgstr "المحصَّل مقابل السلع"
+
+#. js-lingui-explicit-id
+msgid "profit.series-costs"
+msgstr "كل التكاليف معًا"
+
+#. js-lingui-explicit-id
+msgid "profit.chart-label"
+msgstr "المحصَّل مقابل السلع وكل التكاليف عبر الزمن"
+
+#. js-lingui-explicit-id
+msgid "profit.chart-hint"
+msgstr "{days}: المحصَّل {collected}، التكاليف {costs}"
+
+#. js-lingui-explicit-id
+msgid "profit.costs-note"
+msgstr "التكاليف هي كل ما خُصم من ربحك، وليست المال الذي دفعته فقط. تنزل تحت 0 حين يعود إليك أكثر مما خُصم، مثل تعويض عن طرد ضائع."
+
+#. js-lingui-explicit-id
+msgid "profit.see-numbers"
+msgstr "عرض الأرقام"
+
+#. js-lingui-explicit-id
+msgid "profit.below-zero-by"
+msgstr "تحت 0 بمقدار"
+
+#. js-lingui-explicit-id
+msgid "profit.nothing-moved"
+msgstr "لم يُحصَّل ولم يُصرف شيء في هذه الأيام."
+
+#. js-lingui-explicit-id
+msgid "profit.changed-since"
+msgstr "تغيّر منذ {day}: {count, plural, zero {لا تصحيحات} one {تصحيح واحد} two {تصحيحان} few {# تصحيحات} many {# تصحيحًا} other {# تصحيحًا}}"
+
+#. js-lingui-explicit-id
+msgid "profit.changes"
+msgstr "ما تغيّر منذ ذلك اليوم"
+
+#. js-lingui-explicit-id
+msgid "profit.no-changes"
+msgstr "لم يتغير شيء."
+
+#. js-lingui-explicit-id
+msgid "profit.col-change"
+msgstr "ما حدث"
+
+#. js-lingui-explicit-id
+msgid "profit.col-day-changed"
+msgstr "اليوم الذي تغيّر"
+
+#. js-lingui-explicit-id
+msgid "profit.col-recorded"
+msgstr "سُجّل في"
+
+#. js-lingui-explicit-id
+msgid "profit.order"
+msgstr "الطلب {number}"
+
+#. js-lingui-explicit-id
+msgid "profit.an-order"
+msgstr "طلب"
+
+#. js-lingui-explicit-id
+msgid "profit.see-it"
+msgstr "عرض"
+
+#. js-lingui-explicit-id
+msgid "profit.change-return-reversed"
+msgstr "أُلغي مرتجع"
+
+#. js-lingui-explicit-id
+msgid "profit.change-missing-settled"
+msgstr "سُوِّيت وحدات ناقصة من مرتجع"
+
+#. js-lingui-explicit-id
+msgid "profit.change-cost-filled"
+msgstr "أُضيف سعر شراء كان ناقصًا"
+
+#. js-lingui-explicit-id
+msgid "profit.change-end-corrected"
+msgstr "صُحّح ما انتهى إليه طرد"
+
+#. js-lingui-explicit-id
+msgid "profit.change-end-told-late"
+msgstr "وصل خبر نهاية طرد متأخرًا"
+
+#. js-lingui-explicit-id
+msgid "profit.change-acceptance-changed"
+msgstr "تغيّر ما احتفظ به المشتري من طلب"
+
+#. js-lingui-explicit-id
+msgid "profit.change-return-fee-changed"
+msgstr "أُضيفت رسوم إرجاع أو تغيّرت"
+
+#. js-lingui-explicit-id
+msgid "profit.change-refund-changed"
+msgstr "سُجّل مال مُعاد إلى مشترٍ أو تغيّر"
+
+#. js-lingui-explicit-id
+msgid "profit.change-compensation-changed"
+msgstr "سُجّل تعويض عن طرد ضائع أو تغيّر"
+
+#. js-lingui-explicit-id
+msgid "profit.change-collection-told-late"
+msgstr "سُجّل متأخرًا مال استلمته من شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "profit.change-collection-undone"
+msgstr "أُلغي تسجيل مال من شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "profit.change-collection-released"
+msgstr "أُخرج طلب من مال شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "profit.change-owed-back-corrected"
+msgstr "صُحّح مبلغ مستحق لشركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "profit.change-expense-changed"
+msgstr "سُجّل مصروف أو صُحّح"
+
+#. js-lingui-explicit-id
+msgid "profit.change-order-expense-changed"
+msgstr "تغيّر مبلغ مصروف يُحسب مع كل طلب"
+
+#. js-lingui-explicit-id
+msgid "profit.change-expense-redefined"
+msgstr "تغيّر سبب مصروف أو مدة احتسابه"
+
+#. js-lingui-explicit-id
+msgid "profit.change-salary-changed"
+msgstr "الرواتب: سُجّلت دفعة أو صُحّحت"
+
+#. js-lingui-explicit-id
+msgid "profit.change-some-cost-changed"
+msgstr "سُجّل مصروف أو تغيّر"
+
+#. js-lingui-explicit-id
+msgid "profit.change-ad-spend-changed"
+msgstr "سُجّل إنفاق إعلاني أو صُحّح"
+
+#. js-lingui-explicit-id
+msgid "profit.change-rate-changed"
+msgstr "حُدّد سعر صرف أو تغيّر"
+
+#. js-lingui-explicit-id
+msgid "profit.products-title"
+msgstr "الربح لكل منتج"
+
+#. js-lingui-explicit-id
+msgid "profit.wilayas-title"
+msgstr "الربح لكل ولاية"
+
+#. js-lingui-explicit-id
+msgid "profit.ads-title"
+msgstr "الربح لكل إعلان"
+
+#. js-lingui-explicit-id
+msgid "profit.see-products"
+msgstr "الربح لكل منتج"
+
+#. js-lingui-explicit-id
+msgid "profit.see-report"
+msgstr "عرض التقرير"
+
+#. js-lingui-explicit-id
+msgid "profit.see-wilayas"
+msgstr "الولايات"
+
+#. js-lingui-explicit-id
+msgid "profit.see-ads"
+msgstr "الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "profit.link-of"
+msgstr "{label}: {name}"
+
+#. js-lingui-explicit-id
+msgid "profit.product-not-found"
+msgstr "هذا المنتج ليس ضمن منتجاتك. اختر منتجًا آخر."
+
+#. js-lingui-explicit-id
+msgid "profit.range-too-large"
+msgstr "في هذه المدة طلبات أكثر مما يمكن حسابه دفعة واحدة. اختر مدة أقصر."
+
+#. js-lingui-explicit-id
+msgid "profit.sort"
+msgstr "الترتيب حسب"
+
+#. js-lingui-explicit-id
+msgid "profit.sort-collected"
+msgstr "الأكثر تحصيلًا"
+
+#. js-lingui-explicit-id
+msgid "profit.sort-profit"
+msgstr "الأكثر ربحًا"
+
+#. js-lingui-explicit-id
+msgid "profit.sort-lowest-rate"
+msgstr "الأقل في نسبة التسليم"
+
+#. js-lingui-explicit-id
+msgid "profit.show"
+msgstr "العرض"
+
+#. js-lingui-explicit-id
+msgid "profit.all-products"
+msgstr "كل المنتجات"
+
+#. js-lingui-explicit-id
+msgid "profit.losing"
+msgstr "منتجات خاسرة"
+
+#. js-lingui-explicit-id
+msgid "profit.spread"
+msgstr "توزيع التكاليف المشتركة"
+
+#. js-lingui-explicit-id
+msgid "profit.spread-note"
+msgstr "يوزّع الإيجار والرواتب وبقية التكاليف غير المرتبطة بمنتج على منتجاتك: كلما حصّل المنتج أكثر تحمّل أكثر. تكاليف متجر واحد تتحملها المنتجات المباعة فيه فقط."
+
+#. js-lingui-explicit-id
+msgid "profit.needs-buy-prices"
+msgstr "لا يظهر الربح والتكاليف وحدّ التعادل إلا مع الصلاحية «{permission}»."
+
+#. js-lingui-explicit-id
+msgid "profit.incomplete-profits"
+msgstr "«غير مكتمل» يعني أن سعر شراء ناقص ويُحسب 0، لذلك الربح الحقيقي أقل."
+
+#. js-lingui-explicit-id
+msgid "profit.unknown-product"
+msgstr "منتج غير معروف، من طلبات قديمة"
+
+#. js-lingui-explicit-id
+msgid "profit.no-products"
+msgstr "لم يُبع أي منتج ولم يُصرف عليه شيء في هذه الأيام. اختر أيامًا أخرى."
+
+#. js-lingui-explicit-id
+msgid "profit.none-losing"
+msgstr "لم يخسر أي منتج في هذه الأيام."
+
+#. js-lingui-explicit-id
+msgid "profit.col-product"
+msgstr "المنتج"
+
+#. js-lingui-explicit-id
+msgid "profit.col-profit"
+msgstr "الربح"
+
+#. js-lingui-explicit-id
+msgid "profit.tied-to-none"
+msgstr "غير مرتبط بمنتج"
+
+#. js-lingui-explicit-id
+msgid "profit.tied-to-none-note"
+msgstr "الإيجار والرواتب وبقية تكاليف نشاطك أو متجر من متاجرك، والإعلانات المسجلة بلا منتج، وما دفع ثمن التوصيل من رصيد الاستبدال."
+
+#. js-lingui-explicit-id
+msgid "profit.tied-to-none-spread"
+msgstr "ما يبقى بعد توزيع التكاليف المشتركة: تكاليف لم يوجد منتج مباع يتحملها، وما دفع ثمن التوصيل من رصيد الاستبدال."
+
+#. js-lingui-explicit-id
+msgid "profit.tied-to-none-collected"
+msgstr "مال لا يخص منتجًا بعينه، مثل ما دفع ثمن التوصيل من رصيد الاستبدال."
+
+#. js-lingui-explicit-id
+msgid "profit.adds-up"
+msgstr "مجموع كل منتجاتك مع هذا يساوي ما في التقرير."
+
+#. js-lingui-explicit-id
+msgid "profit.choose-product"
+msgstr "اختر منتجًا"
+
+#. js-lingui-explicit-id
+msgid "profit.choose-product-note"
+msgstr "هذه منتجات الأيام والمتجر المختارين أعلاه."
+
+#. js-lingui-explicit-id
+msgid "profit.choose-another"
+msgstr "اختر منتجًا آخر"
+
+#. js-lingui-explicit-id
+msgid "profit.col-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "profit.before-ads"
+msgstr "الربح قبل الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "profit.per-delivered-before-ads"
+msgstr "لكل طلب مُسلَّم، قبل الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "profit.no-wilayas"
+msgstr "لا يوجد طلب لهذا المنتج في هذه الأيام. اختر أيامًا أخرى."
+
+#. js-lingui-explicit-id
+msgid "profit.without-order"
+msgstr "غير مرتبط بطلب"
+
+#. js-lingui-explicit-id
+msgid "profit.without-order-before-ads"
+msgstr "تكاليف سُجّلت للمنتج نفسه، ومخزونه الذي ضاع أو تلف أو أُهدي. لا تخص أي ولاية. مجموع كل الولايات مع هذا يساوي ربح المنتج قبل الإعلانات."
+
+#. js-lingui-explicit-id
+msgid "profit.without-order-note"
+msgstr "تكاليف سُجّلت للمنتج نفسه، ومخزونه الذي ضاع أو تلف أو أُهدي، وإعلانات سُجّلت له دون تحديد الإعلان. مجموع كل الإعلانات مع هذا يساوي ربح المنتج."
+
+#. js-lingui-explicit-id
+msgid "profit.not-from-an-ad"
+msgstr "ليس من إعلان"
+
+#. js-lingui-explicit-id
+msgid "profit.no-spend"
+msgstr "لم يُسجّل أي إنفاق"
+
+#. js-lingui-explicit-id
+msgid "profit.cost-per-order"
+msgstr "{amount} لكل طلب"
+
+#. js-lingui-explicit-id
+msgid "profit.col-ad"
+msgstr "الإعلان"
+
+#. js-lingui-explicit-id
+msgid "profit.col-orders"
+msgstr "الطلبات الواردة"
+
+#. js-lingui-explicit-id
+msgid "profit.col-ad-cost"
+msgstr "تكلفة الإعلان"
+
+#. js-lingui-explicit-id
+msgid "profit.after-ads"
+msgstr "الربح بعد الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "profit.ads-unlisted"
+msgstr "تظهر هنا الإعلانات ذات أكثر الطلبات فقط. عدد الإعلانات غير الظاهرة: {count}."
+
+#. js-lingui-explicit-id
+msgid "profit.no-ads"
+msgstr "لا يوجد طلب لهذا المنتج ولا إنفاق على إعلاناته في هذه الأيام. اختر أيامًا أخرى."
+
+#. js-lingui-explicit-id
+msgid "profit.break-even"
+msgstr "حدّ التعادل لتكلفة الطلب"
+
+#. js-lingui-explicit-id
+msgid "profit.break-even-note"
+msgstr "أقصى ما يمكن أن يكلّفك الطلب الواحد في الإعلانات قبل أن يخسر هذا المنتج."
+
+#. js-lingui-explicit-id
+msgid "profit.missing-packaging-prices"
+msgstr "{count, plural, zero {لا ينقص سعر شراء أي مادة تغليف.} one {مادة تغليف واحدة بلا سعر شراء، لذلك يحسبها هذا الربح مجانية.} two {مادتا تغليف بلا سعر شراء، لذلك يحسبهما هذا الربح مجانيتين.} few {# مواد تغليف بلا سعر شراء، لذلك يحسبها هذا الربح مجانية.} many {# مادة تغليف بلا سعر شراء، لذلك يحسبها هذا الربح مجانية.} other {# مادة تغليف بلا سعر شراء، لذلك يحسبها هذا الربح مجانية.}}"

@@ -15,7 +15,7 @@ export interface CarrierEventsPorts {
       trackingNumbers: readonly string[],
     ): Promise<readonly (TrackedParcel & { readonly trackingNumber: string | null })[]>;
   };
-  readonly orders: Pick<TrackedOrders, 'lock'>;
+  readonly orders: Pick<TrackedOrders, 'lockWithOriginals'>;
   readonly events: Pick<ApplyParcelEventService, 'apply'>;
   readonly signals: Pick<TrackingActionSignals, 'eventsRejected'>;
 }
@@ -44,8 +44,7 @@ export class CarrierEventsService {
       const numbers = [...new Set(events.map(({ trackingNumber }) => trackingNumber))];
       const parcels = [...(await this.ports.parcels.ofTracking(tx, carrierAccountId, numbers))];
       parcels.sort((left, right) => compareLockIds(left.orderId, right.orderId));
-      // Every order row before anything else (`ORDER_LOCK_ORDER`): no other flow then waits for what an earlier one took.
-      for (const parcel of parcels) await this.ports.orders.lock(tx, parcel);
+      await this.ports.orders.lockWithOriginals(tx, parcels);
       let known = 0;
       for (const { id, trackingNumber } of parcels) {
         known += await this.applyTo(

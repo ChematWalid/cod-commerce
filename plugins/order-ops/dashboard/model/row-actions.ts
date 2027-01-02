@@ -7,7 +7,7 @@ import {
   isLegalTransition,
   type MergeDuplicatesResult,
 } from '@cod/shared';
-import { CANCEL_KEY, CONFIRM_KEY, EDIT_KEY, SCHEDULE_KEY } from '../constants';
+import { CANCEL_KEY, CONFIRM_KEY, EDIT_KEY, ITEMS_EDIT_KEY, SCHEDULE_KEY } from '../constants';
 import type { OrderActionResultDto, OrderListPageDto, OrderListRowDto } from '../dto';
 
 /** What a row offers its caller. The server still decides; this only hides what would be refused. */
@@ -19,7 +19,6 @@ export interface RowActionPlan {
   readonly restore: boolean;
   /** Setting one of the business's custom order statuses. */
   readonly setStatus: boolean;
-  /** Merging a pending duplicate into its oldest twin (D4807: needs edit and cancel). */
   readonly merge: boolean;
 }
 
@@ -48,17 +47,24 @@ export function rowActionPlanOf(state: string, held: ReadonlySet<string>, isDupl
     cancel: may(CANCEL_KEY, 'Cancelled'),
     restore: state === 'Cancelled' && may(CANCEL_KEY, 'Pending'),
     setStatus: held.has(EDIT_KEY) && state !== 'Cancelled',
-    merge: isDuplicate && state === 'Pending' && held.has(EDIT_KEY) && held.has(CANCEL_KEY),
+    merge: isDuplicate && state === 'Pending' && held.has(ITEMS_EDIT_KEY) && held.has(CANCEL_KEY),
   };
 }
 
 /** The `status` a set-status sends to bring a cancelled order back. */
 export const RESTORE_STATUS = 'pending';
 
+export interface CancelJob {
+  readonly kind: 'cancel';
+  readonly cancelReasonId?: string;
+  readonly note?: string;
+  readonly neverSentParcelIds?: readonly string[];
+}
+
 /** One change of an order's state a row asks for. */
 export type OrderActionJob =
-  | { readonly kind: 'confirm' }
-  | { readonly kind: 'cancel'; readonly cancelReasonId?: string; readonly note?: string }
+  | { readonly kind: 'confirm'; readonly hasSeenWarnings: boolean }
+  | CancelJob
   | { readonly kind: 'schedule'; readonly scheduleDate: string }
   | { readonly kind: 'merge' }
   /** `pending` restores; any other text names a custom status. */
@@ -76,12 +82,10 @@ export function requestOf(id: string, job: OrderActionJob): OrderActionRequest {
   switch (job.kind) {
     case 'confirm':
       return { method: 'POST', path: `/orders/confirm/${id}`, body: undefined };
-    case 'cancel':
-      return {
-        method: 'POST',
-        path: `/orders/cancel/${id}`,
-        body: { cancelReasonId: job.cancelReasonId, note: job.note },
-      };
+    case 'cancel': {
+      const { cancelReasonId, note, neverSentParcelIds } = job;
+      return { method: 'POST', path: `/orders/cancel/${id}`, body: { cancelReasonId, note, neverSentParcelIds } };
+    }
     case 'schedule':
       return { method: 'POST', path: `/orders/schedule/${id}`, body: { scheduleDate: job.scheduleDate } };
     case 'merge':

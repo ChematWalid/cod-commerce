@@ -6,6 +6,10 @@ export interface DispatchOrder {
   readonly storeId: string;
   /** Set once a carrier has the parcel: the goods have left, so a short hold refuses nothing. */
   readonly trackingNumber?: string | null;
+  /** The stock location the parcel leaves from; the store's default when nobody named one. */
+  readonly originId?: string | null;
+  /** The fulfilment this dispatch opened in an earlier attempt: it keeps the units it took, wherever from. */
+  readonly fulfilmentId?: string | null;
 }
 
 /** An order whose fulfilment is open. */
@@ -28,7 +32,9 @@ export type ParcelMoveResult = 'moved' | 'left';
 /** What opening a fulfilment answers; a refusal wrote nothing. */
 export type DispatchOpening =
   | { readonly kind: 'opened'; readonly fulfilmentId: string }
-  | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'partlyFulfilled' };
+  | { readonly kind: 'refused'; readonly reason: 'notConfirmed' | 'stockShort' | 'locationShort' | 'partlyFulfilled' };
+
+export type SentAgainOpening = DispatchOpening | { readonly kind: 'refused'; readonly reason: 'unitsChanged' };
 
 /**
  * The only way to move an order through a fulfilment (D5111). Each call runs in the transaction `scope` carries, on the
@@ -45,12 +51,16 @@ export interface OrderDispatchPort {
   /**
    * Opens a fulfilment of every unit a Confirmed order holds: its stock is sold and the order stays Confirmed, but can
    * no longer be cancelled or have its items edited. An order with an open fulfilment of every unit answers that one.
-   * An order that holds fewer units than that, its allocation having been capped, takes the missing ones first, or
-   * refuses `stockShort`: they are another order's (#635).
    * One made by hand for some of them, or that an admin moved on (Vendure lets it go to Delivered and leaves the order
    * Confirmed), refuses `partlyFulfilled`: shipping would send half the order, or one the buyer has.
    */
   open(scope: TenantScope, order: DispatchOrder): Promise<DispatchOpening>;
+  /** Like {@link open} for goods that may have left already: only while the order still holds exactly the units its `fulfilmentId` names, whatever the shelf holds. */
+  openAsSent(scope: TenantScope, order: OpenedOrder): Promise<SentAgainOpening>;
+  /** Whether {@link openAsSent} would open now; it locks nothing. */
+  isAsSent(scope: TenantScope, order: OpenedOrder): Promise<boolean>;
+  /** Whether a member moved the fulfilment by hand and the order has not come back or been cancelled since. */
+  leftByHand(scope: TenantScope, order: OpenedOrder): Promise<boolean>;
   /**
    * Ships the open fulfilment under `trackingNumber`, which moves the order to Shipped; one an admin shipped, delivered
    * or cancelled by hand only gets the number.
@@ -65,8 +75,10 @@ export interface OrderDispatchPort {
    * goes through Shipped to Delivered and its cash payment is settled (#636). `left` when they do not hold every unit.
    */
   closeDelivered(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
-  /** A Shipped order's parcel came back: the order is Returned and its cash payment cancelled. */
+  /** The parcel of a Shipped order, or of a Confirmed one whose units all left, came back: Returned, its cash payment cancelled. */
   takeBack(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
+  /** Ships again an order whose parcel did not end as recorded; `left` when it has not ended or its fulfilments no longer hold every unit. */
+  reopenEnded(scope: TenantScope, move: ParcelMove): Promise<ParcelMoveResult>;
   /**
    * The carrier gave the parcel up: the fulfilment is cancelled, so the order holds its units again, and a Shipped
    * order is Confirmed again. A Cancelled order is left as it is: its units are already back in stock.

@@ -81,6 +81,15 @@ function OtherOrderLink({ orderId }: { readonly orderId: string }): ReactNode {
   );
 }
 
+function SaidAtCounts({ said }: { readonly said: TimelineRow['atLastCount'] }): ReactNode {
+  const { i18n } = useLingui();
+  return said.map(({ id, values }, index) => (
+    <span key={`${id}-${String(index)}`} className="text-muted-foreground text-xs">
+      {i18n._(id, values)}
+    </span>
+  ));
+}
+
 function EventRow({
   row,
   people,
@@ -102,6 +111,12 @@ function EventRow({
       )}
       {row.fieldIds.length > 0 && (
         <span className="text-muted-foreground text-xs">{row.fieldIds.map((id) => i18n._(id)).join(' · ')}</span>
+      )}
+      <SaidAtCounts said={row.atLastCount} />
+      {row.note !== null && (
+        <p dir="auto" className="text-sm break-words whitespace-pre-line">
+          {row.note}
+        </p>
       )}
       {row.total !== null && (
         <span className="flex flex-wrap items-center gap-1.5 text-sm">

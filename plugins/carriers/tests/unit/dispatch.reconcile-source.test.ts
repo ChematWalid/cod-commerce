@@ -22,7 +22,7 @@ function sourceOf(rows: readonly StaleParcel[]) {
   const asked: StaleParcelQuery[] = [];
   const postpone = vi.fn(() => Promise.resolve());
   const exhaust = vi.fn((_scope: unknown, id: string) =>
-    id === 'bad' ? Promise.reject(new Error('locked')) : Promise.resolve(),
+    id === 'bad' ? Promise.reject(new Error('locked')) : Promise.resolve(id !== 'over'),
   );
   const of = (businessId: BusinessId) =>
     Promise.resolve(new RequestTenantScope({} as unknown as RequestContext, businessId));
@@ -77,9 +77,9 @@ describe('DispatchReconcileSource (B2)', () => {
     expect(postpone).toHaveBeenCalledWith(expect.anything(), '7', { from: null, to: minutesAgo(-5) });
   });
 
-  it('ends every exhausted parcel it can, then says one failed', async () => {
+  it('tells whether it ended an exhausted parcel, and throws when it could not', async () => {
     // Arrange
-    const { source, exhaust } = sourceOf([]);
+    const { source } = sourceOf([]);
     const jobOf = (parcelId: string): DueJob => ({
       queue: 'dispatch',
       data: { jobId: `dsp-${parcelId}`, parcelId, businessId: '1' },
@@ -88,10 +88,10 @@ describe('DispatchReconcileSource (B2)', () => {
     });
 
     // Act
-    const marking = source.markExhausted(['1', 'bad', '2'].map(jobOf));
+    const ended = [await source.markExhausted(jobOf('1')), await source.markExhausted(jobOf('over'))];
 
     // Assert
-    await expect(marking).rejects.toThrow('locked');
-    expect(exhaust.mock.calls.map(([, id]) => id)).toEqual(['1', 'bad', '2']);
+    expect(ended).toEqual([true, false]);
+    await expect(source.markExhausted(jobOf('bad'))).rejects.toThrow('locked');
   });
 });

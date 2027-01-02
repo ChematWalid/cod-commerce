@@ -1,3 +1,4 @@
+import type { PackedUnits } from '../pricing/pack-contents';
 import type { AssignmentHow, AssignmentReason } from '../distribution/constants';
 import type { OrderActorKind } from '../events/order-status';
 import type { Attribution, OrderChannel } from '../intake';
@@ -44,9 +45,12 @@ export const ORDER_DETAIL_ACTIONS = [
   'duplicate',
   'exchange',
   'edit',
+  'edit_items',
   'discount',
   'assign',
   'dispatch',
+  'record_acceptance',
+  'correct_acceptance',
 ] as const;
 
 /** One of the {@link ORDER_DETAIL_ACTIONS}. */
@@ -72,6 +76,18 @@ export type PaymentPill = (typeof PAYMENT_PILLS)[number];
 /** How far an edit may reach (see order-ops' `editReachOf`). */
 export type OrderEditReach = 'all' | 'contact' | 'note-only';
 
+/** One product of a pack: `quantity` is what ONE pack holds, `shareTotal` its part of the line's total. */
+export interface OrderDetailPackedItem {
+  variantId: string;
+  productId: string;
+  name: string | null;
+  sku: string | null;
+  quantity: number;
+  shareTotal: number;
+  /** Units the buyer refused, of all the packs together; absent when none was. */
+  refusedQuantity?: number;
+}
+
 /** One line of an order at the price it was placed at (whole DZD); `name` is null when the variant is gone. */
 export interface OrderDetailItem {
   variantId: string;
@@ -81,9 +97,16 @@ export interface OrderDetailItem {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  /** Units the buyer refused; absent when none was. A pack tells it on its products. */
+  refusedQuantity?: number;
   /** The price before any offer; null on a line recorded before it was kept. */
   originalUnitPrice: number | null;
   kind: 'cart' | 'gift' | 'addon';
+  /** What is in one pack; null for no pack, or a pack sold before it was recorded. */
+  contents: PackedUnits[] | null;
+  components: OrderDetailPackedItem[];
+  /** Also true of a pack sold before its contents were kept, while the catalogue still has it. */
+  isPack: boolean;
 }
 
 /** A discount line: an offer's order discount, or a manual row an agent added (D4303). */
@@ -99,6 +122,8 @@ export interface OrderDetailTotals {
   discountTotal: number;
   total: number;
   itemCount: number;
+  /** The cash really collected; absent while the parcel is out and when it is the total. */
+  collected?: number;
 }
 
 /** A place as the geo directory names it, in the two scripts the dashboard shows (Latin, Arabic). */
@@ -160,6 +185,25 @@ export interface OrderDetailExchange extends OrderExchange {
   conflictWith: string | null;
 }
 
+export interface OrderDetailLinkedOrder {
+  id: string;
+  orderNumber: string | null;
+}
+
+/** A parcel an order could no longer follow, which became an order of its own: shown on both. */
+export interface OrderDetailFoundParcel {
+  /** Set on an order made for a found parcel. */
+  firstOrder: OrderDetailLinkedOrder | null;
+  madeOrders: OrderDetailLinkedOrder[];
+}
+
+/** What staff recorded once the parcel ended: the buyer kept only a part of it, or what they paid on one that came back. */
+export interface OrderDetailAcceptance {
+  acceptanceId: string;
+  kind: 'partly-accepted' | 'kept-everything' | 'paid-on-return' | 'back-unpaid';
+  cash: number;
+}
+
 /** `GET /orders/:id/detail` (D4308): the order page's shell in one round trip. */
 export interface OrderDetail {
   id: string;
@@ -187,6 +231,8 @@ export interface OrderDetail {
   carrierAccountId: string | null;
   /** Absent on an order that is no exchange and has none. */
   exchange?: OrderDetailExchange;
+  foundParcel?: OrderDetailFoundParcel;
+  acceptance: OrderDetailAcceptance | null;
   source: { channel: OrderChannel; source: string; attribution: Attribution | null };
   customFields: { values: CustomFieldValues; missingFields: string[] };
   /** The names of the live comments' authors, the manual discounts' actors and the people of the assignment. */
@@ -194,5 +240,9 @@ export interface OrderDetail {
   allowedActions: OrderDetailAction[];
   editable: boolean;
   editReach: OrderEditReach;
+  /** Nobody has said yet whether its parcel was sent: items, delivery and a cancel wait for that answer (D6143). */
+  awaitsParcelAnswer: boolean;
+  /** Whether the payment can still follow a price change; a settled one locks every edit. */
+  paymentEditable: boolean;
   capabilities: OrderDetailCapabilities;
 }

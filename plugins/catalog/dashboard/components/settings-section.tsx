@@ -1,25 +1,15 @@
 import { NAME_IN_DELIVERY_MAX } from '@cod/shared';
-import { TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { SwitchRow, TextField } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { EditorForm, SettingsDraft } from '../model/editor-form';
 import { packFieldReadOnly } from '../model/editor-pack';
+import { settingsSwitchesOf } from '../model/settings-switches';
 import { OrderManagersField } from './order-managers-field';
 import type { ScopedSectionProps } from './section-props';
-import { SwitchRow } from './switch-row';
 
 type SettingsProps = ScopedSectionProps & { readonly held: ReadonlySet<string> };
-type SwitchKey = 'isFragile' | 'allowParcelOpening' | 'soldOut' | 'allowOutOfStockOrders' | 'quantityEnabled';
 type SizeKey = 'weight' | 'width' | 'height' | 'length';
-
-/** The switches in display order with their label ids; sold out is the manual flag until stock exists (D2107). */
-const SWITCHES: readonly { readonly key: SwitchKey; readonly labelId: string }[] = [
-  { key: 'isFragile', labelId: 'catalog.editor-fragile' },
-  { key: 'allowParcelOpening', labelId: 'catalog.editor-parcel-opening' },
-  { key: 'soldOut', labelId: 'catalog.editor-sold-out' },
-  { key: 'allowOutOfStockOrders', labelId: 'catalog.editor-out-of-stock-orders' },
-  { key: 'quantityEnabled', labelId: 'catalog.editor-quantity-rules' },
-];
 
 /** Grams and centimetres, whole numbers (D2125). */
 const SIZES: readonly { readonly key: SizeKey; readonly labelId: string; readonly unitId: string }[] = [
@@ -102,12 +92,14 @@ export function SettingsSection(props: SettingsProps): ReactNode {
           onSettings({ nameInDelivery: event.target.value });
         }}
       />
-      {SWITCHES.map(({ key, labelId }) => (
+      {settingsSwitchesOf(form).map(({ key, labelId, checked, locked, hintId }) => (
         <SwitchRow
           key={key}
           label={i18n._(labelId)}
-          checked={form.settings[key]}
+          {...(hintId !== null && { hint: i18n._(hintId) })}
+          checked={checked}
           disabled={disabled}
+          locked={locked}
           onChange={(on) => {
             onSettings({ [key]: on });
           }}

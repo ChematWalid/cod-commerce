@@ -15,6 +15,7 @@ const defaultVariant: CatalogVariantDto = {
   isHidden: false,
   optionValues: [],
   featuredAsset: null,
+  soldOut: false,
 };
 
 /** A pack at the placeholder price 0 with one default variant, as the editor opened it. */
@@ -86,6 +87,7 @@ describe('pack refresh of the product editor', () => {
       price: '0',
       isHidden: true,
       featuredAssetId: '7',
+      soldOut: false,
     };
     const current = { ...opened, form: { ...opened.form, variants: [editedRow] } };
 
@@ -95,6 +97,15 @@ describe('pack refresh of the product editor', () => {
     // Assert
     expect(next?.form.variants).toEqual([{ ...editedRow, price: '3150' }]);
     expect(next?.saved.variants).toEqual(editorFormOf(repriced).variants);
+  });
+
+  it('shows that a product of the pack ran out since the editor opened', () => {
+    const opened = editorFormOf(composedPack);
+    const current = { form: { ...opened, title: 'Typed' }, saved: opened };
+
+    const next = packRefreshOf(current, editorFormOf({ ...composedPack, soldOut: true }));
+
+    expect(next?.form).toMatchObject({ title: 'Typed', stock: { soldOut: true, isShortPack: true } });
   });
 
   it('changes nothing when the fresh read computes the same values', () => {

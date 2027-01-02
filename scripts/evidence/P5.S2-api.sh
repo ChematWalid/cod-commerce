@@ -11,10 +11,10 @@ NOTE_EVENT_ID=8000000000000000001
 BATCH_ID=8000000000000000002
 declare -A IDS=() NUMBERS=()
 
-# parcel_order <key> <name> <address> [note]: a Confirmed order of the demo store.
+# parcel_order <key> <name> <address> [note]: a Confirmed order of the demo store, of ORDER_UNITS units (1 by default).
 parcel_order() {
   local key=$1 body total
-  body=$(S="$demo_store" N="$2" A="$3" T="${4:-}" V="$ar_variant" P="+21355501$(printf '%04d' "${#IDS[@]}")" node -e 'const e=process.env; console.log(JSON.stringify({storeId:e.S,orderClient:{name:e.N,phone:e.P,wilayaCode:"16",communeOns:"1601",address:e.A,deliveryType:"home",...(e.T?{note:e.T}:{})},orderItems:[{variantId:e.V,quantity:1}]}))')
+  body=$(S="$demo_store" N="$2" A="$3" T="${4:-}" V="$ar_variant" Q="${ORDER_UNITS:-1}" X="${ALSO_VARIANT:-}" P="+21355501$(printf '%04d' "${#IDS[@]}")" node -e 'const e=process.env; console.log(JSON.stringify({storeId:e.S,orderClient:{name:e.N,phone:e.P,wilayaCode:"16",communeOns:"1601",address:e.A,deliveryType:"home",...(e.T?{note:e.T}:{})},orderItems:[{variantId:e.V,quantity:Number(e.Q)},...(e.X?[{variantId:e.X,quantity:1}]:[])]}))')
   rest POST /orders/quote "$body" "$owner" "$demo"; expect_status "quote $key" 200
   total=$(js 'b.total' "$work/b")
   status=$(curl -sS -X POST -D "$work/h" -o "$work/b" --max-time 30 -H "$json" -H "Authorization: Bearer $owner" \
@@ -77,6 +77,17 @@ seed_parcels() {
   move failed out-for-delivery delivery-failed
   move returning delivery-failed returning
   reset_limits
+}
+
+customer_of() { # customer_of <name>: the projected customer's id, once the worker has it
+  local deadline=$((SECONDS + JOB_WAIT_SECONDS))
+  while :; do
+    rest GET "/customers?search=${1// /%20}" - "$owner" "$demo"; expect_status "search" 200
+    [[ "$(js 'b.total' "$work/b")" == 1 ]] && break
+    ((SECONDS < deadline)) || fail "no customer $1"
+    sleep 2
+  done
+  js 'b.items[0].id' "$work/b"
 }
 
 # left_open <key>: its parcel is delivered, its order as a fulfilment marked by hand before it shipped leaves it (#636).

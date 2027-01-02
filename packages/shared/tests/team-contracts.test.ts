@@ -7,6 +7,7 @@ import {
   isOutboxTopic,
   MEMBER_STATUSES,
   MEMBER_TABS,
+  salaryPaidPayloadSchema,
   TEAM_ERROR_CODES,
 } from '../src/index';
 
@@ -41,5 +42,24 @@ describe('team contracts', () => {
 
   it('registers the salary payment event as an outbox topic, so it is written in the paying transaction', () => {
     expect(isOutboxTopic(DOMAIN_EVENT_NAMES.SalaryPaid)).toBe(true);
+  });
+
+  it.each([
+    [true, {}],
+    [true, { amount: 0 }],
+    [true, { addedLater: 'x' }],
+    [false, { amount: -1 }],
+    [false, { amount: 0.5 }],
+    [false, { amount: '30000' }],
+    [false, { administratorId: 0 }],
+    [false, { administratorId: 2 ** 31 }],
+    [false, { memberId: 5 }],
+    [false, { paymentId: undefined }],
+    [false, { paidAt: '2027-01-01' }],
+  ])('reads a salary payment: %s, with %j', (isRead, change) => {
+    const payment = { memberId: '3001', administratorId: 30, amount: 30_000, paymentId: '4001' };
+    const payload = { ...payment, paidAt: '2027-01-01T10:00:00.000Z', ...change };
+
+    expect(salaryPaidPayloadSchema.safeParse(payload).success).toBe(isRead);
   });
 });

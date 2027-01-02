@@ -3,6 +3,8 @@ import type { PermissionKey } from '@cod/shared';
 /** What shows or hides a control; the server checks every call again. */
 export const PROCESS_KEY: PermissionKey = 'orders.returns.process';
 export const CREATE_KEY: PermissionKey = 'orders.returns.create';
+export const REFUNDS_KEY: PermissionKey = 'finance.refunds.view';
+export const LOCATIONS_KEY: PermissionKey = 'inventory.locations.view';
 
 /** Query key prefix of every returns read; a change invalidates it whole. */
 export const RETURNS_QUERY_KEY = ['returns'] as const;
@@ -16,6 +18,3 @@ export const PAGE_TEST_ID = 'returns-page';
 export const ROW_TEST_ID = 'returns-row';
 export const DIALOG_TEST_ID = 'returns-dialog';
 export const SCAN_TEST_ID = 'returns-scan';
-
-/** How long a write may stay unanswered before the screen stops waiting for it and lets go of the dialog. */
-export const WRITE_TIMEOUT_MS = 30_000;

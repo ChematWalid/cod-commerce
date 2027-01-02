@@ -1,4 +1,4 @@
-import { type ExchangeOrderBody, RETURN_ROUTES as R } from '@cod/shared';
+import { type ExchangeOrderBody, type PublicOrderDraftInput, RETURN_ROUTES as R } from '@cod/shared';
 import { Logger } from '@vendure/core';
 import { randomUUID } from 'node:crypto';
 import { beforeEach, expect } from 'vitest';
@@ -21,7 +21,7 @@ export interface QuotedExchange {
 }
 
 /** The new order's lines. */
-export type NewLines = readonly { readonly variantId: string; readonly quantity: number }[];
+export type NewLines = Readonly<PublicOrderDraftInput['orderItems']>;
 
 /** Orders exchanged over HTTP as the signed-in member, with a carrier that does exchanges (`finds`). */
 export function exchangeKit(
@@ -105,6 +105,14 @@ export function exchangeKit(
     return parcelId;
   };
 
+  const confirmedExchange = async (lines?: NewLines) => {
+    const original = await returns.aDelivered(2);
+    const itemId = await returns.lineOf(original.codOrderId);
+    const placed = await exchange(original.codOrderId, [{ itemId, quantity: 2 }], lines);
+    await confirm(placed);
+    return { original, itemId, exchange: placed };
+  };
+
   const cancelAsStaff = ({ codOrderId }: ConfirmedOrder) =>
     ask('POST', `/orders/cancel/${codOrderId}`, { body: {}, expected: 200 });
 
@@ -123,7 +131,7 @@ export function exchangeKit(
 
   return {
     ...{ ask, prefill, quote, place, processReturn, draftOf, quotedBody, exchange, firstLineOf },
-    ...{ confirm, sent, cancelAsStaff, linksOf, detailOf },
+    ...{ confirm, confirmedExchange, sent, cancelAsStaff, linksOf, detailOf },
   };
 }
 

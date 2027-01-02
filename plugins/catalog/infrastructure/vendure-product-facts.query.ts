@@ -1,4 +1,4 @@
-import type { ProductStatus, Snowflake } from '@cod/shared';
+import type { ProductStatus, ProductType, Snowflake } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { Product, type RequestContext, TransactionalConnection } from '@vendure/core';
 import type { CatalogVariantOption, FactsProductRow, FactsVariantRow } from '../application/product-facts';
@@ -17,6 +17,10 @@ export interface FactsPageQuery {
 const nameOf = (table: string, baseId: string): string =>
   `(SELECT t."name" FROM "${table}" t WHERE t."baseId" = ${baseId} ORDER BY (t."languageCode" = $2) DESC, t."id" LIMIT 1)`;
 
+const nameHolds = (pattern: string): string =>
+  `(${pattern}::text IS NULL OR EXISTS (SELECT 1 FROM "product_translation" t
+    WHERE t."baseId" = p."id" AND t."name" ILIKE ${pattern}::text ESCAPE '\\'))`;
+
 /** The live products of the channel `$1` among the ids `$3`. */
 const PRODUCTS_SQL = `
 SELECT p."id"::text AS "productId", COALESCE(${nameOf('product_translation', 'p."id"')}, '') AS "title",
@@ -29,6 +33,12 @@ FROM "product" p
 JOIN "product_channels_channel" pc ON pc."productId" = p."id" AND pc."channelId" = $1
 WHERE p."id" = ANY($3::int[]) AND p."deletedAt" IS NULL
 ORDER BY p."id" DESC`;
+
+const NAMES_SQL = `
+SELECT p."id"::text AS "productId", COALESCE(${nameOf('product_translation', 'p."id"')}, '') AS "name"
+FROM "product" p
+WHERE p."id" = ANY($3::int[]) AND EXISTS (SELECT 1 FROM "product_channels_channel" pc
+  WHERE pc."productId" = p."id" AND pc."channelId" = ANY($1::int[]))`;
 
 /** The weight in grams (`null` when unset) of the live products of the channel `$1` among the ids `$2` (D3119). */
 const WEIGHTS_SQL = `
@@ -51,6 +61,22 @@ export interface ProductDimensionsRow {
   readonly width: number | null;
   readonly height: number | null;
   readonly length: number | null;
+}
+
+export interface ProductNameRow {
+  readonly productId: string;
+  readonly name: string;
+}
+
+export interface StoreProductRow extends ProductNameRow {
+  readonly channelId: number;
+}
+
+export interface StoreProductsQuery {
+  readonly channelIds: readonly number[];
+  readonly after: { readonly productId: CoreId; readonly channelId: number } | null;
+  readonly limit: number;
+  readonly search: string | null;
 }
 
 /** A live product's weight in grams, `null` when none is set. */
@@ -93,10 +119,19 @@ SELECT p."id"::text AS "id"
 FROM "product" p
 JOIN "product_channels_channel" pc ON pc."productId" = p."id" AND pc."channelId" = $1
 WHERE p."deletedAt" IS NULL AND ($2::int IS NULL OR p."id" < $2::int)
-  AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM "product_translation" t
-    WHERE t."baseId" = p."id" AND t."name" ILIKE $3::text ESCAPE '\\'))
+  AND ${nameHolds('$3')}
 ORDER BY p."id" DESC
 LIMIT $4`;
+
+const STORE_PRODUCTS_SQL = `
+SELECT p."id"::text AS "productId", pc."channelId" AS "channelId",
+  COALESCE(${nameOf('product_translation', 'p."id"')}, '') AS "name"
+FROM "product" p
+JOIN "product_channels_channel" pc ON pc."productId" = p."id" AND pc."channelId" = ANY($1::int[])
+WHERE p."deletedAt" IS NULL AND ($3::int IS NULL OR (p."id", pc."channelId") < ($3::int, $4::int))
+  AND ${nameHolds('$5')}
+ORDER BY p."id" DESC, pc."channelId" DESC
+LIMIT $6`;
 
 /** Every distinct option name and value of the channel's live products, in the order first created. */
 const OPTIONS_SQL = `
@@ -111,6 +146,26 @@ CROSS JOIN LATERAL (SELECT ${nameOf('product_option_group_translation', 'g."id"'
 WHERE p."deletedAt" IS NULL AND n."name" IS NOT NULL AND n."value" IS NOT NULL
 GROUP BY n."name", n."value"
 ORDER BY min(g."id"), min(o."id")`;
+
+const KEPT_VARIANTS_SQL = `
+SELECT v."id"::text AS "variantId", v."productId"::text AS "productId", p."customFieldsType" AS "productType",
+  v."sku" AS "sku", COALESCE(${nameOf('product_variant_translation', 'v."id"')}, '') AS "name",
+  (v."deletedAt" IS NOT NULL OR p."deletedAt" IS NOT NULL) AS "isRemoved"
+FROM "product_variant" v
+JOIN "product_variant_channels_channel" vc ON vc."productVariantId" = v."id" AND vc."channelId" = $1
+JOIN "product" p ON p."id" = v."productId"
+WHERE v."id" = ANY($3::int[])`;
+
+const STOCK_VARIANTS_SQL = `${KEPT_VARIANTS_SQL} AND v."deletedAt" IS NULL AND p."deletedAt" IS NULL`;
+
+export interface StockVariantRow {
+  readonly variantId: string;
+  readonly productId: string;
+  readonly productType: ProductType;
+  readonly sku: string;
+  readonly name: string;
+  readonly isRemoved: boolean;
+}
 
 interface ProductRow {
   readonly productId: string;
@@ -131,11 +186,12 @@ interface VariantRow {
 
 /** `%`, `_` and the escape itself match only themselves in a `LIKE` pattern. */
 const likePattern = (text: string): string => `%${text.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+const patternOf = (search: string | null): string | null => (search === null ? null : likePattern(search));
 
 /**
  * The batched, read-only product facts reads (reviewed `RAW_DATA_ACCESS_FILES` entry, P2.S3 D2308): Vendure's product,
- * variant, price and option tables, which hold no tenant column, always joined to the context's channel and without
- * deleted rows. Vendure's services read one product at a time with every relation (N+1) and have no keyset page or
+ * variant, price and option tables, which hold no tenant column, joined to the context's channel and without deleted
+ * rows; only `names` and `inStores` read the channels they are given, and `names` deleted products too. Vendure's services read one product at a time with every relation (N+1) and have no keyset page or
  * store-wide option list. Each method is one statement in the transaction `ctx` carries; the caller has checked that
  * the channel is its store's, and passes only parsed ids, so no input reaches Postgres unchecked.
  */
@@ -162,7 +218,7 @@ export class VendureProductFactsQuery {
 
   /** At most `limit` live product ids of the context's channel below `after`, newest first. */
   async pageIds(ctx: RequestContext, { after, limit, search }: FactsPageQuery): Promise<readonly CoreId[]> {
-    const pattern = search === null ? null : likePattern(search);
+    const pattern = patternOf(search);
     const rows = await this.run<{ id: string }>(ctx, PAGE_SQL, [after, pattern, limit]);
     return rows.map((row) => toCoreId(row.id));
   }
@@ -179,6 +235,32 @@ export class VendureProductFactsQuery {
       [...ids],
     ]);
     return rows.map((row) => ({ ...row, productId: toCoreId(row.productId) }));
+  }
+
+  stockVariants(ctx: RequestContext, ids: readonly CoreId[]): Promise<readonly StockVariantRow[]> {
+    return this.run<StockVariantRow>(ctx, STOCK_VARIANTS_SQL, [this.language(ctx), [...ids]]);
+  }
+
+  keptVariants(ctx: RequestContext, ids: readonly CoreId[]): Promise<readonly StockVariantRow[]> {
+    return this.run<StockVariantRow>(ctx, KEPT_VARIANTS_SQL, [this.language(ctx), [...ids]]);
+  }
+
+  names(
+    ctx: RequestContext,
+    channelIds: readonly number[],
+    ids: readonly CoreId[],
+  ): Promise<readonly ProductNameRow[]> {
+    const repository = this.connection.getRepository(ctx, Product);
+    return repository.query<ProductNameRow[]>(NAMES_SQL, [[...channelIds], this.language(ctx), [...ids]]);
+  }
+
+  inStores(
+    ctx: RequestContext,
+    { channelIds, after, limit, search }: StoreProductsQuery,
+  ): Promise<readonly StoreProductRow[]> {
+    const position = [after?.productId ?? null, after?.channelId ?? null];
+    const parameters = [[...channelIds], this.language(ctx), ...position, patternOf(search), limit];
+    return this.connection.getRepository(ctx, Product).query<StoreProductRow[]>(STORE_PRODUCTS_SQL, parameters);
   }
 
   /** Every distinct option name and value of the context's channel. */

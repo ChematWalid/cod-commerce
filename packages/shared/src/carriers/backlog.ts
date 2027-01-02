@@ -7,6 +7,12 @@ export interface DispatchBacklogSource {
   oldestDispatchingAt(): Promise<Date | null>;
   /** Since when the oldest parcel request still open (undispatch, validate, refresh) has been so; null when none is. */
   oldestOpenActionAt(): Promise<Date | null>;
+  /** The parcels nobody knows the carrier to have or not, and since when the oldest of an open order has been so. */
+  parcelsInDoubt(): Promise<{ readonly count: number; readonly oldestAt: Date | null }>;
+  /** The parcels a carrier was found to have that no order follows. */
+  parcelsNotAdopted(): Promise<number>;
+  /** The parcels still `dispatching` past the time by which they should have shipped (`accepted`) or ended. */
+  parcelsOverdue(): Promise<{ readonly accepted: number; readonly notAccepted: number }>;
 }
 
 /** Injection token of the {@link DispatchBacklogSource}. */

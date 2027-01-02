@@ -38,6 +38,9 @@ export type EditReach = 'all' | 'contact' | 'note-only';
 export interface EditedOrderState {
   readonly status: CodOrderState;
   readonly hasFixedLines: boolean;
+  readonly isForFoundParcel: boolean;
+  readonly hasParcelInDoubt: boolean;
+  readonly hasUnsettledParcel: boolean;
 }
 
 /**
@@ -45,9 +48,13 @@ export interface EditedOrderState {
  * Vendure records the sale when the fulfilment goes `Pending`, so a line change would net against units already sold.
  * One whose goods reached the buyer or came back keeps its lines and price for good, whatever its status (P5.S3).
  */
-export function editReachOf({ status, hasFixedLines }: EditedOrderState, hasLiveFulfilment: boolean): EditReach {
+export function editReachOf(
+  { status, hasFixedLines, isForFoundParcel, hasParcelInDoubt }: EditedOrderState,
+  hasLiveFulfilment: boolean,
+): EditReach {
   if (hasFixedLines) return 'note-only';
-  if (FULLY_EDITABLE.has(status) && !hasLiveFulfilment) return 'all';
+  const keepsItsGoods = isForFoundParcel || hasLiveFulfilment || hasParcelInDoubt;
+  if (FULLY_EDITABLE.has(status) && !keepsItsGoods) return 'all';
   return CONTACT_EDITABLE.has(status) ? 'contact' : 'note-only';
 }
 
@@ -55,14 +62,26 @@ export function editReachOf({ status, hasFixedLines }: EditedOrderState, hasLive
 const reaches = (reach: EditReach, field: string): boolean =>
   reach === 'all' || field === EDIT_FIELDS.note || (reach === 'contact' && CONTACT_FIELDS.has(field));
 
+type ParcelOfOrder = Pick<EditedOrderState, 'status' | 'hasUnsettledParcel'>;
+
+export const awaitsParcelAnswer = ({ status, hasUnsettledParcel }: ParcelOfOrder): boolean =>
+  hasUnsettledParcel && FULLY_EDITABLE.has(status);
+
+export const outOfReachCodeOf = (order: ParcelOfOrder): string =>
+  awaitsParcelAnswer(order) ? ORDER_OPS_ERROR_CODES.PARCEL_IN_DOUBT : ORDER_OPS_ERROR_CODES.ORDER_NOT_EDITABLE;
+
 /**
  * Checks an edit's requested fields against its reach.
  *
- * @throws {OrderEditRefusedError} `NOTHING_TO_EDIT` for none, `ORDER_NOT_EDITABLE` for more than the reach allows.
+ * @throws {OrderEditRefusedError} `NOTHING_TO_EDIT` for none, `outOfReachCode` for more than the reach allows.
  */
-export function assertEditable(reach: EditReach, requested: readonly string[]): void {
+export function assertEditable(
+  reach: EditReach,
+  requested: readonly string[],
+  outOfReachCode: string = ORDER_OPS_ERROR_CODES.ORDER_NOT_EDITABLE,
+): void {
   if (requested.length === 0) throw new OrderEditRefusedError(ORDER_OPS_ERROR_CODES.NOTHING_TO_EDIT);
   if (requested.some((field) => !reaches(reach, field))) {
-    throw new OrderEditRefusedError(ORDER_OPS_ERROR_CODES.ORDER_NOT_EDITABLE);
+    throw new OrderEditRefusedError(outOfReachCode);
   }
 }

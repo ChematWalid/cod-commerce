@@ -1,6 +1,8 @@
-import { toBusinessId, toStoreId } from '@cod/shared';
+import { cartLineOf, toBusinessId, toStoreId } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { type CodOrderSource, newCodOrderOf, riskReasonsOf, searchTextOf } from '../../domain/cod-order-record';
+import type { VerifiedQuoteToken } from '../../domain/intake';
+import { type PlacedLines, placedLinesOf } from '../../domain/placed-lines';
 import { aDraft, aVerifiedToken } from '../support/intake-fixtures';
 
 const SCOPE = { businessId: toBusinessId('4100000000000000001'), storeId: toStoreId('4200000000000000001') };
@@ -18,12 +20,16 @@ const MIXED_TOKEN = aVerifiedToken({
   ],
 });
 
+const linesOf = (token: VerifiedQuoteToken): PlacedLines =>
+  placedLinesOf(token, token.lines.map(cartLineOf), () => '501');
+
 const aSource = (overrides: Partial<CodOrderSource> = {}): CodOrderSource => ({
   scope: SCOPE,
   orderId: '21',
   orderNumber: '#00000001',
   quoteHash: 'a'.repeat(64),
   token: aVerifiedToken(),
+  lines: linesOf(overrides.token ?? aVerifiedToken()),
   draft: aDraft(),
   channel: 'storefront',
   signals: [],

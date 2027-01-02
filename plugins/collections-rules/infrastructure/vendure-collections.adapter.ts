@@ -1,3 +1,4 @@
+import { engineIdOf } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import {
   type Asset,
@@ -20,10 +21,6 @@ import type {
 } from '../domain/ports/vendure-collections.port';
 import { toRequestContext } from './request-scope';
 import { storedSlug } from './stored-slug';
-
-/** A core id as Vendure's own entities hold it: the integer of its SERIAL column (D2159). */
-// eslint-disable-next-line cod-ids/no-numeric-id -- Vendure core id: an int4 column value, exact as a number
-const engineIdOf = (id: string): number => Number(id);
 
 /**
  * Vendure clears a featured image on `null` (`AssetService.updateFeaturedAsset`), but its generated input types leave

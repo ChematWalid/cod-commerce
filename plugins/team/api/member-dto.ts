@@ -21,6 +21,7 @@ export interface TeamMemberDetailsDto extends Omit<TeamMemberDetails, 'administr
 /** One page of the members list as both API surfaces send it. */
 export interface TeamMemberPageDto extends Omit<MemberListPage<TeamMemberDetails>, 'items'> {
   readonly items: readonly TeamMemberDetailsDto[];
+  readonly canPaySalaries: boolean;
 }
 
 /** The wire form of a member's details. */
@@ -29,8 +30,11 @@ export function toTeamMemberDetailsDto(details: TeamMemberDetails): TeamMemberDe
 }
 
 /** The wire form of a page of the members list. */
-export function toTeamMemberPageDto(page: MemberListPage<TeamMemberDetails>): TeamMemberPageDto {
-  return { ...page, items: page.items.map(toTeamMemberDetailsDto) };
+export function toTeamMemberPageDto(
+  page: MemberListPage<TeamMemberDetails>,
+  canPaySalaries: boolean,
+): TeamMemberPageDto {
+  return { ...page, items: page.items.map(toTeamMemberDetailsDto), canPaySalaries };
 }
 
 /** A salary payment as both API surfaces send it: the payer's administrator id as decimal text (D68). */

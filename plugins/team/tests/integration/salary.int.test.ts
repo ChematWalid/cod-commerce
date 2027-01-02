@@ -3,7 +3,7 @@ import { AuthPlugin } from '@cod/plugin-auth';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import {
   DOMAIN_EVENT_NAMES,
-  type SalaryPaidPayload,
+  type salaryPaidPayloadSchema,
   teamMemberActivityDiffSchema,
   toBusinessId,
   toSnowflake,
@@ -44,7 +44,7 @@ afterAll(async () => {
 interface SalaryPaidRow {
   readonly businessId: string;
   readonly aggregateId: string;
-  readonly payload: SalaryPaidPayload;
+  readonly payload: ReturnType<typeof salaryPaidPayloadSchema.parse>;
 }
 
 const outboxRowsOf = (memberId: string) =>
@@ -121,9 +121,10 @@ describe('paying a salary (D212)', () => {
 
     // Act
     const work = app.get(TransactionalConnection).withTransaction(ctx, async (transactional) => {
-      await app
-        .get(PaySalaryService)
-        .pay(asOperationContext(transactional), actor, toSnowflake(member.memberId), 'rolled-back');
+      await app.get(PaySalaryService).pay(asOperationContext(transactional), actor, {
+        id: toSnowflake(member.memberId),
+        idempotencyKey: 'rolled-back',
+      });
       throw new Error('roll the payment back');
     });
 
@@ -146,7 +147,7 @@ describe('paying a salary (D212)', () => {
   });
 });
 
-describe('the activity of member actions, read without team.members.edit (D216)', () => {
+describe('the activity of member actions, read without team.salaries.view (D216)', () => {
   it('names the changed fields but never a salary, a paid amount or a commission value', async () => {
     // Arrange
     const { a } = businesses;

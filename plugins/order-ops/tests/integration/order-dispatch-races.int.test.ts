@@ -1,12 +1,21 @@
+import { StockRowLocks } from '@cod/plugin-order-intake';
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import type { StoreFixture } from '@cod/testing';
-import { TransactionalConnection } from '@vendure/core';
+import { OrderService, type RequestContext, TransactionalConnection } from '@vendure/core';
+import type { QueryRunner } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { untilOneWaitsOnALock } from '../../../order-intake/tests/integration/deadlock-kit';
+import {
+  COUNTING_QUEUE,
+  ORDER_QUEUE,
+  untilOneWaitsOnALock,
+  whileCountingStarts,
+} from '../../../order-intake/tests/integration/deadlock-kit';
+import { aVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { orderActionsSuite } from './order-actions-kit';
-import { orderDispatchKit } from './order-dispatch-kit';
+import { ORDER_ROW, orderDispatchKit } from './order-dispatch-kit';
 import { orderEditKit, type PreviewBody } from './order-edit-kit';
+import { orderProcessKit } from './order-process-kit';
 import { fieldsOf } from './settings-api-kit';
 
 const suite = orderActionsSuite(950, 'test-order-dispatch-races', {
@@ -16,8 +25,7 @@ const suite = orderActionsSuite(950, 'test-order-dispatch-races', {
 const kit = orderEditKit(suite);
 const dispatch = orderDispatchKit(suite, kit);
 
-/** How Postgres shows a flow that waits for the order row, and one that waits for a stock row. */
-const ORDER_ROW = 'FROM "order" "o"';
+/** How Postgres shows a flow that waits for a stock row. */
 const STOCK_ROW = 'stock_level';
 
 /**
@@ -118,5 +126,168 @@ describe('opening a fulfilment under a concurrent edit or cancel (P5.S1, D4967)'
     expect(answer.status).toBe(200);
     expect(opening).toEqual({ kind: 'refused', reason: 'notConfirmed' });
     expect(await kit.stockOf(kit.variantOf(store()))).toEqual(before);
+  });
+});
+
+describe('orders of an uncounted variant (D6102)', () => {
+  const a = () => suite.fixtures.a;
+  const store = (): StoreFixture => a().stores[0];
+  const anUncountedVariant = (name: string) => aVariant(suite.app, store(), name, 900);
+  const orderOf = async (variantId: string, quantity: number) => ({
+    ...(await orderProcessKit(suite).place(store(), variantId, quantity)),
+    storeId: store().id,
+  });
+  const confirmedOrderOf = async (variantId: string, quantity: number) => {
+    const order = await orderOf(variantId, quantity);
+    await kit.move(store(), order.orderId, 'Confirmed');
+    return order;
+  };
+
+  const startCounting = async (variantId: string, onStart: () => void): Promise<void> => {
+    const caller = await dispatch.ownerContext(a());
+    await suite.app.get(TransactionalConnection).withTransaction(caller, async (ctx) => {
+      await suite.app.get(StockRowLocks).lockForCounting(ctx, [variantId]);
+      onStart();
+    });
+  };
+
+  it('go out side by side while the start of counting waits for them', async () => {
+    const variantId = await anUncountedVariant('Hot and uncounted');
+    const first = await confirmedOrderOf(variantId, 1);
+    const second = await confirmedOrderOf(variantId, 1);
+    const steps: string[] = [];
+    let counting: Promise<void> = Promise.resolve();
+
+    await dispatch.openPaused(a(), first, async () => {
+      steps.push(`second ${(await dispatch.open(a(), second)).kind}`);
+      counting = startCounting(variantId, () => steps.push('counting'));
+      await untilOneWaitsOnALock(suite.app, COUNTING_QUEUE);
+      steps.push('first commits');
+    });
+    await counting;
+
+    expect(steps).toEqual(['second opened', 'first commits', 'counting']);
+  });
+
+  it('keep the start of counting waiting even when the variant had no stock row', async () => {
+    const variantId = await anUncountedVariant('Without a stock row');
+    const order = await confirmedOrderOf(variantId, 1);
+    await kit.http().sql('DELETE FROM stock_level WHERE "productVariantId" = $1', [variantId]);
+    const steps: string[] = [];
+    let counting: Promise<void> = Promise.resolve();
+
+    await dispatch.openPaused(a(), order, async () => {
+      counting = startCounting(variantId, () => steps.push('counting'));
+      await untilOneWaitsOnALock(suite.app, COUNTING_QUEUE);
+      steps.push('order commits');
+    });
+    await counting;
+
+    expect(steps).toEqual(['order commits', 'counting']);
+    expect(await kit.http().sql('SELECT 1 FROM stock_level WHERE "productVariantId" = $1', [variantId])).toHaveLength(
+      1,
+    );
+  });
+
+  const fulfilInVendure = (ctx: RequestContext, orderId: string) => kit.fulfil(store(), orderId, ctx);
+  const cancelFulfilmentInVendure = async (ctx: RequestContext, orderId: string) => {
+    const [fulfilment] = await dispatch.fulfilmentsOf(orderId);
+    const moved = await suite.app
+      .get(OrderService)
+      .transitionFulfillmentToState(ctx, String(fulfilment?.id), 'Cancelled');
+    expect(moved).toMatchObject({ state: 'Cancelled' });
+  };
+
+  it.each([
+    ['fulfils one', false, fulfilInVendure],
+    ['cancels the fulfilment of one', true, cancelFulfilmentInVendure],
+  ])("keep the start of counting waiting while Vendure's admin %s", async (name, isFulfilled, moveInVendure) => {
+    const variantId = await anUncountedVariant(`Admin ${name}`);
+    const { orderId } = await confirmedOrderOf(variantId, 1);
+    if (isFulfilled) await kit.fulfil(store(), orderId);
+    const steps: string[] = [];
+    let counting: Promise<void> = Promise.resolve();
+
+    const admin = await storeContext(suite.app, store(), 'admin');
+    await suite.app.get(TransactionalConnection).withTransaction(admin, async (ctx) => {
+      await moveInVendure(ctx, orderId);
+      counting = startCounting(variantId, () => steps.push('counting'));
+      await untilOneWaitsOnALock(suite.app, COUNTING_QUEUE);
+      steps.push('admin commits');
+    });
+    await counting;
+
+    expect(steps).toEqual(['admin commits', 'counting']);
+  });
+
+  it('that are dispatched again wait for the count, then use the same fulfilment and sell nothing twice', async () => {
+    const variantId = await anUncountedVariant('Dispatched again');
+    const order = await confirmedOrderOf(variantId, 2);
+    const fulfilmentId = await dispatch.opened(a(), order);
+    const sold = await dispatch.movementsOf(order.orderId);
+
+    const again = await whileCountingStarts(suite.app, { variantId, onHand: 5 }, () => dispatch.open(a(), order));
+
+    expect(again).toEqual({ kind: 'opened', fulfilmentId });
+    expect(await dispatch.movementsOf(order.orderId)).toEqual(sold);
+    expect(await kit.stockOf(variantId)).toEqual({ onHand: 5, allocated: 0 });
+  });
+
+  it('that arrive after a waiting count are served after it', async () => {
+    const variantId = await anUncountedVariant('Hot and soon counted');
+    const early = await confirmedOrderOf(variantId, 1);
+    const late = await confirmedOrderOf(variantId, 1);
+    const served: string[] = [];
+    let waiting: Promise<unknown> = Promise.resolve();
+
+    await dispatch.openPaused(a(), early, async () => {
+      const counting = startCounting(variantId, () => served.push('counting'));
+      await untilOneWaitsOnALock(suite.app, COUNTING_QUEUE);
+      const ordering = dispatch.open(a(), late).then(() => served.push('late order'));
+      await untilOneWaitsOnALock(suite.app, ORDER_QUEUE);
+      waiting = Promise.all([counting, ordering]);
+    });
+    await waiting;
+
+    expect(served).toEqual(['counting', 'late order']);
+  });
+
+  it('are checked against the count they waited for', async () => {
+    const variantId = await anUncountedVariant('Counted before dispatch');
+    const order = await confirmedOrderOf(variantId, 2);
+
+    const opening = await whileCountingStarts(suite.app, { variantId, onHand: 1 }, () => dispatch.open(a(), order));
+
+    expect(opening).toEqual({ kind: 'refused', reason: 'stockShort' });
+    expect(await kit.stockOf(variantId)).toEqual({ onHand: 1, allocated: 0 });
+  });
+
+  it('give back on an edit the units that the count they waited for held for them', async () => {
+    const variantId = await anUncountedVariant('Counted before edit');
+    const order = await orderOf(variantId, 2);
+    await kit
+      .http()
+      .sql('DELETE FROM stock_movement m USING order_line l WHERE l.id = m."orderLineId" AND l."orderId" = $1', [
+        order.orderId,
+      ]);
+    await kit.http().asOwner(a());
+    const body = await kit.bodyOf(order.codOrderId, [{ variantId, quantity: 1 }]);
+    const seen = fieldsOf(await kit.preview(order.codOrderId, body)) as unknown as PreviewBody;
+    const holdOpenOrders = async (counting: QueryRunner) => {
+      await counting.query(
+        `INSERT INTO stock_movement (type, discriminator, quantity, "productVariantId", "stockLocationId", "orderLineId")
+         SELECT 'ALLOCATION', 'Allocation', l.quantity, l."productVariantId", s."stockLocationId", l.id
+         FROM order_line l JOIN stock_level s ON s."productVariantId" = l."productVariantId" WHERE l."orderId" = $1`,
+        [order.orderId],
+      );
+      await counting.query('UPDATE stock_level SET "stockAllocated" = 2 WHERE "productVariantId" = $1', [variantId]);
+    };
+
+    const answer = await whileCountingStarts(suite.app, { variantId, onHand: 5, holdOpenOrders }, () =>
+      kit.edit(order.codOrderId, { ...body, expectedTotal: seen.after.total }),
+    );
+
+    expect(answer.status).toBe(200);
+    expect(await kit.stockOf(variantId)).toEqual({ onHand: 5, allocated: 1 });
   });
 });

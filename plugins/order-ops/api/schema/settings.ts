@@ -24,6 +24,7 @@ export const settingsAdminApiSchema = gql`
   type OrderSettings {
     requireCancelReason: Boolean!
     useLabelStatuses: Boolean!
+    carrierSilenceDays: Int
   }
 
   input CreateCancelReasonInput {
@@ -56,6 +57,7 @@ export const settingsAdminApiSchema = gql`
   input OrderSettingsInput {
     requireCancelReason: Boolean!
     useLabelStatuses: Boolean!
+    carrierSilenceDays: Int
   }
 
   extend type Query {

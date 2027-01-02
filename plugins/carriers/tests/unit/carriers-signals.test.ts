@@ -56,7 +56,7 @@ describe('carriers signals', () => {
     const { signals, recorded } = recordingSignals();
     const series = { carrier_system: 'unknown', result: 'faulted' };
 
-    signals.start();
+    signals.start([]);
     signals.takeoverFaulted({ parcelId: '5', businessId: '9', error: 'Error' });
 
     expect(of(recorded, M.takeovers)).toEqual([
@@ -184,6 +184,18 @@ describe('carriers signals', () => {
 });
 
 describe('carriers signals of a takeover (issue 662)', () => {
+  it('starts the alerted series at zero, one of each carrier for a parcel no order follows', () => {
+    const { signals, recorded } = recordingSignals();
+
+    signals.start(['yalidine', 'zr-express']);
+
+    expect(of(recorded, M.takeovers)).toEqual([
+      [{ carrier_system: 'unknown', result: 'faulted' }, 0],
+      [{ carrier_system: 'yalidine', result: 'not_adopted' }, 0],
+      [{ carrier_system: 'zr-express', result: 'not_adopted' }, 0],
+    ]);
+  });
+
   it('counts a parcel found at a carrier, by system and result', () => {
     const { signals, recorded } = recordingSignals();
     const ref = { parcelId: '5', businessId: '9', system: 'yalidine' };
@@ -191,12 +203,36 @@ describe('carriers signals of a takeover (issue 662)', () => {
 
     signals.takenOver({ ...taken, outdated: false });
     signals.takenOver({ ...taken, outdated: true });
-    signals.leftOutdated(ref);
+    const codOrderId = '1001';
+    for (const result of ['none', 'not_adopted', 'member', 'handled_by_hand'] as const)
+      signals.doubtEnded({ ...ref, codOrderId, result });
+    signals.doubtEnded({ ...ref, codOrderId, result: 'own_order', ownOrderId: '2001' });
 
     expect(of(recorded, M.takeovers).map(([attributes]) => attributes['result'])).toEqual([
       'taken',
       'taken_outdated',
-      'left_outdated',
+      'none',
+      'not_adopted',
+      'member',
+      'handled_by_hand',
+      'own_order',
+    ]);
+    expect(lines.at(-1)).toMatchObject({ result: 'own_order', codOrderId, ownOrderId: '2001' });
+    expect(lines.at(-4)).toEqual({ event: 'carriers.doubt.ended', ...ref, codOrderId, result: 'not_adopted' });
+  });
+});
+
+describe('carriers signals of a location that lacks units', () => {
+  it('counts the refusal before a parcel and the one after it, and no other reason', () => {
+    const { signals, recorded } = recordingSignals();
+
+    signals.preflightRefused({ businessId: '9', reason: 'locationShort' });
+    signals.failed({ ...PARCEL, reason: 'locationShort' });
+    signals.failed({ ...PARCEL, reason: 'stockShort' });
+
+    expect(of(recorded, M.locationShort)).toEqual([
+      [{}, 1],
+      [{}, 1],
     ]);
   });
 });

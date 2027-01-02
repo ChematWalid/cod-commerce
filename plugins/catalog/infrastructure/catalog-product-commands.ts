@@ -9,6 +9,7 @@ import { parseCoreId } from '../domain/core-id';
 import { ProductNotFoundError } from '../domain/errors';
 import { asOperationContext } from '../domain/ports/operation-context';
 import { packSaveLockSteps } from '../domain/product-lock-order';
+import type { PackVariantOptions } from '../domain/pack-options';
 import type { SkuMatch } from '../domain/sku-match';
 import type { StoreScope } from '../domain/store-scope';
 import { CatalogCommandReads, CatalogCommandWrites, CatalogPackEntries } from './catalog-command-use-cases';
@@ -72,12 +73,29 @@ export class CatalogProductCommands {
   }
 
   /**
-   * Writes what catalog-packs computed into a pack product: price, weight and variant matrix (D2203, D2227). The one
-   * entry that crosses the pack boundary; it refuses a product that is not a pack.
+   * Writes what catalog-packs computed into a pack product: price, weight, variant matrix and options (D2203, D2227,
+   * D6711). The one entry that crosses the pack boundary; it refuses a product that is not a pack.
    */
   async writePackValues(ctx: RequestContext, scope: StoreScope, values: PackValues): Promise<ProductSaveResult> {
     await this.contexts.assertScope(ctx, scope);
     return this.packs.writing.write(asOperationContext(ctx), scope, values);
+  }
+
+  /** What each variant of a pack holds as stored, by ascending variant; empty for a pack that cannot be packed. */
+  async packOptionsOf(
+    ctx: RequestContext,
+    scope: StoreScope,
+    packProductId: string,
+  ): Promise<readonly PackVariantOptions[]> {
+    await this.contexts.assertScope(ctx, scope);
+    const id = parseCoreId(packProductId);
+    return id === undefined ? [] : this.packs.options.ofPack(asOperationContext(ctx), scope, id);
+  }
+
+  /** Takes a pack off sale: its options go, with one `product.changed` when it had any. */
+  async clearPackOptions(ctx: RequestContext, scope: StoreScope, packProductId: string): Promise<void> {
+    await this.contexts.assertScope(ctx, scope);
+    await this.packs.clearing.clear(asOperationContext(ctx), scope, packProductId);
   }
 
   /**

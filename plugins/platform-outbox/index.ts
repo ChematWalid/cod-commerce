@@ -1,8 +1,10 @@
 export { OutboxConsumerRegistry } from './application/consumer-registry';
+export { OutboxRetry } from './application/outbox-retry.service';
 export { OutboxSweeper } from './application/outbox-sweeper';
 export { OutboxService } from './application/outbox.service';
 export { OUTBOX_DUE_SCAN } from './application/tokens';
 export { OUTBOX_RELAY_QUEUE } from './domain/constants';
+export { payloadOf } from './domain/delivery-payload';
 export { DELIVERY_STATUSES, type DeliveryStatus, EVENT_STATUSES, type EventStatus } from './domain/delivery-status';
 export {
   OutboxConsumerInvalidError,

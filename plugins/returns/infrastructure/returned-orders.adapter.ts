@@ -1,14 +1,18 @@
-import { CodOrderReturnsReader } from '@cod/plugin-order-intake';
+import { CodOrderDispatchReader, CodOrderReturnsReader } from '@cod/plugin-order-intake';
 import {
   ActionStores,
   administratorIdOf,
+  ORDER_DISPATCH,
   ORDER_TIMELINE_WRITER,
+  type OrderDispatchPort,
+  type OrderTimelineEntry,
   type OrderTimelineWriter,
   SettingsActivityAdapter,
 } from '@cod/plugin-order-ops';
 import { requestContextOf } from '@cod/plugin-tenancy';
 import {
   ACTIVITY_ACTIONS,
+  type ArrivedFirst,
   type PermissionKey,
   RETURN_ERROR_CODES,
   type ReturnState,
@@ -20,6 +24,7 @@ import { AdministratorService, ForbiddenError, type RequestContext } from '@vend
 import { EXCHANGE_CONFLICT_CODE } from '../domain/constants';
 import { ReturnRefusalError } from '../domain/errors';
 import type {
+  ChosenFirst,
   ReturnCaller,
   ReturnedOrder,
   ReturnedOrders,
@@ -34,6 +39,12 @@ const ACTIVITY_SUMMARIES: Readonly<Record<Exclude<ReturnState, 'planned'>, strin
   open: 'Return opened',
   processed: 'Return processed',
   void: 'Return cancelled',
+  reversed: 'Return undone',
+};
+
+const CHOICE_SUMMARIES: Readonly<Record<ArrivedFirst, string>> = {
+  paid: 'Arrived unit counted as the paid one',
+  refused: 'Arrived unit counted as the refused one',
 };
 
 /** {@link ReturnedOrders} and {@link ReturnJournal} over order-intake's rows and order-ops' reach and history. */
@@ -43,6 +54,8 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
   constructor(
     private readonly stores: ActionStores,
     private readonly reader: CodOrderReturnsReader,
+    private readonly places: CodOrderDispatchReader,
+    @Inject(ORDER_DISPATCH) private readonly dispatch: Pick<OrderDispatchPort, 'lock'>,
     private readonly administrators: AdministratorService,
     @Inject(ORDER_TIMELINE_WRITER) private readonly timeline: OrderTimelineWriter,
     private readonly activity: SettingsActivityAdapter,
@@ -67,13 +80,22 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     }
   }
 
-  find(
+  async find(
     scope: TenantScope,
     storeIds: readonly string[],
     id: string,
     options?: { readonly lock?: boolean; readonly names?: boolean },
   ): Promise<ReturnedOrder | null> {
+    if (options?.lock === true) {
+      const [place] = await this.places.placesOf(scope, storeIds, [id]);
+      if (place === undefined) return null;
+      await this.dispatch.lock(scope, { codOrderId: id, storeId: place.storeId });
+    }
     return this.reader.find(scope, storeIds, id, options);
+  }
+
+  async storesWith(ctx: RequestContext, permission: PermissionKey): Promise<ReadonlySet<string>> {
+    return (await this.stores.holdings(ctx, [permission])).get(permission) ?? new Set();
   }
 
   isExchange(scope: TenantScope, storeId: string, id: string): Promise<boolean> {
@@ -112,10 +134,9 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     });
   }
 
-  async exchanged(scope: TenantScope, { id, storeId }: ReturnedOrder, exchangeOrderId: string): Promise<void> {
-    const row = { storeId, kind: 'exchange', actorKind: 'staff', actorId: await this.actorOf(scope) } as const;
-    await this.timeline.append(scope, { ...row, codOrderId: id, payload: { linkedOrderId: exchangeOrderId } });
-    await this.timeline.append(scope, { ...row, codOrderId: exchangeOrderId, payload: { linkedOrderId: id } });
+  async exchanged(scope: TenantScope, original: ReturnedOrder, exchangeOrderId: string): Promise<void> {
+    const { id, storeId } = original;
+    await this.linked(scope, original, exchangeOrderId, { actorKind: 'staff', actorId: await this.actorOf(scope) });
     await this.activity.recordOrder(scope, {
       action: ACTIVITY_ACTIONS.ORDER_UPDATED,
       summary: 'Order exchanged',
@@ -124,11 +145,40 @@ export class ReturnedOrdersAdapter implements ReturnedOrders<RequestContext>, Re
     });
   }
 
-  asked(scope: TenantScope, { id, codOrderId, storeId, state }: ReturnRecord): Promise<void> {
+  exchangeFound(scope: TenantScope, original: ReturnedOrder, exchangeOrderId: string): Promise<void> {
+    return this.linked(scope, original, exchangeOrderId, { actorKind: 'system' });
+  }
+
+  private async linked(
+    scope: TenantScope,
+    { id, storeId }: ReturnedOrder,
+    exchangeOrderId: string,
+    by: Pick<OrderTimelineEntry, 'actorKind' | 'actorId'>,
+  ): Promise<void> {
+    const row = { storeId, kind: 'exchange', ...by } as const;
+    await this.timeline.append(scope, { ...row, codOrderId: id, payload: { linkedOrderId: exchangeOrderId } });
+    await this.timeline.append(scope, { ...row, codOrderId: exchangeOrderId, payload: { linkedOrderId: id } });
+  }
+
+  async chosen(scope: TenantScope, record: ReturnRecord, { variantId, first, actorId }: ChosenFirst): Promise<void> {
+    const { id, codOrderId, storeId, kind } = record;
+    await this.timeline.append(scope, {
+      ...{ codOrderId, storeId, kind: 'return', actorKind: 'staff', actorId },
+      payload: { returnId: id, returnKind: kind, returnState: `${first}-first`, variantId },
+    });
+    await this.logged(scope, record, CHOICE_SUMMARIES[first]);
+  }
+
+  asked(scope: TenantScope, record: ReturnRecord): Promise<void> {
+    const { id, state } = record;
     if (state === 'planned') throw new Error(`Nobody asked for return ${id} yet`);
+    return this.logged(scope, record, ACTIVITY_SUMMARIES[state]);
+  }
+
+  private logged(scope: TenantScope, { codOrderId, storeId }: ReturnRecord, summary: string): Promise<void> {
     return this.activity.recordOrder(scope, {
       action: ACTIVITY_ACTIONS.ORDER_UPDATED,
-      summary: ACTIVITY_SUMMARIES[state],
+      summary,
       storeId,
       diff: { codOrderId: toSnowflake(codOrderId), from: null, to: null, changedFields: ['return'] },
     });

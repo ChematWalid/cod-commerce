@@ -12,7 +12,9 @@ import { STORE_REQUIRED_CHECK } from './store-required';
  */
 @Entity('cod_order_item')
 @Check('CHK_cod_order_item_store', STORE_REQUIRED_CHECK)
+@Check('CHK_cod_order_item_accepted', '"acceptedQuantity" BETWEEN 0 AND "quantity"')
 @Index(['businessId', 'storeId', 'codOrderId'])
+@Index('cod_order_item_scope', ['businessId', 'storeId', 'id'], { unique: true })
 // A product's and a variant's lines (P4.S2): the list's product and variant filters, the duplicate twin's shared line.
 @Index('cod_order_item_product', ['businessId', 'productId', 'codOrderId'])
 @Index('cod_order_item_variant', ['businessId', 'variantId', 'codOrderId'])
@@ -32,6 +34,9 @@ export class CodOrderItemEntity extends TenantEntity {
 
   @Column({ type: 'integer' })
   quantity!: number;
+
+  @Column({ type: 'integer', nullable: true })
+  acceptedQuantity!: number | null;
 
   @Column({ type: 'integer' })
   unitPrice!: number;
@@ -61,6 +66,9 @@ export class CodOrderItemEntity extends TenantEntity {
 
   @Column({ ...CORE_ID_COLUMN, nullable: true })
   parentVariantId!: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  variantName!: string | null;
 
   @ManyToOne(() => CodOrderEntity, { onDelete: 'CASCADE', nullable: false })
   @JoinColumn([

@@ -1,0 +1,1844 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "inventory.title"
+msgstr "المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.movements"
+msgstr "حركات المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.loading"
+msgstr "جارٍ التحميل"
+
+#. js-lingui-explicit-id
+msgid "inventory.retry"
+msgstr "إعادة المحاولة"
+
+#. js-lingui-explicit-id
+msgid "inventory.back"
+msgstr "العودة إلى المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.cancel"
+msgstr "إلغاء"
+
+#. js-lingui-explicit-id
+msgid "inventory.save"
+msgstr "حفظ"
+
+#. js-lingui-explicit-id
+msgid "inventory.store"
+msgstr "المتجر:"
+
+#. js-lingui-explicit-id
+msgid "inventory.stores"
+msgstr "المتاجر المعروضة"
+
+#. js-lingui-explicit-id
+msgid "inventory.stores-this"
+msgstr "هذا المتجر"
+
+#. js-lingui-explicit-id
+msgid "inventory.stores-all"
+msgstr "كل متاجري"
+
+#. js-lingui-explicit-id
+msgid "inventory.switch-to"
+msgstr "افتح {name} لتغييره"
+
+#. js-lingui-explicit-id
+msgid "inventory.actions-this-store"
+msgstr "الإضافة والملفات والتنزيل تخص المتجر المفتوح."
+
+#. js-lingui-explicit-id
+msgid "inventory.pager"
+msgstr "الصفحات"
+
+#. js-lingui-explicit-id
+msgid "inventory.previous-page"
+msgstr "السابق"
+
+#. js-lingui-explicit-id
+msgid "inventory.next-page"
+msgstr "التالي"
+
+#. js-lingui-explicit-id
+msgid "inventory.clear-filters"
+msgstr "مسح البحث والفلاتر"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-match-title"
+msgstr "لا توجد نتائج"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-match-body"
+msgstr "جرّب بحثًا آخر، أو امسح الفلاتر."
+
+#. js-lingui-explicit-id
+msgid "inventory.empty-title"
+msgstr "لم تبدأ عدّ أي منتج بعد"
+
+#. js-lingui-explicit-id
+msgid "inventory.empty-body"
+msgstr "أضف الوحدات التي لديك. بعدها تغيّر الطلبات والمرتجعات العدد تلقائيًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.no-movement-title"
+msgstr "لا توجد حركات بعد"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-movement-body"
+msgstr "سيظهر هنا كل تغيير في مخزونك: من قام به ومتى ولماذا."
+
+#. js-lingui-explicit-id
+msgid "inventory.missing"
+msgstr "الوحدات الناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.missing-hint"
+msgstr "وحدات لم تصل مع مرتجعها. اسأل شركة التوصيل عنها، ثم حدّد ما حدث لها."
+
+#. js-lingui-explicit-id
+msgid "inventory.kinds"
+msgstr "الوحدات المعروضة"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-missing"
+msgstr "ناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-written-off"
+msgstr "مشطوبة"
+
+#. js-lingui-explicit-id
+msgid "inventory.by-carrier"
+msgstr "الوحدات حسب شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.every-carrier"
+msgstr "عرض كل شركات التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-carrier"
+msgstr "بلا شركة توصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-units"
+msgstr "{count, plural, zero {لا وحدات} one {وحدة واحدة} two {وحدتان} few {# وحدات} many {# وحدة} other {# وحدة}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-missing-for"
+msgstr "ناقصة منذ"
+
+#. js-lingui-explicit-id
+msgid "inventory.missing-days"
+msgstr "{count, plural, zero {أقل من يوم} one {يوم واحد} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-delivery"
+msgstr "شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-value"
+msgstr "القيمة بسعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-missing-title"
+msgstr "لا توجد وحدات ناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-missing-body"
+msgstr "عندما تعالج مرتجعًا لم تصل بعض وحداته، تظهر هنا إلى أن تحدّد ما حدث لها."
+
+#. js-lingui-explicit-id
+msgid "inventory.no-written-off-title"
+msgstr "لا توجد وحدات مشطوبة"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-written-off-body"
+msgstr "تظهر هنا الوحدات الناقصة التي تشطبها. إذا ظهرت لاحقًا، يمكنك إعادتها."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle"
+msgstr "تسوية"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-of"
+msgstr "تسوية {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-title"
+msgstr "ماذا حدث لـ {name}؟"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-body"
+msgstr "يمكنك تسوية جزء من الوحدات الآن والباقي لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-body-of-order"
+msgstr "وحدات الطلب {number}. يمكنك تسوية جزء منها الآن والباقي لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.open-missing"
+msgstr "{count, plural, zero {لا توجد وحدات ناقصة} one {وحدة واحدة ناقصة} two {وحدتان ناقصتان} few {# وحدات ناقصة} many {# وحدة ناقصة} other {# وحدة ناقصة}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.open-written-off"
+msgstr "{count, plural, zero {لا توجد وحدات مشطوبة} one {وحدة واحدة مشطوبة} two {وحدتان مشطوبتان} few {# وحدات مشطوبة} many {# وحدة مشطوبة} other {# وحدة مشطوبة}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome"
+msgstr "ماذا حدث؟"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-restock"
+msgstr "عادت إلى المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-restock-hint"
+msgstr "الوحدات عندك ويمكن بيعها. إذا كنت تعدّ هذا المنتج، تُضاف إلى الرف."
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-damaged"
+msgstr "تالفة"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-damaged-hint"
+msgstr "الوحدات عندك لكن لا يمكن بيعها. إذا كنت تعدّ هذا المنتج، تُضاف إلى «تالف»."
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-written-off"
+msgstr "مشطوبة"
+
+#. js-lingui-explicit-id
+msgid "inventory.outcome-written-off-hint"
+msgstr "لم تعد تنتظر هذه الوحدات. تنتقل إلى «مشطوبة»، ويمكنك إعادتها إذا ظهرت."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-units"
+msgstr "كم وحدة؟"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-choose"
+msgstr "اختر ما حدث للوحدات."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-too-many"
+msgstr "هذا أكثر من الوحدات المتبقية للتسوية. اكتب عددها أو أقل."
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-save"
+msgstr "تسوية الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.settle-gone"
+msgstr "لم تعد هذه الوحدات في القائمة: سبق أن سُوّيت، أو أُلغي مرتجعها. أغلق هذه النافذة وراجع القائمة."
+
+#. js-lingui-explicit-id
+msgid "inventory.close"
+msgstr "إغلاق"
+
+#. js-lingui-explicit-id
+msgid "inventory.settled"
+msgstr "تمت تسوية الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-shelf"
+msgstr "على الرف"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-sellable"
+msgstr "متاح للبيع"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-carrier"
+msgstr "لدى شركات التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-damaged"
+msgstr "تالف"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-low"
+msgstr "مخزون منخفض"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-value"
+msgstr "قيمتها {value} بسعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-without-price"
+msgstr "{count, plural, zero {كل الوحدات لها سعر شراء} one {وحدة واحدة بلا سعر شراء غير محسوبة هنا} two {وحدتان بلا سعر شراء غير محسوبتين هنا} few {# وحدات بلا سعر شراء غير محسوبة هنا} many {# وحدة بلا سعر شراء غير محسوبة هنا} other {# وحدة بلا سعر شراء غير محسوبة هنا}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.tile-out"
+msgstr "{count, plural, zero {لم ينفد شيء} one {واحد نفد} two {اثنان نفدا} few {# نفدت} many {# نفدت} other {# نفدت}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.statuses"
+msgstr "المخزون المعروض"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-every"
+msgstr "الكل"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-low"
+msgstr "منخفض"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-out"
+msgstr "نفد"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-at-carrier"
+msgstr "لدى شركات التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.status-damaged"
+msgstr "تالف"
+
+#. js-lingui-explicit-id
+msgid "inventory.search"
+msgstr "ابحث بالمنتج أو رمز SKU"
+
+#. js-lingui-explicit-id
+msgid "inventory.flag-out"
+msgstr "نفد"
+
+#. js-lingui-explicit-id
+msgid "inventory.flag-low"
+msgstr "منخفض"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-price"
+msgstr "بلا سعر شراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.alert-at"
+msgstr "تنبيه عند {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-in-doubt"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} two {قد تكون وحدتان لدى شركة التوصيل. إذا وجدتموهما هنا فعدّوهما أيضًا، حتى لو كانتا مغلّفتين.} few {قد تكون # وحدات لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} many {قد تكون # وحدة لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} other {قد تكون # وحدة لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-in-doubt-of"
+msgstr "{count, plural, zero {لا وحدات لدى شركة التوصيل} one {قد تكون وحدة واحدة من الطلب {order} لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} two {قد تكون وحدتان من الطلب {order} لدى شركة التوصيل. إذا وجدتموهما هنا فعدّوهما أيضًا، حتى لو كانتا مغلّفتين.} few {قد تكون # وحدات من الطلب {order} لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} many {قد تكون # وحدة من الطلب {order} لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.} other {قد تكون # وحدة من الطلب {order} لدى شركة التوصيل. إذا وجدتموها هنا فعدّوها أيضًا، حتى لو كانت مغلّفة.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-product"
+msgstr "المنتج"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-shelf"
+msgstr "على الرف"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-sellable"
+msgstr "متاح للبيع"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-carrier"
+msgstr "لدى شركات التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-damaged"
+msgstr "تالف"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-price"
+msgstr "سعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-actions"
+msgstr "الإجراءات"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-date"
+msgstr "التاريخ"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-change"
+msgstr "التغيير"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-reason"
+msgstr "السبب"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-by"
+msgstr "بواسطة"
+
+#. js-lingui-explicit-id
+msgid "inventory.show-sizes"
+msgstr "عرض {count, plural, zero {المتغيرات} one {متغير واحد} two {متغيرين} few {# متغيرات} many {# متغيرًا} other {# متغير}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.hide-sizes"
+msgstr "إخفاء {count, plural, zero {المتغيرات} one {متغير واحد} two {متغيرين} few {# متغيرات} many {# متغيرًا} other {# متغير}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.show-sizes-of"
+msgstr "عرض {count, plural, zero {المتغيرات} one {متغير واحد} two {متغيرين} few {# متغيرات} many {# متغيرًا} other {# متغير}} من {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.hide-sizes-of"
+msgstr "إخفاء {count, plural, zero {المتغيرات} one {متغير واحد} two {متغيرين} few {# متغيرات} many {# متغيرًا} other {# متغير}} من {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.show-every-size"
+msgstr "عرض كل المتغيرات"
+
+#. js-lingui-explicit-id
+msgid "inventory.hide-every-size"
+msgstr "إخفاء كل المتغيرات"
+
+#. js-lingui-explicit-id
+msgid "inventory.more-of"
+msgstr "المزيد عن {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.see-movements"
+msgstr "عرض الحركات"
+
+#. js-lingui-explicit-id
+msgid "inventory.edit"
+msgstr "تغيير السعر أو التنبيه"
+
+#. js-lingui-explicit-id
+msgid "inventory.stop"
+msgstr "إيقاف العدّ"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust"
+msgstr "تعديل"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-of"
+msgstr "تعديل {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.export"
+msgstr "تنزيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.export-xlsx"
+msgstr "ملف Excel ‏(.xlsx)"
+
+#. js-lingui-explicit-id
+msgid "inventory.export-csv"
+msgstr "ملف CSV ‏(.csv)"
+
+#. js-lingui-explicit-id
+msgid "inventory.export-cut"
+msgstr "يحتوي الملف على أول {max} صف فقط."
+
+#. js-lingui-explicit-id
+msgid "inventory.add"
+msgstr "إضافة مخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.add-pick"
+msgstr "اختر المنتج الذي استلمته أو تريد بدء عدّه."
+
+#. js-lingui-explicit-id
+msgid "inventory.add-hint"
+msgstr "تُضاف الوحدات التي تكتبها إلى ما تعدّه الآن. اترك الكمية فارغة لتخطيها، أو اكتب 0 لبدء العدّ من الصفر."
+
+#. js-lingui-explicit-id
+msgid "inventory.add-needs-products"
+msgstr "لاختيار منتج تحتاج أيضًا إلى صلاحية عرض المنتجات. اطلبها من مدير فريقك."
+
+#. js-lingui-explicit-id
+msgid "inventory.other-product"
+msgstr "اختيار منتج آخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.search-product"
+msgstr "ابحث عن منتج"
+
+#. js-lingui-explicit-id
+msgid "inventory.products"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-product"
+msgstr "لا يوجد منتج مطابق. جرّب اسمًا آخر."
+
+#. js-lingui-explicit-id
+msgid "inventory.for-all"
+msgstr "لكل المتغيرات"
+
+#. js-lingui-explicit-id
+msgid "inventory.apply-to-all"
+msgstr "تطبيق على كل المتغيرات"
+
+#. js-lingui-explicit-id
+msgid "inventory.quantity"
+msgstr "الكمية"
+
+#. js-lingui-explicit-id
+msgid "inventory.price"
+msgstr "سعر الشراء (د.ج)"
+
+#. js-lingui-explicit-id
+msgid "inventory.low-quantity"
+msgstr "تنبيه انخفاض المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.low-quantity-hint"
+msgstr "تُنبَّه عندما يبقى هذا العدد أو أقل. اتركه فارغًا لإلغاء التنبيه."
+
+#. js-lingui-explicit-id
+msgid "inventory.nothing-to-add"
+msgstr "اكتب كمية واحدة على الأقل. الرقم 0 يبدأ العدّ من الصفر."
+
+#. js-lingui-explicit-id
+msgid "inventory.quantity-missing"
+msgstr "اكتب الكمية أيضًا، أو 0 إن لم تصل وحدات."
+
+#. js-lingui-explicit-id
+msgid "inventory.number-invalid"
+msgstr "اكتب عددًا صحيحًا بالأرقام فقط، مثل 1000، دون نقاط أو فواصل."
+
+#. js-lingui-explicit-id
+msgid "inventory.price-invalid"
+msgstr "اكتب السعر بالدينار بالأرقام فقط، مثل 1000، دون نقاط أو فواصل."
+
+#. js-lingui-explicit-id
+msgid "inventory.price-erased"
+msgstr "يمكن تغيير سعر الشراء لا حذفه. اكتب السعر الجديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.added"
+msgstr "أُضيف المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjusted"
+msgstr "عُدّل المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.edited"
+msgstr "تم الحفظ"
+
+#. js-lingui-explicit-id
+msgid "inventory.stopped"
+msgstr "لم يعد هذا المنتج معدودًا"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-title"
+msgstr "تعديل {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-body"
+msgstr "حدّد عدد الوحدات التي تضيفها أو تزيلها، والسبب."
+
+#. js-lingui-explicit-id
+msgid "inventory.reason"
+msgstr "السبب"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-any"
+msgstr "كل الأسباب"
+
+#. js-lingui-explicit-id
+msgid "inventory.direction"
+msgstr "إضافة أو إزالة"
+
+#. js-lingui-explicit-id
+msgid "inventory.direction-any"
+msgstr "المضاف والمزال"
+
+#. js-lingui-explicit-id
+msgid "inventory.direction-in"
+msgstr "المضاف"
+
+#. js-lingui-explicit-id
+msgid "inventory.direction-out"
+msgstr "المزال"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-in"
+msgstr "إضافة وحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.adjust-out"
+msgstr "إزالة وحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.units"
+msgstr "الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-needed"
+msgstr "اكتب عدد الوحدات بالأرقام فقط، مثل 1000."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-or-zero"
+msgstr "اكتب عدد الوحدات بالأرقام فقط، مثل 1000. اكتب 0 إن كان العدد صحيحًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.from-wallet"
+msgstr "خصم التكلفة من المحفظة"
+
+#. js-lingui-explicit-id
+msgid "inventory.from-wallet-hint"
+msgstr "أوقف هذا الخيار لبضاعة كانت عندك من قبل أو سبق أن دفعت ثمنها. يُحفظ سعر الشراء في الحالتين. إذا لم تكتب سعر شراء جديدًا، يُحسب السعر المحفوظ."
+
+#. js-lingui-explicit-id
+msgid "inventory.already-paid"
+msgstr "ثمنها مدفوع من قبل"
+
+#. js-lingui-explicit-id
+msgid "inventory.note"
+msgstr "ملاحظة (اختيارية)"
+
+#. js-lingui-explicit-id
+msgid "inventory.shelf-now"
+msgstr "على الرف الآن:"
+
+#. js-lingui-explicit-id
+msgid "inventory.shelf-after"
+msgstr "بعد التعديل:"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-number"
+msgstr "العدد الذي أدخلتموه:"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-question"
+msgstr "{count, plural, zero {لم تؤكد شركة التوصيل طرد الطلب {order}.} one {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه وحدة واحدة. هل هي ضمن العدد الذي أدخلتموه؟} two {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه وحدتان. هل هما ضمن العدد الذي أدخلتموه؟} few {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه # وحدات. هل هي ضمن العدد الذي أدخلتموه؟} many {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه # وحدة. هل هي ضمن العدد الذي أدخلتموه؟} other {لم تؤكد شركة التوصيل طرد الطلب {order}، وفيه # وحدة. هل هي ضمن العدد الذي أدخلتموه؟}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-question-hidden"
+msgstr "{count, plural, zero {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه.} one {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه وحدة واحدة، جُهّز في {date} لشركة {company}. هل هي ضمن العدد الذي أدخلتموه؟} two {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه وحدتان، جُهّز في {date} لشركة {company}. هل هما ضمن العدد الذي أدخلتموه؟} few {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه # وحدات، جُهّز في {date} لشركة {company}. هل هي ضمن العدد الذي أدخلتموه؟} many {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه # وحدة، جُهّز في {date} لشركة {company}. هل هي ضمن العدد الذي أدخلتموه؟} other {لم تؤكد شركة التوصيل طرد طلب لا يمكنكم فتحه، وفيه # وحدة، جُهّز في {date} لشركة {company}. هل هي ضمن العدد الذي أدخلتموه؟}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-yes"
+msgstr "نعم، ضمن العدد"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-no"
+msgstr "لا، ليست ضمن العدد"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-answer-needed"
+msgstr "حدّدوا هل عددتم هذه الوحدات."
+
+#. js-lingui-explicit-id
+msgid "inventory.count-leave-out"
+msgstr "{count, plural, zero {لا وحدات مغلّفة تنتظر الاستلام.} one {لا تحسبوا وحدة واحدة مغلّفة في طرد مؤكد ينتظر الاستلام.} two {لا تحسبوا وحدتين مغلّفتين في طرود مؤكدة تنتظر الاستلام.} few {لا تحسبوا # وحدات مغلّفة في طرود مؤكدة تنتظر الاستلام.} many {لا تحسبوا # وحدة مغلّفة في طرود مؤكدة تنتظر الاستلام.} other {لا تحسبوا # وحدة مغلّفة في طرود مؤكدة تنتظر الاستلام.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.count-changed-from"
+msgstr "تغيّر عدد الرف من {before} إلى {now}. أدخلوا العدّ من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-received"
+msgstr "بضاعة اشتريتها. لكتابة سعر شراء جديد أيضًا، استعمل «إضافة مخزون»."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-correction"
+msgstr "العدد هنا كان خاطئًا. اكتب الفرق فقط."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-stock-count"
+msgstr "عددت الرف. اكتب الفرق فقط، أو 0 إن كان العدد صحيحًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-damaged"
+msgstr "الوحدات المزالة تنتقل من الرف إلى «تالف». والوحدات المضافة تعود من «تالف» إلى الرف."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-theft-or-loss"
+msgstr "وحدات اختفت، أو وجدتها من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.hint-promotion-or-gift"
+msgstr "وحدات أهديتها، أو عادت إليك."
+
+#. js-lingui-explicit-id
+msgid "inventory.edit-title"
+msgstr "سعر وتنبيه {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.edit-body"
+msgstr "يُطبَّق سعر الشراء الجديد على الوحدات الموجودة الآن وعلى ما تبيعه من الآن فصاعدًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.stop-title"
+msgstr "إيقاف عدّ {name}؟"
+
+#. js-lingui-explicit-id
+msgid "inventory.stop-body"
+msgstr "يُمحى عدده ووحداته التالفة، ويمكن للزبائن طلبه دون حد. تبقى حركاته محفوظة. يمكنك بدء العدّ من جديد في أي وقت."
+
+#. js-lingui-explicit-id
+msgid "inventory.stop-keep"
+msgstr "متابعة العدّ"
+
+#. js-lingui-explicit-id
+msgid "inventory.stop-confirm"
+msgstr "إيقاف العدّ"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet"
+msgstr "رفع ملف المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-hint"
+msgstr "غيّر منتجات كثيرة دفعة واحدة من ملف Excel أو CSV. ترى كل تغيير قبل حفظ أي شيء."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-review-hint"
+msgstr "لم يُحفظ شيء بعد. راجع التغييرات ثم احفظها."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saving-hint"
+msgstr "يمكنك فتح صفحة أخرى في هذه الأثناء، لكن أبقِ هذه النافذة مفتوحة. ستخبرك رسالة بالنتيجة."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-start"
+msgstr "ابدأ من «تنزيل» في صفحة المخزون: يحتوي الملف على الأعمدة الصحيحة."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-quantity"
+msgstr "الكمية في الملف تحل محل ما على الرف، ولا تُضاف إليه."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-low"
+msgstr "ترك low_quantity فارغًا يُبقي التنبيه كما هو."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-numbers"
+msgstr "اكتب الأرقام مثل 1000، دون نقاط أو فواصل."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-help-rows"
+msgstr "{max} صف كحد أقصى لكل ملف. قسّم الملف الأطول إلى عدة ملفات."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-file"
+msgstr "الملف (Excel أو CSV)"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-check"
+msgstr "فحص الملف"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-reading"
+msgstr "جارٍ فحص الملف…"
+
+#. js-lingui-explicit-id
+msgid "inventory.file-type"
+msgstr "اختر ملف Excel ‏(.xlsx) أو CSV."
+
+#. js-lingui-explicit-id
+msgid "inventory.file-empty"
+msgstr "هذا الملف فارغ. اختر ملفًا آخر."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-row"
+msgstr "الصف {number}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-from-to"
+msgstr "من {from} إلى {to}"
+
+#. js-lingui-explicit-id
+msgid "inventory.not-counted"
+msgstr "غير معدود"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-alert"
+msgstr "بلا تنبيه"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-changes"
+msgstr "{count, plural, zero {لا يغيّر أي صف مخزونك} one {سيتغير صف واحد} two {سيتغير صفان} few {ستتغير # صفوف} many {سيتغير # صفًا} other {سيتغير # صف}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-unchanged"
+msgstr "{count, plural, zero {لا يوجد صف يطابق مخزونك.} one {صف واحد يطابق مخزونك. لا يغيّر شيئًا ولا يُحسب جردًا.} two {صفان يطابقان مخزونك. لا يغيّران شيئًا ولا يُحسبان جردًا.} few {# صفوف تطابق مخزونك. لا تغيّر شيئًا ولا تُحسب جردًا.} many {# صفًا يطابق مخزونك. لا يغيّر شيئًا ولا يُحسب جردًا.} other {# صف يطابق مخزونك. لا يغيّر شيئًا ولا يُحسب جردًا.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-kept-low"
+msgstr "{count, plural, zero {كل الصفوف فيها low_quantity.} one {صف واحد بلا low_quantity: يبقى تنبيهه كما هو.} two {صفان بلا low_quantity: يبقى تنبيههما كما هو.} few {# صفوف بلا low_quantity: تبقى تنبيهاتها كما هي.} many {# صفًا بلا low_quantity: تبقى تنبيهاتها كما هي.} other {# صف بلا low_quantity: تبقى تنبيهاتها كما هي.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-left-out"
+msgstr "{count, plural, zero {لا توجد صفوف مستبعدة} one {صف واحد مستبعد} two {صفان مستبعدان} few {# صفوف مستبعدة} many {# صفًا مستبعدًا} other {# صف مستبعد}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-left-out-hint"
+msgstr "هذه الصفوف لا تغيّر شيئًا. صحّحها في ملفك وارفعه من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-confirm"
+msgstr "حفظ التغييرات"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-go-on"
+msgstr "متابعة الحفظ"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-other"
+msgstr "اختيار ملف آخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saving"
+msgstr "{count, plural, zero {جارٍ الحفظ…} one {جارٍ الحفظ… بقي تغيير واحد} two {جارٍ الحفظ… بقي تغييران} few {جارٍ الحفظ… بقيت # تغييرات} many {جارٍ الحفظ… بقي # تغييرًا} other {جارٍ الحفظ… بقي # تغيير}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saved"
+msgstr "{count, plural, zero {لم يتغير شيء في مخزونك} one {تغيير واحد أصبح في مخزونك} two {تغييران أصبحا في مخزونك} few {# تغييرات أصبحت في مخزونك} many {# تغييرًا أصبح في مخزونك} other {# تغيير أصبح في مخزونك}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-saved-so-far"
+msgstr "{count, plural, zero {لم يصلنا بعد تأكيد حفظ أي تغيير.} one {حُفظ تغيير واحد حتى الآن.} two {حُفظ تغييران حتى الآن.} few {حُفظت # تغييرات حتى الآن.} many {حُفظ # تغييرًا حتى الآن.} other {حُفظ # تغيير حتى الآن.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-gone"
+msgstr "لم يعد هذا الملف موجودًا: إما حُفظ كله أو انتهت صلاحيته. ارفعه من جديد للتأكد. الصفوف المحفوظة ستظهر مطابقة لمخزونك."
+
+#. js-lingui-explicit-id
+msgid "inventory.sheet-see-stock"
+msgstr "عرض المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.row-not-found"
+msgstr "لا يوجد في هذا المتجر منتج بهذا variant_id أو SKU."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-sku-ambiguous"
+msgstr "عدة منتجات لها رمز SKU نفسه. أضف العمود variant_id لتحديد المنتج."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-named-twice"
+msgstr "هذا المنتج مكرر في الملف. أبقِ صفًا واحدًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-not-a-whole-number"
+msgstr "القيمة في {column} ليست عددًا صحيحًا. اكتبها مثل 1000، دون نقاط أو فواصل."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-quantity"
+msgstr "الكمية ناقصة أو كبيرة جدًا. اكتب عددًا صحيحًا من 0 إلى {max}."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-low-quantity"
+msgstr "تنبيه انخفاض المخزون كبير جدًا. الحد الأقصى {max}."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-price"
+msgstr "سعر الشراء كبير جدًا. الحد الأقصى {max} د.ج."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-stock-moved"
+msgstr "تغيّر المخزون بعد المعاينة، فتُرك هذا الصف كما هو. ارفع الملف من جديد لرؤية الأعداد الجديدة."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-order-unconfirmed"
+msgstr "طرد طلب فيه هذا المنتج غير مؤكد. عُدّوا هذا المنتج من صفحة المخزون."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-order-unconfirmed-named"
+msgstr "طرد الطلب {number} غير مؤكد. عُدّوا هذا المنتج من صفحة المخزون."
+
+#. js-lingui-explicit-id
+msgid "inventory.only-of"
+msgstr "حركات هذا المنتج فقط:"
+
+#. js-lingui-explicit-id
+msgid "inventory.one-product"
+msgstr "منتج واحد"
+
+#. js-lingui-explicit-id
+msgid "inventory.every-product"
+msgstr "عرض كل المنتجات"
+
+#. js-lingui-explicit-id
+msgid "inventory.choose-product"
+msgstr "اختيار منتج"
+
+#. js-lingui-explicit-id
+msgid "inventory.from"
+msgstr "من"
+
+#. js-lingui-explicit-id
+msgid "inventory.to"
+msgstr "إلى"
+
+#. js-lingui-explicit-id
+msgid "inventory.by-system"
+msgstr "تلقائي"
+
+#. js-lingui-explicit-id
+msgid "inventory.by-outsider"
+msgstr "شخص من خارج فريقك"
+
+#. js-lingui-explicit-id
+msgid "inventory.bucket-shelf"
+msgstr "على الرف"
+
+#. js-lingui-explicit-id
+msgid "inventory.bucket-damaged"
+msgstr "تالف"
+
+#. js-lingui-explicit-id
+msgid "inventory.bucket-carrier"
+msgstr "لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.correct-units"
+msgstr "تصحيح عدد الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.correct-units-of"
+msgstr "تصحيح عدد وحدات {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-came"
+msgstr "كم وحدة وصلت فعلًا؟"
+
+#. js-lingui-explicit-id
+msgid "inventory.units-recorded-now"
+msgstr "المسجّل الآن: {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.correct-units-hint"
+msgstr "يتغير المخزون والمحفظة بالفرق، بسعر هذا الإدخال. إن عُدّ المخزون بعده أو لم يعد يُعدّ، يتغير المال فقط. والسلع المدفوعة من قبل أو التي بلا سعر لا تغيّر أي محفظة."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-came-invalid"
+msgstr "اكتب عدد الوحدات التي وصلت، بالأرقام فقط. اكتب 0 إن لم يصل شيء."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-came-same"
+msgstr "هذا العدد مسجّل من قبل."
+
+#. js-lingui-explicit-id
+msgid "inventory.units-corrected"
+msgstr "صُحّح عدد الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-fewer-came"
+msgstr "وصل أقل بـ {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-more-came"
+msgstr "وصل أكثر بـ {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-came"
+msgstr "صُحّح: وصل {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-shelf-unchanged"
+msgstr "بقي المخزون كما هو"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-since"
+msgstr "لم يتغير: عُدّ المخزون بعد ذلك"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-none"
+msgstr "تم العدّ: لا شيء على الرف"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted"
+msgstr "تم العدّ"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-shipment"
+msgstr "{count, plural, zero {الطلب {order}.} one {الطلب {order}، وحدة واحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} two {الطلب {order}، وحدتان غير مؤكدتين: {counted, select, yes {عُدّتا} other {لم تُعدّا}}} few {الطلب {order}، # وحدات غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} many {الطلب {order}، # وحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} other {الطلب {order}، # وحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-counted-shipment-unnamed"
+msgstr "{count, plural, zero {طلب.} one {طلب، وحدة واحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} two {طلب، وحدتان غير مؤكدتين: {counted, select, yes {عُدّتا} other {لم تُعدّا}}} few {طلب، # وحدات غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} many {طلب، # وحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}} other {طلب، # وحدة غير مؤكدة: {counted, select, yes {عُدّت} other {لم تُعدّ}}}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-price-changed"
+msgstr "تغيّر سعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-price-now"
+msgstr "سعر الشراء:"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-price-before"
+msgstr "قبل ذلك:"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-units-unknown"
+msgstr "عدد الوحدات غير معروف"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-received"
+msgstr "استلام"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-correction"
+msgstr "تصحيح"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-stock-count"
+msgstr "جرد"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-damaged"
+msgstr "تالف"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-theft-or-loss"
+msgstr "سرقة أو ضياع"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-promotion-or-gift"
+msgstr "عرض ترويجي أو هدية"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-order-dispatched"
+msgstr "إرسال طلب"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-dispatch-cancelled"
+msgstr "إلغاء الإرسال"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-return-restocked"
+msgstr "مرتجع عاد إلى الرف"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-return-damaged"
+msgstr "مرتجع وصل تالفًا"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-return-missing"
+msgstr "ناقص من مرتجع"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-return-reversed"
+msgstr "إلغاء مرتجع"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-price-change"
+msgstr "تغيير السعر"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-parcel-lost"
+msgstr "طرد مفقود"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-parcel-lost-reversed"
+msgstr "تصحيح طرد مفقود"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-missing-found"
+msgstr "العثور على وحدات ناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-missing-damaged"
+msgstr "وحدات ناقصة عادت تالفة"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-missing-written-off"
+msgstr "شطب وحدات ناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-write-off-undone"
+msgstr "إلغاء شطب وحدات ناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.error-generic"
+msgstr "حدث خطأ. أعد المحاولة بعد لحظات."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-offline"
+msgstr "لا يوجد اتصال. تحقق من الإنترنت وأعد المحاولة: لا يُحفظ شيء مرتين."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-no-answer"
+msgstr "لم يصل رد، فقد يكون التغيير محفوظًا. يمكنك إعادة المحاولة: لا يُحفظ شيء مرتين."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-store-switched"
+msgstr "غيّرت المتجر في نافذة أخرى. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-upload-refused"
+msgstr "تعذر إرسال الملف. تحقق من الإنترنت وأعد المحاولة. إذا تكرر ذلك، اتصل بالدعم."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-too-many"
+msgstr "محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.error-forbidden"
+msgstr "ليست لديك صلاحية لهذا. اطلبها من مدير فريقك."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-invalid-input"
+msgstr "بعض البيانات غير صحيحة. راجعها وأعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-entry-not-found"
+msgstr "لا يمكن تصحيح هذا الإدخال. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-item-not-found"
+msgstr "لم يعد هذا المنتج معدودًا في هذا المتجر. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-store-stock-forbidden"
+msgstr "لا يمكنك رؤية مخزون أحد هذه المتاجر."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-every-store-needed"
+msgstr "يحتاج مجموع النشاط كله إلى صلاحية رؤية مخزون كل المتاجر."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-pack-not-counted"
+msgstr "ليس للباقة مخزون خاص بها. عدّ المنتجات التي بداخلها."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-pack-not-counted-named"
+msgstr "ليس للباقة مخزون خاص بها. عدّ المنتجات التي بداخلها: {products}."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-removed"
+msgstr "أُزيل هذا الخيار من منتجه. لا يمكن إلا تصحيح وحداته أو شطبها أو نقلها إلى خيار آخر."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-not-enough-on-shelf"
+msgstr "لا يوجد هذا العدد من الوحدات على الرف."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-already-paid-not-received"
+msgstr "يمكن تحديد البضاعة المستلمة فقط على أن ثمنها مدفوع من قبل."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-not-enough-damaged"
+msgstr "لا يوجد هذا العدد من الوحدات التالفة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-form-expired"
+msgstr "انتهت صلاحية هذا النموذج. أغلقه وابدأ من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-being-sent"
+msgstr "طلب لهذا المنتج قيد الإرسال إلى شركة التوصيل. أعد المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتح الطلب."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-being-sent-named"
+msgstr "الطلب {number} قيد الإرسال إلى شركة التوصيل. أعد المحاولة بعد أن تجيب الشركة. إذا استمر ذلك أكثر من {minutes} دقيقة، افتح الطلب."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-waiting"
+msgstr "طلب لهذا المنتج ينتظر دوره في الإرسال إلى شركة التوصيل. أعد المحاولة بعد إرساله. إذا استمر ذلك أكثر من {hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}، اتصل بالدعم."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-waiting-named"
+msgstr "الطلب {number} ينتظر دوره في الإرسال إلى شركة التوصيل. أعد المحاولة بعد إرساله. إذا استمر ذلك أكثر من {hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}، اتصل بالدعم."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-in-doubt"
+msgstr "لم تؤكد شركة التوصيل طردًا لطلب فيه هذا المنتج. افتح ذلك الطلب وأجب: هل أُرسل الطرد أم لا؟ ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-in-doubt-named"
+msgstr "لم تؤكد شركة التوصيل طرد الطلب {number}. افتح الطلب وأجب: هل أُرسل الطرد أم لا؟ ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-count-unanswered"
+msgstr "حدّدوا لكل طرد غير مؤكد هل عددتم وحداته."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-count-changed"
+msgstr "تغيّر المخزون أثناء العدّ. أدخلوا العدّ من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-shipment-unfinished"
+msgstr "يوجد طلب له شحنة غير مكتملة. اتصل بالدعم."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-shipment-unfinished-named"
+msgstr "الطلب {number} له شحنة غير مكتملة. اتصل بالدعم."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-total-too-large"
+msgstr "هذا العدد أكبر مما يمكن عدّه."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-not-found"
+msgstr "لم يُعثر على هذا الملف. ربما حُفظ من قبل أو انتهت صلاحيته. ارفعه من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-unreadable"
+msgstr "تعذرت قراءة هذا الملف. استخدم ملف Excel ‏(.xlsx) أو CSV."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-too-large"
+msgstr "هذا الملف كبير جدًا. قسّمه وارفع كل جزء على حدة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-too-long"
+msgstr "يمكن أن يحتوي الملف على {max} صف كحد أقصى. قسّمه وارفع كل جزء على حدة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-header-missing"
+msgstr "يحتاج الملف إلى عمود «quantity» وعمود «variant_id» أو «sku»، كل منها مرة واحدة فقط. نزّل مخزونك للحصول على ملف بالأعمدة الصحيحة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-changed"
+msgstr "تغيّر هذا الملف بعد فحصه. ارفعه من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-price-forbidden"
+msgstr "يحتوي هذا الملف على أسعار شراء لا يمكنك تغييرها. احذف العمود «price» وارفعه من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-low-level-forbidden"
+msgstr "يغيّر هذا الملف تنبيهات انخفاض المخزون، ولا يمكنك ذلك. احذف العمود «low_quantity» وارفعه من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-not-found"
+msgstr "لم يُعثر على هذه الوحدات. ربما أُلغي مرتجعها. أعد تحميل الصفحة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-changed"
+msgstr "تغيّر عدد الوحدات منذ أن فتحت هذه النافذة. تحقق من العدد الجديد ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-missing-parcel-lost"
+msgstr "هذا الطرد مسجّل كمفقود، لذلك لا يمكن تسوية وحداته هنا. إذا ظهرت، افتح الطلب وصحّح نهاية الطرد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-costs-not-found"
+msgstr "لم يُبع هذا ولم يُستعمل ولم يضع في هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-order-costs-changed"
+msgstr "تغيّر ما ينقصه سعر الشراء منذ أن فتحت هذه النافذة. تحقق منه ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-conflict"
+msgstr "يغيّر شخص آخر هذا المخزون الآن. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-not-found"
+msgstr "هذا الموقع ليس في هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-closed"
+msgstr "هذا الموقع مغلق. أعيدوا فتحه أولًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-cannot-be-default"
+msgstr "لا يكون الموقع افتراضيًا إلا إذا كان مفتوحًا وتخرج منه الطلبات."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-is-default"
+msgstr "هذا هو الموقع الافتراضي. اختاروا موقعًا افتراضيًا آخر أولًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-holds-rest"
+msgstr "هذا هو الموقع الرئيسي للمتجر ولا يمكن إغلاقه."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-holds-stock"
+msgstr "ما زال في هذا الموقع مخزون. انقلوه إلى موقع آخر أولًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-is-sending"
+msgstr "يجري الآن إرسال طرد من هذا الموقع. أعيدوا المحاولة بعد قليل."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-awaits-answer"
+msgstr "طرد أُرسل من هذا الموقع ينتظر إجابة. أجيبوا في صفحة طلبه، ثم أغلقوا الموقع."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-location-awaits-answer-named"
+msgstr "طرد أُرسل من هذا الموقع ينتظر إجابة. أجيبوا في صفحة الطلب {number}، ثم أغلقوا الموقع."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-too-many-locations"
+msgstr "بلغ هذا المتجر أقصى عدد من المواقع. أعيدوا تسمية موقع لم تعودوا تستعملونه أو أعيدوا فتحه."
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-transfer"
+msgstr "نقل بين المواقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-entry-corrected"
+msgstr "تصحيح إدخال مخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-found-after-count"
+msgstr "وُجدت لدى شركة التوصيل بعد جرد لم يحسبها"
+
+#. js-lingui-explicit-id
+msgid "inventory.row-held-elsewhere"
+msgstr "تحتوي مواقعكم الأخرى على أكثر من هذا المجموع. أعيدوا وحدات قبل تخفيضه."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-missing"
+msgstr "لهذا المتجر عدة مواقع للمخزون، لذا يحتاج الملف إلى عمود «location». صدّر مخزونك للحصول عليه."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-sheet-location-forbidden"
+msgstr "يذكر هذا الملف مواقع مخزون لا يمكنك الاطلاع عليها. احذف العمود «location» وارفعه من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-not-found"
+msgstr "لا يوجد موقع مفتوح بهذا الاسم أو الرقم."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-location-ambiguous"
+msgstr "لعدة مواقع هذا الاسم. صدّر مخزونك واترك الموقع كما هو مكتوب فيه."
+
+#. js-lingui-explicit-id
+msgid "inventory.row-figures-differ"
+msgstr "يعطي سطر آخر لهذا المقاس سعرا أو تنبيه نقص مختلفا."
+
+#. js-lingui-explicit-id
+msgid "inventory.per-location"
+msgstr "الوحدات في كل موقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location"
+msgstr "الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-origin"
+msgstr "الموقع الذي خرج منه الطرد"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any"
+msgstr "كل المواقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-any-closed"
+msgstr "{location} (مغلق)"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging"
+msgstr "مواد التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-hint"
+msgstr "العلب والأكياس ومواد التغليف الأخرى. مع كل طرد يحتوي منتجًا مرتبطًا بمادة تغليف، تُخصم قطعة واحدة منها."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-add"
+msgstr "إضافة مادة تغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-edit"
+msgstr "تعديل البيانات"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-edit-title"
+msgstr "تعديل بيانات {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-form-body"
+msgstr "سمِّ مادة التغليف واختر المنتجات التي تُرسل بها."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-name-needed"
+msgstr "اكتب اسمًا لمادة التغليف."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-price-field"
+msgstr "سعر القطعة الواحدة (د.ج)"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-low-hint"
+msgstr "تظهر علامة «منخفض» عندما يبقى هذا العدد أو أقل. اتركه فارغًا لإلغائها."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-first-count"
+msgstr "العدد الموجود لديك الآن"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-products"
+msgstr "المنتجات التي تستعملها"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-products-hint"
+msgstr "يُحسب التغيير للطرود التي تُرسل من الآن فصاعدًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-no-products"
+msgstr "لا يستعملها أي منتج"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-unlink"
+msgstr "إزالة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-unlink-of"
+msgstr "إزالة {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-added"
+msgstr "أُضيفت مادة التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-saved"
+msgstr "حُفظت مادة التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-hint-received"
+msgstr "مواد تغليف اشتريتها. تُحسب بسعرها المحفوظ."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-archive"
+msgstr "أرشفة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-archive-body"
+msgstr "لن تستعمل الطرود الجديدة {name}. يبقى عددها وسجلها."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-archived"
+msgstr "أُرشفت مادة التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-is-archived"
+msgstr "مؤرشفة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-restore"
+msgstr "استعادة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-restore-body"
+msgstr "ستستعمل الطرود التي تحتوي منتجاتها {name} من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-restored"
+msgstr "استُعيدت مادة التغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-available"
+msgstr "متوفر"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-transit"
+msgstr "في الطريق"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-delivered"
+msgstr "تم توصيلها"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-damaged"
+msgstr "تالف"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-price"
+msgstr "سعر الوحدة"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-empty-title"
+msgstr "لا توجد مواد تغليف بعد"
+
+#. js-lingui-explicit-id
+msgid "inventory.packaging-empty-body"
+msgstr "كل مادة تغليف تضيفها يُخصم منها مع كل طرد يستعملها."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-packaging-not-found"
+msgstr "مادة التغليف هذه ليست في هذا المتجر."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-packaging-product-not-found"
+msgstr "أحد هذه المنتجات لم يعد في هذا المتجر. أزله ثم احفظ من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-too-many-packagings"
+msgstr "بلغ هذا المتجر أقصى عدد من مواد التغليف. أعد تسمية مادة لم تعد تستعملها أو استعدها."
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-packaging"
+msgstr "مادة تغليف"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-at"
+msgstr "في {location}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-from-to"
+msgstr "من {from} إلى {to}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-closed"
+msgstr "{location} مغلق، لذا وصلت الوحدات إلى هنا."
+
+#. js-lingui-explicit-id
+msgid "inventory.locations"
+msgstr "مواقع المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-name"
+msgstr "الاسم"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-kind"
+msgstr "النوع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-wilaya"
+msgstr "الولاية"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-no-wilaya"
+msgstr "غير محددة"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-ships"
+msgstr "يُرسَل من هنا"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-actions"
+msgstr "الإجراءات"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-address"
+msgstr "العنوان"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-default"
+msgstr "الافتراضي"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-closed"
+msgstr "مغلق"
+
+#. js-lingui-explicit-id
+msgid "inventory.yes"
+msgstr "نعم"
+
+#. js-lingui-explicit-id
+msgid "inventory.no"
+msgstr "لا"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-warehouse"
+msgstr "مستودع"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-shop"
+msgstr "محل"
+
+#. js-lingui-explicit-id
+msgid "inventory.kind-carrier-hub"
+msgstr "مركز شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-add"
+msgstr "إضافة موقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-edit"
+msgstr "تعديل"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-edit-of"
+msgstr "تعديل {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-form-body"
+msgstr "المكان الذي تحفظ فيه المخزون."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-name-needed"
+msgstr "أدخل اسمًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-address-wrong"
+msgstr "أدخل عنوانًا أقصر في سطر واحد."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-added"
+msgstr "أُضيف الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-saved"
+msgstr "حُفظ الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-make-default"
+msgstr "تعيين كافتراضي"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-consolidate"
+msgstr "جمع كل المخزون هنا"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-close"
+msgstr "إغلاق الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-reopen"
+msgstr "إعادة فتح الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-default-body"
+msgstr "سيذهب المخزون الجديد إلى {name}."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-close-body"
+msgstr "لن يستقبل {name} أي مخزون بعد الآن. يمكنك إعادة فتحه لاحقًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-reopen-body"
+msgstr "سيصبح بإمكان {name} استقبال المخزون من جديد."
+
+#. js-lingui-explicit-id
+msgid "inventory.location-made-default"
+msgstr "تغيّر الموقع الافتراضي"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-was-closed"
+msgstr "أُغلق الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-reopened"
+msgstr "أُعيد فتح الموقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.location-consolidated"
+msgstr "كل المخزون في موقع واحد"
+
+#. js-lingui-explicit-id
+msgid "inventory.consolidate-body"
+msgstr "ستنتقل كل الوحدات من مواقعك الأخرى إلى {name}."
+
+#. js-lingui-explicit-id
+msgid "inventory.consolidate-left"
+msgstr "منتجات ما زالت في مواقع أخرى: {count}"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer"
+msgstr "تحويل"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-title"
+msgstr "تحويل {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-body"
+msgstr "انقل الوحدات من موقع إلى آخر. لا يتغير المجموع."
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-from"
+msgstr "من"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-to"
+msgstr "إلى"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-units"
+msgstr "الوحدات"
+
+#. js-lingui-explicit-id
+msgid "inventory.transfer-invalid"
+msgstr "أدخل عددًا صحيحًا من الوحدات وموقعين مختلفين."
+
+#. js-lingui-explicit-id
+msgid "inventory.transferred"
+msgstr "تم تحويل المخزون"
+
+#. js-lingui-explicit-id
+msgid "inventory.place-with-units"
+msgstr "{name} ({count})"
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-not-counted"
+msgstr "هذا الخيار غير محسوب في المخزون بعد. أضفه أولًا إلى المخزون بـ 0 وحدة."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-prices-differ"
+msgstr "للخيارين سعرا شراء مختلفان، والنقل يغيّر قيمة مخزونك. حدّد أولًا سعر شراء واحدًا لهما، وهذا يغيّر أيضًا قيمة مخزونك."
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-price-missing"
+msgstr "أحد الخيارين بلا سعر شراء. أدخله أولًا ثم انقل الوحدات."
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-moved-to-option"
+msgstr "نُقلت إلى خيار آخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.flag-removed"
+msgstr "خيار مُزال"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-to-option"
+msgstr "نقل إلى خيار آخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.move"
+msgstr "نقل"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-title"
+msgstr "نقل {name} إلى خيار آخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-body"
+msgstr "تصبح الوحدات وحدات خيار آخر من هذا المنتج في الموقع نفسه. لا يتغير المجموع ولا قيمته."
+
+#. js-lingui-explicit-id
+msgid "inventory.move-to"
+msgstr "الخيار الجديد"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-units"
+msgstr "{count, plural, zero {الوحدات (لا شيء على الرف)} one {الوحدات (وحدة واحدة على الرف)} two {الوحدات (وحدتان على الرف)} few {الوحدات (# وحدات على الرف)} many {الوحدات (# وحدة على الرف)} other {الوحدات (# وحدة على الرف)}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-held"
+msgstr "{count, plural, zero {لا وحدات من هذا الخيار محجوزة لطلبات مفتوحة.} one {وحدة واحدة من هذا الخيار محجوزة لطلبات مفتوحة، وتبقى مطلوبة بعد النقل.} two {وحدتان من هذا الخيار محجوزتان لطلبات مفتوحة، وتبقيان مطلوبتين بعد النقل.} few {# وحدات من هذا الخيار محجوزة لطلبات مفتوحة، وتبقى مطلوبة بعد النقل.} many {# وحدة من هذا الخيار محجوزة لطلبات مفتوحة، وتبقى مطلوبة بعد النقل.} other {# وحدة من هذا الخيار محجوزة لطلبات مفتوحة، وتبقى مطلوبة بعد النقل.}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-damaged"
+msgstr "{count, plural, zero {الوحدات التالفة (لا شيء)} one {الوحدات التالفة (وحدة واحدة)} two {الوحدات التالفة (وحدتان)} few {الوحدات التالفة (# وحدات)} many {الوحدات التالفة (# وحدة)} other {الوحدات التالفة (# وحدة)}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.move-invalid"
+msgstr "اختر خيارًا وأدخل عددًا صحيحًا من الوحدات."
+
+#. js-lingui-explicit-id
+msgid "inventory.move-nowhere"
+msgstr "لا يوجد خيار آخر محسوب لهذا المنتج. أضف خيارًا إلى المخزون بـ 0 وحدة أولًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.moved-to-option"
+msgstr "نُقلت الوحدات إلى الخيار الآخر"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-to-option"
+msgstr "إلى {option}"
+
+#. js-lingui-explicit-id
+msgid "inventory.entry-from-option"
+msgstr "من {option}"
+
+#. js-lingui-explicit-id
+msgid "inventory.code-option-prices-differ-named"
+msgstr "سعرا الشراء هما {from} و{to}، والنقل يغيّر قيمة مخزونك. حدّد أولًا سعر شراء واحدًا لهما، وهذا يغيّر أيضًا قيمة مخزونك."
+
+#. js-lingui-explicit-id
+msgid "inventory.buy-prices"
+msgstr "أسعار شراء ناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.buy-prices-hint"
+msgstr "بيعت هذه أو استُعملت أو ضاعت دون سعر شراء، لذلك يحسبها ربحك مجانية. أضف السعر مرة واحدة ليُستعمل لها كلها."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-products"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-without-price"
+msgstr "بلا سعر شراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-price-now"
+msgstr "السعر الآن"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-orders"
+msgstr "{count, plural, zero {لا طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلبًا} other {# طلب}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-lost"
+msgstr "{count, plural, zero {لا وحدات ضائعة أو تالفة أو مُهداة} one {وحدة واحدة ضاعت أو تلفت أو أُهديت} two {وحدتان ضاعتا أو تلفتا أو أُهديتا} few {# وحدات ضاعت أو تلفت أو أُهديت} many {# وحدة ضاعت أو تلفت أو أُهديت} other {# وحدة ضاعت أو تلفت أو أُهديت}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-put-back"
+msgstr "{count, plural, zero {وحدات خرجت من الرف ثم عادت إليه} one {وحدة واحدة عادت إلى الرف} two {وحدتان عادتا إلى الرف} few {# وحدات عادت إلى الرف} many {# وحدة عادت إلى الرف} other {# وحدة عادت إلى الرف}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-next-stock"
+msgstr "ستبقى الطلبات الجديدة بلا سعر أيضًا. أضف سعره في المخزون."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-next-uncounted"
+msgstr "ستبقى الطلبات الجديدة بلا سعر أيضًا. ابدأ عدّه في المخزون ليُحفظ سعره."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-next-packaging"
+msgstr "ستبقى الطلبات الجديدة بلا سعر أيضًا. أضف سعرها في مواد التغليف."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-days"
+msgstr "ما ينقصه سعر شراء في الربح من {from} إلى {to}. الأعداد والسعر الذي تضيفه تشمل كل الأيام."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-everything"
+msgstr "عرض الكل"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-unpriced-title"
+msgstr "لا ينقص أي سعر شراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-unpriced-body"
+msgstr "كل ما بعته أو استعملته أو ضاع منك له سعر شراء."
+
+#. js-lingui-explicit-id
+msgid "inventory.no-unpriced-days-body"
+msgstr "كل ما يُحسب في ربح هذه الأيام له سعر شراء."
+
+#. js-lingui-explicit-id
+msgid "inventory.fill"
+msgstr "إضافة السعر"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-of"
+msgstr "إضافة سعر {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-title"
+msgstr "سعر شراء {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-body"
+msgstr "يُستعمل هذا السعر لكل ما يلي، في اليوم الذي حدث فيه. الأسعار التي أضفتها من قبل لا تتغيّر."
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-hint"
+msgstr "لوحدة واحدة. اكتب 0 إذا لم تكلّفك شيئًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-save"
+msgstr "استعمال هذا السعر"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-gone"
+msgstr "لم يعد ينقص أي سعر هنا. أغلق هذه النافذة وراجع القائمة."
+
+#. js-lingui-explicit-id
+msgid "inventory.price-filled"
+msgstr "أُضيف سعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.store-archived"
+msgstr "متجر مؤرشف"

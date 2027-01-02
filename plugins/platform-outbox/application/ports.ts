@@ -44,16 +44,21 @@ export interface OutboxStorePort {
   recordAttempt(scope: TenantScope, key: OutboxDeliveryKey, at: Date): Promise<number | null>;
   /** Moves `enqueuedAt` of a `pending` or `enqueued` delivery to `at` and marks it `enqueued`: its job was added again. */
   markReenqueued(scope: TenantScope, key: OutboxDeliveryKey, at: Date): Promise<void>;
-  /** Ends a delivery that is not terminal. `lastError` is already truncated and free of the payload. */
   finishDelivery(
     scope: TenantScope,
     key: OutboxDeliveryKey,
     outcome: {
       readonly status: Extract<DeliveryStatus, 'done' | 'failed' | 'parked'>;
       readonly lastError: string | null;
+      readonly untouchedSince?: Date;
     },
     at: Date,
-  ): Promise<void>;
+  ): Promise<boolean>;
+  reopenFailed(
+    scope: TenantScope,
+    delivery: Omit<OutboxDeliveryKey, 'createdAt'>,
+    times: { readonly since: Date; readonly at: Date },
+  ): Promise<boolean>;
 }
 
 /** Runs work for one business, with or without a transaction. The scope carries whichever it opened. */
@@ -153,6 +158,15 @@ export interface DueDeliveryRow {
   readonly nextAttemptAt: Date | null;
 }
 
+export type RemovedConsumerDelivery = OutboxDeliveryKey & { readonly businessId: string };
+
+export interface RemovedConsumerQuery {
+  readonly known: readonly string[];
+  readonly untouchedSince: Date;
+  readonly limit: number;
+  readonly after?: OutboxDeliveryKey | undefined;
+}
+
 /** How many events wait to be relayed, and since when. */
 export interface PendingSummary {
   readonly pending: number;
@@ -181,6 +195,7 @@ export interface OutboxDueScanPort {
     limit: number,
     after?: DueDeliveryRow,
   ): Promise<readonly DueDeliveryRow[]>;
+  removedConsumerDeliveries(query: RemovedConsumerQuery): Promise<readonly RemovedConsumerDelivery[]>;
   /** Every pending event of every business. */
   pendingSummary(): Promise<PendingSummary>;
   /** The retained deliveries of every business that ended `parked` or `failed`. */

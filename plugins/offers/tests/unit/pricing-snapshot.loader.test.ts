@@ -11,6 +11,7 @@ import type { SnapshotRequest } from '../../domain/ports/pricing-snapshot-source
 import { UNRESOLVED_SHIPPING } from '../../domain/snapshot';
 import { UnitPriceRegistry } from '../../application/unit-price.registry';
 import { OfferKindRegistry } from '../../domain/engine/kind-registry';
+import { NOTHING_HELD } from '../../domain/kept-lines';
 import { BUILT_IN_OFFER_KINDS } from '../../domain/kinds';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import type { ShippingQuoteInput } from '../../domain/ports/shipping-quote.port';
@@ -18,6 +19,7 @@ import { A_BUYER, T0 } from '../support/builders';
 import { aCode, anActiveOffer, scopeA } from '../support/offer-records';
 import { SELLABLE } from '../support/pricing-service';
 import { FixedVariantGate } from '../fakes/fixed-variant-gate';
+import { FakeLiveVariants, FakePackOptions } from '../fakes/fake-pack-sources';
 import { InMemoryOfferTables } from '../fakes/in-memory-offer-repository';
 import { RecordingPricingLogger } from '../fakes/recording-pricing-logger';
 
@@ -38,6 +40,8 @@ function setUpLoader() {
     codes: tables.codes,
     unitPrices: new UnitPriceRegistry(new FixedVariantGate(SELLABLE)),
     ...seams,
+    packs: new FakePackOptions(),
+    liveVariants: new FakeLiveVariants(),
     kinds: new OfferKindRegistry(BUILT_IN_OFFER_KINDS),
     logger,
     clock: { now: () => T0 },
@@ -51,6 +55,8 @@ const aSnapshotRequest = (overrides: Partial<SnapshotRequest> = {}): SnapshotReq
   buyer: null,
   codes: [],
   addons: [],
+  acceptedContents: [],
+  held: NOTHING_HELD,
   ...overrides,
 });
 
@@ -240,8 +246,9 @@ describe('PricingSnapshotLoader: add-ons (D2506)', () => {
         variantId: '12',
         quantity: 2,
         priced: { productId: '2', originalPrice: 3_000, collectionIds: [] },
+        isPack: false,
       },
-      { offerId: '7006', variantId: '99', quantity: 1, priced: null },
+      { offerId: '7006', variantId: '99', quantity: 1, priced: null, isPack: false },
     ]);
     expect(loaded.unavailableVariantIds).toEqual([]);
   });

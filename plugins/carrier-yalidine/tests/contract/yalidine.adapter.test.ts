@@ -68,7 +68,9 @@ describe('createParcels', () => {
     const exchangeOf = { reference: '8000', trackingNumber: 'yal-0', carrierParcelId: null };
 
     // Act
-    const outcomes = await create(parcelOf({ exchangeOf, exchangeGoods: 'Montre x1', collect: 0, goodsValue: 4500 }));
+    const outcomes = await create(
+      parcelOf({ exchangeOf, exchangeGoods: [{ label: 'Montre', quantity: 1 }], collect: 0, goodsValue: 4500 }),
+    );
 
     // Assert
     expect(adapter.capabilities.supportsExchange).toBe(true);

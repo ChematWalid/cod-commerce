@@ -10,13 +10,14 @@ import {
   type RequestContext,
   type VendureEntity,
 } from '@vendure/core';
+import type { CoreId } from '../domain/core-id';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { ProductCriteria } from '../domain/ports/product-catalog.port';
-import type { ProductIdPage, ProductLookupPort, SkuCandidate } from '../domain/ports/product-lookup.port';
+import type { ProductIdPage, ProductLookupPort, ProductWalk, SkuCandidate } from '../domain/ports/product-lookup.port';
 import { likeLiteralOf } from './like-literal';
 import { toRequestContext } from './request-scope';
-import { listOptionsOf } from './vendure-product-list-options';
 import { coreIdOf, type ProductCustomFields } from './vendure-product-mapper';
+import { VendureProductPages } from './vendure-product-pages';
 
 /** How many SKUs one pre-filter query names: each adds two `contains` clauses (NFC and NFD come in as given). */
 const SKUS_PER_QUERY = 50;
@@ -67,12 +68,15 @@ export class VendureProductLookup implements ProductLookupPort {
   constructor(
     private readonly products: ProductService,
     private readonly variants: ProductVariantService,
+    private readonly pages: VendureProductPages,
   ) {}
 
-  async listIds(ctx: OperationContext, criteria: ProductCriteria): Promise<ProductIdPage> {
-    if (criteria.productIds?.length === 0) return { ids: [], totalItems: 0 };
-    const page = await this.products.findAll(toRequestContext(ctx), listOptionsOf(criteria), []);
-    return { ids: page.items.map((product) => coreIdOf(product.id)), totalItems: page.totalItems };
+  listIds(ctx: OperationContext, criteria: ProductCriteria): Promise<ProductIdPage> {
+    return this.pages.idsOf(toRequestContext(ctx), criteria);
+  }
+
+  listIdsAfter(ctx: OperationContext, walk: ProductWalk): Promise<readonly CoreId[]> {
+    return this.pages.idsAfter(toRequestContext(ctx), walk);
   }
 
   /**

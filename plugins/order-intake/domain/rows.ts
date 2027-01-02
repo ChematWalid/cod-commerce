@@ -6,8 +6,10 @@ import type {
   IntakeHoldReason,
   IntakeSignalFlag,
   OrderChannel,
+  PayoutState,
   PublicOrderAccepted,
   PublicOrderDraft,
+  ShippingPriceSource,
 } from '@cod/shared';
 import type { COD_ORDER_ITEM_KINDS, COD_ORDER_STATUSES } from './constants';
 
@@ -79,7 +81,7 @@ export interface CodOrderRow extends ReadModelScope {
   readonly rawTrackingStatus?: string | null;
   readonly trackingStatusSince?: Date | null;
   readonly lateSince?: Date | null;
-  readonly payoutState?: string | null;
+  readonly payoutState?: PayoutState | null;
   readonly hasCourierNotes?: boolean;
   readonly labelStatusId?: string | null;
   readonly deliveredAt?: Date | null;
@@ -93,6 +95,17 @@ export interface CodOrderRow extends ReadModelScope {
   /** The buyer's orders in the store before this one, read under the phone lock at intake (D2442, D3405). */
   readonly buyerOrdersBefore: number;
   readonly appliedOffers: readonly AppliedOfferRecord[];
+  readonly shippingPriceSource?: ShippingPriceSource | null;
+  readonly foundParcelOfOrderId?: string | null;
+}
+
+export type MadeFor = 'exchange' | 'foundParcel';
+
+type OrderOrigin = { readonly [Key in 'exchangeOfOrderId' | 'foundParcelOfOrderId']: string | null };
+
+export function madeForOf({ exchangeOfOrderId, foundParcelOfOrderId }: OrderOrigin): MadeFor | null {
+  if (exchangeOfOrderId !== null) return 'exchange';
+  return foundParcelOfOrderId === null ? null : 'foundParcel';
 }
 
 /**
@@ -120,11 +133,23 @@ export interface CodOrderItemRow extends ReadModelScope {
   readonly parentVariantId: string | null;
 }
 
+export interface CodOrderItemComponentRow extends ReadModelScope {
+  readonly id: string;
+  readonly itemId: string;
+  readonly productId: string;
+  readonly variantId: string;
+  readonly quantity: number;
+  readonly listPrice: number;
+  readonly shareTotal: number;
+}
+
 /**
  * One line of an edited order, as its `cod_order_item` row keeps it. Lines are a list, never keyed by variant: a gift
  * or add-on line sharing a cart line's variant stays its own row (`kind`, `giftOfferId`, `addonOfferId`).
  */
 export type CodOrderEditItem = Omit<CodOrderItemRow, 'id' | 'codOrderId' | 'businessId' | 'storeId'>;
+
+export type CodOrderNewItem = CodOrderEditItem & Pick<CodOrderItemRow, 'id'>;
 
 /** The {@link CodOrderEditItem} columns of `item`, named one by one so a wider object writes or reads nothing else. */
 export const editItemOf = (item: CodOrderEditItem): CodOrderEditItem => ({

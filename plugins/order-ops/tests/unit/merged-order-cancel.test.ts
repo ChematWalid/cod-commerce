@@ -93,6 +93,13 @@ describe('merged order cancel', () => {
     ]);
   });
 
+  it('refuses to restore a cancelled order of a found parcel, which its buyer never ordered', async () => {
+    orders.add(A, aPendingOrder('1001', { status: 'Cancelled', foundParcelOfOrderId: '1002' }));
+
+    await expect(actions.restore(caller, '1001')).rejects.toMatchObject({ code: C.FOUND_PARCEL_RESTORE_REFUSED });
+    expect(orders.moves).toEqual([]);
+  });
+
   it('refuses to restore a cancelled exchange, and restores an original whose exchange was cancelled (D5317)', async () => {
     // Arrange
     const money = { credit: 900, state: 'void', collect: 0, owed: 0 } as const;

@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { coreIdSchema, idSchema } from '../ids/id-schema';
 import type { OutboxPayload } from '../outbox/payload';
 
-/** Why goods come back: the parcel was not delivered, staff said the buyer sends them, or the courier swapped them. */
-export const RETURN_KINDS = ['undelivered', 'after-delivery', 'exchange'] as const;
+/** Why goods come back: not delivered, sent back by the buyer, swapped by the courier, or refused at the door. */
+export const RETURN_KINDS = ['undelivered', 'after-delivery', 'exchange', 'refused'] as const;
 export type ReturnKind = (typeof RETURN_KINDS)[number];
 
 /** One variant of a processed return, every expected unit counted once. Vendure core ids. */
@@ -49,7 +49,7 @@ const textOf = (line: ReturnLine): string =>
  * only, so `lines` travels as text; parsing gives consumers {@link ReturnLine}s. One event per processed return: a
  * consumer dedupes on `returnId`, never on the order (D5303).
  */
-export const returnProcessedPayloadSchema = z.strictObject({
+export const returnProcessedPayloadSchema = z.object({
   returnId: idSchema,
   codOrderId: idSchema,
   orderId: coreIdSchema,

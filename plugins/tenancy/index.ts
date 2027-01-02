@@ -1,6 +1,7 @@
 export { TenantContextMissingError } from './api/tenant-context-missing.error';
 export { findTenant, tenantOf } from './api/tenant-of';
 export { storeActorOf } from './api/store-actor';
+export { EveryStorePermissions } from './api/every-store-permissions';
 export { RequestStoreSettings } from './api/request-store-settings';
 export { platformStaffPermission, tenantBusinessPermission } from './api/permissions';
 export { TenantScoped } from './api/tenant-scoped.decorator';
@@ -13,6 +14,7 @@ export { findStorefrontStore, storefrontStoreOf } from './api/storefront-store-o
 export { StorefrontStoreRefusedError } from './api/storefront-store-refused.filter';
 // Every plugin's REST and GraphQL error mapping keeps the text of a server fault out of the logs this way (#593).
 export { INTERNAL_MESSAGE, ServerFaultFilter, withoutFaultText } from './api/server-fault';
+export { answeredJsonRequired, JsonRequiredError } from './api/json-required';
 export type { StorefrontStoreContext } from './domain/storefront-store';
 export {
   ID_GENERATOR as SNOWFLAKE_ID_GENERATOR,
@@ -64,6 +66,8 @@ export { isUniqueViolation } from './infrastructure/unique-violation';
 export { RequestTenantScope, requestContextOf } from './infrastructure/request-tenant-scope';
 export { TenantContextResolver } from './infrastructure/tenant-context.resolver';
 export { TenantRepository, TenantRepositoryFactory, tenantQuery } from './infrastructure/tenant-repository';
+export { BusinessTransactions } from './infrastructure/business-transactions';
 export { TenantTransaction } from './infrastructure/tenant-transaction';
+export { CORE_ID_COLUMN } from './infrastructure/core-id.column';
 export { TenantEntity } from './infrastructure/tenant.entity';
 export { TenancyPlugin, type TenancyPluginOptions } from './tenancy.plugin';

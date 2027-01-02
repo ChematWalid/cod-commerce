@@ -1,3 +1,4 @@
+import { STAFF_QUOTE_OPTIONS } from '../../application/pricing.service';
 import { QUOTE_TTL_SECONDS, type QuoteRequestInput } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { InvalidQuoteRequestError, NoActiveStoreError } from '../../domain/errors';
@@ -13,7 +14,8 @@ const SECOND_MS = 1_000;
 async function quotedInStoreA() {
   const pricing = setUpPricing();
   const token =
-    (await pricing.service.quoteForScope(pricing.stores.contextOf(scopeA), scopeA, aRequest(2))).quoteToken ?? '';
+    (await pricing.service.quoteForScope(pricing.stores.contextOf(scopeA), scopeA, aRequest(2), STAFF_QUOTE_OPTIONS))
+      .quoteToken ?? '';
   const verifyIn = (scope: StoreScope, cart: QuoteRequestInput = aRequest(2), candidate = token) =>
     pricing.service.verifyQuoteForScope(pricing.stores.contextOf(scope), scope, candidate, cart);
   return { ...pricing, token, verifyIn };

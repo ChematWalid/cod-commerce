@@ -1,7 +1,9 @@
 import { quietly } from '@cod/shared';
 import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
+import { Logger } from '@vendure/core';
 import { type Counter, type Histogram, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
 import {
+  ARCHIVES_REFUSED_METRIC,
   HOST_INVALIDATION_FAILURES_METRIC,
   HOST_RESOLUTIONS_METRIC,
   RESOLVE_HOST_BUCKETS_SECONDS,
@@ -15,15 +17,19 @@ import {
   type LeaseEvent,
   REFUSAL_REASONS,
   RESOLUTION_TIERS,
+  type RefusedArchive,
   type ResolutionTier,
   type TenancySignalsPort,
 } from '../domain/ports/tenancy-signals.port';
+
+const LOG_CONTEXT = 'Tenancy';
 
 interface Instruments {
   readonly resolutions: Counter;
   readonly leases: Counter;
   readonly invalidations: Counter;
   readonly refusals: Counter;
+  readonly archivesRefused: Counter;
   readonly duration: Histogram;
 }
 
@@ -77,6 +83,13 @@ export class OtelTenancySignals implements TenancySignalsPort, OnApplicationBoot
     });
   }
 
+  archiveRefused({ businessId, storeId, code }: RefusedArchive): void {
+    Logger.info(JSON.stringify({ event: 'tenancy.store_archive_refused', businessId, storeId, code }), LOG_CONTEXT);
+    quietly(() => {
+      this.instruments().archivesRefused.add(1, { reason: code });
+    });
+  }
+
   private instruments(): Instruments {
     const meter = metrics.getMeter(TENANCY_METER_NAME);
     this.cached ??= {
@@ -87,6 +100,9 @@ export class OtelTenancySignals implements TenancySignalsPort, OnApplicationBoot
       }),
       refusals: meter.createCounter(STORE_REFUSALS_METRIC, {
         description: 'Storefront calls refused for want of a signed, active store',
+      }),
+      archivesRefused: meter.createCounter(ARCHIVES_REFUSED_METRIC, {
+        description: 'Archives of a store refused, by the code of the reason',
       }),
       duration: meter.createHistogram(RESOLVE_HOST_DURATION_METRIC, {
         unit: 's',

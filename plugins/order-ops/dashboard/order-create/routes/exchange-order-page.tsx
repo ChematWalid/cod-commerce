@@ -1,11 +1,16 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { ORDER_CREATE_TEST_ID } from '@cod/shared';
+import { ASK_KEPT_SEARCH, COD_ORDER_ROUTES, ORDER_CREATE_TEST_ID, returnedUnitIdOf } from '@cod/shared';
+import { useLingui } from '@lingui/react';
+import { useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { codeOf, errorMessageIdOf } from '../../model/api-error';
 import { EXCHANGE_REASON_MESSAGE_IDS } from '../../model/return-messages';
+import { FocusOnOpen } from '../../order-detail/components/focus-on-open';
+import { PaidInFullQuestion } from '../../order-detail/components/paid-in-full';
 import type { OrderDetailDto } from '../../order-detail/dto';
 import { useExchangePrefill } from '../../order-detail/exchange-queries';
 import { useOrderStore } from '../../order-detail/hooks/use-order-store';
+import { usePaidInFull } from '../../order-detail/hooks/use-paid-in-full';
 import { chosenUnitsOf, type PickLine, type Picks } from '../../order-detail/model/line-picks';
 import { useOrderDetail } from '../../order-detail/queries';
 import { ExchangeSummary, ReturnedSection } from '../components/exchange-sections';
@@ -17,7 +22,7 @@ import { useOrderForm } from '../hooks/use-order-form';
 import { useOrderPricing } from '../hooks/use-order-pricing';
 import { useOrderSubmit } from '../hooks/use-order-submit';
 import { fieldErrorsOf, formOfPrefill } from '../model/form';
-import { submitBlockOf, withPrefillFlags } from '../model/pricing';
+import { prefillProblemsOf, submitBlockOf } from '../model/pricing';
 
 const NOT_FOUND_CODE = 'order-ops.order-not-found';
 const NO_LOCKS = { contact: false, destination: false } as const;
@@ -34,13 +39,14 @@ interface ExchangeFormProps {
 function useExchangeForm({ scope, source, prefill, onStale }: ExchangeFormProps) {
   const binding = useOrderForm(formOfPrefill(prefill, source));
   const [picks, setPicks] = useState<Picks>({});
-  const lines: readonly PickLine[] = prefill.returnable.map(({ itemId, label, quantity, unitPrice }) => ({
-    ...{ itemId, label, unitPrice },
-    max: quantity,
-  }));
+  const lines: readonly PickLine[] = prefill.returnable.map((item) => {
+    const { itemId, componentId, pack, label, unitPrice, quantity: max } = item;
+    return { id: returnedUnitIdOf(item), itemId, componentId, pack, label, unitPrice, max };
+  });
   const returned = chosenUnitsOf(lines, picks);
   const target = { scope, form: binding.form, orderId: source.id, returned };
-  const { pricing, refresh } = useOrderPricing({ kind: 'exchange', ...target });
+  const prefillProblems = prefillProblemsOf(prefill);
+  const { pricing, refresh } = useOrderPricing({ kind: 'exchange', ...target, prefillProblems });
   const submit = useOrderSubmit({
     scope,
     target: { kind: 'exchange', sourceId: source.id, returned },
@@ -57,13 +63,13 @@ function useExchangeForm({ scope, source, prefill, onStale }: ExchangeFormProps)
 }
 
 function ExchangeForm(props: ExchangeFormProps): ReactNode {
-  const { scope, source, prefill } = props;
+  const { scope, source } = props;
   const { binding, picks, setPicks, lines, pricing, submit, blockId } = useExchangeForm(props);
   return (
     <OrderFormView
       binding={binding}
       scope={scope}
-      pricing={withPrefillFlags(pricing, prefill.calculated.unavailableVariantIds)}
+      pricing={pricing}
       submit={submit}
       blockId={blockId}
       locks={NO_LOCKS}
@@ -78,6 +84,18 @@ function ExchangeForm(props: ExchangeFormProps): ReactNode {
       }
     />
   );
+}
+
+function PaidThenExchange(props: ExchangeFormProps): ReactNode {
+  const { i18n } = useLingui();
+  const { scope, source } = props;
+  const navigate = useNavigate();
+  const paid = usePaidInFull(scope, source, () => {
+    void navigate({ to: COD_ORDER_ROUTES.detail, params: { orderId: source.id }, search: ASK_KEPT_SEARCH });
+  });
+  if (paid.isAsked) return <PaidInFullQuestion paid={paid} offersYes />;
+  const form = <ExchangeForm {...props} />;
+  return paid.isAnswered ? <FocusOnOpen label={i18n._('order-ops.exchange-page-title')}>{form}</FocusOnOpen> : form;
 }
 
 /** A page that cannot be used, with the way back to the order. */
@@ -97,7 +115,7 @@ function ExchangeBody({ sourceId }: { readonly sourceId: string }): ReactNode {
   const detail = useOrderDetail(sourceId);
   const { scope } = useOrderStore(detail.data?.storeId);
   const prefill = useExchangePrefill(scope, sourceId, true);
-  if (detail.isError) {
+  if (detail.isError && detail.data === undefined) {
     if (codeOf(detail.error) !== NOT_FOUND_CODE) {
       return <FormLoadError messageId="order-ops.error-load" onRetry={() => void detail.refetch()} />;
     }
@@ -117,7 +135,12 @@ function ExchangeBody({ sourceId }: { readonly sourceId: string }): ReactNode {
     return <Blocked bodyId={EXCHANGE_REASON_MESSAGE_IDS[prefill.data.reason]} orderId={sourceId} />;
   }
   return (
-    <ExchangeForm scope={scope} source={detail.data} prefill={prefill.data} onStale={() => void prefill.refetch()} />
+    <PaidThenExchange
+      scope={scope}
+      source={detail.data}
+      prefill={prefill.data}
+      onStale={() => void prefill.refetch()}
+    />
   );
 }
 

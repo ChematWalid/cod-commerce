@@ -34,6 +34,10 @@ export class CarrierAccountUsage implements AccountUsage {
     return this.prices.isNamed(asOperationContext(contextOf(scope)), scope, toSnowflake(accountId));
   }
 
+  parcelsAwaitingAnswer(scope: TenantScope, accountId: string): Promise<number> {
+    return this.sent.awaitingAnswerAt(scope, accountId);
+  }
+
   parcelsOnTheWay(scope: TenantScope, accountId: string): Promise<number> {
     return this.sent.parcelsOnTheWay(scope, accountId);
   }

@@ -1,7 +1,7 @@
 import { ACTIVITY_LOG_SCHEMA, RbacPlugin } from '@cod/plugin-rbac';
 import { RateLimiter } from '@cod/plugin-rate-limit';
 import { CATALOG_PACKS_ERROR_CODES as P } from '@cod/shared';
-import { failureOf, rawTestId } from '@cod/testing';
+import { failureOf, rawTestId, withoutGenerated } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PACK, type PackResult, packInput, packsSuite, PREVIEW_PACK, type ProductResult, SAVE_PACK } from './packs-kit';
 
@@ -222,7 +222,7 @@ describe('pack refusals across businesses and products', () => {
     // Assert
     expect(answer.status).toBe(404);
     expect(answer.body).toMatchObject({ code: P.COMPONENT_NOT_FOUND });
-    expect(answer.text).not.toContain('999');
+    expect(withoutGenerated(answer.text)).not.toContain('999');
   });
 
   it('save and preview with a variantId of another product → not found', async () => {

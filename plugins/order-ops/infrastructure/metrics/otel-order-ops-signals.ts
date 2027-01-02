@@ -1,5 +1,5 @@
 import { ORDER_DB_CONFLICT_EVENT, type OrderDbConflictLabels } from '@cod/shared';
-import { type Meter, metrics, type Attributes, SpanStatusCode, trace } from '@opentelemetry/api';
+import { type Meter, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import type {
   CallEnded,
@@ -9,11 +9,13 @@ import type {
   OrderMoveSignals,
   PlacementSource,
   PreConfirmSignalResult,
+  RepriceDrift,
 } from '../../domain/ports/order-signals.port';
 import {
   EDIT_KIND_NONE,
   ORDER_OPS_METER_NAME,
   ORDER_OPS_TRACER_NAME,
+  NO_PRICE_TODAY,
   OUTCOME_ERROR,
   OUTCOME_OK,
   OUTCOME_REPLAY,
@@ -22,6 +24,11 @@ import {
 import { type Instruments, instrumentsOn } from './instruments';
 
 const LOG_CONTEXT = 'OrderOpsSignals';
+
+function comparisonOf(drift: RepriceDrift): string {
+  if (drift === NO_PRICE_TODAY) return NO_PRICE_TODAY;
+  return drift === 0 ? 'same' : 'changed';
+}
 
 /** The warn or error line of a call that did not do what was asked: the event, the outcome, an error class at most. */
 function logUnlessOk(event: string, { outcome, error }: CallEnded): void {
@@ -143,12 +150,10 @@ export class OtelOrderOpsSignals implements OrderFlowSignals, OrderMoveSignals {
     });
   }
 
-  /** The re-price of an edit that reached the engine: its outcome, and the drift it found. */
-  private repriced(on: Instruments, outcome: string, drift: number): void {
-    const attributes: Attributes = {
-      outcome: outcome === OUTCOME_STALE ? OUTCOME_STALE : drift === 0 ? 'same' : 'changed',
-    };
-    on.reprices.add(1, attributes);
+  /** The re-price of an edit that reached the engine: its outcome, and the drift it found when there is one to measure. */
+  private repriced(on: Instruments, outcome: string, drift: RepriceDrift): void {
+    on.reprices.add(1, { outcome: outcome === OUTCOME_STALE ? OUTCOME_STALE : comparisonOf(drift) });
+    if (drift === NO_PRICE_TODAY) return;
     on.repriceDrift.record(drift);
     if (drift !== 0) Logger.warn(JSON.stringify({ event: 'order_ops.reprice.drift', driftDzd: drift }), LOG_CONTEXT);
   }

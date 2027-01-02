@@ -1,12 +1,13 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
-import { type DispatchReason, PARCEL_STATES, type ParcelState, type TrackingStatus } from '@cod/shared';
-import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { LIVE_PARCEL_STATES } from '../domain/constants';
+import { type DispatchReason, PARCEL_STATES, type ParcelState, type SentOrder, type TrackingStatus } from '@cod/shared';
+import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { LIVE_PARCEL_STATES, NEVER_SENT_BY, type NeverSentBy } from '../domain/constants';
 import { oneOf } from './checks';
 
+export const LIVE_TRACKING_INDEX = 'parcel_live_tracking';
+
 const LIVE = oneOf('state', LIVE_PARCEL_STATES);
-/** Still moving at a carrier that knows it, so its status may change. */
-const ON_THE_WAY = `"state" = 'dispatched' AND "trackingStatus" NOT IN ('delivered', 'returned') AND "carrierDeletedAt" IS NULL`;
+const STILL_ASKED = `"state" = 'dispatched' AND "carrierDeletedAt" IS NULL AND "checksStoppedAt" IS NULL`;
 /** Failed, though the carrier may have it (issue 662). */
 const UNCONFIRMED = `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "trackingNumber" IS NULL`;
 
@@ -17,18 +18,25 @@ const UNCONFIRMED = `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "tra
 @Entity('parcel')
 @Check('CHK_parcel_store', '"storeId" IS NOT NULL')
 @Check('CHK_parcel_state', oneOf('state', PARCEL_STATES))
+@Check('CHK_parcel_never_sent_by', oneOf('neverSentBy', NEVER_SENT_BY))
+@Check('CHK_parcel_never_sent', '("neverSentAt" IS NULL) = ("neverSentBy" IS NULL)')
+@Check('CHK_parcel_own_order', '"ownOrderId" IS NULL OR "foundNumber" IS NOT NULL')
+@Check('CHK_parcel_handled', '"handledAt" IS NULL OR ("foundNumber" IS NOT NULL AND "ownOrderId" IS NULL)')
+@Index('parcel_own_order', ['businessId', 'ownOrderId'], { unique: true, where: '"ownOrderId" IS NOT NULL' })
 // Decides two dispatches of one order at once (D5109).
 @Index('parcel_live_order', ['businessId', 'codOrderId'], { unique: true, where: LIVE })
 // Live only: a private courier's number is the order number, so a failed parcel must not block the next (D5120).
-@Index('parcel_live_tracking', ['businessId', 'carrierAccountId', 'trackingNumber'], { unique: true, where: LIVE })
+@Index(LIVE_TRACKING_INDEX, ['businessId', 'carrierAccountId', 'trackingNumber'], { unique: true, where: LIVE })
 // An order's parcels whatever their state: a dispatch reads the failed ones too, for an unanswered call (B1).
 @Index('parcel_order', ['businessId', 'codOrderId'])
+@Index('parcel_scope', ['businessId', 'storeId', 'codOrderId', 'id'], { unique: true })
 // The reconciler's scan for parcels whose job was lost.
 @Index('parcel_dispatching', ['state', 'stateAt'], { where: `"state" = 'dispatching'` })
 // The poll's read of one account's parcels that are due (P5.S5).
-@Index('parcel_due_check', ['businessId', 'carrierAccountId', 'nextCheckAt'], { where: ON_THE_WAY })
+@Index('parcel_next_check', ['businessId', 'carrierAccountId', 'nextCheckAt'], { where: STILL_ASKED })
 // The unconfirmed parcels: an unknown number's lookup of one account, and the timed check across businesses.
 @Index('parcel_unconfirmed', ['businessId', 'carrierAccountId', 'lookupAt'], { where: UNCONFIRMED })
+@Index('parcel_disputed', ['businessId', 'carrierAccountId'], { where: '"disputedAt" IS NOT NULL' })
 export class ParcelEntity extends TenantEntity {
   @PrimaryColumn({ type: 'bigint' })
   id!: string;
@@ -70,6 +78,29 @@ export class ParcelEntity extends TenantEntity {
   /** The number a lookup found for a `failed` parcel the carrier may have, so reports of others pass it by. */
   @Column({ type: 'text', nullable: true })
   foundNumber!: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  neverSentAt!: Date | null;
+
+  @Column({ type: 'text', nullable: true })
+  neverSentBy!: NeverSentBy | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  sentOrder!: SentOrder | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  ownOrderId!: string | null;
+
+  @ManyToOne('cod_order', { nullable: true })
+  @JoinColumn([
+    { name: 'businessId', referencedColumnName: 'businessId', foreignKeyConstraintName: 'FK_parcel_own_order' },
+    { name: 'storeId', referencedColumnName: 'storeId' },
+    { name: 'ownOrderId', referencedColumnName: 'id' },
+  ])
+  ownOrder?: unknown;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  handledAt!: Date | null;
 
   /** The carrier's own id, when it has one beside the tracking number. */
   @Column({ type: 'text', nullable: true })
@@ -162,7 +193,15 @@ export class ParcelEntity extends TenantEntity {
   @Column({ type: 'timestamptz', nullable: true })
   carrierDeletedAt!: Date | null;
 
-  /** When the carrier last said the parcel ended otherwise than a member said; null once it agrees (D5126). */
+  @Column({ type: 'timestamptz', nullable: true })
+  lastReportedAt!: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  checksStoppedAt!: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  reopenedAt!: Date | null;
+
   @Column({ type: 'timestamptz', nullable: true })
   disputedAt!: Date | null;
 }

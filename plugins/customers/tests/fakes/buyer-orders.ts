@@ -10,6 +10,7 @@ export interface FakeBuyerOrder extends BuyerOrder {
   readonly wilayaCode: string;
   readonly communeOns: number;
   readonly deliveryType: string;
+  readonly isForFoundParcel?: boolean;
 }
 
 let next = 0;
@@ -52,15 +53,14 @@ export function buyerOrdersFake(orders: FakeBuyerOrder[]): BuyerOrdersPort {
     orders
       .filter((o) => o.businessId === scope.businessId && o.phone === phone && storeIds.includes(o.storeId))
       .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
-  const viewOf = ({ id, storeId, orderNumber, status, createdAt, itemCount, total }: FakeBuyerOrder): BuyerOrder => ({
-    id,
-    storeId,
-    orderNumber,
-    status,
-    createdAt,
-    itemCount,
-    total,
-  });
+  const viewOf = (order: FakeBuyerOrder): BuyerOrder => {
+    const { id, storeId, orderNumber, status, createdAt, itemCount, total, collected, isPartlyAccepted } = order;
+    return {
+      ...{ id, storeId, orderNumber, status, createdAt, itemCount, total },
+      ...(collected === undefined ? {} : { collected }),
+      ...(isPartlyAccepted === undefined ? {} : { isPartlyAccepted }),
+    };
+  };
   return {
     statsOf: () => Promise.resolve(null),
     phoneOf: (scope, id) =>
@@ -75,8 +75,20 @@ export function buyerOrdersFake(orders: FakeBuyerOrder[]): BuyerOrdersPort {
       });
       return Promise.resolve(contacts);
     },
+    madeForParcelsOf: (scope, storeIds, phone, states) =>
+      Promise.resolve(
+        of(scope, storeIds, phone).filter((o) => o.isForFoundParcel === true && states.includes(o.status)),
+      ),
+    paidForParcelsOf: (scope, phone) =>
+      Promise.resolve(
+        orders
+          .filter((o) => o.businessId === scope.businessId && o.phone === phone && o.isForFoundParcel === true)
+          .map(({ id, storeId, orderNumber, collected = 0 }) => ({ id, storeId, orderNumber, collected }))
+          .filter(({ collected }) => collected > 0),
+      ),
     ordersOf(scope, storeIds, phone, query) {
-      const matching = of(scope, storeIds, phone).filter((o) => query.states?.includes(o.status) ?? true);
+      const placed = of(scope, storeIds, phone).filter((o) => o.isForFoundParcel !== true);
+      const matching = placed.filter((o) => query.states?.includes(o.status) ?? true);
       const items = matching.slice(query.offset, query.offset + query.limit).map(viewOf);
       return Promise.resolve({ items, total: matching.length });
     },

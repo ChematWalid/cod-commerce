@@ -70,6 +70,13 @@ describe('orderListQuerySchema (D4214)', () => {
     });
   });
 
+  it('takes short as the only stock filter', () => {
+    expect(parse({ stock: 'short' }).data).toEqual({ stock: 'short' });
+    expect(parse({ stock: 'enough' }).success).toBe(false);
+    expect(parse({ parcel: 'in-doubt' }).data).toEqual({ parcel: 'in-doubt' });
+    expect(parse({ parcel: 'known' }).success).toBe(false);
+  });
+
   it('drops unknown keys', () => {
     expect(parse({ tab: 'all', evil: 'x' }).data).not.toHaveProperty('evil');
   });

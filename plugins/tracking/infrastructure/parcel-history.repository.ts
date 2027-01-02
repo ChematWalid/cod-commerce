@@ -6,13 +6,15 @@ import {
 } from '@cod/plugin-tenancy';
 import type { TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
+import { In, IsNull, Not } from 'typeorm';
 import type { ParcelHistory, ParcelHistoryRow, TrackedParcel } from '../domain/ports/apply-parcel-event.port';
+import type { HeardOfParcel, HeardRow, HeardWord } from '../domain/ports/parcel-ends.port';
 import { ParcelEventKeyEntity } from './parcel-event-key.entity';
 import { ParcelEventEntity } from './parcel-event.entity';
 
 /** A parcel's history and the keys already applied, through `TenantRepository` (ADR 0002). */
 @Injectable()
-export class ParcelHistoryRepository implements ParcelHistory {
+export class ParcelHistoryRepository implements ParcelHistory, HeardOfParcel {
   private readonly events: TenantRepository<ParcelEventEntity>;
   private readonly keys: TenantRepository<ParcelEventKeyEntity>;
 
@@ -38,7 +40,28 @@ export class ParcelHistoryRepository implements ParcelHistory {
     return rows as ParcelHistoryRow[];
   }
 
-  async append(scope: TenantScope, row: ParcelHistoryRow): Promise<void> {
-    await this.events.insert(scope, { ...row, id: this.ids.next(), recordedAt: new Date() });
+  async inOrderHeard(scope: TenantScope, parcelId: string): Promise<HeardRow[]> {
+    const rows = await this.events.find(scope, { where: { parcelId }, order: { recordedAt: 'ASC', id: 'ASC' } });
+    return rows as HeardRow[];
+  }
+
+  wordsOf(scope: TenantScope, parcelIds: readonly string[]): Promise<HeardWord[]> {
+    const where = { parcelId: In([...parcelIds]), source: 'carrier', rawStatus: Not(IsNull()) } as const;
+    return this.events.find(scope, { where });
+  }
+
+  async lastSaidAt(scope: TenantScope, parcelId: string): Promise<Date | null> {
+    const [row] = await this.events.find(scope, {
+      where: { parcelId, source: 'carrier', kind: 'status' },
+      order: { occurredAt: 'DESC' },
+      take: 1,
+    });
+    return row?.occurredAt ?? null;
+  }
+
+  async append(scope: TenantScope, row: ParcelHistoryRow): Promise<Date> {
+    const recordedAt = new Date();
+    await this.events.insert(scope, { ...row, id: this.ids.next(), recordedAt });
+    return recordedAt;
   }
 }

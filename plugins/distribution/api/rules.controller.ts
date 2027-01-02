@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import { tenantOf } from '@cod/plugin-tenancy';
 import {
   assignmentRuleDraftSchema,
@@ -31,7 +31,6 @@ import { parseBody, scopeOf } from './request-body';
  * every live store; another business's rule id is 404.
  */
 @Controller()
-@RequireJson()
 @UseFilters(DistributionRestErrorFilter)
 export class AssignmentRulesController {
   constructor(

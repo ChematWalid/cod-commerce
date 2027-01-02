@@ -1,13 +1,15 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
+  arrivedFirstBodySchema,
   bulkProcessBodySchema,
   type BulkProcessResult,
   processReturnBodySchema,
   RETURN_ERROR_CODES as C,
   RETURN_ROUTES as R,
 } from '@cod/shared';
-import { Body, Controller, HttpCode, HttpStatus, Param, Post, UseFilters } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Param, Post, Put, UseFilters } from '@nestjs/common';
 import { Ctx, type RequestContext } from '@vendure/core';
+import { ArrivedFirstService, type ArrivedFirstView } from '../application/arrived-first.service';
 import { BulkProcessService } from '../application/bulk-process.service';
 import { type ProcessedReturnView, ProcessReturnService } from '../application/process-return.service';
 import { ReturnRefusalError } from '../domain/errors';
@@ -20,12 +22,12 @@ import { idOf } from './return-id';
  * and `orders.view` on its order's store, and one out of reach reads as not found. `id` is always a return's.
  */
 @Controller()
-@RequireJson()
 @UseFilters(ReturnsRestErrorFilter)
 export class ReturnsController {
   constructor(
     private readonly returns: ProcessReturnService<RequestContext>,
     private readonly bulk: BulkProcessService<RequestContext>,
+    private readonly arrived: ArrivedFirstService<RequestContext>,
   ) {}
 
   /** `{products: [{variantId, totalQuantity, damageQuantity, productId?}], notes?}`: what arrived, once per return. */
@@ -37,6 +39,15 @@ export class ReturnsController {
     const parsed = processReturnBodySchema.safeParse(body);
     if (!parsed.success) throw new ReturnRefusalError(C.INVALID_INPUT);
     return this.returns.process(ctx, returnId, parsed.data);
+  }
+
+  @Put(R.arrivedFirst)
+  @requirePermission(P.process)
+  choose(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<ArrivedFirstView> {
+    const returnId = idOf(id);
+    const parsed = arrivedFirstBodySchema.safeParse(body);
+    if (!parsed.success) throw new ReturnRefusalError(C.INVALID_INPUT);
+    return this.arrived.choose(ctx, returnId, parsed.data);
   }
 
   /** `{ids, outcome}`: everything these returns expect arrived and goes one way; answers one result per id. */

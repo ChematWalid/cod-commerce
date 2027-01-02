@@ -1,4 +1,4 @@
-import type { OrderStatus, SettlementState } from '@cod/shared';
+import type { OrderStatus, PreConfirmWarning, SettlementState } from '@cod/shared';
 
 /** A custom status as `customStatuses` returns it; `kind` and `color` are the shared names, as strings. */
 export interface CustomStatusDto {
@@ -21,10 +21,10 @@ export interface CancelReasonDto {
   readonly orderCount: number | null;
 }
 
-/** The business's two order switches. */
 export interface OrderSettingsDto {
   readonly requireCancelReason: boolean;
   readonly useLabelStatuses: boolean;
+  readonly carrierSilenceDays: number | null;
 }
 
 /** A buyer phone's ban as the list row carries it (issue 525); the row has none when the caller may not learn it. */
@@ -42,6 +42,7 @@ export interface OrderListRowDto {
   readonly status: string;
   readonly customStatusId: string | null;
   readonly isDuplicate: boolean;
+  readonly isLost: boolean;
   readonly buyerOrdersBefore: number;
   readonly assigneeId: string | null;
   readonly wilayaCode: string;
@@ -51,10 +52,11 @@ export interface OrderListRowDto {
   readonly customerName: string;
   readonly itemCount: number;
   readonly total: number;
-  /** The cash the courier collects: the total, less the credit on an exchange. */
+  /** The cash the courier collects, or really collected once the parcel ended. */
   readonly collect: number;
   /** Where an exchange's money stands; null on an order that is no exchange. */
   readonly exchangeState: SettlementState | null;
+  readonly isPartlyAccepted?: boolean;
   readonly createdAt: string;
   readonly scheduledAt: string | null;
   readonly standing: OrderStandingDto | null;
@@ -93,11 +95,11 @@ export interface ProductOptionDto {
   readonly title: string;
 }
 
-/** A pre-confirm check's warning: what to look at, and the lines it concerns. */
-export interface PreConfirmWarningDto {
-  readonly checkId: string;
-  readonly message: string;
-  readonly lines: readonly string[];
+export type PreConfirmWarningDto = PreConfirmWarning;
+
+export interface PreConfirmDto {
+  readonly warnings: readonly PreConfirmWarningDto[];
+  readonly blocked?: { readonly checkId: string; readonly reason: string };
 }
 
 /** What an order action answers: the order as it now stands (status in the API vocabulary). */

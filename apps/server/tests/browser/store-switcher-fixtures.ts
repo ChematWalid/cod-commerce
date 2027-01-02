@@ -1,8 +1,12 @@
 import { STORE_SWITCHER_TEST_ID } from '@cod/plugin-merchant-shell';
 import type { Browser, Page } from 'playwright-core';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { DASHBOARD_URL } from './dashboard-pages';
 import { loginAsOwner } from './dashboard-session';
+import { BROWSER_POLL_TIMEOUT_MS } from './poll-timeout';
+
+export const inTestOrHook = <T>(attempt: () => Promise<T>): Promise<T> =>
+  vi.waitFor(attempt, { timeout: BROWSER_POLL_TIMEOUT_MS });
 
 const SELECTED_CHANNEL_KEY = 'vendure-selected-channel-token';
 /** The owner of the seed's second business, whose stores are foreign to every demo member. */
@@ -73,10 +77,11 @@ export async function createDisposableStore(
   const find = async (): Promise<StoreRow | undefined> =>
     (await switchableStores(page)).find((row) => row.subdomain === input.subdomain);
   // The creator's session can take a moment to hold the new channel (D87).
-  await expect.poll(find).toBeDefined();
-  const store = await find();
-  if (store === undefined) throw new Error(`The new store ${input.subdomain} is not switchable`);
-  return store;
+  return inTestOrHook(async () => {
+    const store = await find();
+    if (store === undefined) throw new Error(`The new store ${input.subdomain} is not switchable`);
+    return store;
+  });
 }
 
 /** Archives a disposable store, through the session behind `page`. */
@@ -134,7 +139,9 @@ export const switcherSubdomain = (page: Page): Promise<string> =>
   byTestId(page, STORE_SWITCHER_TEST_ID).locator('bdi[dir="ltr"]').innerText();
 
 export const expectSwitcherOn = (page: Page, subdomain: string) =>
-  expect.poll(() => switcherSubdomain(page)).toBe(subdomain);
+  inTestOrHook(async () => {
+    expect(await switcherSubdomain(page)).toBe(subdomain);
+  });
 
 export const tokenChangesFrom = (page: Page, before: string | null) =>
   expect.poll(async () => selectedToken(page)).not.toBe(before);

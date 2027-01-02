@@ -80,7 +80,7 @@ function CustomerBody({ customer }: { readonly customer: CustomerDetailView }): 
           unblocking.setConfirming(true);
         }}
       />
-      <KpiTiles kpis={customer.kpis} />
+      <KpiTiles kpis={customer.kpis} foundParcels={customer.foundParcels} />
       <Records customer={customer} />
       <BlockDialog
         name={nameOf(customer.name) ?? customer.phone}

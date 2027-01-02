@@ -49,6 +49,7 @@ const SERVER_LAYERS = ['domain', 'application', 'infrastructure', 'api'];
 /** The only files a plugin may keep outside its layer folders: entries, Nest module and tool configs. */
 const PLUGIN_ROOT_FILES = [
   '**/plugins/*/index.ts',
+  '**/plugins/*/desk.ts',
   '**/plugins/*/guard.ts',
   '**/plugins/*/member-access.ts',
   '**/plugins/*/invitations.ts',
@@ -116,7 +117,12 @@ const boundaryPolicies = [
   // Distribution's and carriers' tests boot the whole order chain and make real members (P4.S4, P5.S1): intake's orders, order-ops' chain,
   // team's members and roles, through those plugins' test kits; carriers' queue runs on platform-jobs' real BullMQ kit.
   {
-    from: { element: { type: 'tests', captured: { plugin: '{distribution,carriers,tracking,returns}' } } },
+    from: {
+      element: {
+        type: 'tests',
+        captured: { plugin: '{distribution,carriers,tracking,returns,inventory,finance,profit}' },
+      },
+    },
     allow: { to: { element: { type: 'tests', captured: { plugin: '{order-intake,order-ops,team}' } } } },
   },
   {
@@ -125,13 +131,26 @@ const boundaryPolicies = [
   },
   // Their parcels are made by a real dispatch, so these tests use carriers' kit (P5.S2, P5.S3, P5.S4 on).
   {
-    from: { element: { type: 'tests', captured: { plugin: '{tracking,returns,carrier-*}' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{tracking,returns,inventory,finance,profit,carrier-*}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'carriers' } } } },
   },
   // A returned parcel is one tracking moved (P5.S3).
   {
-    from: { element: { type: 'tests', captured: { plugin: 'returns' } } },
+    from: { element: { type: 'tests', captured: { plugin: '{returns,inventory,finance,profit}' } } },
     allow: { to: { element: { type: 'tests', captured: { plugin: 'tracking' } } } },
+  },
+  {
+    from: { element: { type: 'tests', captured: { plugin: '{inventory,finance,profit}' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: 'returns' } } } },
+  },
+  {
+    from: { element: { type: 'tests', captured: { plugin: '{simulator,profit}' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: 'finance' } } } },
+  },
+  // The profit of random histories is worked out over the goods inventory's own histories are made of (P6.S4, D6438).
+  {
+    from: { element: { type: 'tests', captured: { plugin: 'profit' } } },
+    allow: { to: { element: { type: 'tests', captured: { plugin: 'inventory' } } } },
   },
   // Root files (entry, Nest module, tool configs) may import the server layers and each other, inside their own
   // plugin: never tests/, and of dashboard/ only the framework-free files an entry point re-exports.

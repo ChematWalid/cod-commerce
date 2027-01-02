@@ -1,21 +1,20 @@
-import type { CodOrderState } from '../orders/status-map';
+import { type GoodsFacts, goodsPlaceOf } from '../orders/goods-place';
+import { type CollectedCashFacts, collectedCashOf, reachedBuyer } from './cash';
 
 /** What became of an exchange's parcel (D5322): `void` is an exchange that did not happen. */
 export type ExchangeOutcome = 'pending' | 'delivered' | 'void';
 
 /** The facts of the exchange order that decide its outcome. */
-export interface ExchangeFacts {
-  readonly status: CodOrderState;
-  readonly deliveredAt: Date | null;
-  readonly returnedAt: Date | null;
+export interface ExchangeFacts extends GoodsFacts {
   /** Set while a parcel is at a carrier: a cancelled order's may still be delivered. */
   readonly dispatchedAt: Date | null;
 }
 
 /** The outcome of an exchange, first match: one delivered and brought back later stays delivered (D5322). */
-export function exchangeOutcomeOf({ status, deliveredAt, returnedAt, dispatchedAt }: ExchangeFacts): ExchangeOutcome {
-  if (deliveredAt !== null || status === 'Delivered') return 'delivered';
-  if (returnedAt !== null || status === 'Returned') return 'void';
+export function exchangeOutcomeOf(facts: ExchangeFacts): ExchangeOutcome {
+  const { status, returnedAt, lostAt, dispatchedAt } = facts;
+  if (reachedBuyer(facts)) return 'delivered';
+  if (returnedAt !== null || lostAt !== null || status === 'Returned') return 'void';
   return status === 'Cancelled' && dispatchedAt === null ? 'void' : 'pending';
 }
 
@@ -49,17 +48,17 @@ export function exchangeSettlementOf({ total, credit, outcome }: SettledExchange
 }
 
 /** The facts of any order that say how much cash its courier collects. */
-export interface CashFacts extends ExchangeFacts {
-  readonly total: number;
-  /** Null on an order that is no exchange. */
-  readonly exchangeCredit: number | null;
-}
+export interface CashFacts extends ExchangeFacts, CollectedCashFacts {}
 
-/** The cash a courier collects for an order, whole DZD: its total, or what the credit leaves of it for an exchange. */
-export const cashToCollectOf = (order: CashFacts): number =>
-  order.exchangeCredit === null
-    ? order.total
-    : exchangeSettlementOf({ ...order, credit: order.exchangeCredit, outcome: exchangeOutcomeOf(order) }).collect;
+/** Where the money of `order` stands, an exchange with this frozen `credit`; accepted in part, only that part counts. */
+export const settlementOf = (order: CashFacts, credit: number): ExchangeSettlement =>
+  exchangeSettlementOf({ total: order.acceptedTotal ?? order.total, credit, outcome: exchangeOutcomeOf(order) });
+
+/** The cash of an order, whole DZD: what was collected once its goods are delivered, back or lost, else what its courier asks for. */
+export function cashToCollectOf(order: CashFacts): number {
+  if (goodsPlaceOf(order) !== 'away') return collectedCashOf(order);
+  return order.exchangeCredit === null ? order.total : settlementOf(order, order.exchangeCredit).collect;
+}
 
 /** An exchange's credit and what it comes to. */
 export interface ExchangeMoney extends ExchangeSettlement {
@@ -86,18 +85,9 @@ export interface ExchangeColumns extends CashFacts {
 export function orderExchangeOf(order: ExchangeColumns): OrderExchange | null {
   const { exchangeOfOrderId: ofOrderId, exchangeSiblingOrderId: siblingOrderId, exchangeCredit: credit } = order;
   if (ofOrderId === null && siblingOrderId === null) return null;
-  const settled = { total: order.total, outcome: exchangeOutcomeOf(order) };
   return {
     ofOrderId,
     siblingOrderId,
-    money: credit === null ? null : { credit, ...exchangeSettlementOf({ ...settled, credit }) },
+    money: credit === null ? null : { credit, ...settlementOf(order, credit) },
   };
 }
-
-/**
- * SQL for the cash collected on the exchange `alias`, a `cod_order` row: `collect` once it is `due`, else 0. The same
- * rule as {@link exchangeOutcomeOf} and {@link exchangeSettlementOf}; an integration test holds them equal.
- */
-export const exchangeCollectedSql = (alias: string): string =>
-  `CASE WHEN ${alias}."deliveredAt" IS NOT NULL OR ${alias}."status" = 'Delivered'
-    THEN GREATEST(${alias}."total" - ${alias}."exchangeCredit", 0) ELSE 0 END`;

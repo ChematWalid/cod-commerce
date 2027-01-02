@@ -148,6 +148,7 @@ describe('WritePackValuesService (D2227)', () => {
           { value: 'L', price: 3400 },
         ],
       },
+      options: [],
     });
 
     // Assert
@@ -172,6 +173,7 @@ describe('WritePackValuesService (D2227)', () => {
       price: 3000,
       weight: null,
       sharedOption: { name: 'Size', values: [{ value: 'M', price: 3000 }] },
+      options: [],
     });
 
     // Act
@@ -180,6 +182,7 @@ describe('WritePackValuesService (D2227)', () => {
       price: 2500,
       weight: 900,
       sharedOption: null,
+      options: [],
     });
 
     // Assert
@@ -194,7 +197,13 @@ describe('WritePackValuesService (D2227)', () => {
     const plain = (await new CreateProductService(world.ports).create(ctx, scopeA, command())).product;
 
     // Act
-    const writing = packs.write(ctx, scopeA, { productId: plain.id, price: 1, weight: null, sharedOption: null });
+    const writing = packs.write(ctx, scopeA, {
+      productId: plain.id,
+      price: 1,
+      weight: null,
+      sharedOption: null,
+      options: [],
+    });
 
     // Assert
     await expect(writing).rejects.toBeInstanceOf(InvalidCatalogInputError);
@@ -210,6 +219,7 @@ describe('WritePackValuesService (D2227)', () => {
       price: 1,
       weight: null,
       sharedOption: null,
+      options: [],
     });
 
     // Assert
@@ -222,8 +232,20 @@ describe('WritePackValuesService (D2227)', () => {
     const ctx = world.ctxOf(scopeA);
 
     // Act
-    const negative = packs.write(ctx, scopeA, { productId: pack.id, price: -1, weight: null, sharedOption: null });
-    const heavy = packs.write(ctx, scopeA, { productId: pack.id, price: 1, weight: 2 ** 31, sharedOption: null });
+    const negative = packs.write(ctx, scopeA, {
+      productId: pack.id,
+      price: -1,
+      weight: null,
+      sharedOption: null,
+      options: [],
+    });
+    const heavy = packs.write(ctx, scopeA, {
+      productId: pack.id,
+      price: 1,
+      weight: 2 ** 31,
+      sharedOption: null,
+      options: [],
+    });
 
     // Assert
     await expect(negative).rejects.toBeInstanceOf(InvalidCatalogInputError);

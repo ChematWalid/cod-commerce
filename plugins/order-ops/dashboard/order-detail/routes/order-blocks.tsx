@@ -2,18 +2,21 @@ import { OrderParcelNoticeSlot, ShipmentCardSlot, type StoreScope } from '@cod/p
 import { useLingui } from '@lingui/react';
 import { FullWidthPageBlock, PageBlock } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
+import type { ConfirmCheck } from '../../hooks/use-confirm-check';
+import { AcceptanceCard } from '../components/acceptance-card';
 import { AssignmentPanel } from '../components/assignment-panel';
 import { BuyerCard } from '../components/buyer-card';
 import { CommentsCard } from '../components/comments-card';
 import { CustomFieldsCard } from '../components/custom-fields-card';
 import { ExchangeCard } from '../components/exchange-card';
+import { FoundParcelCard } from '../components/found-parcel-card';
 import { InfoCard } from '../components/info-card';
 import { ItemsCard } from '../components/items-card';
 import { OrderHeader } from '../components/order-header';
 import { TimelineCard } from '../components/timeline-card';
 import { TotalsCard } from '../components/totals-card';
 import { UpsellPanel } from '../components/upsell-panel';
-import { ORDER_DETAIL_BLOCK_IDS as BLOCKS } from '../constants';
+import { ACCEPTANCE_CARD_TEXT_IDS, ORDER_DETAIL_BLOCK_IDS as BLOCKS } from '../constants';
 import type { OrderDetailDto } from '../dto';
 import type { OrderStoreState } from '../hooks/use-order-store';
 
@@ -27,14 +30,29 @@ export interface OrderBlocksInput {
   readonly showFields: boolean;
   readonly busy: boolean;
   readonly confirmPending: boolean;
-  readonly onConfirm: () => void;
+  readonly confirmCheck: ConfirmCheck;
   readonly onSelect: (action: string) => void;
   readonly onEditContact: () => void;
   readonly onBan: () => void;
   /** Whether the caller holds `orders.dispatch` on the order's store: without it nothing of dispatch is shown. */
   readonly canDispatch: boolean;
+  readonly canSettleParcels: boolean;
   readonly onDispatch: () => void;
   readonly onCarrierChanged: () => void;
+}
+
+function parcelNoticeOf(input: OrderBlocksInput): ReactNode {
+  const { order, scope, canDispatch, canSettleParcels, onDispatch, onCarrierChanged } = input;
+  if (!canDispatch && !canSettleParcels) return null;
+  const mayDispatch = order.allowedActions.includes('dispatch');
+  return (
+    <OrderParcelNoticeSlot
+      scope={scope}
+      orderId={order.id}
+      onDispatch={mayDispatch ? onDispatch : null}
+      onChanged={onCarrierChanged}
+    />
+  );
 }
 
 function HeaderBlock(input: OrderBlocksInput): ReactNode {
@@ -53,10 +71,10 @@ function HeaderBlock(input: OrderBlocksInput): ReactNode {
         ready={storeState === 'ready'}
         busy={input.busy}
         confirmPending={input.confirmPending}
-        onConfirm={input.onConfirm}
+        confirmCheck={input.confirmCheck}
         onSelect={input.onSelect}
         onDispatch={input.onDispatch}
-        notice={input.canDispatch ? <OrderParcelNoticeSlot scope={input.scope} orderId={order.id} /> : null}
+        notice={parcelNoticeOf(input)}
       />
     </>
   );
@@ -75,13 +93,14 @@ const block = (i18n: I18n, { column, id, titleId, content }: BlockSpec): ReactNo
   </PageBlock>
 );
 
-function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput): ReactNode[] {
+function mainBlocks(i18n: I18n, input: OrderBlocksInput): ReactNode[] {
+  const { order, scope, storeState } = input;
   const specs: BlockSpec[] = [
     {
       column: 'main',
       id: BLOCKS.items,
       titleId: 'order-ops.detail-items-title',
-      content: <ItemsCard items={order.items} />,
+      content: <ItemsCard items={order.items} orderId={order.id} scope={scope} />,
     },
     {
       column: 'main',
@@ -108,7 +127,8 @@ function mainBlocks(i18n: I18n, { order, scope, storeState }: OrderBlocksInput):
       content: <CommentsCard scope={scope} order={order} />,
     },
   ];
-  return [...exchangeSpecs(order, scope), ...specs].map((spec) => block(i18n, spec));
+  const first = [...exchangeSpecs(order, scope), ...foundParcelSpecs(order), ...acceptanceSpecs(input)];
+  return [...first, ...specs].map((spec) => block(i18n, spec));
 }
 
 /** First on an exchange's two orders, so the warning of a return that could not reopen is never below the fold. */
@@ -116,6 +136,21 @@ function exchangeSpecs(order: OrderDetailDto, scope: StoreScope | null): readonl
   if (!order.exchange) return [];
   const content = <ExchangeCard order={order} scope={scope} />;
   return [{ column: 'main', id: BLOCKS.exchange, titleId: 'order-ops.exchange-card-title', content }];
+}
+
+function foundParcelSpecs({ foundParcel }: OrderDetailDto): readonly BlockSpec[] {
+  if (!foundParcel) return [];
+  const content = <FoundParcelCard foundParcel={foundParcel} />;
+  return [{ column: 'main', id: BLOCKS.foundParcel, titleId: 'order-ops.found-parcel-title', content }];
+}
+
+function acceptanceSpecs({ order, storeState, onSelect }: OrderBlocksInput): readonly BlockSpec[] {
+  const { acceptance } = order;
+  if (!acceptance || acceptance.kind === 'kept-everything') return [];
+  const isReady = storeState === 'ready';
+  const content = <AcceptanceCard kind={acceptance.kind} order={order} ready={isReady} onSelect={onSelect} />;
+  const titleId = ACCEPTANCE_CARD_TEXT_IDS[acceptance.kind].title;
+  return [{ column: 'main', id: BLOCKS.acceptance, titleId, content }];
 }
 
 /** The shipment card of the carriers plugin, for those who may dispatch. */

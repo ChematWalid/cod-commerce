@@ -44,6 +44,7 @@ const BADGE_OF_TONE: Readonly<Record<StatusView['tone'], 'primary' | 'default' |
 interface MembersTableProps extends MemberRowHandlers {
   readonly members: readonly TeamMemberDto[];
   readonly held: ReadonlySet<string>;
+  readonly canPaySalaries: boolean;
   readonly roleOptions: readonly RoleOptionDto[];
 }
 
@@ -57,13 +58,13 @@ type CellProps = MembersTableProps & { readonly member: TeamMemberDto };
 function EmployeeCell(props: CellProps): ReactNode {
   const { member } = props;
   return (
-    <span className="grid max-w-48 gap-0.5 sm:max-w-64 lg:max-w-none">
+    <span className="grid max-w-48 gap-0.5 [overflow-wrap:anywhere] sm:max-w-64 lg:max-w-none">
       {member.name === null ? (
         <span title={member.email} style={LTR_BLOCK} className="truncate font-medium rtl:text-end">
           {member.email}
         </span>
       ) : (
-        <span className="font-medium [overflow-wrap:anywhere]">{displayNameOf(member)}</span>
+        <span className="font-medium">{displayNameOf(member)}</span>
       )}
       {member.name !== null && (
         <span title={member.email} style={LTR_BLOCK} className="text-muted-foreground truncate text-xs rtl:text-end">
@@ -119,8 +120,8 @@ function JoinedCell({ member }: CellProps): ReactNode {
   return <span className="whitespace-nowrap">{formatDate(member.joinedAt, { dateStyle: 'medium' })}</span>;
 }
 
-function ActionsCell({ member, held, onAction, onPay }: CellProps): ReactNode {
-  return <MemberRowActions member={member} held={held} onAction={onAction} onPay={onPay} />;
+function ActionsCell({ member, held, canPaySalaries, onAction, onPay }: CellProps): ReactNode {
+  return <MemberRowActions {...{ member, held, canPaySalaries, onAction, onPay }} />;
 }
 
 const CELLS: Readonly<Record<MemberColumn, ComponentType<CellProps>>> = {

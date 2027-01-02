@@ -10,12 +10,14 @@ import { PricingSnapshotLoader } from '../../application/pricing-snapshot.loader
 import { UnitPriceRegistry } from '../../application/unit-price.registry';
 import { OfferKindRegistry } from '../../domain/engine/kind-registry';
 import { BUILT_IN_OFFER_KINDS } from '../../domain/kinds';
+import { NOTHING_HELD } from '../../domain/kept-lines';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import type { GatedLine, ResolverPrice, UnitPriceResolver } from '../../domain/ports/unit-price-resolver.port';
 import { T0 } from '../support/builders';
 import { scopeA } from '../support/offer-records';
 import { SELLABLE } from '../support/pricing-service';
 import { FixedVariantGate } from '../fakes/fixed-variant-gate';
+import { FakeLiveVariants, FakePackOptions } from '../fakes/fake-pack-sources';
 import { InMemoryOfferTables } from '../fakes/in-memory-offer-repository';
 import { RecordingPricingLogger } from '../fakes/recording-pricing-logger';
 
@@ -52,6 +54,8 @@ function setUpLoaderWithPackResolver() {
     shipping: newShippingQuoteRegistry(),
     buyers: newBuyerHistoryRegistry(),
     usage: newOfferUsageRegistry(),
+    packs: new FakePackOptions(),
+    liveVariants: new FakeLiveVariants(),
     kinds: new OfferKindRegistry(BUILT_IN_OFFER_KINDS),
     logger: new RecordingPricingLogger(),
     clock: { now: () => T0 },
@@ -71,6 +75,8 @@ describe('PricingSnapshotLoader: add-ons through the unit price resolvers (D2506
       destination: null,
       buyer: null,
       codes: [],
+      acceptedContents: [],
+      held: NOTHING_HELD,
       addons,
     });
 
@@ -81,6 +87,7 @@ describe('PricingSnapshotLoader: add-ons through the unit price resolvers (D2506
         variantId: '12',
         quantity: 1,
         priced: { productId: '2', originalPrice: PACK_PRICE.unitPrice, collectionIds: [] },
+        isPack: false,
       },
     ]);
   });
@@ -96,6 +103,8 @@ describe('PricingSnapshotLoader: add-ons through the unit price resolvers (D2506
       destination: null,
       buyer: null,
       codes: [],
+      acceptedContents: [],
+      held: NOTHING_HELD,
       addons,
     });
 

@@ -45,8 +45,7 @@ export class InboundProcessor {
       if (status !== null) this.count(provider, status, key);
     } catch (error) {
       if (!isLastAttempt(job)) this.count(provider, 'retry', key);
-      await this.fail(error, data, key, job);
-      this.count(provider, 'failed', key);
+      if (await this.fail(error, data, key, job)) this.count(provider, 'failed', key);
     }
   }
 
@@ -94,12 +93,11 @@ export class InboundProcessor {
     });
   }
 
-  /** Ends the row after the last attempt; before it, throws so that the queue tries again. */
-  private async fail(error: unknown, data: InboundJobData, key: InboundWebhookKey, job: JobAttempt): Promise<void> {
+  private async fail(error: unknown, data: InboundJobData, key: InboundWebhookKey, job: JobAttempt): Promise<boolean> {
     const text = describeFailure(error, INBOUND_LAST_ERROR_MAX_LENGTH);
     // The queue stores and logs what is thrown, so a retry gets the same message-free text the row keeps.
     if (!isLastAttempt(job)) throw new Error(text);
-    await this.ports.scopes.plain(toBusinessId(data.businessId), (scope) =>
+    const ended = await this.ports.scopes.plain(toBusinessId(data.businessId), (scope) =>
       this.ports.store.finish(
         scope,
         key,
@@ -107,6 +105,8 @@ export class InboundProcessor {
         new Date(this.environment.clock.now()),
       ),
     );
+    if (!ended) return false;
     this.environment.logger.error(`Inbound webhook ${key.id} of business ${data.businessId} failed: ${text}`);
+    return true;
   }
 }

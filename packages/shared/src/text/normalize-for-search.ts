@@ -44,7 +44,8 @@ function applyFolds(text: string, folds: readonly (readonly [RegExp, string])[])
   return folds.reduce((current, [pattern, replacement]) => current.replace(pattern, replacement), text);
 }
 
-function toAsciiDigits(text: string): string {
+/** Arabic-Indic and Persian digits as ASCII digits; everything else is left alone. */
+export function toAsciiDigits(text: string): string {
   const fromZero = (zero: number) => (digit: string) => String.fromCharCode(ASCII_ZERO + (digit.charCodeAt(0) - zero));
   return text
     .replace(ARABIC_INDIC_DIGIT, fromZero(ARABIC_INDIC_ZERO))

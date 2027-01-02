@@ -67,6 +67,12 @@ export class OtelOrderOpsMeter implements OrderOpsMeter {
     Logger.warn(JSON.stringify(fields), LOG_CONTEXT);
   }
 
+  exportGivenUp({ exportId, format }: Pick<ExportEnd, 'exportId' | 'format'>, errorCode: string): void {
+    this.countExport('failed', format);
+    const fields = { event: EVENTS.FAILED, exportId, format, mode: 'job', outcome: 'failed', errorCode };
+    Logger.warn(JSON.stringify(fields), LOG_CONTEXT);
+  }
+
   exportQueued(exportId: string, format: string): void {
     Logger.info(JSON.stringify({ event: EVENTS.QUEUED, exportId, format }), LOG_CONTEXT);
   }
@@ -95,10 +101,14 @@ export class OtelOrderOpsMeter implements OrderOpsMeter {
       unit: 's',
       description: 'Orders export writes, request or worker',
     });
+    this.exportDuration.record(seconds, { format, mode });
+    this.countExport(outcome, format);
+  }
+
+  private countExport(outcome: ExportOutcome, format: ExportEnd['format']): void {
     this.exportJobs ??= this.meter().createCounter(METRICS.EXPORT_JOBS, {
       description: 'Orders exports by how they ended',
     });
-    this.exportDuration.record(seconds, { format, mode });
     this.exportJobs.add(1, { outcome, format });
   }
 

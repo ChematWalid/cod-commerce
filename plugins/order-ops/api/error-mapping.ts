@@ -1,10 +1,10 @@
 import { INTERNAL_MESSAGE, ServerFaultFilter, withoutFaultText } from '@cod/plugin-tenancy';
-import { DomainError } from '@cod/shared';
+import { DomainError, orderSizeLimitOf } from '@cod/shared';
 import { type ArgumentsHost, Catch, HttpStatus } from '@nestjs/common';
 import { type I18nRequest, I18nError, Logger, LogLevel, parseContext } from '@vendure/core';
 import { ORDER_OPS_ERROR_CODES } from '../domain/constants';
-import { EditVariantUnavailableError, OrderTotalChangedError } from '../domain/edit/errors';
-import { OrderConfirmBlockedError } from '../domain/errors';
+import { EditedCartRefusedError, OrderTotalChangedError } from '../domain/edit/errors';
+import { OrderConfirmBlockedError, OrderPlacementRefusedError } from '../domain/errors';
 
 const LOG_CONTEXT = 'OrderOpsApi';
 const C = ORDER_OPS_ERROR_CODES;
@@ -32,8 +32,16 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.RESTORE_LINES_CANCELLED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.RESTORE_OFFER_LIMIT, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.CANCEL_FULFILMENT_FIRST, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.PARCEL_IN_DOUBT, HttpStatus.CONFLICT],
+  [C.PARCEL_ANSWER_FORBIDDEN, HttpStatus.FORBIDDEN],
+  [C.PARCEL_ANSWER_OUTDATED, HttpStatus.CONFLICT],
+  [C.SHIPMENT_MISSING, HttpStatus.CONFLICT],
   [C.ORDER_OUT_OF_STOCK, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.PACK_REFUSED, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.TOO_MANY_UNITS, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.TOO_MANY_PRODUCTS, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.DELIVERY_UNAVAILABLE, HttpStatus.UNPROCESSABLE_ENTITY],
+  [C.EDIT_DELIVERY_UNPRICED, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.ORDER_CHANGED, HttpStatus.CONFLICT],
   [C.STORE_UNAVAILABLE, HttpStatus.CONFLICT],
   [C.IDEMPOTENCY_KEY_REQUIRED, HttpStatus.BAD_REQUEST],
@@ -47,8 +55,10 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.MANUAL_DISCOUNT_EXCEEDS_GOODS, HttpStatus.UNPROCESSABLE_ENTITY],
   [C.MANUAL_DISCOUNT_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.DISCOUNT_PERMISSION_REQUIRED, HttpStatus.FORBIDDEN],
+  [C.EDIT_PERMISSION_REQUIRED, HttpStatus.FORBIDDEN],
   [C.CLIENT_HISTORY_REFUSED, HttpStatus.FORBIDDEN],
   [C.LIST_STORE_REFUSED, HttpStatus.FORBIDDEN],
+  [C.LIST_STOCK_REFUSED, HttpStatus.FORBIDDEN],
   [C.LIST_CURSOR_INVALID, HttpStatus.BAD_REQUEST],
   [C.LIST_FILTER_INVALID, HttpStatus.BAD_REQUEST],
   [C.EXPORT_TOO_MANY_ROWS, HttpStatus.UNPROCESSABLE_ENTITY],
@@ -58,18 +68,22 @@ const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map([
   [C.ORDER_MERGE_NOT_PENDING, HttpStatus.CONFLICT],
   [C.ORDER_MERGE_RESTORE_REFUSED, HttpStatus.CONFLICT],
   [C.EXCHANGE_RESTORE_REFUSED, HttpStatus.CONFLICT],
+  [C.FOUND_PARCEL_RESTORE_REFUSED, HttpStatus.CONFLICT],
   [C.ORDER_MERGE_TOO_LARGE, HttpStatus.UNPROCESSABLE_ENTITY],
 ]);
 
-/** The values a refusal's message names: a blocked confirm says why; nothing else names a value. */
-const variablesOf = (error: DomainError): Record<string, string> =>
-  error instanceof OrderConfirmBlockedError ? { reason: error.reason } : {};
+/** The values a refusal's message names: a blocked confirm says why, an order too large its limit. */
+const variablesOf = (error: DomainError): Record<string, string> => {
+  if (error instanceof OrderConfirmBlockedError) return { reason: error.reason };
+  const max = orderSizeLimitOf(error.code);
+  return max === undefined ? {} : { max: String(max) };
+};
 
-/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, missing variants. */
+/** What a refusal carries beyond its message, on REST and GraphQL alike: a changed total's preview, the refused lines. */
 const detailsOf = (error: DomainError): Record<string, unknown> => {
   if (error instanceof OrderTotalChangedError) return { preview: error.preview };
-  if (error instanceof EditVariantUnavailableError) return { unavailableVariantIds: [...error.variantIds] };
-  return {};
+  const isCartRefused = error instanceof EditedCartRefusedError || error instanceof OrderPlacementRefusedError;
+  return isCartRefused && error.lineProblems.length > 0 ? { lineProblems: [...error.lineProblems] } : {};
 };
 
 /** The `api/i18n` key of a code. i18next reads dots as nesting, so the dot becomes a dash. */

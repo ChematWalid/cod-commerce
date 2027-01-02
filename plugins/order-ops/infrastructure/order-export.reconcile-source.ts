@@ -1,18 +1,19 @@
 import { type DueJob, JobReconciler, type ReconcileSource } from '@cod/plugin-platform-jobs';
 import { CATALOG_IMPORT_JOB_ERROR_CODES, QUEUES, toBusinessId, toStoreId } from '@cod/shared';
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
-import { Logger } from '@vendure/core';
 import { EXPORT_REQUEUE_STALE_MS, EXPORT_RUNNING_STALE_MS } from '../domain/constants';
+import { ORDER_OPS_METER, type OrderOpsMeter } from '../domain/ports/order-ops-meter.port';
 import { OrderExportJobScan, type DueExportRow } from './order-export-job.scan';
 import { OrderExportJobStore } from './order-export-job.store';
 import { IMPORTS_EXPORTS, orderExportJobData } from './order-export.queue';
 
-const LOG_CONTEXT = 'OrderOpsExport';
 const RUNNING = 'running';
 /** The queue's attempts: a `running` row past its stale time counts as having used them all, so it ends failed. */
 const ALL_ATTEMPTS = QUEUES[IMPORTS_EXPORTS].attempts;
 
-function dueJobOf(row: DueExportRow): DueJob {
+export type DueExportJob = DueJob & Pick<DueExportRow, 'format'>;
+
+function dueJobOf(row: DueExportRow): DueExportJob {
   const running = row.status === RUNNING;
   return {
     queue: IMPORTS_EXPORTS,
@@ -20,6 +21,7 @@ function dueJobOf(row: DueExportRow): DueJob {
     attempts: running ? ALL_ATTEMPTS : 0,
     stuckSince: row.updatedAt,
     nextAttemptAt: running ? row.updatedAt : null,
+    format: row.format,
   };
 }
 
@@ -37,10 +39,12 @@ const rowOf = (job: DueJob) => ({
 @Injectable()
 export class OrderExportReconcileSource implements ReconcileSource, OnModuleInit {
   readonly name = 'order-exports';
+  readonly queues = [IMPORTS_EXPORTS];
 
   constructor(
     @Inject(OrderExportJobScan) private readonly scan: Pick<OrderExportJobScan, 'dueJobs'>,
     @Inject(OrderExportJobStore) private readonly jobs: Pick<OrderExportJobStore, 'touch' | 'markFailed'>,
+    @Inject(ORDER_OPS_METER) private readonly meter: Pick<OrderOpsMeter, 'exportGivenUp'>,
     @Inject(JobReconciler) private readonly reconciler?: Pick<JobReconciler, 'registerSource'>,
   ) {}
 
@@ -49,7 +53,7 @@ export class OrderExportReconcileSource implements ReconcileSource, OnModuleInit
     this.reconciler?.registerSource(this);
   }
 
-  async findDue(now: Date, limit: number, after?: DueJob): Promise<readonly DueJob[]> {
+  async findDue(now: Date, limit: number, after?: DueJob): Promise<readonly DueExportJob[]> {
     const rows = await this.scan.dueJobs({
       limit,
       requeueBefore: new Date(now.getTime() - EXPORT_REQUEUE_STALE_MS),
@@ -63,10 +67,11 @@ export class OrderExportReconcileSource implements ReconcileSource, OnModuleInit
     for (const { scope, id } of jobs.map(rowOf)) await this.jobs.touch(scope, id, now);
   }
 
-  async markExhausted(jobs: readonly DueJob[], now: Date): Promise<void> {
-    for (const { scope, id } of jobs.map(rowOf)) {
-      await this.jobs.markFailed(scope, id, { errorCode: CATALOG_IMPORT_JOB_ERROR_CODES.STALLED, at: now });
-      Logger.warn(`Failed stalled order export ${id}`, LOG_CONTEXT);
-    }
+  async markExhausted(job: DueExportJob, now: Date): Promise<boolean> {
+    const { scope, id } = rowOf(job);
+    const errorCode = CATALOG_IMPORT_JOB_ERROR_CODES.STALLED;
+    if (!(await this.jobs.markFailed(scope, id, { errorCode, at: now }))) return false;
+    this.meter.exportGivenUp({ exportId: id, format: job.format }, errorCode);
+    return true;
   }
 }

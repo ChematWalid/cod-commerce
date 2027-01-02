@@ -29,6 +29,29 @@ export interface ShipmentCardProps {
 export interface OrderParcelNoticeProps {
   readonly scope: StoreScope | null;
   readonly orderId: string;
+  /** Opens the host's dispatch dialog; null when the order cannot be dispatched. */
+  readonly onDispatch: (() => void) | null;
+  /** Called after an answer changed the order. */
+  readonly onChanged: () => void;
+}
+
+/** What the host's cancel form is given: the parcels said never sent, words to show, and whom to tell once cancelled. */
+export interface CancelAnswers {
+  readonly neverSentParcelIds: readonly string[];
+  readonly notice: ReactNode;
+  readonly onCancelled: () => void;
+}
+
+const NOTHING_ASKED: CancelAnswers = { neverSentParcelIds: [], notice: null, onCancelled: () => undefined };
+
+/** What the question before a cancel is given; `awaitsAnswer` is read when it opens, null when the host has not read it. */
+export interface CancelParcelQuestionProps {
+  readonly scope: StoreScope | null;
+  readonly orderId: string;
+  readonly awaitsAnswer: boolean | null;
+  readonly children: (answers: CancelAnswers) => ReactNode;
+  readonly onChanged: () => void;
+  readonly onClose: () => void;
 }
 
 /** What a member must check on a parcel, or null for nothing to say. */
@@ -41,6 +64,7 @@ export interface DispatchScreens {
   readonly Dialog: ComponentType<DispatchDialogProps>;
   readonly ShipmentCard: ComponentType<ShipmentCardProps>;
   readonly OrderParcelNotice: ComponentType<OrderParcelNoticeProps>;
+  readonly CancelParcelQuestion: ComponentType<CancelParcelQuestionProps>;
   readonly ParcelCheckNotice: ComponentType<ParcelCheckNoticeProps>;
 }
 
@@ -49,7 +73,7 @@ let screens: DispatchScreens | undefined;
 /**
  * Registers the dispatch screens (carriers), so the order pages host them without importing carriers: a dashboard
  * imports no other plugin but this shell (D83). Called once at module load of the owning dashboard. The host shows them
- * only to holders of `orders.dispatch`.
+ * only to holders of `orders.dispatch`; the order's notice also to who may answer for a parcel in doubt.
  * @throws when they are registered already: two registrations would silently replace each other.
  */
 export function registerDispatch(registered: DispatchScreens): void {
@@ -70,6 +94,11 @@ export function ShipmentCardSlot(props: ShipmentCardProps): ReactNode {
 /** The registered notice of an order's parcel; nothing before one registers. */
 export function OrderParcelNoticeSlot(props: OrderParcelNoticeProps): ReactNode {
   return screens === undefined ? null : createElement(screens.OrderParcelNotice, props);
+}
+
+/** The registered question before a cancel; the host's cancel form alone before one registers. */
+export function CancelParcelQuestionSlot(props: CancelParcelQuestionProps): ReactNode {
+  return screens === undefined ? props.children(NOTHING_ASKED) : createElement(screens.CancelParcelQuestion, props);
 }
 
 /** The registered notice of a parcel already read; nothing before one registers. */

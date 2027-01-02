@@ -38,7 +38,7 @@ import { insertParcel } from './parcel-seed';
 
 /** The three carriers of every dispatch test: one that finds a parcel, one that dedupes, one that can do neither. */
 export const fakes: Readonly<Record<DispatchFake, DispatchingCarrier>> = {
-  finds: new DispatchingCarrier('finds'),
+  finds: new DispatchingCarrier('finds', { notFoundIsProof: 'every-parcel' }),
   idempotent: new DispatchingCarrier('idempotent'),
   neither: new DispatchingCarrier('neither'),
 };
@@ -56,7 +56,9 @@ class DispatchFakesPlugin {
 export const dispatchSuite = (
   snowflakeWorkerId: number,
   // Plugins after carriers and their partitioned tables: what tracking (P5.S2) adds to the same world.
-  more: Partial<Pick<Parameters<typeof orderActionsSuite>[2] & object, 'after' | 'partitionedSchemas'>> = {},
+  more: Partial<
+    Pick<Parameters<typeof orderActionsSuite>[2] & object, 'after' | 'partitionedSchemas' | 'statementsBeforeStores'>
+  > = {},
 ): IntakeSuite => {
   const suite = orderActionsSuite(snowflakeWorkerId, `test-dispatch-${String(snowflakeWorkerId)}`, {
     plugins: [
@@ -71,6 +73,7 @@ export const dispatchSuite = (
       ...(more.after ?? []),
     ],
     partitionedSchemas: [ACTIVITY_LOG_SCHEMA, ...(more.partitionedSchemas ?? [])],
+    statementsBeforeStores: more.statementsBeforeStores ?? [],
     clientIpHeader: TEST_CLIENT_IP_HEADER,
   });
   signInFromFreshAddresses(suite.environment.adminClient);
@@ -175,6 +178,13 @@ export function dispatchKit(suite: IntakeSuite, orders: ReturnType<typeof orderE
       [parcelId],
     );
 
+  const waited = (parcelId: string, minutes: number) =>
+    api().sql(
+      `UPDATE parcel SET "stateAt" = "stateAt" - $2::int * interval '1 minute',
+         "callStartedAt" = "callStartedAt" - $2::int * interval '1 minute' WHERE id = $1`,
+      [parcelId, minutes],
+    );
+
   /** One run of the platform's reconciler, BullMQ knowing `presence` of every job; answers the parcels it queued again. */
   const reconcile = async (presence: JobPresence = 'missing'): Promise<string[]> => {
     jobs.length = 0;
@@ -227,6 +237,7 @@ export function dispatchKit(suite: IntakeSuite, orders: ReturnType<typeof orderE
     rowOf,
     eventsOf,
     expire,
+    waited,
     passGrace,
     changeLogin,
     reconcile,

@@ -89,7 +89,21 @@ describe('order-ops settings over GraphQL and between businesses', () => {
     expect(customStatuses).toEqual([statusOfA]);
     expect(updated.updateCancelReason.name).toBe('A renamed');
     expect(restReasons.map((row) => row['name'])).toEqual(['A renamed']);
-    expect(restSettings.body).toEqual({ requireCancelReason: true, useLabelStatuses: true });
+    expect(restSettings.body).toEqual({ requireCancelReason: true, useLabelStatuses: true, carrierSilenceDays: null });
+  });
+
+  it("keeps a business's silent days to itself, and a save without them leaves them", async () => {
+    const both = { requireCancelReason: false, useLabelStatuses: false };
+    await kit.asOwner(fixtures.a);
+    await kit.rest('PUT', '/order-settings', { ...both, carrierSilenceDays: 5 });
+    const kept = await kit.rest('PUT', '/order-settings', { requireCancelReason: true, useLabelStatuses: true });
+    const outside = await kit.rest('PUT', '/order-settings', { ...both, carrierSilenceDays: 0 });
+    await kit.asOwner(fixtures.b);
+    const ofB = await kit.rest('GET', '/order-settings');
+
+    expect(kept.body).toEqual({ requireCancelReason: true, useLabelStatuses: true, carrierSilenceDays: 5 });
+    expect(outside.status).toBe(400);
+    expect(ofB.body).toMatchObject({ carrierSilenceDays: null });
   });
 
   it('answers the stable codes on GraphQL and refuses a writer-less member', async () => {

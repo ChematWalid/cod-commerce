@@ -63,15 +63,20 @@ export class RunParcelActionService {
 
   /**
    * One run of `job` in its business's `scope`. It ends quietly when another run holds the actions or they are over,
-   * ends those whose runs are used up, and throws to be run again by the queue.
+   * ends those whose runs are used up, and throws to be run again by the queue. True only when it ended used-up ones.
    */
-  async run(scope: TenantScope, job: ParcelActionJob): Promise<void> {
+  async run(scope: TenantScope, job: ParcelActionJob): Promise<boolean> {
     const claim = await this.ports.holds.claim(scope, job.groupId);
-    if (claim === null) return;
+    if (claim === null) return false;
     if (claim.kind === 'exhausted') {
       this.report(scope, claim.actions, claim.end);
-      return;
+      return true;
     }
+    await this.runClaimed(scope, job, claim);
+    return false;
+  }
+
+  private async runClaimed(scope: TenantScope, job: ParcelActionJob, claim: HeldActions): Promise<void> {
     let held: HeldActions = claim;
     try {
       const answered = isAnswered(claim) ? claim : await this.ask(scope, job, claim);

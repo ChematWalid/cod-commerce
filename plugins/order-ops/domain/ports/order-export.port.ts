@@ -33,10 +33,10 @@ export interface OrderExportReadsPort<C> {
   /** The name of each carrier account; a deliveries export only. */
   carrierNames(ctx: C, accountIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
   /**
-   * Whether the worker's actor still holds what `template` needs on the job's store (D4203): the request checked it
-   * at enqueue time, and a role can change before the job runs.
+   * Whether the worker's actor still holds what `request` needs on the job's store (D4203), and on every store when it
+   * tells the payout (D6342): the request checked it at enqueue time, and a role can change before the job runs.
    */
-  holdsWholeStore(ctx: C, template: ExportTemplateId): Promise<boolean>;
+  mayStillExport(ctx: C, request: OrderExportJobRequest): Promise<boolean>;
 }
 
 /** A written export file and how it downloads. */
@@ -107,6 +107,7 @@ export interface OrderExportJob {
   readonly errorCode: string | null;
   /** A deliveries export, read from the stored request even when the rest no longer reads. */
   readonly deliveries?: boolean;
+  readonly isCallers: boolean;
 }
 
 /**
@@ -119,8 +120,8 @@ export interface OrderExportJobsPort<C> {
   /** The business's row `id`, or undefined. */
   byId(ctx: C, id: string): Promise<OrderExportJob | undefined>;
   markRunning(ctx: C, id: string, at: Date): Promise<void>;
-  finish(ctx: C, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<void>;
-  fail(ctx: C, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<void>;
+  finish(ctx: C, id: string, done: { readonly rowCount: number; readonly at: Date }): Promise<boolean>;
+  fail(ctx: C, id: string, failure: { readonly errorCode: string; readonly at: Date }): Promise<boolean>;
 }
 
 /** Hands a stored `queued` row to the `imports-exports` worker, after its row committed. */

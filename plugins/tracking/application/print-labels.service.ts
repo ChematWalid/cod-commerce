@@ -25,7 +25,7 @@ export class PrintLabelsService<Ctx> {
   /** @throws {TrackingRefusalError} as {@link printableLabels}, or `labels-busy` past the business's open jobs. */
   async start(ctx: Ctx, ids: readonly string[]): Promise<LabelJobView> {
     const { reach, labels, requesters, jobs, queue, signals } = this.ports;
-    const job = await signals.labelling('queued', () =>
+    const job = await signals.labelling(() =>
       reach.run(ctx, 'print', async (reached) => {
         await printableLabels(labels, reached, ids);
         // Two requests at once may both see room: one job more than the limit does no harm.

@@ -16,6 +16,23 @@ const ENTITY_MESSAGE_IDS: Readonly<Record<ActivityEntityType, string>> = {
   [ACTIVITY_ENTITY_TYPES.CUSTOMER]: 'rbac.target-customer',
   [ACTIVITY_ENTITY_TYPES.CUSTOMER_EXPORT]: 'rbac.target-customer-export',
   [ACTIVITY_ENTITY_TYPES.CARRIER_ACCOUNT]: 'rbac.target-carrier-account',
+  [ACTIVITY_ENTITY_TYPES.STOCK_ITEM]: 'rbac.target-stock-item',
+  [ACTIVITY_ENTITY_TYPES.STOCK_LOCATION]: 'rbac.target-stock-location',
+  [ACTIVITY_ENTITY_TYPES.PACKAGING]: 'rbac.target-packaging',
+  [ACTIVITY_ENTITY_TYPES.STOCK_SHEET]: 'rbac.target-stock-sheet',
+  [ACTIVITY_ENTITY_TYPES.PRODUCT_STUDY]: 'rbac.target-product-study',
+  [ACTIVITY_ENTITY_TYPES.WALLET]: 'rbac.target-wallet',
+  [ACTIVITY_ENTITY_TYPES.WALLET_ENTRY]: 'rbac.target-wallet-entry',
+  [ACTIVITY_ENTITY_TYPES.WALLET_TRANSFER]: 'rbac.target-wallet-transfer',
+  [ACTIVITY_ENTITY_TYPES.CARRIER_CHARGE]: 'rbac.target-carrier-charge',
+  [ACTIVITY_ENTITY_TYPES.CARRIER_COLLECTION]: 'rbac.target-carrier-collection',
+  [ACTIVITY_ENTITY_TYPES.REFUND_ENTRY]: 'rbac.target-refund-entry',
+  [ACTIVITY_ENTITY_TYPES.COMPENSATION_ENTRY]: 'rbac.target-compensation-entry',
+  [ACTIVITY_ENTITY_TYPES.FINANCE_SETTINGS]: 'rbac.target-finance-settings',
+  [ACTIVITY_ENTITY_TYPES.EXPENSE]: 'rbac.target-expense',
+  [ACTIVITY_ENTITY_TYPES.EXPENSE_ENTRY]: 'rbac.target-expense-entry',
+  [ACTIVITY_ENTITY_TYPES.AD_SPEND]: 'rbac.target-ad-spend',
+  [ACTIVITY_ENTITY_TYPES.EXCHANGE_RATE]: 'rbac.target-exchange-rate',
 };
 
 function isKnownEntityType(entityType: string): entityType is ActivityEntityType {

@@ -39,10 +39,23 @@ jobs:
       # blank to serve the static files from the store host). The standalone build embeds it (D3521).
       STOREFRONT_ASSET_PREFIX: ${{ vars.STOREFRONT_ASSET_PREFIX }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.COMMIT_SHA }}
           persist-credentials: false
+        timeout-minutes: 1
+        continue-on-error: true
+        env: &checkout-trace
+          GIT_TRACE_CURL: '1'
+          GIT_TRACE_CURL_NO_DATA: '1'
+      - if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT_SHA }}
+          persist-credentials: false
+        timeout-minutes: 1
+        env: *checkout-trace
       - name: Name the image
         id: name
         run: echo "ref=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/platform:${COMMIT_SHA}" >> "$GITHUB_OUTPUT"
@@ -79,6 +92,7 @@ jobs:
       # plan limits) is noted, not failed: nothing can deploy the image until it is pushed.
       - name: Push to GHCR
         id: push
+        if: github.ref_name == 'main' || startsWith(github.ref_name, 'phase/')
         env:
           IMAGE: ${{ steps.name.outputs.ref }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

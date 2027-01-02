@@ -1,15 +1,15 @@
 import { type OrderContactInput, toBusinessId } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type OrderEditCaller, OrderEditService } from '../../application/edit/order-edit.service';
+import { OrderEditService } from '../../application/edit/order-edit.service';
 import { ORDER_OPS_ERROR_CODES as C } from '../../domain/constants';
 import { contactEditOf } from '../../domain/edit/contact';
 import { OrderTotalChangedError } from '../../domain/edit/errors';
-import { anEditableOrder, anItem, BUYER, InMemoryEditPorts } from '../fakes/edit-fakes';
+import { anEditableOrder, anEditCaller, anItem, BUYER, InMemoryEditPorts } from '../fakes/edit-fakes';
 import { aPendingOrder, InMemoryOrders } from '../fakes/in-memory-orders';
 import { recordingSignals } from '../fakes/recording-order-signals';
 
 const A = { businessId: toBusinessId('1') };
-const caller: OrderEditCaller = { scope: A, storeIds: ['1'], discountStoreIds: [] };
+const caller = anEditCaller();
 const NEW_PHONE = '+213555000999';
 const contact: OrderContactInput = { name: BUYER.customerName, phone: NEW_PHONE, address: 'Rue 1' };
 
@@ -73,11 +73,13 @@ describe('a contact edit through OrderEditService', () => {
     service = new OrderEditService({
       orders,
       projection: ports,
+      linked: ports,
       editor: ports,
       repricer: ports,
       discounts: ports,
       timeline: ports,
       publisher: ports,
+      ids: ports,
       administrator: { idOf: () => Promise.resolve(42) },
       signals: recordingSignals().signals,
     });
@@ -94,6 +96,26 @@ describe('a contact edit through OrderEditService', () => {
     expect(ports.contactEdits).toEqual([{ orderId: '91001', codOrderId: '1001', storeId: '1' }]);
     expect(ports.writes.slice(-2)).toEqual(['outbox', 'contact']);
     expect(JSON.stringify(ports.entries[0]?.payload)).not.toMatch(/555000999|Rue 1/);
+  });
+
+  it('gives the new phone to the orders made for found parcels too, each told by its own row and event', async () => {
+    ports.linkedOrders = [{ id: '2001', orderId: '201', storeId: '1' }];
+
+    await edit();
+
+    expect(ports.followed).toEqual([`2001 takes ${NEW_PHONE} of 1001`]);
+    expect(ports.entries.map(({ codOrderId }) => codOrderId)).toEqual(['1001', '2001']);
+    expect(ports.entries[1]?.payload).toEqual({ changedFields: ['phone'] });
+    expect(ports.contactEdits.map(({ codOrderId }) => codOrderId)).toEqual(['1001', '2001']);
+  });
+
+  it('leaves those orders alone when only the name or the address changed', async () => {
+    ports.linkedOrders = [{ id: '2001', orderId: '201', storeId: '1' }];
+
+    await edit({ ...contact, name: 'Amina K.', phone: BUYER.phoneE164 });
+
+    expect(ports.followed).toEqual([]);
+    expect(ports.contactEdits.map(({ codOrderId }) => codOrderId)).toEqual(['1001']);
   });
 
   it('fixes the phone of a shipped order without re-pricing it or touching Vendure', async () => {

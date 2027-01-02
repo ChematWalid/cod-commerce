@@ -1,28 +1,34 @@
-import type { ExchangeAmounts } from '@cod/shared';
+import {
+  type CartRefusal,
+  cartRefusalOf,
+  type ExchangeAmounts,
+  LINE_PROBLEM_LIMITS,
+  type LineProblem,
+  type LineProblemReason,
+  lineProblemsSchema,
+} from '@cod/shared';
 import { codeOf } from '../../model/api-error';
 import type { OrderDetailDto } from '../../order-detail/dto';
-import type { EditPreviewDto, ExchangeQuoteDto, QuoteDto } from '../dto';
-import type { FormField } from './form';
+import type { EditPreviewDto, ExchangeQuoteDto, PrefillDto, QuoteDto } from '../dto';
+import { type FormField, type LineDraft, lineKeyOf } from './form';
 
-/** Where the server's total for the form's current content stands. */
+type SentLine = Pick<LineDraft, 'variantId' | 'contents'>;
+export type LineProblems = ReadonlyMap<string, readonly LineProblemReason[]>;
+
 export type PricingStatus = 'idle' | 'pending' | 'error' | 'ready';
 
-/** The money of the form as the server answered it, the same for a quote and an edit preview. */
 export interface PricingView {
   readonly status: PricingStatus;
   readonly total: number | null;
   readonly shipping: number | null;
   readonly discounts: number | null;
-  /** The change from the order's stored total; an edit only. */
   readonly delta: number | null;
-  readonly unavailableVariantIds: readonly string[];
-  /** False when the store's fees price nothing for the place. */
+  readonly hasPriceToday: boolean;
+  readonly problems: LineProblems;
+  readonly refusal: CartRefusal | null;
   readonly deliveryPriced: boolean;
-  /** Priced lines by variant id, when the answer lists them (an edit preview). */
   readonly lineTotals: ReadonlyMap<string, number>;
-  /** The refusal's message id, when status is `error`. */
   readonly errorId: string | null;
-  /** The server's credit, collect and owed; an exchange only. */
   readonly amounts?: ExchangeAmounts;
 }
 
@@ -32,30 +38,69 @@ export const IDLE_PRICING: PricingView = {
   shipping: null,
   discounts: null,
   delta: null,
-  unavailableVariantIds: [],
+  hasPriceToday: true,
+  problems: new Map(),
+  refusal: null,
   deliveryPriced: true,
   lineTotals: new Map(),
   errorId: null,
 };
 
-/** A quote of a create or duplicate cart. */
-export const pricingOfQuote = (quote: QuoteDto): PricingView => ({
+function lineProblemIdOf(reason: LineProblemReason): string {
+  switch (reason) {
+    case 'not-available':
+      return 'order-ops.form-line-unavailable';
+    case 'sold-out':
+      return 'order-ops.form-line-sold-out';
+    case 'too-few-left':
+      return 'order-ops.form-line-too-few-left';
+    case 'choice-needed':
+      return 'order-ops.form-line-choice-needed';
+    case 'pack-changed':
+      return 'order-ops.form-line-pack-changed';
+    case 'too-many-units':
+      return 'order-ops.form-line-too-many-units';
+    case 'too-many-products':
+      return 'order-ops.form-line-too-many-products';
+  }
+}
+
+export const lineProblemTextOf = (reason: LineProblemReason) => ({
+  id: lineProblemIdOf(reason),
+  max: LINE_PROBLEM_LIMITS[reason],
+});
+
+function isAbout(problem: LineProblem, line: SentLine, lines: readonly SentLine[]): boolean {
+  const sent = typeof problem.line === 'number' ? lines[problem.line] : undefined;
+  return sent === undefined ? problem.variantId === line.variantId : lineKeyOf(sent) === lineKeyOf(line);
+}
+
+function refusedLinesOf(answered: unknown, lines: readonly SentLine[]): Pick<PricingView, 'problems' | 'refusal'> {
+  const found = lineProblemsSchema.parse(answered);
+  const reasonsOf = (line: SentLine) => [
+    ...new Set(found.filter((problem) => isAbout(problem, line, lines)).map(({ reason }) => reason)),
+  ];
+  const problems = lines
+    .map((line) => [lineKeyOf(line), reasonsOf(line)] as const)
+    .filter(([, reasons]) => reasons.length > 0);
+  return { problems: new Map(problems), refusal: found.length === 0 ? null : cartRefusalOf(found) };
+}
+
+export const pricingOfQuote = (quote: QuoteDto, lines: readonly SentLine[]): PricingView => ({
   ...IDLE_PRICING,
   status: 'ready',
   total: quote.total,
   shipping: quote.shipping,
   discounts: quote.discounts,
-  unavailableVariantIds: quote.unavailableVariantIds,
+  ...refusedLinesOf(quote.lineProblems, lines),
   deliveryPriced: quote.deliveryPriced,
 });
 
-/** A quote of an exchange: the new order's money and the exchange's own amounts. */
-export const pricingOfExchangeQuote = (quote: ExchangeQuoteDto): PricingView => ({
-  ...pricingOfQuote(quote),
+export const pricingOfExchangeQuote = (quote: ExchangeQuoteDto, lines: readonly SentLine[]): PricingView => ({
+  ...pricingOfQuote(quote, lines),
   amounts: { credit: quote.credit, collect: quote.collect, owed: quote.owed },
 });
 
-/** An edit preview: the "after" money, the change from the stored total and the priced lines. */
 export const pricingOfPreview = (preview: EditPreviewDto): PricingView => ({
   ...IDLE_PRICING,
   status: 'ready',
@@ -63,10 +108,10 @@ export const pricingOfPreview = (preview: EditPreviewDto): PricingView => ({
   shipping: preview.after.shipping,
   discounts: preview.after.discounts,
   delta: preview.delta,
-  lineTotals: new Map(preview.lines.map((line) => [line.variantId, line.lineTotal])),
+  hasPriceToday: preview.before !== null,
+  lineTotals: new Map(preview.lines.map((line) => [lineKeyOf(line), line.lineTotal])),
 });
 
-/** An edit form that still equals its order: the order's own stored money, nothing for the server to price. */
 export const pricingOfStored = (totals: OrderDetailDto['totals']): PricingView => ({
   ...IDLE_PRICING,
   status: 'ready',
@@ -75,70 +120,92 @@ export const pricingOfStored = (totals: OrderDetailDto['totals']): PricingView =
   discounts: totals.discountTotal,
 });
 
-/** The variant ids a refusal names (an edit of a cart with a product the store cannot sell). */
-export function unavailableIdsOf(error: unknown): readonly string[] {
-  if (typeof error !== 'object' || error === null || !('extensions' in error)) return [];
+function lineProblemsIn(error: unknown): unknown {
+  if (typeof error !== 'object' || error === null || !('extensions' in error)) return undefined;
   const { extensions } = error;
-  if (typeof extensions !== 'object' || extensions === null || !('unavailableVariantIds' in extensions)) return [];
-  const ids = extensions.unavailableVariantIds;
-  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+  if (typeof extensions !== 'object' || extensions === null || !('lineProblems' in extensions)) return undefined;
+  return extensions.lineProblems;
 }
 
 const DELIVERY_UNAVAILABLE_CODE = 'order-ops.delivery-unavailable';
 
-/** A pricing that failed: the refusal's sentence, and what it says about the cart or the delivery. */
-export const pricingOfError = (error: unknown, errorId: string): PricingView => ({
+export const pricingOfError = (error: unknown, errorId: string, lines: readonly SentLine[]): PricingView => ({
   ...IDLE_PRICING,
   status: 'error',
-  unavailableVariantIds: unavailableIdsOf(error),
+  ...refusedLinesOf(lineProblemsIn(error), lines),
   deliveryPriced: codeOf(error) !== DELIVERY_UNAVAILABLE_CODE,
   errorId,
 });
+
+const REFUSAL_BLOCK_IDS: Readonly<Record<CartRefusal, string>> = {
+  unavailable: 'order-ops.form-block-unavailable',
+  pack: 'order-ops.form-block-pack',
+  'too-many-units': 'order-ops.form-block-too-large',
+  'too-many-products': 'order-ops.form-block-too-large',
+};
 
 interface BlockInput {
   readonly hasStore: boolean;
   readonly errors: ReadonlySet<FormField>;
   readonly pricing: PricingView;
-  /** The agent saw nothing wrong to fix: an edit with no change has nothing to save. */
   readonly changed: boolean;
 }
 
-/**
- * Why the submit button is disabled, as a catalogue id, or null when it is not. The order is the order an agent
- * fixes things in: what they must add, what they must fill in, then what the server says about the cart.
- */
 export function submitBlockOf({ hasStore, errors, pricing, changed }: BlockInput): string | null {
   if (!hasStore) return 'order-ops.form-block-store';
   if (errors.has('lines')) return 'order-ops.form-block-lines';
   if (errors.size > 0) return 'order-ops.form-block-fields';
   if (!changed) return 'order-ops.form-block-unchanged';
   if (pricing.status === 'idle' || pricing.status === 'pending') return 'order-ops.form-block-pricing';
-  if (pricing.unavailableVariantIds.length > 0) return 'order-ops.form-block-unavailable';
+  if (pricing.refusal !== null) return REFUSAL_BLOCK_IDS[pricing.refusal];
   if (!pricing.deliveryPriced) return 'order-ops.form-block-delivery';
   return pricing.status === 'error' ? 'order-ops.form-block-quote-error' : null;
 }
 
 interface StateInput {
   readonly enabled: boolean;
-  /** The debounced input is the form's current input. */
   readonly caughtUp: boolean;
   readonly fetching: boolean;
   readonly failed: boolean;
   readonly error: unknown;
   readonly errorId: string;
+  readonly lines: readonly SentLine[];
   readonly answer: PricingView | null;
 }
 
 const PENDING_PRICING: PricingView = { ...IDLE_PRICING, status: 'pending' };
 
-/** The view of the server's answer to the form's current content: idle, still asking, refused, or ready. */
 export function pricingViewOf(input: StateInput): PricingView {
   if (!input.enabled) return IDLE_PRICING;
   if (!input.caughtUp || input.fetching) return PENDING_PRICING;
-  if (input.failed) return pricingOfError(input.error, input.errorId);
+  if (input.failed) return pricingOfError(input.error, input.errorId, input.lines);
   return input.answer ?? PENDING_PRICING;
 }
 
-/** Until the live quote answers, the prefill's own flags mark the lines the store cannot sell today. */
-export const withPrefillFlags = (pricing: PricingView, unavailableVariantIds: readonly string[]): PricingView =>
-  pricing.status === 'ready' ? pricing : { ...pricing, unavailableVariantIds };
+const isAnswered = ({ status }: PricingView): boolean => status === 'ready' || status === 'error';
+
+type CountedLine = SentLine & Pick<LineDraft, 'quantity'>;
+
+export interface KnownProblems {
+  readonly problems: LineProblems;
+  readonly lines: readonly CountedLine[];
+}
+
+const countedKeyOf = (line: CountedLine): string => `${lineKeyOf(line)} ${String(line.quantity)}`;
+
+export function keepingProblems(
+  pricing: PricingView,
+  known: KnownProblems,
+  lines: readonly CountedLine[],
+): PricingView {
+  if (isAnswered(pricing)) return pricing;
+  const answered = new Set(known.lines.map(countedKeyOf));
+  const unchanged = new Set(lines.filter((line) => answered.has(countedKeyOf(line))).map(lineKeyOf));
+  return { ...pricing, problems: new Map([...known.problems].filter(([key]) => unchanged.has(key))) };
+}
+
+export const sameProblems = (some: LineProblems, others: LineProblems): boolean =>
+  JSON.stringify([...some]) === JSON.stringify([...others]);
+
+export const prefillProblemsOf = ({ items, calculated }: Pick<PrefillDto, 'items' | 'calculated'>): LineProblems =>
+  refusedLinesOf(calculated.lineProblems, items).problems;

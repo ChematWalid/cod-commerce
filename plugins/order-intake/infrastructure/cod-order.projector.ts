@@ -20,12 +20,13 @@ import { searchTextOf } from '../domain/cod-order-record';
 import { FixedOrderLinesError } from '../domain/errors';
 import { hasFixedLines } from '../domain/fixed-lines';
 import { asOperationContext } from '../domain/ports/operation-context.port';
-import { type CodOrderEditItem, editItemOf, type ReadModelScope } from '../domain/rows';
+import { type CodOrderNewItem, editItemOf, type ReadModelScope } from '../domain/rows';
 import { type CodOrderEditFields, editPatchOf } from './cod-order-edit.patch';
 import { CodOrderEntity } from './cod-order.entity';
 import { CodOrderItemEntity } from './cod-order-item.entity';
 import { PgOrderCounter } from './pg-order-counter';
 import { TenancyStoreChannels } from './tenancy-store-channels.adapter';
+import { VariantNamesReader } from './vendure/variant-names.reader';
 import { VendureOrderWriter } from './vendure-order-writer';
 
 /** The cancel an order enters; null on a projection clears it (a restore). */
@@ -91,11 +92,12 @@ function namedColumns({
  * row has none, the cancel when `change` names one (null clears it).
  */
 export function projectionPatchOf(
-  row: Pick<CodOrderEntity, 'status' | 'confirmedAt'>,
+  row: Pick<CodOrderEntity, 'status' | 'confirmedAt' | 'foundParcelOfOrderId'>,
   change: CodOrderProjection,
 ): QueryDeepPartialEntity<CodOrderEntity> {
   const { to, at, cancel, confirmedAt } = change;
-  const firstConfirm = confirmedAt !== undefined && row.confirmedAt === null;
+  const isConfirmedByBuyer = row.foundParcelOfOrderId === null;
+  const firstConfirm = isConfirmedByBuyer && confirmedAt !== undefined && row.confirmedAt === null;
   return {
     ...(row.status === to ? {} : { status: to, statusSince: at, lastStatusAt: at }),
     ...(cancel === undefined ? {} : cancelColumns(cancel)),
@@ -122,6 +124,7 @@ export class CodOrderProjector {
     private readonly counter: PgOrderCounter,
     private readonly channels: TenancyStoreChannels,
     private readonly writer: VendureOrderWriter,
+    private readonly names: VariantNamesReader,
     @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
   ) {
     this.orders = repositories.for(CodOrderEntity);
@@ -174,7 +177,7 @@ export class CodOrderProjector {
     scope: RequestTenantScope,
     codOrderId: string,
     fields: CodOrderEditFields,
-    items: readonly CodOrderEditItem[] | null,
+    items: readonly CodOrderNewItem[] | null,
   ): Promise<boolean> {
     return this.connection.withTransaction(scope.ctx, async (ctx) => {
       const tenant = new RequestTenantScope(ctx, scope.businessId);
@@ -186,11 +189,16 @@ export class CodOrderProjector {
       await this.orders.update(tenant, { id: row.id }, editPatchOf(row.orderNumber, fields, items, productNames));
       if (items === null) return true;
       await this.items.delete(tenant, { codOrderId: row.id });
+      const nameOf = await this.names.of(
+        ctx,
+        items.map(({ variantId }) => variantId),
+      );
       for (const item of items) {
         await this.items.insert(tenant, {
           ...editItemOf(item),
+          variantName: nameOf(item.variantId),
           offerIds: [...item.offerIds],
-          id: this.ids.next(),
+          id: item.id,
           storeId: row.storeId,
           codOrderId: row.id,
         });

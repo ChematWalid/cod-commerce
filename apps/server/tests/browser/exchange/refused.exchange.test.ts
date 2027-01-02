@@ -5,10 +5,9 @@ import { carriersApi, removeAccountsNamed } from '../carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from '../dashboard-pages';
 import { loginAsDemoOwner, setDisplayLanguage } from '../dashboard-session';
 import type { PlacedOrder } from '../dispatch-fixtures';
-import { openAfterDelivery, parcelEnds } from '../returns-fixtures';
-import { returnByHand, shippedIds, superadminOnStoreOf } from './by-hand';
+import { openAfterDelivery, parcelEnds, parcelWasDelivered } from '../returns-fixtures';
 import { connectExchangeAccount, type Delivered, type DemoItem, deliveredOrders } from './exchange-fixtures';
-import { at, DESKTOP, fill, formUrl, orderUrl, placeTwice, shoot } from './walk-screens';
+import { at, DESKTOP, fill, openForm, orderUrl, placeTwice, shoot } from './walk-screens';
 
 const runId = `${Date.now().toString(36)}r`;
 const ACCOUNT = `Exchanger ${runId}`;
@@ -18,11 +17,11 @@ const TIMEOUT = 240_000;
 const WORKER_WAIT = { timeout: 60_000, interval: 2_000 };
 /** Each message in either language: a picture is taken only once it says this. */
 const REFUSED = /first order's carrier account|بحساب التوصيل الذي سلّم الطلب الأول/;
-const CONFLICT = /its return could not be reopened|تعذّرت إعادة فتح مرتجعه/;
+const CONFLICT = /return of the first order no longer fit|لم يعد (هذا )?الاستبدال ومرتجع الطلب الأول/;
 
 /** Places an exchange of `units` of `back` from the exchange form, and confirms it. */
 async function confirmedExchange(page: Page, original: PlacedOrder, back: DemoItem, units: number) {
-  await page.goto(formUrl(original), { waitUntil: 'domcontentloaded' });
+  await openForm(page, original);
   await fill(page, back, units);
   const { order } = await placeTwice(page);
   await carriersApi(page, `${ORIGIN}/orders/confirm/${order.id}`, 'POST', {});
@@ -88,22 +87,17 @@ describe('what staff see when an exchange goes wrong', () => {
   it(
     'warns on both orders when a delivered exchange cannot reopen its return',
     async () => {
-      // Staff move the travelling exchange to Returned, then take the same goods back in another return.
       const exchange = await confirmedExchange(page, shop.first, shop.tee, 2);
-      const admin = await superadminOnStoreOf(browser, page);
-      const before = await shippedIds(admin);
       const ids = [exchange.id];
       await carriersApi(page, `${ORIGIN}/orders/dispatch`, 'POST', { ids, agentId: shop.agentId });
-      await returnByHand(admin, before);
-      await admin.context().close();
+      await parcelEnds(page, exchange, 'return');
       const returnable = `${ORIGIN}${RETURN_ROUTES.returnable.replace(':id', shop.first.id)}`;
       await vi.waitFor(async () => {
         expect((await carriersApi<ReturnableOrderView>(page, returnable)).status).toBe('ok');
       }, WORKER_WAIT);
       await openAfterDelivery(page, shop.first);
 
-      // The carrier delivers it after all.
-      await parcelEnds(page, exchange, 'deliver');
+      await parcelWasDelivered(page, exchange);
 
       await vi.waitFor(async () => {
         await page.goto(orderUrl(shop.first), { waitUntil: 'domcontentloaded' });

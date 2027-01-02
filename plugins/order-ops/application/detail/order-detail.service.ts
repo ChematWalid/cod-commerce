@@ -1,6 +1,7 @@
 import {
   apiStatusOf,
   type OrderDetail,
+  type OrderDetailLinkedOrder,
   type OrderDetailPerson,
   type PermissionKey,
   type TenantScope,
@@ -8,12 +9,20 @@ import {
 import { ORDER_DETAIL_ASSIGNMENT_HISTORY } from '../../domain/constants';
 import { type ActionFlags, allowedActionsOf } from '../../domain/detail/allowed-actions';
 import { assignmentPeopleOf, assignmentViewOf } from '../../domain/detail/assignment-view';
-import { buyerViewOf, discountLinesOf, itemViewsOf, pillsOf, totalsOf } from '../../domain/detail/read-model';
+import {
+  buyerViewOf,
+  discountLinesOf,
+  itemViewsOf,
+  namedVariantIdsOf,
+  pillsOf,
+  productIdsWithoutContentsOf,
+  totalsOf,
+} from '../../domain/detail/read-model';
 import { currentValuesOf } from '../../domain/custom-fields/values';
 import { missingFieldsOf } from '../../domain/custom-fields/missing';
-import type { EditItem } from '../../domain/edit/cart';
-import type { EditBuyer } from '../../domain/edit/edit-diff';
-import { editReachOf } from '../../domain/edit/edit-rules';
+import type { StoredEditItem } from '../../domain/edit/cart';
+import type { EditBuyer } from '../../domain/edit/buyer';
+import { awaitsParcelAnswer, editReachOf } from '../../domain/edit/edit-rules';
 import { OrderNotFoundError } from '../../domain/errors';
 import type { CustomFieldStore, OrderCustomValuesPort } from '../../domain/ports/custom-field-store.port';
 import type { CustomStatusStore } from '../../domain/ports/custom-status-store.port';
@@ -24,6 +33,7 @@ import type {
   BanCapability,
   CommuneNames,
   ExchangeConflicts,
+  MadeOrders,
   ManualDiscountLister,
   OrderAssignmentStates,
   OrderSourceReader,
@@ -51,7 +61,10 @@ export interface OrderDetailPorts {
   readonly assignments: OrderAssignmentStates;
   readonly events: Pick<OrderEventStore, 'listOf'> & MergedOrderLookup;
   readonly conflicts: ExchangeConflicts;
+  readonly madeOrders: MadeOrders;
 }
+
+const linkTo = ({ id, orderNumber }: OrderDetailLinkedOrder): OrderDetailLinkedOrder => ({ id, orderNumber });
 
 /** The permissions the caller holds on one store (the handler decides them per store, D4117). */
 export type PermissionsOnStore = (storeId: string) => ReadonlySet<PermissionKey>;
@@ -89,23 +102,24 @@ export class OrderDetailService {
       status: apiStatusOf(order.status),
       customStatus: await this.customStatusOf(caller, order.customStatusId),
       isSpam: order.isSpam,
-      scheduledAt: order.scheduledAt,
-      confirmedAt: order.confirmedAt,
+      ...{ scheduledAt: order.scheduledAt, confirmedAt: order.confirmedAt },
       cancelReasonId: order.cancelReasonId,
-      pills: pillsOf(order.status, order.trackingStatus),
+      pills: pillsOf(order.status, order.trackingStatus, order.outcome.acceptance),
       items: await this.itemsOf(caller, order.storeId, held.items),
-      totals: totalsOf(held),
+      totals: totalsOf(held, order.outcome.collected),
       discounts: discountLinesOf(locked.quoteDiscounts, manual),
       ...(await this.buyerPartsOf(scope, held.buyer, source.isMasked)),
       ...{ assigneeId: order.assigneeId, carrierAccountId: order.carrierAccountId },
-      assignment,
+      ...{ acceptance: order.outcome.acceptance, assignment },
       ...(await this.exchangeOf(scope, order)),
+      ...(await this.foundParcelOf(scope, order)),
       source: { channel: source.channel, source: source.source, attribution: source.attribution },
       customFields: { values, missingFields },
       people: await this.peopleOf(caller, order, { manual, assignment }),
       allowedActions: allowedActionsOf(order.status, permissionsOn(order.storeId), flags),
-      editable: editReach === 'all',
-      editReach,
+      ...{ editable: editReach === 'all', editReach },
+      awaitsParcelAnswer: awaitsParcelAnswer(held),
+      paymentEditable: locked.paymentEditable,
     };
   }
 
@@ -115,7 +129,12 @@ export class OrderDetailService {
     order: ActionOrder,
   ): Promise<Omit<ActionFlags, 'editReach' | 'paymentEditable'>> {
     const mergedAway = order.status === 'Cancelled' && (await this.ports.events.isMergedAway(scope, order.id));
-    return { hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, isExchange: isExchange(order) };
+    const { takesAcceptance, acceptance } = order.outcome;
+    const isForFoundParcel = order.foundParcelOfOrderId !== null;
+    return {
+      ...{ hasDevice: order.deviceId !== null, isSpam: order.isSpam, mergedAway, isExchange: isExchange(order) },
+      ...{ takesAcceptance, hasAcceptance: acceptance !== null, isForFoundParcel },
+    };
   }
 
   /**
@@ -146,17 +165,26 @@ export class OrderDetailService {
     return { exchange: { ...exchange, conflictWith: await this.ports.conflicts.conflictOf(scope, id) } };
   }
 
+  private async foundParcelOf(
+    scope: TenantScope,
+    { id, storeId, foundParcelOfOrderId }: ActionOrder,
+  ): Promise<Pick<OrderDetail, 'foundParcel'>> {
+    const first =
+      foundParcelOfOrderId === null ? null : await this.ports.orders.find(scope, [storeId], foundParcelOfOrderId);
+    const made = await this.ports.madeOrders.madeForParcelsOf(scope, id);
+    if (first === null && made.length === 0) return {};
+    return { foundParcel: { firstOrder: first && linkTo(first), madeOrders: made.map(linkTo) } };
+  }
+
   private async itemsOf(
     caller: ActionCaller,
     storeId: string,
-    items: readonly EditItem[],
+    items: readonly StoredEditItem[],
   ): Promise<OrderDetail['items']> {
-    const names = await this.ports.variants.namesOf(
-      caller.scope,
-      storeId,
-      items.map((item) => item.variantId),
-    );
-    return itemViewsOf(items, names);
+    const { variants } = this.ports;
+    const names = await variants.namesOf(caller.scope, storeId, namedVariantIdsOf(items));
+    const packProductIds = await variants.packsAmong(caller.scope, storeId, productIdsWithoutContentsOf(items));
+    return itemViewsOf(items, { names, packProductIds });
   }
 
   private async customStatusOf(caller: ActionCaller, id: string | null): Promise<OrderDetail['customStatus']> {

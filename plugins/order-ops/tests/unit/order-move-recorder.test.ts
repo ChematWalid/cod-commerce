@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ORDER_OPS_ERROR_CODES } from '../../domain/constants';
 import type { TypeOrmOrderEventStore } from '../../infrastructure/order-event.repository';
 import type { OrderMove } from '../../infrastructure/vendure/order-move-projection';
+import type { RegisteredLiveParcels } from '../../infrastructure/live-parcel.registry';
 import { OrderMoveRecorder } from '../../infrastructure/vendure/order-move-recorder';
 import { ORDER_OPS_METRICS as M } from '../../domain/signals/constants';
 import { countsOf, recordingSignals } from '../fakes/recording-order-signals';
@@ -35,7 +36,8 @@ function fakes(
   };
   const events = { append: vi.fn(), isMergedAway: vi.fn().mockResolvedValue(true) };
   const outbox = { add: vi.fn() };
-  const reader = { idOfOrder: vi.fn().mockResolvedValue('7'), isExchange: vi.fn().mockResolvedValue(true) };
+  const reader = { idOfOrder: vi.fn().mockResolvedValue('7'), madeForOf: vi.fn().mockResolvedValue('exchange') };
+  const parcels = { hasUnsettled: vi.fn().mockResolvedValue(true) };
   const recorder = new OrderMoveRecorder(
     hydrator as unknown as EntityHydrator,
     projector as unknown as CodOrderProjector,
@@ -43,8 +45,9 @@ function fakes(
     outbox,
     recording.signals,
     reader as unknown as CodOrderReader,
+    parcels as unknown as RegisteredLiveParcels,
   );
-  return { recorder, events, outbox, reader };
+  return { recorder, events, outbox, reader, parcels };
 }
 
 describe('OrderMoveRecorder', () => {
@@ -64,17 +67,33 @@ describe('OrderMoveRecorder', () => {
     expect(offStore.events.isMergedAway).not.toHaveBeenCalled();
   });
 
-  it("reads whether the store's order is an exchange, and sees none for an order on no store", async () => {
+  it("reads whether a parcel of the store's order awaits an answer, and sees none for an order on no store", async () => {
     // Arrange
     const onStore = fakes([SCOPE_A]);
     const offStore = fakes([null]);
 
     // Act
-    const answers = [await onStore.recorder.isExchange(ctx, order), await offStore.recorder.isExchange(ctx, order)];
+    const answers = [
+      await onStore.recorder.hasUnsettledParcel(ctx, order),
+      await offStore.recorder.hasUnsettledParcel(ctx, order),
+    ];
 
     // Assert
     expect(answers).toEqual([true, false]);
-    expect(onStore.reader.isExchange).toHaveBeenCalledWith(expect.objectContaining({ businessId: '1' }), '42');
+    expect(onStore.parcels.hasUnsettled).toHaveBeenCalledWith(expect.objectContaining({ businessId: '1' }), '7');
+  });
+
+  it("reads what the store's order was made for, and sees nothing for an order on no store", async () => {
+    // Arrange
+    const onStore = fakes([SCOPE_A]);
+    const offStore = fakes([null]);
+
+    // Act
+    const answers = [await onStore.recorder.madeForOf(ctx, order), await offStore.recorder.madeForOf(ctx, order)];
+
+    // Assert
+    expect(answers).toEqual(['exchange', null]);
+    expect(onStore.reader.madeForOf).toHaveBeenCalledWith(expect.objectContaining({ businessId: '1' }), '42');
   });
 
   it.each([

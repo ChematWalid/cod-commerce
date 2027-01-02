@@ -7,6 +7,7 @@ const LISTED = [
   'provinceUnavailable',
   'townUnavailable',
   'stockShort',
+  'locationShort',
   'carrierAuthFailed',
   'carrierRateLimited',
   'senderBalanceRequired',

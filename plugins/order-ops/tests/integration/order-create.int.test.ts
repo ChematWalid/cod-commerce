@@ -220,10 +220,10 @@ describe('creating an order from the dashboard', () => {
     const first = fieldsOf(await create({ ...order, expectedTotal: total }));
     const before = await ordersOf(a());
     const placer = suite.app.get(DashboardOrderPlacer, { strict: false });
-    const quote = placer.quote.bind(placer);
+    const place = placer.place.bind(placer);
     const repriced = vi
-      .spyOn(placer, 'quote')
-      .mockImplementation(async (...args) => ({ ...(await quote(...args)), total: total + 100 }));
+      .spyOn(placer, 'place')
+      .mockImplementation(async (...args) => ({ ...(await place(...args)), total: total + 100 }));
     const key = randomUUID();
 
     // Act

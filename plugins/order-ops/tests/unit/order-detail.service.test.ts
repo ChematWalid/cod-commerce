@@ -16,6 +16,7 @@ const EVERYTHING: ReadonlySet<PermissionKey> = new Set([
   'orders.confirm',
   'orders.cancel',
   'orders.edit',
+  'orders.items.edit',
   'orders.discount',
 ]);
 const SOURCE: OrderSource = { channel: 'storefront', source: 'direct', attribution: null, isMasked: false };
@@ -33,10 +34,12 @@ describe('OrderDetailService (D4308)', () => {
   let commune: PlaceName | null;
   let assignmentRows: OrderEventRow[];
   let mergedAway: boolean;
+  let madeOrders: { id: string; orderNumber: string }[];
   let service: OrderDetailService;
 
   beforeEach(() => {
     assignmentRows = [];
+    madeOrders = [];
     mergedAway = false;
     orders = new InMemoryOrders();
     orders.add(A, aPendingOrder('1001', { orderId: '91001', customStatusId: '5', assigneeId: null }));
@@ -58,7 +61,10 @@ describe('OrderDetailService (D4308)', () => {
       projection: edit,
       editor: edit,
       sources: { sourceOf: () => Promise.resolve(source) },
-      variants: { namesOf: () => Promise.resolve(new Map([['7', { name: 'Blue shirt', sku: 'SH-B' }]])) },
+      variants: {
+        namesOf: () => Promise.resolve(new Map([['7', { name: 'Blue shirt', sku: 'SH-B' }]])),
+        packsAmong: () => Promise.resolve(new Set()),
+      },
       manual: {
         listOf: () => Promise.resolve([{ id: '90', amount: 500, note: 'Late', actorId: 42, createdAt: new Date(0) }]),
       },
@@ -104,8 +110,18 @@ describe('OrderDetailService (D4308)', () => {
       assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 1, flagged: false }) },
       events: { listOf: () => Promise.resolve(assignmentRows), isMergedAway: () => Promise.resolve(mergedAway) },
       conflicts: { conflictOf: () => Promise.resolve(null) },
+      madeOrders: { madeForParcelsOf: () => Promise.resolve(madeOrders) },
     };
     service = new OrderDetailService(ports);
+  });
+
+  it('links the orders made for its found parcels, and says nothing without one', async () => {
+    const none = await service.detailOf(caller, '1001', () => EVERYTHING);
+    madeOrders = [{ id: '2001', orderNumber: '#00000009' }];
+    const linked = await service.detailOf(caller, '1001', () => EVERYTHING);
+
+    expect(none).not.toHaveProperty('foundParcel');
+    expect(linked.foundParcel).toEqual({ firstOrder: null, madeOrders });
   });
 
   it('answers the order with its money, lines, discounts, buyer, custom fields and people', async () => {
@@ -148,6 +164,7 @@ describe('OrderDetailService (D4308)', () => {
       'mark_spam',
       'trust_device',
       'edit',
+      'edit_items',
       'discount',
     ]);
     expect(viewer.allowedActions).toEqual([]);

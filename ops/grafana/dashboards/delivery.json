@@ -216,7 +216,7 @@
           "range": true
         }
       ],
-      "description": "Above 10 minutes DispatchStuck notifies."
+      "description": "A large batch waits its turn at the carrier: 100 orders can take about 13 minutes. ParcelDispatchOverdue notifies for those past their limit."
     },
     {
       "id": 4,
@@ -1517,7 +1517,7 @@
     {
       "id": 28,
       "type": "timeseries",
-      "title": "Unconfirmed parcels found",
+      "title": "Unconfirmed parcels settled or found",
       "gridPos": {
         "h": 8,
         "w": 12,
@@ -1566,7 +1566,425 @@
           "range": true
         }
       ],
-      "description": "Parcels a carrier had although their create got no answer. taken_outdated and left_outdated may collect an old amount: see the runbook."
+      "description": "How parcels whose create got no answer ended: taken, taken_outdated (sent with older details), none (proven never sent), member (staff answered), own_order (its order could not follow, so one was made for it), not_adopted (no order follows it), handled_by_hand (staff ended such a case), faulted. See the runbook."
+    },
+    {
+      "id": 29,
+      "type": "timeseries",
+      "title": "Stock events per hour by consumer and result",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 112
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (consumer, result) (increase(outbox_deliveries_total{consumer=~\"inventory-.*\"}[1h]))",
+          "legendFormat": "{{consumer}} {{result}}",
+          "range": true
+        }
+      ],
+      "description": "Orders and returns that stock follows. failed is a delivery given up: the order is behind, see the runbook."
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "Parcels lost, wrong ends corrected and returns reversed, per hour",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 112
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (from, to, source) (increase(parcel_ends_corrected_total[1h]))",
+          "legendFormat": "{{from}} to {{to}} by {{source}}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(returns_reversed_total[1h]))",
+          "legendFormat": "returns reversed",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(parcels_lost_total[1h]))",
+          "legendFormat": "marked lost",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(increase(parcel_orders_not_reopened_total[1h]))",
+          "legendFormat": "order not reopened",
+          "range": true
+        }
+      ],
+      "description": "Many corrections by staff mean that ends are recorded too early or by mistake. An order that was not reopened needs a person: see the runbook."
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Returns whose stock could not move, per hour",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 120
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (move) (increase(return_stock_failures_total[1h]))",
+          "legendFormat": "{{move}}",
+          "range": true
+        }
+      ],
+      "description": "A failure rolls the return back. Alert ReturnStockFailing notifies at the first one: see the runbook."
+    },
+    {
+      "id": 32,
+      "type": "timeseries",
+      "title": "Parcels in doubt and parcels no order follows",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 120
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(parcels_in_doubt)",
+          "legendFormat": "in doubt",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(parcels_not_adopted)",
+          "legendFormat": "not adopted",
+          "range": true
+        }
+      ],
+      "description": "In doubt: the carrier neither confirmed nor denied, and the units stay off the shelf. Above 24 hours ParcelInDoubtLong notifies; ParcelNotAdopted at each new one no order follows: see the runbook."
+    },
+    {
+      "id": 33,
+      "type": "timeseries",
+      "title": "Partly accepted orders per hour by action and outcome",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 128
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (action, outcome) (increase(returns_acceptances_total[1h]))",
+          "legendFormat": "{{action}} {{outcome}}",
+          "range": true
+        }
+      ],
+      "description": "What staff said buyers kept of a parcel. Many corrections mean the first answer is typed too early; refused requests are logged with their code."
+    },
+    {
+      "id": 34,
+      "type": "timeseries",
+      "title": "Arrived units said to be the paid or the refused one, per hour",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 128
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum by (first, outcome) (increase(returns_arrived_first_total[1h]))",
+          "legendFormat": "{{first}} {{outcome}}",
+          "range": true
+        }
+      ],
+      "description": "A return awaited a paid and a refused unit of one product, fewer arrived, and staff said which one it is. Each change works the refund out again."
+    },
+    {
+      "id": 35,
+      "type": "timeseries",
+      "title": "Parcels dispatching for longer than they may",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 136
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max by (accepted) (parcels_dispatch_overdue)",
+          "legendFormat": "accepted: {{accepted}}",
+          "range": true
+        }
+      ],
+      "description": "Accepted: the delivery company has it and it is not shipped after 15 minutes. Not accepted: 15 minutes past its limit and not ended. Above 0 ParcelDispatchOverdue notifies: see the runbook."
     }
   ]
 }

@@ -1,23 +1,26 @@
 import type { ProductChangeKind, SoldOutBehavior, TenantScope } from '@cod/shared';
 import type { ProductPorts } from '../../application/catalog-ports';
-import { OrderManagerCheckRegistry } from '../../application/order-manager-check.registry';
+import { RegisteredOnce } from '../../application/registered-once';
 import type { CoreId } from '../../domain/core-id';
 import type { OperationContext } from '../../domain/ports/operation-context';
+import type { OrderManagerCheck } from '../../domain/ports/order-manager-check.port';
+import type { StockGuard } from '../../domain/ports/stock-guard.port';
 import type { ActiveStore } from '../../domain/ports/store-settings.port';
 import { CollectionMembershipRegistry } from '../../infrastructure/collection-membership-registry';
-import { SettingsFlagSoldOutSource } from '../../infrastructure/settings-flag-sold-out.source';
 import type { StoreScope } from '../../domain/store-scope';
 import { newId, T0 } from '../support/builders';
 import { InMemoryBrandRepository } from './in-memory-brand-repository';
 import { InMemoryHighlightRepository } from './in-memory-highlight-repository';
 import { InMemoryMediaRepository } from './in-memory-media-repository';
 import { InMemoryMediaStorage } from './in-memory-media-storage';
+import { InMemoryPackOptionRepository } from './in-memory-pack-option-repository';
 import { InMemoryProductCatalog, storeContext } from './in-memory-product-catalog';
 
 /** The store a fake context stands for (see `storeContext`). */
 const storeOf = (ctx: OperationContext): string => (ctx as unknown as { storeId: string }).storeId;
 import { InMemoryProductCollectionRepository } from './in-memory-product-collection-repository';
 import { InMemoryProductSettingsRepository } from './in-memory-product-settings-repository';
+import { InMemorySaleStates } from './in-memory-sale-states';
 import { InMemoryTagRepository } from './in-memory-tag-repository';
 
 /** One `product.changed` event a use case published. */
@@ -34,13 +37,17 @@ export class ProductWorld {
   readonly tags = new InMemoryTagRepository();
   readonly highlights = new InMemoryHighlightRepository();
   readonly settings = new InMemoryProductSettingsRepository();
+  readonly packOptions = new InMemoryPackOptionRepository();
+  readonly saleStates = new InMemorySaleStates(this.products, this.settings);
+  readonly soldPastStock: CoreId[] = [];
   readonly media = new InMemoryMediaRepository();
   readonly storage = new InMemoryMediaStorage();
   readonly collections = new InMemoryProductCollectionRepository();
   /** The membership the use cases read: the table above until a test registers a source (D2309). */
   readonly membership = new CollectionMembershipRegistry(this.collections);
   /** Where a test registers a fake team check (D2114); empty by default, like a server without team. */
-  readonly orderManagerChecks = new OrderManagerCheckRegistry();
+  readonly orderManagerChecks = new RegisteredOnce<OrderManagerCheck>('An order manager check');
+  readonly stockGuard = new RegisteredOnce<StockGuard>('A stock guard');
   readonly events: PublishedEvent[] = [];
   /** The store each store context resolves to for public reads (D2142); none until {@link openStore}. */
   private readonly activeStores = new Map<string, ActiveStore>();
@@ -82,6 +89,13 @@ export class ProductWorld {
     tags: this.tags,
     highlights: this.highlights,
     settings: this.settings,
+    sellPastStock: {
+      follow: (_ctx, _scope, productId) => {
+        this.soldPastStock.push(productId);
+        return Promise.resolve();
+      },
+    },
+    packOptions: this.packOptions,
     media: this.media,
     storage: this.storage,
     collections: this.membership,
@@ -111,7 +125,8 @@ export class ProductWorld {
       },
     },
     orderManagers: this.orderManagerChecks,
-    soldOut: new SettingsFlagSoldOutSource(this.settings),
+    saleStates: this.saleStates,
+    stock: this.stockGuard,
     stores: {
       activeStoreOf: (ctx) => Promise.resolve(this.activeStores.get(storeOf(ctx))),
       isChannelOf: (ctx, scope) => Promise.resolve(storeOf(ctx) === scope.storeId),

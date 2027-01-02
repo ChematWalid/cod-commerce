@@ -27,8 +27,8 @@ export class TypeOrmOrderSettingsStore implements OrderSettingsStore {
   async get(scope: TenantScope): Promise<OrderSettingsRow> {
     const row = await this.settings.findOne(scope, {});
     if (row === null) return DEFAULT_ORDER_SETTINGS;
-    const { requireCancelReason, useLabelStatuses, suggestedSeededAt } = row;
-    return { requireCancelReason, useLabelStatuses, suggestedSeededAt };
+    const { requireCancelReason, useLabelStatuses, carrierSilenceDays, suggestedSeededAt } = row;
+    return { requireCancelReason, useLabelStatuses, carrierSilenceDays, suggestedSeededAt };
   }
 
   /**

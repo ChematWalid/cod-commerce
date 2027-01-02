@@ -1,4 +1,4 @@
-import type { TenantScope } from '@cod/shared';
+import type { DeliveryType, TenantScope } from '@cod/shared';
 import { Injectable } from '@nestjs/common';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierAccountRepository } from './carrier-account.repository';
@@ -19,6 +19,8 @@ export interface CarrierShipment {
   readonly polling: boolean;
   /** The carrier prints the parcel's label; otherwise we render ours. */
   readonly ownLabel: boolean;
+  /** Whether a word of this carrier says that the buyer kept only part of the parcel. */
+  readsAsPartlyAccepted(rawStatus: string): boolean;
 }
 
 const NONE = {
@@ -59,10 +61,20 @@ export class CarrierShipments {
     return account !== null && this.adapters.find(account.system)?.capabilities.supportsExchange === true;
   }
 
+  /** The fee of a parcel that comes back, a deleted account's included; null when the scope's account names none (D5106). */
+  async returnFeeOf(scope: TenantScope, accountId: string, deliveryType: DeliveryType): Promise<number | null> {
+    const account = await this.accounts.ofParcel(scope, accountId);
+    if (account === null) return null;
+    return deliveryType === 'home' ? account.returnFeeHome : account.returnFeeDesk;
+  }
+
   /** A system without an adapter offers nothing. */
   private offeredBy(system: string): Omit<CarrierShipment, 'name' | 'system' | 'loginRefused' | 'accountDeleted'> {
-    const offered = this.adapters.find(system)?.capabilities;
-    const { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel } = offered ?? NONE;
-    return { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel };
+    const adapter = this.adapters.find(system);
+    const { usesNetwork, manualStatus, validation, undispatch, polling, ownLabel } = adapter?.capabilities ?? NONE;
+    return {
+      ...{ usesNetwork, manualStatus, validation, undispatch, polling, ownLabel },
+      readsAsPartlyAccepted: (rawStatus) => adapter?.readsAsPartlyAccepted?.(rawStatus) ?? false,
+    };
   }
 }

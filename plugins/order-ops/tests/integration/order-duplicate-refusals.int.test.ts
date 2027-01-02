@@ -44,7 +44,7 @@ describe('duplicate refusals and prefill availability', () => {
     // Assert
     expect(prefill.status).toBe(200);
     expect(fieldsOf(prefill)['calculated']).toMatchObject({
-      unavailableVariantIds: [kit.variantOf(store())],
+      lineProblems: [{ variantId: kit.variantOf(store()), reason: 'not-available' }],
       deliveryPriced: true,
     });
     expect(answerOf(duplicate)).toEqual([422, 'order-ops.order-out-of-stock']);
@@ -67,7 +67,7 @@ describe('duplicate refusals and prefill availability', () => {
     await toggle(true);
 
     // Assert
-    expect(fieldsOf(prefill)['calculated']).toMatchObject({ unavailableVariantIds: [], deliveryPriced: false });
+    expect(fieldsOf(prefill)['calculated']).toMatchObject({ lineProblems: [], deliveryPriced: false });
     expect(answerOf(duplicate)).toEqual([422, 'order-ops.delivery-unavailable']);
   });
 

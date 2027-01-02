@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { code128B } from '../../domain/labels/code128';
 import { fitText, type FittedLine } from '../../domain/labels/fit-text';
-import { labelTextsOf, moreItemsOf } from '../../domain/labels/label-model';
+import { keptItemsOf, labelTextsOf, moreItemsOf, moreTextOf, type ParcelLabel } from '../../domain/labels/label-model';
 import { directionOf, type FontCoverage, visualRuns } from '../../domain/labels/visual-runs';
 
 /** The two font files, roughly: no script is in both. */
@@ -101,33 +101,103 @@ describe('fitText', () => {
   });
 });
 
-describe('moreItemsOf', () => {
+describe('moreTextOf', () => {
   it.each([
     [1, '+ 1 autre / + 1 أخرى'],
     [5, '+ 5 autres / + 5 أخرى'],
   ])('says %i items are not listed, in both languages', (count, line) => {
-    expect(moreItemsOf(count)).toBe(line);
+    expect(moreTextOf(count)).toBe(line);
+  });
+});
+
+const PARCEL: Omit<ParcelLabel, 'items'> = {
+  carrier: 'Private courier',
+  orderNumber: '1001',
+  orderedAt: new Date('2026-12-21T23:30:00Z'),
+  trackingNumber: 'T1',
+  recipient: 'Ali',
+  phone: '0555000111',
+  wilaya: '09 Blida',
+  commune: 'Boufarik',
+  address: null,
+  collect: 4500,
+  openingAllowed: false,
+};
+
+describe('the goods on a label printed again (D6616)', () => {
+  const shirts = { label: 'Shirt', quantity: 2 };
+  const caps = { label: 'Cap', quantity: 4 };
+  const pack = { label: 'Summer pack', quantity: 2 };
+
+  it('are the ordered ones while nothing was refused', () => {
+    const items = [
+      { ...pack, components: [shirts, caps] },
+      { label: 'Watch', quantity: 3, components: [] },
+    ];
+
+    expect(keptItemsOf(items)).toEqual(items);
+  });
+
+  it('are the kept units, without a line the buyer refused whole', () => {
+    const items = [
+      { label: 'Watch', quantity: 3, refusedQuantity: 1, components: [] },
+      { label: 'Ring', quantity: 1, refusedQuantity: 1, components: [] },
+    ];
+
+    expect(keptItemsOf(items)).toEqual([{ label: 'Watch', quantity: 2, components: [] }]);
+  });
+
+  it('are the products kept of a pack that was opened, not the pack', () => {
+    const components = [
+      { ...shirts, refusedQuantity: 2 },
+      { ...caps, refusedQuantity: 1 },
+    ];
+
+    expect(keptItemsOf([{ ...pack, components }])).toEqual([{ label: 'Cap', quantity: 3, components: [] }]);
   });
 });
 
 describe('labelTextsOf', () => {
+  const packsOf = (quantity: number): ParcelLabel => ({
+    ...PARCEL,
+    items: [
+      {
+        label: 'Summer pack',
+        quantity,
+        components: [
+          { label: 'Shirt\n M', quantity: 2 * quantity },
+          { label: null, quantity },
+        ],
+      },
+      { label: 'Montre', quantity: 2, components: [] },
+    ],
+  });
+
+  it.each([
+    [1, '1 × Summer pack'],
+    [2, '2 × Summer pack (par pack / لكل حزمة)'],
+  ])('lists what ONE pack holds under the name of the pack, and says so for more than one: %i', (quantity, heading) => {
+    const { items } = labelTextsOf(packsOf(quantity));
+
+    expect(items.split('\n')).toEqual([heading, '- 2 × Shirt M', '- 1 × Article', '2 × Montre']);
+  });
+
+  it.each([
+    [1, '+ 1 autre'],
+    [2, '+ 2 autres'],
+    [3, '+ 3 autres'],
+    [4, '+ 3 autres'],
+  ])('counts the products in the last %i lines, not the name of their pack', (hiddenLines, text) => {
+    expect(moreItemsOf(packsOf(2), hiddenLines)).toContain(text);
+  });
+
   it('dates an order placed at 00:30 in Algiers that day, and names an item the store no longer has', () => {
     // Act
     const texts = labelTextsOf({
-      carrier: 'Private courier',
-      orderNumber: '1001',
-      orderedAt: new Date('2026-12-21T23:30:00Z'),
-      trackingNumber: 'T1',
-      recipient: 'Ali',
-      phone: '0555000111',
-      wilaya: '09 Blida',
-      commune: 'Boufarik',
-      address: null,
-      collect: 4500,
-      openingAllowed: false,
+      ...PARCEL,
       items: [
-        { label: 'Montre', quantity: 2 },
-        { label: null, quantity: 1 },
+        { label: 'Montre', quantity: 2, components: [] },
+        { label: null, quantity: 1, components: [] },
       ],
     });
 

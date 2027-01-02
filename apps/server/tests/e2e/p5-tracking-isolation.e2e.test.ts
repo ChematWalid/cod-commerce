@@ -14,6 +14,8 @@ const ASSIGNED_GRANTS: readonly PermissionKey[] = [
   'orders.dispatch',
   'orders.mark-delivered',
   'orders.print-labels',
+  'orders.parcels.mark-lost',
+  'orders.parcels.correct-end',
 ];
 
 const of = (table: string): string => `SELECT * FROM ${table} WHERE "businessId" = ANY($1::bigint[]) ORDER BY 1, 2, 3`;
@@ -31,6 +33,8 @@ describeP5Sweep<TrackingRows>('P5 isolation: tracked parcels and their history s
     actions: of('parcel_action'),
     events: of('parcel_event'),
     keys: of('parcel_event_key'),
+    ends: of('parcel_end'),
+    corrections: of('parcel_end_correction'),
     labelJobs: of('parcel_label_job'),
     orders: of('cod_order'),
     exports: of('order_export_job'),

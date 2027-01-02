@@ -20,6 +20,7 @@ import { CodOrderItemEntity } from './cod-order-item.entity';
 import { IntakeHoldEntity } from './intake-hold.entity';
 import { PgOrderCounter } from './pg-order-counter';
 import { toRequestContext } from './request-context';
+import { VariantNamesReader } from './vendure/variant-names.reader';
 
 /** The scope of a repository call that joins the transaction `ctx` carries. */
 const tenantScopeOf = (ctx: OperationContext, scope: IntakeScope): RequestTenantScope =>
@@ -35,10 +36,12 @@ export class TypeOrmCodOrderStore implements CodOrderStore {
   private readonly items: TenantRepository<CodOrderItemEntity>;
   private readonly holds: TenantRepository<IntakeHoldEntity>;
 
+  // eslint-disable-next-line max-params -- Nest injection: one argument per collaborator
   constructor(
     repositories: TenantRepositoryFactory,
     private readonly history: CodOrderHistoryRepository,
     private readonly counter: PgOrderCounter,
+    private readonly names: VariantNamesReader,
     @Inject(SNOWFLAKE_ID_GENERATOR) private readonly ids: SnowflakeIdGeneratorPort,
   ) {
     this.orders = repositories.for(CodOrderEntity);
@@ -90,8 +93,17 @@ export class TypeOrmCodOrderStore implements CodOrderStore {
       if (isQuoteClaimConflict(error)) throw new QuoteClaimConflictError();
       throw error;
     }
+    const nameOf = await this.names.of(
+      toRequestContext(ctx),
+      items.map(({ variantId }) => variantId),
+    );
     for (const item of items) {
-      await this.items.insert(tenant, { ...item, id: this.ids.next(), codOrderId: id, offerIds: [...item.offerIds] });
+      await this.items.insert(tenant, {
+        ...item,
+        variantName: nameOf(item.variantId),
+        codOrderId: id,
+        offerIds: [...item.offerIds],
+      });
     }
     return id;
   }

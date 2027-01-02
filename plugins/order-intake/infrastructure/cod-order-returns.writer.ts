@@ -9,7 +9,10 @@ export interface ExchangeLink {
   readonly originalId: string;
   readonly exchangeId: string;
   readonly credit: number;
+  readonly isCurrent: boolean;
 }
+
+export type CurrentExchange = Pick<ExchangeLink, 'originalId' | 'exchangeId'>;
 
 type ExchangeColumns = Pick<CodOrderEntity, 'exchangeSiblingOrderId' | 'exchangeOfOrderId' | 'exchangeCredit'>;
 
@@ -23,19 +26,24 @@ export class CodOrderReturnsWriter {
   }
 
   /**
-   * Makes `exchangeId` the original's current exchange, once: its credit is frozen (D5315). A replaced exchange keeps
-   * its own link to the original.
+   * Makes `exchangeId` an exchange of the original, once, with its credit frozen (D5315). A replaced exchange keeps its
+   * own link to the original.
    * @throws Error when the business misses either order, when `exchangeId` already is an exchange, or when both are one
    * order, so the caller's transaction rolls back.
    */
-  async link(scope: TenantScope, { originalId, exchangeId, credit }: ExchangeLink): Promise<void> {
+  async link(scope: TenantScope, { originalId, exchangeId, credit, isCurrent }: ExchangeLink): Promise<void> {
     if (originalId === exchangeId) throw new Error(`Order ${exchangeId} cannot be its own exchange`);
-    await this.set(scope, { id: originalId }, { exchangeSiblingOrderId: exchangeId });
+    if (isCurrent) await this.makeCurrent(scope, { originalId, exchangeId });
     await this.set(
       scope,
       { id: exchangeId, exchangeOfOrderId: IsNull() },
       { exchangeOfOrderId: originalId, exchangeCredit: credit },
     );
+  }
+
+  /** Makes `exchangeId` the exchange the original names. */
+  makeCurrent(scope: TenantScope, { originalId, exchangeId }: CurrentExchange): Promise<void> {
+    return this.set(scope, { id: originalId }, { exchangeSiblingOrderId: exchangeId });
   }
 
   private async set(

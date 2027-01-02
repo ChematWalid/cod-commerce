@@ -1,5 +1,6 @@
 export { canonicalClientAddress } from './api/client-address';
 export { type ClientRequest, ClientIpResolver, type RateLimitKey, type SignedClient } from './api/client-ip.resolver';
+export { MemberThrottle, type ThrottledMember } from './api/member-throttle';
 export { RateLimit } from './api/rate-limit.decorator';
 export { RateLimitGuard } from './api/rate-limit.guard';
 export { RateLimitedError } from './api/rate-limited.error';

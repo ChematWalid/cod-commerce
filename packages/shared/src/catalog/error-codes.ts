@@ -19,6 +19,10 @@ export const CATALOG_ERROR_CODES = {
   NAME_TAKEN: 'catalog.name-taken',
   CONCURRENT_UPDATE: 'catalog.concurrent-update',
   TAXONOMY_LIMIT: 'catalog.taxonomy-limit',
+  SOLD_OUT_FROM_STOCK: 'catalog.sold-out-from-stock',
+  OPTION_HAS_STOCK: 'catalog.option-has-stock',
+  OPTION_TAKEN: 'catalog.option-taken',
+  PRODUCT_HAS_STOCK: 'catalog.product-has-stock',
 } as const;
 
 /** One of the {@link CATALOG_ERROR_CODES} values. */

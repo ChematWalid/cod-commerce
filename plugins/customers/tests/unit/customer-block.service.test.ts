@@ -1,4 +1,4 @@
-import { ACTIVITY_ACTIONS, type TenantScope } from '@cod/shared';
+import { ACTIVITY_ACTIONS, DomainError, PARCEL_IN_DOUBT_CODE, type TenantScope } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import { CustomerBlockService } from '../../application/customer-block.service';
 import type { BanAuthority } from '../../domain/customer-reach';
@@ -11,10 +11,23 @@ import { countsOf, recordingSignals } from '../fakes/recording-signals';
 const PHONE = '+213555123411';
 const BLOCKER = aCaller({ manage: [S1], spamManage: [S1, S2], viewPhone: [S1, S2] });
 
+const NOTHING = { cancelled: 0, skipped: 0, failed: 0, inDoubt: 0, remaining: 0, madeForParcels: [] };
+
 const coversAll = (authority: BanAuthority): boolean =>
   [authority.manage, authority.viewPhone].every((granted) =>
     authority.businessStores.every((store) => granted.includes(store)),
   );
+
+interface BlockWorldOptions {
+  readonly cancelCap?: number;
+  readonly checkError?: Error;
+  readonly txFailures?: number;
+  readonly failWith?: Error;
+}
+
+class InDoubtError extends DomainError {
+  readonly code = PARCEL_IN_DOUBT_CODE;
+}
 
 /** The block over one customer of A (ordered in S1), its orders, and every call the use case made in order. */
 /** `ban` is what the ban answers, or the error it throws. */
@@ -22,7 +35,7 @@ function blockWorld(
   orders: FakeBuyerOrder[] = [],
   failing: readonly string[] = [],
   ban: { created: boolean } | Error = { created: true },
-  { cancelCap = 200, checkError, txFailures = 0 }: { cancelCap?: number; checkError?: Error; txFailures?: number } = {},
+  { cancelCap = 200, checkError, txFailures = 0, failWith = new Error('illegal move') }: BlockWorldOptions = {},
 ) {
   let failuresLeft = txFailures;
   const auditFailures: string[] = [];
@@ -55,7 +68,7 @@ function blockWorld(
       },
       cancelForBlock: (_scope, id) => {
         calls.push(`cancel:${id}`);
-        if (failing.includes(id)) return Promise.reject(new Error('illegal move'));
+        if (failing.includes(id)) return Promise.reject(failWith);
         const index = orders.findIndex((order) => order.id === id);
         const order = orders[index];
         if (order !== undefined) orders[index] = { ...order, status: 'Cancelled' };
@@ -93,13 +106,24 @@ describe('customer block (D4704, D4705)', () => {
     const answer = await service.block(BLOCKER, '7001', { reason: 'refused_delivery', alsoCancelUnshipped: false });
 
     // Assert
-    expect(answer).toEqual({ created: true, cancelled: 0, skipped: 0, failed: 0, remaining: 0 });
+    expect(answer).toEqual({ ...NOTHING, created: true });
     expect(calls).toEqual([`ban:${PHONE}:refused_delivery`, `standing:${PHONE}`]);
     expect(recorded).toEqual([
       expect.objectContaining({ action: ACTIVITY_ACTIONS.CUSTOMER_BLOCKED, entityId: '7001' }),
     ]);
     expect(JSON.stringify(recorded)).not.toContain(PHONE);
     expect(blocked).toEqual([answer]);
+  });
+
+  it('names the orders made for found parcels in reach, which it leaves as they are, and counts the others', async () => {
+    const made = { status: 'Confirmed', isForFoundParcel: true } as const;
+    const [inReach, elsewhere] = [S1, S2].map((store) => aBuyerOrder(A.businessId, store, PHONE, made));
+    const { service, calls } = blockWorld([inReach, elsewhere].filter((order) => order !== undefined));
+
+    const answer = await service.block(BLOCKER, '7001', { reason: 'fake_orders', alsoCancelUnshipped: true });
+
+    expect(answer).toMatchObject({ cancelled: 0, skipped: 1, madeForParcels: [inReach?.orderNumber] });
+    expect(calls.filter((call) => call.startsWith('cancel:'))).toEqual([]);
   });
 
   it('cancels the unshipped orders in reach after the ban, skips other stores, keeps the ban on a failure', async () => {
@@ -114,7 +138,7 @@ describe('customer block (D4704, D4705)', () => {
     const answer = await service.block(BLOCKER, '7001', { reason: 'fake_orders', alsoCancelUnshipped: true });
 
     // Assert
-    expect(answer).toEqual({ created: true, cancelled: 1, skipped: 1, failed: 1, remaining: 0 });
+    expect(answer).toEqual({ ...NOTHING, created: true, cancelled: 1, skipped: 1, failed: 1 });
     expect(calls.slice(0, 2)).toEqual(['check:', `ban:${PHONE}:fake_orders`]);
     expect(calls.filter((call) => call.startsWith('cancel:')).sort()).toEqual(
       [`cancel:${pending.id}`, `cancel:${confirmed.id}`].sort(),
@@ -122,6 +146,18 @@ describe('customer block (D4704, D4705)', () => {
     expect(calls).not.toContain(`cancel:${shipped.id}`);
     expect(failures).toEqual([confirmed.id]);
     expect(calls.at(-1)).toBe(`standing:${PHONE}`);
+  });
+
+  it('counts an order whose parcel is in doubt as failed, with that reason, and keeps the ban', async () => {
+    const lost = aBuyerOrder(A.businessId, S1, PHONE, { status: 'Confirmed' });
+    const pending = aBuyerOrder(A.businessId, S1, PHONE);
+    const failWith = new InDoubtError('nobody answered for the parcel');
+    const { service, failures } = blockWorld([lost, pending], [lost.id], { created: true }, { failWith });
+
+    const answer = await service.block(BLOCKER, '7001', { reason: 'fake_orders', alsoCancelUnshipped: true });
+
+    expect(answer).toEqual({ ...NOTHING, created: true, cancelled: 1, failed: 1, inDoubt: 1 });
+    expect(failures).toEqual([lost.id]);
   });
 
   it('bans nothing when the cancel reason is refused', async () => {
@@ -156,9 +192,9 @@ describe('customer block (D4704, D4705)', () => {
 
     // Assert
     expect([first, second, third]).toEqual([
-      { created: false, cancelled: 2, skipped: 0, failed: 0, remaining: 3 },
-      { created: false, cancelled: 2, skipped: 0, failed: 0, remaining: 1 },
-      { created: false, cancelled: 1, skipped: 0, failed: 0, remaining: 0 },
+      { ...NOTHING, created: false, cancelled: 2, remaining: 3 },
+      { ...NOTHING, created: false, cancelled: 2, remaining: 1 },
+      { ...NOTHING, created: false, cancelled: 1 },
     ]);
     expect(new Set(calls.filter((call) => call.startsWith('cancel:'))).size).toBe(5);
     expect(blocked[0]).toMatchObject({ remaining: 3 });

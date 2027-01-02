@@ -13,7 +13,7 @@ export interface OrderTimelinePorts {
 
 /**
  * One timeline row as staff see it: API statuses (D4101), the acting administrator's id, and of the row's facts only
- * ids, times and field names (a cancel note or a comment's text may hold buyer details, so neither is shown).
+ * ids, times, field names and the note of a parcel dealt with by hand (a cancel note or a comment's text may hold buyer details, so neither is shown).
  */
 export interface OrderTimelineEvent {
   readonly at: Date;
@@ -37,8 +37,15 @@ export interface OrderTimelineEvent {
   readonly exchangeWith: string | null;
   /** What an exchange's row warns of, such as a return that could not reopen (R19); null on a plain link. */
   readonly exchangeCode: string | null;
-  /** What a return's row says happened to it (`open`, `processed`, `void`); null on every other row. */
+  /** What a return's row says happened to it (`open`, `processed`, `void`, `reversed`, `paid-first`, `refused-first`); null on every other row. */
   readonly returnState: string | null;
+  readonly note: string | null;
+  readonly atLastCount: readonly GoodsAtCount[];
+}
+
+export interface GoodsAtCount {
+  readonly name: string;
+  readonly wasBack: boolean;
 }
 
 /** What an order edit recorded, whole DZD: never a buyer value (D4309). */
@@ -51,6 +58,7 @@ export interface OrderEditDiff {
   readonly manualDiscount: number;
   /** `"<variantId>:<before>:<after>"` per variant whose units changed. */
   readonly qtyChanges: readonly string[];
+  readonly contentsChanged: readonly string[];
 }
 
 /** An order's `statusHistory` and its timeline rows, oldest first. */
@@ -65,7 +73,7 @@ const numberOf = (value: unknown): number => (typeof value === 'number' ? value 
 /** The numbers of an order edit's row; any other row, or an edit row without `totalBefore`, has none. */
 function editDiffOf({ kind, payload }: OrderEventRow): OrderEditDiff | null {
   if (kind !== 'edit' || typeof payload?.['totalBefore'] !== 'number') return null;
-  const qtyChanges = payload['qtyChanges'];
+  const { qtyChanges, contentsChanged } = payload;
   return {
     totalBefore: payload['totalBefore'],
     totalAfter: numberOf(payload['totalAfter']),
@@ -74,6 +82,7 @@ function editDiffOf({ kind, payload }: OrderEventRow): OrderEditDiff | null {
     shippingSource: textOf(payload['shippingSource']) ?? '',
     manualDiscount: numberOf(payload['manualDiscount']),
     qtyChanges: Array.isArray(qtyChanges) ? qtyChanges : [],
+    contentsChanged: Array.isArray(contentsChanged) ? contentsChanged : [],
   };
 }
 
@@ -87,6 +96,17 @@ const returnsFactsOf = ({ kind, payload }: OrderEventRow) => ({
   exchangeCode: kind === 'exchange' ? textOf(payload?.['code']) : null,
   returnState: kind === 'return' ? textOf(payload?.['returnState']) : null,
 });
+
+const isGoodsAtCount = (value: unknown): value is GoodsAtCount =>
+  typeof value === 'object' && value !== null && 'name' in value && 'wasBack' in value;
+
+function byHandFactsOf({ payload }: OrderEventRow): Pick<OrderTimelineEvent, 'note' | 'atLastCount'> {
+  const counted = payload?.['atLastCount'];
+  return {
+    note: textOf(payload?.['byHandNote']),
+    atLastCount: Array.isArray(counted) ? counted.filter(isGoodsAtCount) : [],
+  };
+}
 
 const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
   const { occurredAt, kind, from, to, actorKind, actorId, payload } = row;
@@ -105,6 +125,7 @@ const eventOf = (row: OrderEventRow): OrderTimelineEvent => {
     changedFields: Array.isArray(changedFields) ? changedFields : [],
     diff: editDiffOf(row),
     mergedWith: mergedWithOf(row),
+    ...byHandFactsOf(row),
     ...returnsFactsOf(row),
   };
 };

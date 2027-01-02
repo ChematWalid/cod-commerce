@@ -16,6 +16,18 @@ export class ModuleDispatchBacklog implements DispatchBacklogSource {
     return this.source().oldestOpenActionAt();
   }
 
+  parcelsInDoubt(): ReturnType<DispatchBacklogSource['parcelsInDoubt']> {
+    return this.source().parcelsInDoubt();
+  }
+
+  parcelsNotAdopted(): Promise<number> {
+    return this.source().parcelsNotAdopted();
+  }
+
+  parcelsOverdue(): ReturnType<DispatchBacklogSource['parcelsOverdue']> {
+    return this.source().parcelsOverdue();
+  }
+
   private source(): DispatchBacklogSource {
     return this.modules.get<DispatchBacklogSource>(DISPATCH_BACKLOG_SOURCE, { strict: false });
   }

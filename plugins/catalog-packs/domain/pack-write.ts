@@ -1,6 +1,7 @@
 import type { ComponentProduct } from './component-product';
-import type { PackDefinition } from './pack';
+import type { PackRecord } from './pack';
 import type { PackComputation } from './pack-computation';
+import type { HeldPackOptions, PackOptions } from './pack-options';
 
 /** One value of the pack's option and the price of the pack variant carrying it. */
 export interface PackOptionPrice {
@@ -17,18 +18,29 @@ export interface PackWrite {
   readonly price: number;
   readonly weight: number;
   readonly sharedOption: { readonly name: string; readonly values: readonly PackOptionPrice[] } | null;
+  readonly options: readonly PackOptions[];
 }
 
-/** The write that stores `computed` into pack product `productId`. */
-export function packWriteOf(productId: string, definition: PackDefinition, computed: PackComputation): PackWrite {
+export interface StoredPackProduct {
+  readonly product: ComponentProduct;
+  readonly options: readonly HeldPackOptions[];
+}
+
+export function packWriteOf(pack: Omit<PackRecord, 'id'>, computed: PackComputation): PackWrite {
   const sharedOption =
-    definition.packVariantMode === 'shared_option'
+    pack.packVariantMode === 'shared_option'
       ? {
-          name: (definition.packSharedOption ?? '').trim(),
+          name: (pack.packSharedOption ?? '').trim(),
           values: computed.sharedValues.map(({ value, price }) => ({ value, price })),
         }
       : null;
-  return { productId, price: computed.price, weight: computed.weightGrams, sharedOption };
+  return {
+    productId: pack.productId,
+    price: computed.price,
+    weight: computed.weightGrams,
+    sharedOption,
+    options: pack.status === 'stale' ? [] : computed.options,
+  };
 }
 
 /** True when `product` holds no option and one default variant at `price`. */
@@ -52,11 +64,31 @@ function holdsShared(product: ComponentProduct, option: NonNullable<PackWrite['s
   );
 }
 
+const comparableOptions = (options: readonly HeldPackOptions[]): string =>
+  options
+    .map(({ packVariantId, positions }) =>
+      JSON.stringify([packVariantId, positions.map((held) => [held.productId, held.variantId, held.quantity])]),
+    )
+    .sort()
+    .join();
+
+function holdsOptions({ product, options: held }: StoredPackProduct, options: readonly PackOptions[]): boolean {
+  const positionsOf = new Map(options.map(({ packValue, positions }) => [packValue, positions]));
+  const wanted = product.variants.flatMap((variant) => {
+    const positions = positionsOf.get(variant.optionValues[0] ?? null);
+    return positions === undefined ? [] : [{ packVariantId: variant.id, positions }];
+  });
+  return comparableOptions(held) === comparableOptions(wanted);
+}
+
 /**
  * True when `product` already stores what `write` would write, so the save skips catalog (D2203). A product without
  * a weight does not hold 0 g: the first write stores the 0 so a save and a read answer the same weight (D2241).
  */
-export function isWritten(product: ComponentProduct, write: PackWrite): boolean {
+export function isWritten(stored: StoredPackProduct, write: PackWrite): boolean {
+  const { product } = stored;
   if (product.price !== write.price || product.weight !== write.weight) return false;
-  return write.sharedOption === null ? holdsDefault(product, write.price) : holdsShared(product, write.sharedOption);
+  const holdsVariants =
+    write.sharedOption === null ? holdsDefault(product, write.price) : holdsShared(product, write.sharedOption);
+  return holdsVariants && holdsOptions(stored, write.options);
 }

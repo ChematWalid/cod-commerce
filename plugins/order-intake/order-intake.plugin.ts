@@ -1,3 +1,4 @@
+import { CatalogPlugin } from '@cod/plugin-catalog';
 import { OffersPlugin } from '@cod/plugin-offers';
 import { PlatformFlagsPlugin } from '@cod/plugin-platform-flags';
 import { PlatformOutboxPlugin } from '@cod/plugin-platform-outbox';
@@ -13,14 +14,24 @@ import { OrderIntakeController } from './api/order-intake.controller';
 import { orderIntakeAdminApiSchema } from './api/schema';
 import { VisitorsController } from './api/visitors.controller';
 import { CodOrderQueryService } from './application/cod-order-query.service';
+import { FoundOrderPlacer } from './application/found-order.placer';
+import { LinkedOrdersWriter } from './infrastructure/linked-orders.writer';
 import { HoldReview } from './application/hold-review';
+import { OrderGoodsWriter } from './application/order-goods.writer';
 import { configureAbandonedPurge } from './infrastructure/abandoned-purge.task';
 import { CodOrderAssignmentReader } from './infrastructure/cod-order-assignment.reader';
 import { CodOrderAssignmentWriter } from './infrastructure/cod-order-assignment.writer';
 import { CodOrderCarrierWriter } from './infrastructure/cod-order-carrier.writer';
+import { CodOrderCashReader } from './infrastructure/cod-order-cash.reader';
+import { CodOrderGoodsWriter } from './infrastructure/cod-order-goods.writer';
+import { CodOrderLocks } from './infrastructure/cod-order-locks';
+import { CodOrderAcceptanceWriter } from './infrastructure/cod-order-acceptance.writer';
+import { CodOrderRefundsReader } from './infrastructure/cod-order-refunds.reader';
+import { CodOrderPayoutWriter } from './infrastructure/cod-order-payout.writer';
 import { CodOrderReturnsReader } from './infrastructure/cod-order-returns.reader';
 import { CodOrderReturnsWriter } from './infrastructure/cod-order-returns.writer';
 import { CodOrderTrackingWriter } from './infrastructure/cod-order-tracking.writer';
+import { CodPayments } from './infrastructure/vendure/cod-payments';
 import { CodOrderDispatchReader } from './infrastructure/cod-order-dispatch.reader';
 import { CodOrderCopyReader } from './infrastructure/cod-order-copy.reader';
 import { CodOrderCountsReader } from './infrastructure/cod-order-counts.reader';
@@ -30,6 +41,7 @@ import { DashboardOrderPlacer } from './infrastructure/dashboard-order.placer';
 import { configureIntakeHoldPurge } from './infrastructure/intake-hold-purge.task';
 import { configureIntakeSpoolReplay } from './infrastructure/intake-spool-replay.task';
 import { INTAKE_SPOOL_PROVIDERS } from './infrastructure/intake-spool.providers';
+import { OrdersInDoubtRegistry } from './infrastructure/orders-in-doubt.registry';
 import { SpamGateRegistry } from './infrastructure/spam-gate.registry';
 import { ORDER_INTAKE_ENTITIES } from './infrastructure/order-intake-entities';
 import { OrderSamples } from './infrastructure/order-samples.repository';
@@ -41,7 +53,11 @@ import { configureOrderMechanics } from './infrastructure/vendure/configure-orde
 import { OrderChannelConvergeService } from './infrastructure/vendure/order-channel-converge.service';
 import { OrderChannelProvisioning } from './infrastructure/vendure/order-channel-provisioning';
 import { OrderIntakeLifecycleHook } from './infrastructure/vendure/order-intake-lifecycle.hook';
+import { OrderStockReader } from './infrastructure/order-stock.reader';
+import { ProductAdIdsReader } from './infrastructure/product-ad-ids.reader';
 import { SaleableStockCheck } from './infrastructure/vendure/saleable-stock';
+import { StockRowLocks } from './infrastructure/vendure/stock-row-locks';
+import { VariantStockRules } from './infrastructure/vendure/variant-stock-rules';
 import { StoreChannelContexts } from './infrastructure/vendure/store-channel-contexts';
 
 /**
@@ -67,6 +83,7 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     PluginCommonModule,
     TenancyPlugin,
     RateLimitPlugin,
+    CatalogPlugin,
     OffersPlugin,
     PlatformOutboxPlugin,
     PlatformPartitionsPlugin,
@@ -88,21 +105,36 @@ import { StoreChannelContexts } from './infrastructure/vendure/store-channel-con
     CodOrderProjector,
     CodOrderReader,
     SaleableStockCheck,
+    OrderStockReader,
+    StockRowLocks,
+    VariantStockRules,
     DashboardOrderPlacer,
+    FoundOrderPlacer,
+    LinkedOrdersWriter,
     CodOrderCopyReader,
     CodOrderDispatchReader,
     SpamGateRegistry,
+    OrdersInDoubtRegistry,
     HoldReview,
     CodOrderQueryService,
     CodOrderCountsReader,
     OrderSamples,
+    OrderGoodsWriter,
     CodOrderAssignmentWriter,
     CodOrderAssignmentReader,
     CodOrderCarrierWriter,
     CodOrderTrackingWriter,
+    CodPayments,
     CodOrderReturnsReader,
+    CodOrderGoodsWriter,
+    CodOrderLocks,
+    CodOrderRefundsReader,
+    CodOrderCashReader,
+    CodOrderAcceptanceWriter,
+    CodOrderPayoutWriter,
     CodOrderReturnsWriter,
     BuyerOrders,
+    ProductAdIdsReader,
   ],
   controllers: [OrderIntakeController, AbandonedCheckoutController, VisitorsController],
   adminApiExtensions: {

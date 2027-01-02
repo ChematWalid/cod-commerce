@@ -2,6 +2,8 @@ import type { BusinessId, TenantScope } from '@cod/shared';
 import type { ParcelRecord } from '../parcel';
 import type { ShippedOrder } from './dispatch-job.port';
 
+export type CarrierWord = 'answered' | 'silent';
+
 /** Which unconfirmed parcels to ask about again: last asked before `askedBefore`, failed after `since`. */
 export interface UnconfirmedQuery {
   readonly askedBefore: Date;
@@ -21,11 +23,9 @@ export interface UnconfirmedParcels {
     carrierAccountId: string,
     query: UnconfirmedQuery & { readonly numbers: readonly string[]; readonly answeredBefore?: Date },
   ): Promise<readonly ParcelRecord[]>;
-  /**
-   * Notes when one that stays failed was last tried, whether or not a call reached the carrier. `found`: its number there, null when it has none,
-   * left out when the carrier did not say.
-   */
-  asked(scope: TenantScope, id: string, at: Date, found?: string | null): Promise<void>;
+  /** Which of the numbers a member already dealt with by hand. */
+  handledAmong(scope: TenantScope, carrierAccountId: string, numbers: readonly string[]): Promise<readonly string[]>;
+  asked(scope: TenantScope, id: string, at: Date, word: CarrierWord): Promise<void>;
 }
 
 /** Every business's unconfirmed parcels that are due, ids only, for the timed check. */
@@ -37,6 +37,15 @@ export interface DueUnconfirmed {
       readonly settledAfterMs: number;
     },
   ): Promise<readonly { readonly id: string; readonly businessId: BusinessId }[]>;
+}
+
+export interface DoubtEnd {
+  readonly parcelId: string;
+  readonly codOrderId: string;
+  readonly businessId: string;
+  readonly system: string;
+  readonly result: 'none' | 'not_adopted' | 'own_order' | 'member' | 'handled_by_hand';
+  readonly ownOrderId?: string;
 }
 
 /** Where taking a parcel over reports; no call may throw or carry a buyer value. */
@@ -51,7 +60,7 @@ export interface TakeoverSignals {
       readonly outdated: boolean;
     } & ShippedOrder,
   ): void;
-  /** The timed check found a parcel of an older version of the order and left it for a person. */
-  leftOutdated(parcel: { readonly parcelId: string; readonly businessId: string; readonly system: string }): void;
+  doubtEnded(parcel: DoubtEnd): void;
+  ownOrder<T>(work: () => Promise<T>): Promise<T>;
   takeoverFaulted(fault: { readonly parcelId: string; readonly businessId: string; readonly error: string }): void;
 }

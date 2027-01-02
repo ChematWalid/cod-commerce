@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { losing } from '../../../carriers/tests/fixtures/dispatching-carrier';
 import { type ConfirmedOrder, dispatchKit, fakes } from '../../../carriers/tests/integration/dispatch-kit';
+import { takeoverKit } from '../../../carriers/tests/integration/parcel-takeover-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
 import { fieldsOf } from '../../../order-ops/tests/integration/settings-api-kit';
 import { consumerKit } from './consumer-kit';
@@ -14,6 +15,7 @@ const suite = returnsSuite(991);
 const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const returns = returnsKit(suite, dispatching);
+const { saidNeverSent } = takeoverKit(suite, dispatching);
 const kit = {
   ...{ ...dispatching, ...returns, ...consumerKit(suite, dispatching) },
   ...exchangeKit(suite, orders, dispatching, returns),
@@ -150,7 +152,7 @@ describe('what becomes of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(fieldsOf(after)).toMatchObject({ eligible: true });
   });
 
-  it('blocks another while the carrier never said whether it has the parcel of a cancelled one (case 13, R23)', async () => {
+  it('blocks another while the carrier has the parcel of a cancelled one that was said never sent (case 13, R23)', async () => {
     // Arrange: a carrier that cannot be asked again by our reference
     Object.assign(fakes.neither.capabilities, { supportsExchange: true });
     const ordered = await kit.confirmed(undefined, 2);
@@ -161,7 +163,9 @@ describe('what becomes of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     const exchange = await kit.exchange(ordered.codOrderId, [{ itemId, quantity: 2 }]);
     fakes.neither.script.push(losing(new CarrierNoAnswerError()));
     const parcelId = await kit.sent(exchange);
+    await saidNeverSent(parcelId);
     await kit.cancelAsStaff(exchange);
+    await kit.api().sql(`UPDATE parcel SET "foundNumber" = 'T-found' WHERE id = $1`, [parcelId]);
 
     // Act
     const form = await kit.prefill(ordered.codOrderId);
@@ -253,6 +257,9 @@ describe('what becomes of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
     expect(stuck).toEqual([exchange.codOrderId, original.codOrderId]);
     expect(newExchange.body).toEqual({ eligible: false, reason: 'already-exchanged' });
     expect(reopened).toEqual([null, null]);
+    expect(await kit.standingToldOf(original.codOrderId)).toEqual(
+      'exchange exchange after-delivery exchange after-delivery exchange',
+    );
     expect(await stateOf(original)).toEqual([
       ['exchange', 'open'],
       ['after-delivery', 'void'],
@@ -262,7 +269,7 @@ describe('what becomes of an exchange', { timeout: TEST_TIMEOUT_MS }, () => {
   it('keeps the credit it was placed with: nothing links it again (D5315)', async () => {
     // Arrange
     const { original, exchange } = await anExchange();
-    const link = { originalId: original.codOrderId, exchangeId: exchange.codOrderId, credit: 9_999 };
+    const link = { originalId: original.codOrderId, exchangeId: exchange.codOrderId, credit: 9_999, isCurrent: true };
 
     // Act
     const again = kit.inTransaction((scope) => suite.app.get(CodOrderReturnsWriter).link(scope, link));

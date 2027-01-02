@@ -75,6 +75,25 @@ export function projectionKit(app: INestApplicationContext, firstId: number) {
     return { id, orderId: id };
   };
 
+  const seedOrders = async (business: BusinessFixture, count: number): Promise<string[]> => {
+    const ids: string[] = [];
+    while (ids.length < count) ids.push((await seedOrder(business, business.stores[0])).id);
+    return ids;
+  };
+
+  const linkToFirst = (madeId: string, firstId: string): Promise<unknown> =>
+    sql('UPDATE cod_order SET "foundParcelOfOrderId" = $2 WHERE "id" = $1', [madeId, firstId]);
+
+  const packInto = (codOrderId: string, variantId: string, quantity: number): Promise<unknown> => {
+    next += 1;
+    return sql(
+      `INSERT INTO cod_order_item_component ("id", "businessId", "storeId", "itemId", "productId", "variantId",
+         "quantity", "listPrice", "shareTotal")
+       SELECT $2, "businessId", "storeId", id, 4, $3, $4, 100, 100 FROM cod_order_item WHERE "codOrderId" = $1`,
+      [codOrderId, String(next), variantId, quantity],
+    );
+  };
+
   const bumpCounter = (business: BusinessFixture, store: StoreFixture, status: string): Promise<unknown> =>
     sql(
       `INSERT INTO order_counter ("id", "businessId", "storeId", "status", "count") VALUES ($1, $2, $3, $4, 1)
@@ -106,5 +125,5 @@ export function projectionKit(app: INestApplicationContext, firstId: number) {
   const channelOf = async (store: StoreFixture): Promise<number> =>
     (await sql<{ channelId: number }>(`SELECT "channelId" FROM store WHERE "id" = $1`, [store.id]))[0]?.channelId ?? 0;
 
-  return { sql, seedOrder, countOf, rowOf, scopeOf, channelOf };
+  return { sql, seedOrder, seedOrders, linkToFirst, packInto, countOf, rowOf, scopeOf, channelOf };
 }

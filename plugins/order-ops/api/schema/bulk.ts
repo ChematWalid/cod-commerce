@@ -7,6 +7,8 @@ export const bulkAdminApiSchema = gql`
     id: String!
     ok: Boolean!
     code: String
+    "What the checks said of an order this change confirmed."
+    warnings: [PreConfirmWarning!]
   }
 
   "\`POST /orders/bulk\`'s body: a cancel reason or note goes with \`canceled\` only."

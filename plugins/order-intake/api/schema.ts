@@ -42,9 +42,15 @@ export const orderIntakeAdminApiSchema = gql`
     nextCursor: String
   }
 
+  type AbandonedPackedUnits {
+    variantId: String!
+    quantity: Int!
+  }
+
   type AbandonedCheckoutItem {
     variantId: String!
     quantity: Int!
+    contents: [AbandonedPackedUnits!]
   }
 
   type AbandonedCheckoutRow {

@@ -2,6 +2,7 @@ import type {
   StorefrontCollection,
   StorefrontCollectionList,
   StorefrontCollectionPage,
+  StorefrontPack,
   StorefrontProduct,
   StorefrontProductPage,
 } from '@cod/shared';
@@ -45,6 +46,10 @@ export class StorefrontCatalogService {
   /** The product page of `slug`. */
   productBySlug(ctx: OperationContext, slug: string): Promise<StorefrontProduct | undefined> {
     return this.ports.reads.productBySlug(ctx, slug);
+  }
+
+  packOfVariant(ctx: OperationContext, variantId: string): Promise<StorefrontPack | undefined> {
+    return this.ports.reads.packOfVariant(ctx, variantId);
   }
 
   /** The store's visible collections, by position. */

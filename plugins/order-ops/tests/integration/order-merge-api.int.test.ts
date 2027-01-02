@@ -133,7 +133,7 @@ describe('merging duplicate orders over the API', () => {
     expect(await kit.rowOf(older.codOrderId)).toMatchObject({ itemCount: 2 });
   });
 
-  it("refuses Vendure's own transitionOrderToState restore of the merged-away order too (D4810)", async () => {
+  it("refuses the restore of the merged-away order by Vendure's own service too (D4810)", async () => {
     // Arrange
     const older = await placeFor('0555700010');
     const newer = await placeFor('0555700010');
@@ -260,23 +260,25 @@ describe('merging duplicate orders over the API', () => {
     expect(await kit.http().activityCount(a(), MERGED)).toBe(activityBefore);
   });
 
-  it('answers 403 without orders.cancel, and 404 for another business or a store out of reach', async () => {
+  it('answers 403 without orders.cancel or with orders.edit in place of orders.items.edit, and 404 for another business or a store out of reach', async () => {
     // Arrange
     const older = await placeFor('0555700008');
     const newer = await placeFor('0555700008');
     const before = [await kit.rowOf(older.codOrderId), await kit.rowOf(newer.codOrderId)];
 
     // Act
-    await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.edit']);
+    await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.items.edit']);
     const noCancel = await merge(newer.codOrderId);
-    const grants = ['orders.view', 'orders.view-all', 'orders.edit', 'orders.cancel'] as const;
+    await kit.http().asMember(a(), ['orders.view', 'orders.view-all', 'orders.edit', 'orders.cancel']);
+    const noItems = await merge(newer.codOrderId);
+    const grants = ['orders.view', 'orders.view-all', 'orders.items.edit', 'orders.cancel'] as const;
     await kit.http().asMember(a(), grants, [a().stores[1]]);
     const otherStore = await merge(newer.codOrderId);
     await kit.http().asOwner(suite.fixtures.b);
     const foreign = await merge(newer.codOrderId);
 
     // Assert
-    expect(noCancel.status).toBe(403);
+    expect([noCancel.status, noItems.status]).toEqual([403, 403]);
     expect(codeOf(otherStore)).toEqual([404, C.ORDER_NOT_FOUND]);
     expect(codeOf(foreign)).toEqual([404, C.ORDER_NOT_FOUND]);
     expect([await kit.rowOf(older.codOrderId), await kit.rowOf(newer.codOrderId)]).toEqual(before);

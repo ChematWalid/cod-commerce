@@ -4,6 +4,7 @@ import {
   DuplicateOptionValueError,
   InvalidCatalogInputError,
   MatrixTooLargeError,
+  OptionTakenError,
 } from './errors';
 import { comparableText as comparable } from './comparable-text';
 import { singleLineText } from './single-line-text';
@@ -22,6 +23,11 @@ export interface ExistingVariant {
   readonly sku: string;
 }
 
+export interface BecomingVariant {
+  readonly id: string;
+  readonly optionValues: readonly string[];
+}
+
 /** What the matrix is planned from. */
 export interface MatrixInput {
   readonly productName: string;
@@ -31,6 +37,7 @@ export interface MatrixInput {
   /** The names of the groups the live variants were made under, in order; their option values follow this order. */
   readonly existingGroups: readonly string[];
   readonly existing: readonly ExistingVariant[];
+  readonly becomes?: readonly BecomingVariant[];
 }
 
 /** A live variant that stays, with its name and option values in the current spelling; price, SKU and flags stay. */
@@ -38,6 +45,7 @@ export interface KeptVariant {
   readonly id: string;
   readonly name: string;
   readonly optionValues: readonly string[];
+  readonly takesNewOptions?: true;
 }
 
 /** A variant to create with the product's defaults. */
@@ -63,6 +71,9 @@ export interface MatrixPlan {
  */
 export const createsDefaultVariant = (plan: MatrixPlan): boolean =>
   plan.create.some((created) => created.optionValues.length === 0);
+
+export const becomesProductWithoutOptions = ({ takesNewOptions, optionValues }: KeptVariant): boolean =>
+  takesNewOptions === true && optionValues.length === 0;
 
 /**
  * A combination keyed by its ordered (group, value) pairs: option groups are matched by name, so a renamed group is
@@ -111,6 +122,15 @@ function combinationsOf(groups: readonly OptionGroupSpec[]): readonly (readonly 
   );
 }
 
+export function offeredCombinations(
+  groups: readonly OptionGroupSpec[],
+  { keep }: Pick<MatrixPlan, 'keep'>,
+): readonly (readonly string[])[] {
+  const staying = keep.filter(({ takesNewOptions }) => takesNewOptions !== true);
+  const taken = new Set(staying.map(({ optionValues }) => JSON.stringify(optionValues)));
+  return combinationsOf(trimmedGroups(groups)).filter((values) => !taken.has(JSON.stringify(values)));
+}
+
 /** Live variants by combination; a second variant with the same combination is left out, so it is removed. */
 function byCombination(input: MatrixInput): ReadonlyMap<string, ExistingVariant> {
   const variants = new Map<string, ExistingVariant>();
@@ -121,6 +141,32 @@ function byCombination(input: MatrixInput): ReadonlyMap<string, ExistingVariant>
     }
   }
   return variants;
+}
+
+function byClaim(
+  { existing, becomes = [] }: MatrixInput,
+  groupNames: readonly string[],
+  offered: ReadonlySet<string>,
+): ReadonlyMap<string, ExistingVariant> {
+  const claims = new Map<string, ExistingVariant>();
+  for (const { id, optionValues } of becomes) {
+    const variant = existing.find((live) => live.id === id);
+    const key = combinationKey(groupNames, optionValues);
+    if (variant === undefined || !offered.has(key)) throw new InvalidCatalogInputError();
+    if (claims.has(key)) throw new OptionTakenError();
+    claims.set(key, variant);
+  }
+  return claims;
+}
+
+function stayingVariants(
+  input: MatrixInput,
+  claims: ReadonlyMap<string, ExistingVariant>,
+): ReadonlyMap<string, ExistingVariant> {
+  const claiming = new Set([...claims.values()].map(({ id }) => id));
+  const others = byCombination({ ...input, existing: input.existing.filter(({ id }) => !claiming.has(id)) });
+  if ([...claims.keys()].some((key) => others.has(key))) throw new OptionTakenError();
+  return new Map([...others, ...claims]);
 }
 
 /**
@@ -151,25 +197,30 @@ function newSkus(input: MatrixInput, groupCount: number, count: number): readonl
  *
  * @throws {MatrixTooLargeError} over 3 groups, 20 values per group or 100 variants.
  * @throws {DuplicateOptionNameError} / {DuplicateOptionValueError} on a repeat, ignoring case and Unicode form.
+ * @throws {OptionTakenError} when a variant would become a combination another variant has or becomes.
  * @throws {InvalidCatalogInputError} for an option without values, a blank or over-long name or value, or a
  * generated SKU longer than `SKU_MAX`.
  */
 export function planVariantMatrix(input: MatrixInput): MatrixPlan {
   const groups = trimmedGroups(input.groups);
   assertValidGroups(groups);
-  const live = byCombination(input);
   const groupNames = groups.map((group) => group.name);
+  const combinations = combinationsOf(groups);
+  const claims = byClaim(input, groupNames, new Set(combinations.map((values) => combinationKey(groupNames, values))));
+  const live = stayingVariants(input, claims);
   const kept: ExistingVariant[] = [];
   const keep: KeptVariant[] = [];
   const missing: (readonly string[])[] = [];
-  for (const optionValues of combinationsOf(groups)) {
-    const variant = live.get(combinationKey(groupNames, optionValues));
+  for (const optionValues of combinations) {
+    const key = combinationKey(groupNames, optionValues);
+    const variant = live.get(key);
     if (variant === undefined) {
       missing.push(optionValues);
       continue;
     }
     kept.push(variant);
-    keep.push({ id: variant.id, name: variantName(input.productName, optionValues), optionValues });
+    const planned = { id: variant.id, name: variantName(input.productName, optionValues), optionValues };
+    keep.push(claims.has(key) ? { ...planned, takesNewOptions: true } : planned);
   }
   const skus = newSkus(input, groups.length, missing.length);
   const create = missing.map((optionValues, index) => ({

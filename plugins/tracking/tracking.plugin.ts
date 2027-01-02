@@ -15,10 +15,15 @@ import { DeliveryExportController } from './api/delivery-export.controller';
 import { LabelsController } from './api/labels.controller';
 import { ParcelActionsController } from './api/parcel-actions.controller';
 import { RestI18nMiddleware } from './api/rest-i18n.middleware';
+import { TrackingQueries } from './api/tracking-queries';
 import { TrackingTranslations } from './api/tracking-translations';
 import { TrackingController } from './api/tracking.controller';
 import { ApplyParcelEventService } from './application/apply-parcel-event.service';
 import { CarrierEventsService } from './application/carrier-events.service';
+import { ParcelEndIds } from './application/parcel-end-ids.service';
+import { RegisteredCorrectedStock } from './infrastructure/corrected-stock.registry';
+import { CORRECTED_RETURNS_REGISTRAR } from './domain/ports/corrected-returns.port';
+import { CORRECTED_STOCK_REGISTRAR } from './domain/ports/corrected-stock.port';
 import { APPLY_PARCEL_EVENT_PROVIDERS } from './infrastructure/apply-parcel-event.providers';
 import { ExportCarrierNamesRegistration } from './infrastructure/export-carrier-names.registration';
 import { lateParcelTask } from './infrastructure/late-parcel.task';
@@ -29,6 +34,7 @@ import { POLL_PROVIDERS } from './infrastructure/polling/poll.providers';
 import { carrierPollTickTask } from './infrastructure/polling/poll-tick.task';
 import { PARCEL_ACTION_PROVIDERS } from './infrastructure/parcel-action.providers';
 import { TRACKING_LIST_PROVIDERS } from './infrastructure/tracking-list.providers';
+import { ParcelEndBackfill, parcelEndBackfillTask } from './infrastructure/parcel-end-backfill';
 import { ParcelEventsBootstrap } from './infrastructure/parcel-events-bootstrap';
 import { TRACKING_ENTITIES } from './infrastructure/tracking-entities';
 
@@ -36,7 +42,7 @@ const CONTROLLERS = [TrackingController, ParcelActionsController, DeliveryExport
 
 /** Registers tracking's scheduled tasks once, replacing earlier registrations of the same ids. */
 export function configureTrackingTasks(config: RuntimeVendureConfig): RuntimeVendureConfig {
-  const own = [lateParcelTask, labelExpiryTask, carrierPollTickTask];
+  const own = [lateParcelTask, labelExpiryTask, carrierPollTickTask, parcelEndBackfillTask];
   const others = config.schedulerOptions.tasks.filter((task) => !own.some(({ id }) => id === task.id));
   config.schedulerOptions.tasks = [...others, ...own];
   return config;
@@ -62,16 +68,25 @@ export function configureTrackingTasks(config: RuntimeVendureConfig): RuntimeVen
   providers: [
     ParcelEventsBootstrap,
     TrackingTranslations,
+    TrackingQueries,
     ...APPLY_PARCEL_EVENT_PROVIDERS,
     ...TRACKING_LIST_PROVIDERS,
     ...PARCEL_ACTION_PROVIDERS,
     ...LATE_SCAN_PROVIDERS,
+    ParcelEndBackfill,
     ...POLL_PROVIDERS,
     ...LABEL_PROVIDERS,
     ExportCarrierNamesRegistration,
   ],
   controllers: CONTROLLERS,
-  exports: [ApplyParcelEventService, CarrierEventsService],
+  exports: [
+    ApplyParcelEventService,
+    CarrierEventsService,
+    ParcelEndIds,
+    CORRECTED_RETURNS_REGISTRAR,
+    CORRECTED_STOCK_REGISTRAR,
+    RegisteredCorrectedStock,
+  ],
   configuration: configureTrackingTasks,
   compatibility: '^3.8.0',
   dashboard: './dashboard/index.tsx',

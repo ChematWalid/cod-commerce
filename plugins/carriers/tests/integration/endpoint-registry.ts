@@ -37,6 +37,7 @@ export const connectBody = (extra: Readonly<Record<string, unknown>> = {}): Read
 const VIEW = 'delivery.carriers.view';
 const EDIT = 'delivery.carriers.edit';
 const DISPATCH = 'orders.dispatch';
+const SETTLE = 'orders.parcels.settle-doubt';
 const notFound = CARRIER_ACCOUNT_ERROR_CODES.NOT_FOUND;
 
 /** Every REST route the plugin's controllers declare; the coverage test checks it against the decorators. */
@@ -62,6 +63,14 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = [
   { method: 'GET', route: D.agents, access: DISPATCH },
   { method: 'GET', route: D.batch, access: DISPATCH, notFound: ORDER_CARRIER_ERROR_CODES.BATCH_NOT_FOUND },
   { method: 'GET', route: D.parcel, access: DISPATCH, notFound: ORDER_CARRIER_ERROR_CODES.ORDER_NOT_FOUND },
+  { method: 'GET', route: D.doubts, access: SETTLE, notFound: ORDER_CARRIER_ERROR_CODES.ORDER_NOT_FOUND },
+  {
+    method: 'POST',
+    route: D.settleDoubt,
+    access: SETTLE,
+    notFound: ORDER_CARRIER_ERROR_CODES.ORDER_NOT_FOUND,
+    body: { parcelId: '1', answer: 'neverSent' },
+  },
 ];
 
 export const routeKey = (entry: RouteEntry): string => `${entry.method} ${entry.route}`;

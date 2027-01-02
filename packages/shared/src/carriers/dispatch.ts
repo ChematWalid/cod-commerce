@@ -22,7 +22,13 @@ export const DISPATCH_REASONS = [
   'carrierUnavailable',
   'carrierNoAnswer',
   'stockShort',
+  'locationShort',
+  'locationInDoubt',
+  /** The carrier may have an earlier parcel, and the member may not answer for parcels, so not send a second one. */
+  'resendNotAllowed',
   'notConfirmed',
+  /** The order was made for a parcel found at the carrier and taken back since: the buyer did not order it twice. */
+  'madeForFoundParcel',
   'notFound',
   /** The order names no carrier account that still exists: one must be chosen. */
   'noCarrier',

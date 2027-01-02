@@ -52,6 +52,12 @@ export async function settledCountTo(address: string, waitMs = 1500): Promise<nu
   return (await messagesTo(address)).length;
 }
 
+export async function invitationTokenFor(address: string): Promise<string> {
+  const [message] = await waitForMessages(address);
+  if (message === undefined) throw new Error('no invitation mail');
+  return invitationLinkIn(message).searchParams.get('token') ?? '';
+}
+
 /** The invitation link of a message rendered by the echo templates. @throws Error when it carries none. */
 export function invitationLinkIn(message: MailpitMessage): URL {
   const line = message.Text.split('\n').find((entry) => entry.startsWith('link='));

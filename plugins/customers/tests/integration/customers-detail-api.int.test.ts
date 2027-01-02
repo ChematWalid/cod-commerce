@@ -15,6 +15,8 @@ const suite = customersSuite(954, {
 
 const PHONE = '+213555123411';
 const MOVED_PHONE = '+213661000177';
+const PARTLY_ACCEPTED = { total: 5_000, collected: 2_500, isPartlyAccepted: true } as const;
+const FOUND = { status: 'Delivered', isForFoundParcel: true, collected: 3_000 } as const;
 const fieldsOf = (body: unknown): Record<string, unknown> => body as Record<string, unknown>;
 const storesOf = (body: unknown): unknown[] =>
   (fieldsOf(body)['orders'] as { items: { storeId: string }[] }).items.map((order) => order.storeId);
@@ -27,9 +29,11 @@ describe('GET and PATCH /customers/:id (D4703, D4710)', () => {
     const { a, b } = suite.fixtures;
     const [s1, s2] = a.stores;
     orders.push(
-      aBuyerOrder(a.businessId, s1.id, PHONE, { status: 'Delivered' }),
+      aBuyerOrder(a.businessId, s1.id, PHONE, { status: 'Delivered', ...PARTLY_ACCEPTED }),
       aBuyerOrder(a.businessId, s2.id, PHONE, { status: 'Confirmed', deliveryType: 'stopdesk' }),
       aBuyerOrder(b.businessId, b.stores[0].id, PHONE, { status: 'Returned' }),
+      aBuyerOrder(a.businessId, s1.id, PHONE, { ...FOUND, id: '8899001', orderNumber: '#FOUND' }),
+      aBuyerOrder(b.businessId, b.stores[0].id, PHONE, { ...FOUND, collected: 9_000 }),
     );
     const columns = { ordersCount: 2, inProgressCount: 1, deliveredCount: 1, spent: 2500 };
     ids['both'] = await suite.kit.plant({ business: a, stores: [s1, s2], phone: PHONE, columns });
@@ -60,6 +64,31 @@ describe('GET and PATCH /customers/:id (D4703, D4710)', () => {
       orders: { total: 2, page: 1 },
     });
     expect(fieldsOf(answer.body)['addresses']).toHaveLength(2);
+  });
+
+  it('says what of the spent cash came from a found parcel, and links it within the order reach only', async () => {
+    const { a } = suite.fixtures;
+    const [own, other] = a.stores;
+    const foundBy = async (store: typeof own) => {
+      await suite.kit.signInAsMember(a, ['orders.customers.view', 'orders.view', 'orders.view-all'], [store]);
+      return fieldsOf((await suite.kit.rest('GET', `/customers/${ids['both'] ?? ''}`)).body)['foundParcels'];
+    };
+
+    const [inTheirs, elsewhere] = [await foundBy(own), await foundBy(other)];
+
+    const figures = { amount: 3_000, count: 1 };
+    expect(inTheirs).toEqual({ ...figures, orders: [{ id: '8899001', orderNumber: '#FOUND' }] });
+    expect(elsewhere).toEqual({ ...figures, orders: [] });
+  });
+
+  it('shows the cash collected beside the total of a partly accepted order only (issue 811)', async () => {
+    await suite.kit.asOwner(suite.fixtures.a);
+
+    const { body } = await suite.kit.rest('GET', `/customers/${ids['both'] ?? ''}`);
+
+    const { items } = fieldsOf(body)['orders'] as { items: Record<string, unknown>[] };
+    expect(items.find(({ status }) => status === 'delivered')).toMatchObject(PARTLY_ACCEPTED);
+    expect(items.find(({ status }) => status === 'confirmed')).not.toHaveProperty('collected');
   });
 
   it('lists only the orders of stores where the viewer sees every order, and masks the phone', async () => {

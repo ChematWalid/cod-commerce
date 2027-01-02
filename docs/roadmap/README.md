@@ -22,14 +22,14 @@
 | [P3 Storefront & COD checkout](P3-storefront-checkout.md) | Public store per subdomain with the COD form, live quotes, order intake; staging environment | A buyer on `<sub>.localhost` orders a product with wilaya/commune/home-desk; the order appears as pending with the signed quote total; abandoned checkouts captured; staging deploys on merge to `main` | 7 |
 | [P4 Order operations](P4-order-ops.md) | Call-centre workflow: statuses, actions, lists, detail, assignment, spam, customers | Full confirm/cancel/schedule/custom-status loop works with timeline; orders auto-assigned; spam holds and rules work; customers can be banned | 7 |
 | [P5 Delivery](P5-delivery.md) | Carrier adapters, dispatch, tracking, returns, exchanges | Private courier loop dispatch→deliver→return works end to end; each real carrier adapter passes its contract tests against a mock | 7 |
-| [P6 Inventory & finance](P6-inventory-finance.md) | Stock movements, locations, wallets ledger, carrier cash, P&L, costs, simulator | Dispatch/return move stock; collections post to wallets; P&L for a range matches a hand-computed fixture | 5 |
+| [P6 Inventory & finance](P6-inventory-finance.md) | Stock movements, locations, wallets ledger, carrier cash, P&L, costs, simulator | Dispatch/return move stock; collections post to wallets; P&L for a range matches a hand-computed fixture; a pack uses the stock of its products; a partly accepted parcel counts only what was accepted and paid | 7 |
 | [P7 Analytics & home](P7-analytics-home.md) | Reports, home dashboard, notifications | Home KPIs and Needs-you match seeded data; reports export; notifications fire per order event | 3 |
 | [P8 Builder & themes](P8-builder-themes.md) | Section-based store builder, styles, themes, landing pages, A/B tests, domains | Merchant edits and publishes a store and a landing page; theme switch works; custom domain verified (staging) | 9 |
 | [P9 SaaS & integrations](P9-saas-integrations.md) | Plans/quotas/payments/credits, pixels/CAPI, ads, Sheets, WhatsApp, platform sync, AI, public API/MCP, sourcing | Trial→plan upgrade in sandbox; quota masking works; pixel test events reach sandbox; AI assistant answers with credits deducted | 11 |
 | [P10 Hardening & launch](P10-hardening.md) | E2E suite, security and performance, deployment | E2E COD loop green in CI; tenant-isolation and authz tests pass; production deploy with wildcard subdomains + TLS | 3 |
 | Maintenance | Bump the pinned `@vendure/*` version (migrations, patches, changelog review) | Runs whenever a Vendure minor is released | M.S1 (repeatable) |
 
-**Total: 68 sessions + repeatable upstream sync.**
+**Total: 70 sessions + repeatable upstream sync.**
 
 ## Session list
 
@@ -83,8 +83,10 @@ Model: **O** = Opus (architecture, tricky logic), **S** = Sonnet (well-specified
 | P6.S1 | Inventory core & auto movements | `feat/p6-s1-inventory` | P5.S3 | P5.S4–S7 | S | L | |
 | P6.S2 | Locations, transfers & packaging | `feat/p6-s2-locations-packaging` | P6.S1 | P6.S3, P6.S5 | S | M | |
 | P6.S3 | Wallets ledger & carrier collections | `feat/p6-s3-wallets` | P6.S1 | P6.S2, P6.S5 | O | L | |
-| P6.S4 | Profit report, costs & ad spend | `feat/p6-s4-profit-costs` | P6.S3 | P6.S2, P6.S5 | O | L | |
+| P6.S4 | Profit report, costs & ad spend | `feat/p6-s4-profit-costs` | P6.S3, P6.S6, P6.S7 | P6.S2, P6.S5 | O | L | |
 | P6.S5 | Product study simulator | `feat/p6-s5-simulator` | P1.S5 | any | S | S | |
+| P6.S6 | Partly accepted parcels | `feat/p6-s6-partly-accepted` | P6.S1, P6.S3 (Task 1), P6.S7 | P6.S2, P6.S5 | O | L | |
+| P6.S7 | Packs use the stock of their products | `feat/p6-s7-packs-stock` | P6.S1 | P6.S2, P6.S3, P6.S5 | O | L | |
 | P7.S1 | Analytics overview & reports | `feat/p7-s1-analytics` | P5.S2, P4.S4, P3.S4a, P3.S4b, P6.S3 | P7.S3, P6.S4, P8.* | S | L | |
 | P7.S2 | Home dashboard & onboarding | `feat/p7-s2-home` | P7.S1, P6.S3, P6.S4 | P7.S3, P8.* | S | M | |
 | P7.S3 | Notifications centre & preferences | `feat/p7-s3-notifications` | P1.S2, P4.S4, P4.S5, P5.S2 | P7.S1, P7.S2, P8.* | S | M | Web Push VAPID keys (generate) |
@@ -175,6 +177,12 @@ flowchart LR
   P6S1 --> P6S2[P6.S2 locations]
   P6S1 --> P6S3[P6.S3 wallets]
   P6S3 --> P6S4[P6.S4 profit]
+  P6S1 --> P6S7[P6.S7 pack stock]
+  P6S1 --> P6S6[P6.S6 partly accepted]
+  P6S3 --> P6S6
+  P6S7 --> P6S6
+  P6S6 --> P6S4
+  P6S7 --> P6S4
   P5S2 --> P7S1[P7.S1 analytics]
   P4S4 --> P7S1
   P6S3 --> P7S1
@@ -226,13 +234,13 @@ flowchart LR
   P10S2 --> P10S3[P10.S3 deploy]
 ```
 
-**Critical path (core COD loop, 17 sessions):** P0.S1 → P0.S2a-1 → P0.S2a-2 → P0.S2b-1 → P0.S2b-2 → P0.S2b-3 → P0.S2b-4 → P0.S2b-5 → P0.S2b-6 → P1.S1 → P1.S5 → P2.S1 → P2.S4 → P3.S3 → P3.S4a → P4.S1 → P5.S1 → P5.S2 → P5.S3 → P6.S1 → P6.S3 → P6.S4 (profit). The launch path then runs P6.S3 → P7.S1 → P9.S7a → P9.S7b → P10.S1 → P10.S2 → P10.S3 (the AI lane is the longest tail; start P9.S1/P9.S2 early). The two infrastructure sessions are off the critical path but gate it: **P1.S6** (platform plumbing) must merge before P3.S2, P3.S4a and P5.S1 — start it right after P1.S1, in parallel with P1.S2–S5 (P1.S1 → P1.S6 is one L session against P1.S5 → P2.S1 on the critical path, so it has about one session of slack); **P3.S5a** (ops code, no accounts) can start right after P3.S2; **P3.S5b** (provider trial and staging go-live, split 2026-11-23, D3500) must merge before P8.S9 and, through P10.S1, before P10.S3 — start its provider trial as early as possible, because it needs calendar time. P0.S2a (now L, then split into three L sessions because its plan measured ≈ 13.7 h; P0.S2a-3 runs in parallel with P0.S2a-2) and P3.S4 (now L, split on 2026-11-28 into P3.S4a and P3.S4b) lengthen the critical path by about 5.5 h. After P3.S4a the work fans out widely (P4, P5 carriers, P8 builder, P9 integrations all run in parallel lanes). P10 starts only when every P1–P9 session is merged.
+**Critical path (core COD loop, 18 sessions):** P0.S1 → P0.S2a-1 → P0.S2a-2 → P0.S2b-1 → P0.S2b-2 → P0.S2b-3 → P0.S2b-4 → P0.S2b-5 → P0.S2b-6 → P1.S1 → P1.S5 → P2.S1 → P2.S4 → P3.S3 → P3.S4a → P4.S1 → P5.S1 → P5.S2 → P5.S3 → P6.S1 → P6.S3 → P6.S6 → P6.S4 (profit), with P6.S7 beside P6.S3 and before P6.S6. The launch path then runs P6.S3 → P7.S1 → P9.S7a → P9.S7b → P10.S1 → P10.S2 → P10.S3 (the AI lane is the longest tail; start P9.S1/P9.S2 early). The two infrastructure sessions are off the critical path but gate it: **P1.S6** (platform plumbing) must merge before P3.S2, P3.S4a and P5.S1 — start it right after P1.S1, in parallel with P1.S2–S5 (P1.S1 → P1.S6 is one L session against P1.S5 → P2.S1 on the critical path, so it has about one session of slack); **P3.S5a** (ops code, no accounts) can start right after P3.S2; **P3.S5b** (provider trial and staging go-live, split 2026-11-23, D3500) must merge before P8.S9 and, through P10.S1, before P10.S3 — start its provider trial as early as possible, because it needs calendar time. P0.S2a (now L, then split into three L sessions because its plan measured ≈ 13.7 h; P0.S2a-3 runs in parallel with P0.S2a-2) and P3.S4 (now L, split on 2026-11-28 into P3.S4a and P3.S4b) lengthen the critical path by about 5.5 h. After P3.S4a the work fans out widely (P4, P5 carriers, P8 builder, P9 integrations all run in parallel lanes). P10 starts only when every P1–P9 session is merged.
 
 **Parallel-safe rule:** two sessions may run at once only if each owns separate plugin folders/app routes listed in its brief and neither modifies a shared file (root `vendure-config.ts`, shared types package) beyond appending its own registration line. Merge conflicts on those registration lines are expected and trivial; resolve by keeping both lines.
 
 ## Estimate
-- 68 sessions = 3 S + 25 M + 40 L ≈ **207 hours of agent work** at S 1.5 h, M 2.5 h, L 3.5 h (range **≈ 173–241 h** with S 1–2 h, M 2–3 h, L 3–4 h; M.S1 extra, ~1 h each time). Changes since the 62-session plan: P0.S2a M → L (spikes C–G), then split into P0.S2a-1/-2/-3 (L each; its executable plan measured ≈ 13.7 h, see `plans/P0.S2a-plan.md`), P3.S4a M → L (Turnstile, read model, outbox, intake spool), new P1.S6 (L), then P3.S5 (L) split on 2026-11-23 into P3.S5a (L) and P3.S5b (M), then P3.S4 (L) split on 2026-11-28 into P3.S4a (L) and P3.S4b (M).
-- At 2–3 sessions per day (5-hour usage windows, plus your reviews) and running parallel lanes after P1.S1 and P3: **about 7–10 weeks calendar** (P1.S6, P3.S5a and P3.S5b run in parallel lanes). The core COD loop (through P6.S4) is 17 serial sessions (3 M + 14 L ≈ 57 h) ≈ **3–4 weeks**.
+- 70 sessions = 3 S + 25 M + 42 L ≈ **214 hours of agent work** at S 1.5 h, M 2.5 h, L 3.5 h (range **≈ 179–249 h** with S 1–2 h, M 2–3 h, L 3–4 h; M.S1 extra, ~1 h each time). Changes since the 62-session plan: P0.S2a M → L (spikes C–G), then split into P0.S2a-1/-2/-3 (L each; its executable plan measured ≈ 13.7 h, see `plans/P0.S2a-plan.md`), P3.S4a M → L (Turnstile, read model, outbox, intake spool), new P1.S6 (L), then P3.S5 (L) split on 2026-11-23 into P3.S5a (L) and P3.S5b (M), then P3.S4 (L) split on 2026-11-28 into P3.S4a (L) and P3.S4b (M), then P6.S6 (L) and P6.S7 (L) added on 2026-12-28.
+- At 2–3 sessions per day (5-hour usage windows, plus your reviews) and running parallel lanes after P1.S1 and P3: **about 7–10 weeks calendar** (P1.S6, P3.S5a and P3.S5b run in parallel lanes). The core COD loop (through P6.S4) is 18 serial sessions (3 M + 15 L ≈ 60 h) ≈ **3–4 weeks**.
 
 ## Shared contracts (who owns what across sessions)
 These are the cross-session seams; the owning session defines them, later sessions only consume or register.
@@ -242,7 +250,7 @@ These are the cross-session seams; the owning session defines them, later sessio
 | Per-business order number sequence service | P1.S1 | P3.S4a assigns at acceptance; P4.S5 assigns on spam release |
 | `requireFeature()` / limit checks (no-op until P9.S1) | P0.S2b (stub) → P9.S1 (real) | Every gated session calls it when it builds the feature (finance, tracked items, team seats, landing pages per product, active offers). P9.S1 wires gates for sessions already merged; later sessions call it themselves |
 | Repo layout, dashboard code path (`plugins/<name>/dashboard/` or the ADR 0010 mapping), order lifecycle and quote→order-total strategy | P0.S2a-1 (ADR 0001, 0010, 0009, 0004) | every session; P3.S4a (pending state, totals), P4.S1 (full process) |
-| Pricing/quote engine + HMAC quote token: `@cod/plugin-offers` entry, `PricingService.quote()`, `verifyQuote()`, `repriceOrder()` (ctx-scoped) and the trusted scoped core `quoteForScope` / `verifyQuoteForScope` / `repriceOrderForScope` for non-HTTP callers (D2408). The `qt1` token signs `o` = every applied offer `[{ offerId, code? }]` (D2445); `RepriceInput.storedTotal` is required and `delta = after.total − storedTotal`, `drift = before.total − storedTotal` (D2446). P2.S5 adds `QuoteRequest.addons` (accepted add-ons, ≤ 5) and `Quote.rejectedAddons`; gift lines (`<variantId>:gift:<offerId>`, `giftOf`) and add-on lines (`<variantId>:addon:<offerId>`, `addonOf`, `parentVariantId`) in `Quote.lines`; in the token gift lines sit in `l` with `g: offerId` and add-on lines only in `a[] = { offerId, variantId, qty, unitPrice, parentVariantId }`; `h` covers `addons` only when non-empty; the add-on placement is the internal option `quoteForScope(…, { addonPlacement })`, never a request field (D2504, D2506, ADR 0004 amendment P2.S5) | P2.S4 (+ P2.S5) | P3.S3 endpoints and storefront rendering of gift and add-on lines, P3.S4a verify, P4.S3 upsell/reprice, P8.S7 order-form block |
+| Pricing/quote engine + HMAC quote token: `@cod/plugin-offers` entry, `PricingService.quote()`, `verifyQuote()`, `repriceOrder()` (ctx-scoped) and the trusted scoped core `quoteForScope` / `verifyQuoteForScope` / `repriceOrderForScope` for non-HTTP callers (D2408). The `qt1` token signs `o` = every applied offer `[{ offerId, code? }]` (D2445); `RepriceInput.storedTotal` is required and `delta = after.total − storedTotal`, `drift = before.total − storedTotal` (D2446), null when the stored cart has no price today. `RepriceInput.agreedDelivery` is the delivery price each cart keeps while its place has none; a caller must refuse the change when `hasDeliveryPrice` is false (7b-9 to 7b-11). P2.S5 adds `QuoteRequest.addons` (accepted add-ons, ≤ 5) and `Quote.rejectedAddons`; gift lines (`<variantId>:gift:<offerId>`, `giftOf`) and add-on lines (`<variantId>:addon:<offerId>`, `addonOf`, `parentVariantId`) in `Quote.lines`; in the token gift lines sit in `l` with `g: offerId` and add-on lines only in `a[] = { offerId, variantId, qty, unitPrice, parentVariantId }`; `h` covers `addons` only when non-empty; the add-on placement is the internal option `quoteForScope(…, { addonPlacement })`, never a request field (D2504, D2506, ADR 0004 amendment P2.S5) | P2.S4 (+ P2.S5) | P3.S3 endpoints and storefront rendering of gift and add-on lines, P3.S4a verify, P4.S3 upsell/reprice, P8.S7 order-form block |
 | `OfferAdminService` (create draft / update / `edit` with version / setStatus / delete drafts only / paged `list` with status, kind and product filters / get / duplicate / `withCodeCounts`; config validated by the kind's schema; targets checked by the kind's `targetRules` and against the store's catalog, D2501/D2537; codes only on `codes` offers, D2449; ctx on the scope's store channel, D2448), `OfferLifecycleService` (publish with collected checks, pause, resume, archive, D2510) and `OfferCodesService` (add, generate, remove, D2512) | P2.S4 (+ P2.S5) | P2.S5 offer endpoints and editor; P4.S2 offer filters |
 | Offers Admin API (`plugins/offers/api/`): GraphQL queries `offers`, `offer`, `offerCodes`, `offerStats`, `offerAppTypes`, `previewOffer` and mutations `createOffer`, `updateOffer(id, input, version)`, `publishOffer`, `pauseOffer`, `resumeOffer`, `archiveOffer`, `duplicateOffer`, `deleteOffer`, `addOfferCodes`, `generateOfferCodes`, `removeOfferCode` (ids as `String`, D2535); REST `GET /offers`, `GET /offers/app-types`, `POST /offers/preview`, `POST /offers`, `GET/PATCH/DELETE /offers/:id`, `POST /offers/:id/{publish,pause,resume,archive,duplicate}`, `GET /offers/:id/stats`, `GET/POST /offers/:id/codes`, `POST /offers/:id/codes/generate`, `DELETE /offers/:id/codes/:code` (tenant from the session, D2518); permissions `offers.view` (reads, stats, app types, preview), `offers.create` (create, duplicate), `offers.edit` (update, lifecycle moves, codes), `offers.delete` (D2517); one error mapping per surface (D2520); `OfferView.allowedMoves` / `editable` / `deletable` are the only lifecycle rule a client reads (D2543) | P2.S5 | P4.S2 (order filters by offer and code), P4.S3 (upsell panel), the mobile apps (ADR 0017) |
 | `OrderAddonService.addAddonToOrder(ctx, scope, { orderId, offerId, variantId, quantity })` (post-order thank-you add-on, no HTTP endpoint in P2.S5) and the port `OrderAddonTarget { orderOf, appendLine }` on `ORDER_ADDON_TARGET_REGISTRAR` (single source; default refuses with `offers.order-addon-unavailable`). `AddonOrder` carries `status`, `cart: QuoteRequest` (with the order's add-ons in `cart.addons`) and `orderUsage` (D2542); editable while `pending`/`unconfirmed`; the caller runs it in the order's transaction (D2508, D2532) | P2.S5 | P3.S4a / P4.S1 register the order source and expose the thank-you call (lock the order row in `orderOf`, #273) |
@@ -302,6 +310,12 @@ These are the cross-session seams; the owning session defines them, later sessio
 | Catalog additions for collection rules: `CatalogProductFactsReader` (batched facts and keyset `pageIds`, D2308), `COLLECTION_MEMBERSHIP_SOURCE_REGISTRAR` / `CollectionMembershipSource` (D2309), `CatalogReadService.listVisibleAmong` (D2310), `catalogCollectionOptions` (list filter, D2324) | P2.S1 (owner) / P2.S3 (added) | P2.S2, P3.S2 |
 | Rules for every product writer (P2.S2 bulk edit, import/export and packs included): publish `product.changed` on every product write, because automatic membership is recomputed from it (D2311, D2312); a product's `collectionIds` are **manual** collections only, and naming an automatic collection is refused with `catalog.collection-not-found` (D2309, D2340) | P2.S3 | P2.S2, P2.S5, P6.S1, P8.S3 |
 | Integration test worker ids 1016-1019 claimed by `@cod/plugin-collections-rules` (D2330) | P2.S3 | every plugin adding integration suites |
+| Cart line `contents` (`packContentsSchema`, `cartLineKeyOf`, `withContentsOf` in `packages/shared/src/pricing/pack-contents.ts`; D6700, D6703, D6704): the units of one pack; required on a pack's line, refused on any other | P6.S7 | every client and route that sends order lines |
+| `orderUnitsOf` (`@cod/plugin-order-intake` entry, D6710): the units of an order, a pack line replaced by its components; unit id `componentId ?? itemId` | P6.S7 | P6.S3, P6.S4, P6.S6 |
+| `PackOptionsReader` (`@cod/plugin-catalog` entry, D6711): what each pack variant allows, by id, with the variants to pick from now | P6.S7 | offers (pack check), catalog storefront page and dashboard options read |
+| Outbox topic `order.acceptance_changed` (`packages/shared/src/events/order-acceptance-changed.ts`, D6614): what a buyer kept or paid was recorded, corrected or undone, or staff said which unit arrived. The payload says what stands now; read the order for the rest | P6.S6 | P6.S1 customers, P6.S3 refunds, P6.S4 |
+| Return kind `refused` (D6610): goods the buyer never took. Units sold = `acceptedQuantity ?? quantity` of `orderUnitsOf`; units of an open `refused` return are neither sold nor lost yet, and once processed, those not back in stock are a cost | P6.S6 | P6.S3, P6.S4 |
+| `cashToCollectOf`, `collectedCashOf`, `collectedCashSql` (D6623): the one rule for an order's cash, partly accepted and returned with cash included; `docs/evidence/P6.S6/readers.md` lists every reader | P6.S3, P6.S6 | every screen, export or report with an order's money |
 
 ## Rows split across sessions
 When a coverage row lists several sessions, each brief states which part it does. **Tick the checkbox only in the session that completes the last remaining part of the row** — for parallel sessions sharing a row (e.g. P5.S4–S7), whichever merges last, after checking the others' handoffs; the other sessions note their part in the handoff and the PR body.
@@ -459,7 +473,7 @@ Rows refer to [../feature-inventory.md](../feature-inventory.md). Inventory text
 |---|---|
 | Stock per variant view | P6.S1 |
 | Add/adjust/import/export stock | P6.S1 |
-| Auto movements | P6.S1 |
+| Auto movements | P6.S1 (packs → P6.S7; partly accepted parcels → P6.S6) |
 | Movements history | P6.S1 |
 | Packaging inventory | P6.S2 |
 | Stock locations | P6.S2 |
@@ -538,7 +552,7 @@ Rows refer to [../feature-inventory.md](../feature-inventory.md). Inventory text
 | Order states and actions | P4.S1 (dispatch → P5.S1) |
 | Order numbering per business | P3.S4a |
 | Parcel drawer | P5.S2 |
-| Return processing dialog | P5.S3 |
+| Return processing dialog | P5.S3 (partly accepted parcels → P6.S6) |
 | Exchanges limited to supporting carriers | P5.S3 |
 | Carrier connect forms | P5.S1 (schema-driven forms) + P5.S4–S7 |
 | Private courier tied to a member | P5.S1 |
@@ -549,7 +563,7 @@ Rows refer to [../feature-inventory.md](../feature-inventory.md). Inventory text
 | Automatic wallet ledger, forecast | P6.S3 |
 | Carrier collection expected vs received | P6.S3 |
 | P&L "at most", working money | P6.S4 (working money → P6.S3) |
-| Pack products, AI image clean-up, store-page template | P2.S2 (AI clean-up → P9.S7b; template → P8.S2) |
+| Pack products, AI image clean-up, store-page template | P2.S2 (stock and choice of variants → P6.S7; AI clean-up → P9.S7b; template → P8.S2) |
 | Offer engine 7 kinds | P2.S4 + P2.S5 |
 | Collections automatic conditions | P2.S3 |
 | Landing pages | P8.S7 (AI generation → P9.S7b) |

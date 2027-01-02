@@ -337,7 +337,11 @@ msgstr "المنفق"
 
 #. js-lingui-explicit-id
 msgid "customers.kpi-spent-note"
-msgstr "الطلبات المسلّمة فقط"
+msgstr "المبالغ المحصّلة"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-spent-found"
+msgstr "{count, plural, zero {لا شيء من طرود تم العثور عليها} one {منها {amount} من طرد تم العثور عليه} two {منها {amount} من طردين تم العثور عليهما} few {منها {amount} من # طرود تم العثور عليها} many {منها {amount} من # طردًا تم العثور عليه} other {منها {amount} من # طرد تم العثور عليه}}"
 
 #. js-lingui-explicit-id
 msgid "customers.in-progress"
@@ -456,8 +460,16 @@ msgid "customers.result-skipped"
 msgstr "{count, plural, zero {لا طلبات متروكة} one {تُرك طلب واحد كما هو: لا يمكنك إلغاؤه} two {تُرك طلبان كما هما: لا يمكنك إلغاؤهما} few {تُركت # طلبات كما هي: لا يمكنك إلغاؤها} many {تُرك # طلبًا كما هي: لا يمكنك إلغاؤها} other {تُرك # طلب كما هي: لا يمكنك إلغاؤها}}"
 
 #. js-lingui-explicit-id
+msgid "customers.result-made-for-parcels"
+msgstr "{count, plural, zero {لا طلبات متروكة} one {تُرك الطلب {numbers} كما هو: أُنشئ لطرد وُجد لدى شركة التوصيل. ألغِه من صفحته.} two {تُرك الطلبان {numbers} كما هما: أُنشئا لطردين وُجدا لدى شركة التوصيل. ألغِ كلا منهما من صفحته.} few {تُركت الطلبات {numbers} كما هي: أُنشئت لطرود وُجدت لدى شركة التوصيل. ألغِ كلا منها من صفحته.} many {تُركت الطلبات {numbers} كما هي: أُنشئت لطرود وُجدت لدى شركة التوصيل. ألغِ كلا منها من صفحته.} other {تُركت الطلبات {numbers} كما هي: أُنشئت لطرود وُجدت لدى شركة التوصيل. ألغِ كلا منها من صفحته.}}"
+
+#. js-lingui-explicit-id
 msgid "customers.result-failed"
 msgstr "{count, plural, zero {لا طلبات فشل إلغاؤها} one {تعذّر إلغاء طلب واحد: ألغِه يدويًا} two {تعذّر إلغاء طلبين: ألغِهما يدويًا} few {تعذّر إلغاء # طلبات: ألغِها يدويًا} many {تعذّر إلغاء # طلبًا: ألغِها يدويًا} other {تعذّر إلغاء # طلب: ألغِها يدويًا}}"
+
+#. js-lingui-explicit-id
+msgid "customers.result-in-doubt"
+msgstr "{count, plural, zero {لا طلبات بانتظار جواب عن طردها} one {لم يُلغَ طلب واحد: قد يكون طرده لدى شركة التوصيل. افتح الطلب وأجب إن كان الطرد قد أُرسل} two {لم يُلغَ طلبان: قد يكون طرداهما لدى شركة التوصيل. افتح كل طلب وأجب إن كان الطرد قد أُرسل} few {لم تُلغَ # طلبات: قد تكون طرودها لدى شركة التوصيل. افتح كل طلب وأجب إن كان الطرد قد أُرسل} many {لم يُلغَ # طلبًا: قد تكون طرودها لدى شركة التوصيل. افتح كل طلب وأجب إن كان الطرد قد أُرسل} other {لم يُلغَ # طلب: قد تكون طرودها لدى شركة التوصيل. افتح كل طلب وأجب إن كان الطرد قد أُرسل}}"
 
 #. js-lingui-explicit-id
 msgid "customers.result-remaining"
@@ -546,3 +558,11 @@ msgstr "لم يتغيّر شيء. اختر سبب إلغاء ثم أعد الم�
 #. js-lingui-explicit-id
 msgid "customers.error-cancel-note"
 msgstr "لم يتغيّر شيء. سبب الإلغاء هذا يتطلب ملاحظة."
+
+#. js-lingui-explicit-id
+msgid "customers.order-collected"
+msgstr "المُحصَّل {amount}"
+
+#. js-lingui-explicit-id
+msgid "customers.order-partly-accepted"
+msgstr "مقبول جزئيًا"

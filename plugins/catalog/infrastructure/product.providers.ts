@@ -2,6 +2,7 @@ import { type SnowflakeIdGeneratorPort, SNOWFLAKE_ID_GENERATOR, TenantRepository
 import type { Provider } from '@nestjs/common';
 import type { ProductPorts } from '../application/catalog-ports';
 import { BrandService } from '../application/brand.service';
+import { ClearPackOptionsService } from '../application/clear-pack-options.service';
 import { CreateProductService } from '../application/create-product.service';
 import { CreateProductWithVariantsService } from '../application/create-product-with-variants.service';
 import { DemoCatalogSeedService } from '../application/demo-catalog-seed.service';
@@ -10,8 +11,9 @@ import { GetProductService } from '../application/get-product.service';
 import { HighlightService } from '../application/highlight.service';
 import { ListProductsService } from '../application/list-products.service';
 import { MediaLibraryService } from '../application/media-library.service';
-import { OrderManagerCheckRegistry } from '../application/order-manager-check.registry';
+import { PackChoicesService } from '../application/pack-choices.service';
 import { ProductLookupService } from '../application/product-lookup.service';
+import { RegisteredOnce } from '../application/registered-once';
 import { SetProductStatusService } from '../application/set-product-status.service';
 import { SlugAvailabilityService } from '../application/slug-availability.service';
 import { TagService } from '../application/tag.service';
@@ -26,6 +28,7 @@ import {
   MEDIA_REPOSITORY,
   MEDIA_STORAGE,
   ORDER_MANAGER_CHECK_REGISTRAR,
+  PACK_OPTION_REPOSITORY,
   PRODUCT_CATALOG,
   PRODUCT_COLLECTION_REPOSITORY,
   PRODUCT_EVENTS,
@@ -33,8 +36,9 @@ import {
   PRODUCT_PORTS,
   PRODUCT_SEARCH,
   PRODUCT_SETTINGS_REPOSITORY,
-  SOLD_OUT_SOURCE,
-  SOLD_OUT_SOURCE_REGISTRAR,
+  SALE_STATES,
+  SELL_PAST_STOCK,
+  STOCK_GUARD_REGISTRAR,
   STORE_SETTINGS,
   TAG_REPOSITORY,
   TAXONOMY_LOCK,
@@ -43,22 +47,25 @@ import {
 import { CatalogReadService } from '../application/catalog-read.service';
 import { CollectionOptionsService } from '../application/collection-options.service';
 import { SoldOutService } from '../application/sold-out.service';
-import { SoldOutSourceRegistry } from '../application/sold-out-source.registry';
 import { UpdateProductService } from '../application/update-product.service';
 import { WritePackValuesService } from '../application/write-pack-values.service';
 import type { ClockPort } from '../domain/ports/clock.port';
 import type { IdGeneratorPort } from '../domain/ports/id-generator.port';
-import type { ProductSettingsRepositoryPort } from '../domain/ports/product-settings-repository.port';
+import type { OrderManagerCheck } from '../domain/ports/order-manager-check.port';
+import type { StockGuard } from '../domain/ports/stock-guard.port';
+import { CatalogSellPastStock } from './catalog-sell-past-stock';
 import { CollectionMembershipRegistry, registrarOf } from './collection-membership-registry';
 import { HtmlDescriptionSanitizer } from './description-sanitizer';
 import { OutboxProductEvents } from './product-changed.outbox';
-import { SettingsFlagSoldOutSource } from './settings-flag-sold-out.source';
 import { SnowflakeCatalogIdGenerator } from './snowflake-id.generator';
+import { PackOptionsReader } from './pack-options.reader';
+import { toRequestContext } from './request-scope';
 import { TenancyStoreSettings } from './tenancy-store-settings.adapter';
 import { TransactionAdapter } from './transaction.adapter';
 import { TypeOrmBrandRepository } from './typeorm-brand.repository';
 import { TypeOrmHighlightRepository } from './typeorm-highlight.repository';
 import { TypeOrmMediaRepository } from './typeorm-media.repository';
+import { TypeOrmPackOptionRepository } from './typeorm-pack-option.repository';
 import { TypeOrmProductCollectionRepository } from './typeorm-product-collection.repository';
 import { TypeOrmProductSettingsRepository } from './typeorm-product-settings.repository';
 import { TypeOrmTagRepository } from './typeorm-tag.repository';
@@ -72,7 +79,9 @@ import { VendureOptionSync } from './vendure-option-sync';
 import { VendureProductCatalog } from './vendure-product-catalog.adapter';
 import { VendureProductLookup } from './vendure-product-lookup.adapter';
 import { VendureProductStructure } from './vendure-product-structure';
+import { VendureProductPages } from './vendure-product-pages';
 import { VendureProductSearch } from './vendure-product-search.adapter';
+import { VendureSaleStates } from './vendure-sale-states.query';
 import { VendureVariantSync } from './vendure-variant-sync.adapter';
 
 const SYSTEM_CLOCK: ClockPort = { now: () => new Date() };
@@ -91,6 +100,8 @@ export const PORT_TOKEN_OF = {
   tags: TAG_REPOSITORY,
   highlights: HIGHLIGHT_REPOSITORY,
   settings: PRODUCT_SETTINGS_REPOSITORY,
+  sellPastStock: SELL_PAST_STOCK,
+  packOptions: PACK_OPTION_REPOSITORY,
   media: MEDIA_REPOSITORY,
   storage: MEDIA_STORAGE,
   collections: PRODUCT_COLLECTION_REPOSITORY,
@@ -100,7 +111,8 @@ export const PORT_TOKEN_OF = {
   taxonomyLock: TAXONOMY_LOCK,
   mediaLock: MEDIA_LOCK,
   orderManagers: ORDER_MANAGER_CHECK_REGISTRAR,
-  soldOut: SOLD_OUT_SOURCE,
+  saleStates: SALE_STATES,
+  stock: STOCK_GUARD_REGISTRAR,
   stores: STORE_SETTINGS,
 } as const satisfies Record<keyof ProductPorts, symbol>;
 
@@ -119,6 +131,7 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   VendureVariantSync,
   DefaultChannelExit,
   PgProductLock,
+  VendureProductPages,
   VendureProductStructure,
   { provide: PRODUCT_CATALOG, useClass: VendureProductCatalog },
   { provide: PRODUCT_LOOKUP, useClass: VendureProductLookup },
@@ -127,7 +140,9 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   { provide: TRANSACTION, useClass: TransactionAdapter },
   { provide: BRAND_REPOSITORY, useClass: TypeOrmBrandRepository },
   { provide: PRODUCT_SETTINGS_REPOSITORY, useClass: TypeOrmProductSettingsRepository },
+  { provide: PACK_OPTION_REPOSITORY, useClass: TypeOrmPackOptionRepository },
   { provide: MEDIA_REPOSITORY, useClass: TypeOrmMediaRepository },
+  { provide: SELL_PAST_STOCK, useExisting: CatalogSellPastStock },
   VendureAssetReads,
   { provide: MEDIA_STORAGE, useClass: VendureMediaStorage },
   { provide: DESCRIPTION_SANITIZER, useClass: HtmlDescriptionSanitizer },
@@ -135,15 +150,12 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   { provide: TAXONOMY_LOCK, useClass: PgTaxonomyLock },
   { provide: MEDIA_LOCK, useClass: PgMediaLock },
   // One registry for the module: team registers its check on it, the use cases read it (D2114, D2137).
-  { provide: ORDER_MANAGER_CHECK_REGISTRAR, useClass: OrderManagerCheckRegistry },
-  // The manual sold-out flag until stock exists; P6.S1 registers its stock source on the registrar instead (D2107).
   {
-    provide: SOLD_OUT_SOURCE,
-    useFactory: (settings: ProductSettingsRepositoryPort) =>
-      new SoldOutSourceRegistry(new SettingsFlagSoldOutSource(settings)),
-    inject: [PRODUCT_SETTINGS_REPOSITORY],
+    provide: ORDER_MANAGER_CHECK_REGISTRAR,
+    useFactory: () => new RegisteredOnce<OrderManagerCheck>('An order manager check'),
   },
-  { provide: SOLD_OUT_SOURCE_REGISTRAR, useExisting: SOLD_OUT_SOURCE },
+  { provide: STOCK_GUARD_REGISTRAR, useFactory: () => new RegisteredOnce<StockGuard>('A stock guard') },
+  { provide: SALE_STATES, useClass: VendureSaleStates },
   { provide: STORE_SETTINGS, useClass: TenancyStoreSettings },
   {
     provide: ID_GENERATOR,
@@ -199,4 +211,14 @@ export const PRODUCT_PROVIDERS: Provider[] = [
   useCase(CreateProductWithVariantsService),
   useCase(ProductLookupService),
   useCase(WritePackValuesService),
+  useCase(ClearPackOptionsService),
+  {
+    provide: PackChoicesService,
+    useFactory: (options: PackOptionsReader, products: CatalogReadService) =>
+      new PackChoicesService({
+        options: { of: (ctx, scope, variantIds) => options.of(toRequestContext(ctx), scope, variantIds) },
+        products,
+      }),
+    inject: [PackOptionsReader, CatalogReadService],
+  },
 ];

@@ -22,27 +22,35 @@ export interface PolledParcel {
   readonly id: string;
   readonly trackingNumber: string | null;
   readonly trackingStatus: TrackingStatus | null;
+  readonly lastEventAt: Date | null;
   readonly failedChecks: number;
   readonly unknownChecks: number;
 }
 
 /** What a check leaves on the parcel. */
 export interface PollMark {
-  readonly nextCheckAt: Date | null;
+  readonly nextCheckAt?: Date | null;
   readonly lastCheckedAt?: Date;
   readonly failedChecks?: number;
   readonly unknownChecks?: number;
   readonly carrierDeletedAt?: Date;
+  readonly checksStoppedAt?: Date;
+}
+
+export interface DueChecks {
+  readonly now: Date;
+  readonly limit: number;
+  readonly endedSince: Date;
 }
 
 /** The parcels of the accounts, in the caller's scope. */
 export interface PolledParcels<Parcel extends PolledParcel> {
-  /** In the caller's transaction. */
   claimDue(
     scope: TenantScope,
     accountId: string,
-    due: { readonly now: Date; readonly until: Date; readonly limit: number },
+    due: DueChecks & { readonly until: Date },
   ): Promise<readonly Parcel[]>;
+  endedBefore(scope: TenantScope, accountId: string, due: DueChecks): Promise<readonly Pick<Parcel, 'id'>[]>;
   byIds(scope: TenantScope, ids: readonly string[]): Promise<readonly Parcel[]>;
   update(scope: TenantScope, id: string, mark: PollMark): Promise<void>;
   /** The same mark on every one of `ids`. */

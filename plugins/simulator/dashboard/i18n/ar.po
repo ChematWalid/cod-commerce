@@ -1,0 +1,256 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=utf-8\n"
+"Language: ar\n"
+
+#. js-lingui-explicit-id
+msgid "simulator.title"
+msgstr "دراسة المنتج"
+
+#. js-lingui-explicit-id
+msgid "simulator.new"
+msgstr "دراسة جديدة"
+
+#. js-lingui-explicit-id
+msgid "simulator.back"
+msgstr "العودة إلى الدراسات"
+
+#. js-lingui-explicit-id
+msgid "simulator.name"
+msgstr "اسم الدراسة"
+
+#. js-lingui-explicit-id
+msgid "simulator.save"
+msgstr "حفظ"
+
+#. js-lingui-explicit-id
+msgid "simulator.saved"
+msgstr "تم حفظ الدراسة"
+
+#. js-lingui-explicit-id
+msgid "simulator.open"
+msgstr "فتح"
+
+#. js-lingui-explicit-id
+msgid "simulator.duplicate"
+msgstr "نسخ"
+
+#. js-lingui-explicit-id
+msgid "simulator.copy-name"
+msgstr "نسخة من {name}"
+
+#. js-lingui-explicit-id
+msgid "simulator.delete"
+msgstr "حذف"
+
+#. js-lingui-explicit-id
+msgid "simulator.deleted"
+msgstr "تم حذف الدراسة"
+
+#. js-lingui-explicit-id
+msgid "simulator.delete-title"
+msgstr "حذف هذه الدراسة؟"
+
+#. js-lingui-explicit-id
+msgid "simulator.delete-body"
+msgstr "سيتم حذف {name}. لا يمكن التراجع عن ذلك."
+
+#. js-lingui-explicit-id
+msgid "simulator.cancel"
+msgstr "إلغاء"
+
+#. js-lingui-explicit-id
+msgid "simulator.updated"
+msgstr "آخر تحديث {date}"
+
+#. js-lingui-explicit-id
+msgid "simulator.empty"
+msgstr "لا توجد دراسات محفوظة بعد. تبيّن الدراسة ما قد يربحه المنتج كل يوم قبل بيعه."
+
+#. js-lingui-explicit-id
+msgid "simulator.loading"
+msgstr "جارٍ تحميل الدراسات"
+
+#. js-lingui-explicit-id
+msgid "simulator.retry"
+msgstr "إعادة المحاولة"
+
+#. js-lingui-explicit-id
+msgid "simulator.group-price"
+msgstr "السعر"
+
+#. js-lingui-explicit-id
+msgid "simulator.group-ads"
+msgstr "الإعلانات"
+
+#. js-lingui-explicit-id
+msgid "simulator.group-rates"
+msgstr "النسب"
+
+#. js-lingui-explicit-id
+msgid "simulator.group-fees"
+msgstr "الرسوم والمصاريف الثابتة"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-buy-price"
+msgstr "سعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-sale-price"
+msgstr "سعر البيع"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-packaging-cost"
+msgstr "التغليف لكل طلب مؤكد"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-delivery-difference"
+msgstr "فرق رسوم التوصيل (ما يدفعه المشتري ناقص ما تأخذه شركة التوصيل)"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-ad-budget"
+msgstr "ميزانية الإعلانات اليومية"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-ad-cost"
+msgstr "تكلفة الإعلان لكل طلب"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-usd-rate"
+msgstr "سعر الدولار الواحد"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-confirmation-rate"
+msgstr "نسبة التأكيد"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-delivery-rate"
+msgstr "نسبة التسليم"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-cod-fee"
+msgstr "رسوم الدفع عند الاستلام لكل طرد مُسلَّم"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-return-fee"
+msgstr "رسوم الإرجاع لكل طرد مُرجَع"
+
+#. js-lingui-explicit-id
+msgid "simulator.field-fixed-costs"
+msgstr "المصاريف الثابتة وأجور العمال في اليوم"
+
+#. js-lingui-explicit-id
+msgid "simulator.unit-dzd"
+msgstr "د.ج"
+
+#. js-lingui-explicit-id
+msgid "simulator.unit-usd"
+msgstr "$"
+
+#. js-lingui-explicit-id
+msgid "simulator.unit-percent"
+msgstr "%"
+
+#. js-lingui-explicit-id
+msgid "simulator.usd-amount"
+msgstr "{amount} $"
+
+#. js-lingui-explicit-id
+msgid "simulator.results"
+msgstr "النتائج في اليوم"
+
+#. js-lingui-explicit-id
+msgid "simulator.results-incomplete"
+msgstr "املأ كل الخانات لرؤية النتائج."
+
+#. js-lingui-explicit-id
+msgid "simulator.not-available"
+msgstr "غير متاح"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-profit-day"
+msgstr "الربح في اليوم"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-profit-delivered"
+msgstr "الربح لكل طلب مُسلَّم"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-profit-order"
+msgstr "الربح لكل طلب"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-cost-delivered"
+msgstr "التكلفة لكل طلب مُسلَّم"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-orders"
+msgstr "الطلبات في اليوم"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-delivered"
+msgstr "التسليمات في اليوم"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-break-even"
+msgstr "تكلفة الإعلان لكل طلب دون ربح أو خسارة"
+
+#. js-lingui-explicit-id
+msgid "simulator.result-break-even-usd"
+msgstr "تكلفة التعادل بالدولار"
+
+#. js-lingui-explicit-id
+msgid "simulator.error-required"
+msgstr "أدخل قيمة."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-number"
+msgstr "أدخل رقمًا بخانتين عشريتين على الأكثر، دون فواصل للآلاف."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-whole"
+msgstr "أدخل عددًا صحيحًا دون فواصل."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-too-small"
+msgstr "هذه القيمة صغيرة جدًا."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-too-large"
+msgstr "هذه القيمة كبيرة جدًا."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-name"
+msgstr "أدخل اسمًا من 1 إلى 80 حرفًا."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-forbidden"
+msgstr "تحتاج إلى هذه الصلاحية في كل متاجر النشاط."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-load"
+msgstr "تعذّر تحميل الدراسات."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-defaults"
+msgstr "تعذّر تحضير دراسة جديدة."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-invalid-input"
+msgstr "رُفضت بعض القيم. تحقّق منها ثم أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-not-found"
+msgstr "لم تعد هذه الدراسة موجودة."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-full"
+msgstr "بلغت الحد الأقصى للدراسات المحفوظة. احذف واحدة أولًا."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-generic"
+msgstr "حدث خطأ. أعد المحاولة."
+
+#. js-lingui-explicit-id
+msgid "simulator.error-unknown-outcome"
+msgstr "لم يردّ الخادم في الوقت المناسب، لذا قد يكون التغيير قد حُفظ. يمكنك المحاولة من جديد بأمان، فلن يُحفظ مرتين."

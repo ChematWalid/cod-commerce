@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { removeAccountsNamed } from './carriers-fixtures';
 import { DASHBOARD_URL, SCREENSHOT_DIR } from './dashboard-pages';
 import { loginAsDemoOwner, loginAsOwner, setDisplayLanguage } from './dashboard-session';
-import type { PlacedOrder } from './dispatch-fixtures';
+import type { PlacedOrder, PricedOrder } from './dispatch-fixtures';
 import {
   dispatchedOrders,
   openAfterDelivery,
@@ -15,7 +15,6 @@ import {
   typeOnArabicLayout,
 } from './returns-fixtures';
 import { SECOND_BUSINESS_OWNER_EMAIL, switchableStores } from './store-switcher-fixtures';
-import { addActiveMember, uniqueEmail } from './team-fixtures';
 
 const runId = Date.now().toString(36);
 const RETURNS_URL = `${DASHBOARD_URL}/tracking/returns`;
@@ -43,11 +42,9 @@ describe('returns', () => {
     browser = await chromium.launch();
     const setup = await (await browser.newContext()).newPage();
     await loginAsDemoOwner(setup, DASHBOARD_URL);
-    await setDisplayLanguage(setup, 'en');
-    await addActiveMember(browser, setup, uniqueEmail('returns'));
     const names = [`Amina ${runId}`, `Karim ${runId}`, `Lila ${runId}`, `Nadia ${runId}`];
-    const placed = await dispatchedOrders(setup, `Courier ${runId}`, names);
-    [refused, raced, broughtBack, scanned] = placed as [PlacedOrder, PlacedOrder, PlacedOrder, PlacedOrder];
+    const placed = await dispatchedOrders(browser, setup, `Courier ${runId}`, names);
+    [refused, raced, broughtBack, scanned] = placed as [PricedOrder, PricedOrder, PricedOrder, PricedOrder];
     await parcelEnds(setup, refused, 'return');
     await parcelEnds(setup, raced, 'return');
     await parcelEnds(setup, scanned, 'return');

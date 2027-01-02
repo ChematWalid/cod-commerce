@@ -1,6 +1,6 @@
 'use client';
 
-import { STOREFRONT_PAGE_PATHS } from '@cod/shared';
+import { cartLineKeyOf, STOREFRONT_PAGE_PATHS } from '@cod/shared';
 import { useCallback, useRef, useState } from 'react';
 import { browserCartStorage, type CartLine, removeFromCart } from '../client/cart-store';
 import { captureSessionAttribution } from './attribution';
@@ -58,7 +58,7 @@ function completeOrder(request: SubmitRequest, result: Extract<SubmitResult, { o
   saveLastOrder(browserSessionStorage(), result.order);
   const cart = browserCartStorage();
   if (request.mode === 'checkout' && cart !== null) {
-    request.lines.forEach((line) => removeFromCart(cart, line.variantId));
+    request.lines.forEach((line) => removeFromCart(cart, cartLineKeyOf(line)));
   }
   window.location.assign(STOREFRONT_PAGE_PATHS.success);
 }

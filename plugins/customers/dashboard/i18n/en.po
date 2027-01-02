@@ -337,7 +337,11 @@ msgstr "Spent"
 
 #. js-lingui-explicit-id
 msgid "customers.kpi-spent-note"
-msgstr "Delivered orders only"
+msgstr "Cash collected"
+
+#. js-lingui-explicit-id
+msgid "customers.kpi-spent-found"
+msgstr "{count, plural, one {Includes {amount} from a found parcel} other {Includes {amount} from # found parcels}}"
 
 #. js-lingui-explicit-id
 msgid "customers.in-progress"
@@ -456,8 +460,16 @@ msgid "customers.result-skipped"
 msgstr "{count, plural, one {# order left as it is: you can't cancel it} other {# orders left as they are: you can't cancel them}}"
 
 #. js-lingui-explicit-id
+msgid "customers.result-made-for-parcels"
+msgstr "{count, plural, one {Order {numbers} left as it is: it was made for a parcel found at the delivery company. Cancel it on its own page.} other {Orders {numbers} left as they are: they were made for parcels found at the delivery company. Cancel each on its own page.}}"
+
+#. js-lingui-explicit-id
 msgid "customers.result-failed"
 msgstr "{count, plural, one {# order could not be canceled: cancel it by hand} other {# orders could not be canceled: cancel them by hand}}"
+
+#. js-lingui-explicit-id
+msgid "customers.result-in-doubt"
+msgstr "{count, plural, one {# order was not canceled: its parcel may be with the delivery company. Open the order and answer whether it was sent} other {# orders were not canceled: their parcels may be with the delivery company. Open each order and answer whether it was sent}}"
 
 #. js-lingui-explicit-id
 msgid "customers.result-remaining"
@@ -546,3 +558,11 @@ msgstr "Nothing was changed. Choose a cancel reason and try again; reload the pa
 #. js-lingui-explicit-id
 msgid "customers.error-cancel-note"
 msgstr "Nothing was changed. This cancel reason needs a note."
+
+#. js-lingui-explicit-id
+msgid "customers.order-collected"
+msgstr "Collected {amount}"
+
+#. js-lingui-explicit-id
+msgid "customers.order-partly-accepted"
+msgstr "Partly accepted"

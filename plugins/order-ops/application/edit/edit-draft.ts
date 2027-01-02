@@ -1,9 +1,15 @@
 import type { OrderEditInput, OrderEditPreview, OrderTotals, Quote } from '@cod/shared';
-import { itemsOf } from '../../domain/edit/cart';
+import type { EditItem } from '../../domain/edit/cart';
 import type { EditSnapshot } from '../../domain/edit/edit-diff';
 import type { EditReach } from '../../domain/edit/edit-rules';
 import type { EngineTotals, ManualAdjustment } from '../../domain/edit/manual-adjustment';
+import type { RepriceDrift } from '../../domain/ports/order-signals.port';
+import { NO_PRICE_TODAY } from '../../domain/signals/constants';
 import type { EditableOrder, EditedOrderFields, LockedOrder, PricedEdit } from './ports';
+
+export interface PricedDraft extends PricedEdit {
+  readonly items: readonly EditItem[];
+}
 
 /** An edit read and priced, nothing written yet. `priced` is null when nothing needed the engine (a note or name). */
 export interface EditDraft {
@@ -16,7 +22,7 @@ export interface EditDraft {
   readonly before: EditSnapshot;
   readonly after: EditSnapshot;
   readonly preview: OrderEditPreview;
-  readonly priced: PricedEdit | null;
+  readonly priced: PricedDraft | null;
 }
 
 export const engineOf = (quote: Quote): EngineTotals => ({
@@ -37,23 +43,23 @@ export const storedTotalsOf = (order: EditableOrder, shipping: number): OrderTot
   total: order.total,
 });
 
-/** A priced edit's preview: both totals, measured from the stored total (D4303), and the engine's lines. */
 export function previewOf(
   order: EditableOrder,
-  [before, after]: readonly [OrderTotals, OrderTotals],
-  quote: Quote,
+  [before, after]: readonly [OrderTotals | null, OrderTotals],
+  items: readonly EditItem[],
   fields: readonly string[],
 ): OrderEditPreview {
   return {
     before,
     after,
     delta: after.total - order.total,
-    drift: before.total - order.total,
-    lines: quote.lines.map(({ variantId, quantity, unitPrice, totalPrice }) => ({
+    drift: before === null ? null : before.total - order.total,
+    lines: items.map(({ variantId, quantity, unitPrice, totalPrice, contents }) => ({
       variantId,
       quantity,
       unitPrice,
       lineTotal: totalPrice,
+      contents: contents === null ? null : [...contents],
     })),
     fields: [...fields],
   };
@@ -64,6 +70,11 @@ export function unpricedDraft(draft: Omit<EditDraft, 'preview' | 'priced'>): Edi
   const totals = storedTotalsOf(draft.order, draft.before.shipping);
   const preview = { before: totals, after: totals, delta: 0, drift: 0, lines: [], fields: [...draft.requested] };
   return { ...draft, preview, priced: null };
+}
+
+export function repriceDriftOf({ priced, preview: { drift } }: EditDraft): RepriceDrift | null {
+  if (priced === null) return null;
+  return drift === null ? NO_PRICE_TODAY : Math.abs(drift);
 }
 
 /** The read-model columns of a draft: the engine's offers when it priced, the stored ones otherwise. */
@@ -80,6 +91,3 @@ export function fieldsOf({ order, after, preview, priced, adjustment }: EditDraf
     shippingPriceSource: after.shippingSource,
   };
 }
-
-/** The draft's lines; null when nothing was priced, so the stored lines keep their ids (P5.S3). */
-export const itemsOfDraft = ({ priced }: EditDraft) => (priced === null ? null : itemsOf(priced.after.lines));

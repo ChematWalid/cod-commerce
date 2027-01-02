@@ -1,11 +1,12 @@
 import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { isolateLtr, TRACKING_ROUTES, TRACKING_STATUSES } from '@cod/shared';
+import { Modal, SelectField } from '@cod/plugin-merchant-shell/shell-api';
+import { isolateLtr, isParcelEnd, TRACKING_ROUTES, TRACKING_STATUSES } from '@cod/shared';
 import { useLingui } from '@lingui/react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type RefObject, useState } from 'react';
+import { useFocusOnceEnded } from '../hooks/use-focus-once-ended';
 import { STATUS_STYLES } from '../model/statuses';
+import { mayHaveSaved } from '../model/errors';
 import { useTrackingWrite } from '../queries';
-import { SelectField } from './fields';
-import { Modal } from './modal';
 
 interface MoveDialogProps {
   readonly scope: StoreScope | null;
@@ -14,13 +15,15 @@ interface MoveDialogProps {
   readonly onClose: () => void;
 }
 
-/** The stages a member sets by hand; delivered and returned have their own, final, buttons. */
-const BY_HAND = TRACKING_STATUSES.filter((status) => status !== 'delivered' && status !== 'returned');
+const BY_HAND = TRACKING_STATUSES.filter((status) => !isParcelEnd(status));
 
 /** Sets the stage of a parcel whose carrier reports none. */
 export function StatusDialog({ scope, id, number, onClose }: MoveDialogProps): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
+  const closeOnceSent = (_data: unknown, error: unknown) => {
+    if (mayHaveSaved(error)) onClose();
+  };
   const [status, setStatus] = useState<string>('in-transit');
   return (
     <Modal
@@ -32,7 +35,7 @@ export function StatusDialog({ scope, id, number, onClose }: MoveDialogProps): R
         pending: write.isPending,
         onSubmit: () => {
           const path = TRACKING_ROUTES.parcel.replace(':id', id);
-          write.mutate({ path, method: 'PATCH', body: { trackingStatus: status } }, { onSuccess: onClose });
+          write.mutate({ path, method: 'PATCH', body: { trackingStatus: status } }, { onSettled: closeOnceSent });
         },
       }}
       onClose={onClose}
@@ -82,19 +85,26 @@ const FINAL = {
   },
 } as const;
 
-/** Confirms a move that cannot be taken back. */
-export function FinalMoveDialog({
-  scope,
-  id,
-  number,
-  onClose,
-  move,
-}: MoveDialogProps & { readonly move: keyof typeof FINAL }): ReactNode {
+export type FinalMove = keyof typeof FINAL;
+
+interface FinalMoveDialogProps extends MoveDialogProps {
+  readonly move: FinalMove;
+  readonly heading: RefObject<HTMLElement | null>;
+}
+
+export function FinalMoveDialog({ scope, id, number, heading, onClose, move }: FinalMoveDialogProps): ReactNode {
   const { i18n } = useLingui();
   const write = useTrackingWrite(scope);
+  const { finalFocus, markEnded } = useFocusOnceEnded(heading);
+  const closeOnceSent = (_data: unknown, error: unknown) => {
+    if (!mayHaveSaved(error)) return;
+    markEnded();
+    onClose();
+  };
   const words = FINAL[move];
   return (
     <Modal
+      finalFocus={finalFocus}
       title={i18n._(words.title)}
       description={i18n._(words.body, { number: isolateLtr(number) })}
       closeLabel={i18n._('tracking.go-back')}
@@ -103,7 +113,7 @@ export function FinalMoveDialog({
         destructive: words.destructive,
         pending: write.isPending,
         onSubmit: () => {
-          write.mutate({ path: words.route.replace(':id', id), method: 'POST' }, { onSuccess: onClose });
+          write.mutate({ path: words.route.replace(':id', id), method: 'POST' }, { onSettled: closeOnceSent });
         },
       }}
       onClose={onClose}

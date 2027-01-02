@@ -13,8 +13,12 @@ import type { LabelExpirySignals } from '../domain/ports/label-expiry.port';
 import type { TrackingActionSignals } from '../domain/ports/parcel-actions.port';
 import type {
   AppliedEventRef,
+  EndCorrectionSignals,
   LabelSignals,
+  LossSignals,
+  ParcelEndSignals,
   ParcelEventSignals,
+  ReopenSignals,
   UndispatchSignals,
 } from '../domain/ports/signals.port';
 
@@ -26,6 +30,10 @@ interface Instruments {
   readonly events: Counter;
   readonly labels: Counter;
   readonly flaggedLate: Counter;
+  readonly endsFromHistory: Counter;
+  readonly endsCorrected: Counter;
+  readonly lost: Counter;
+  readonly ordersNotReopened: Counter;
   readonly parcelActions: Counter;
   readonly applyDuration: Histogram;
   readonly renderDuration: Histogram;
@@ -39,6 +47,13 @@ function instrumentsOn(meter: Meter): Instruments {
     events: counter(M.events, 'Parcel events applied, by source and outcome'),
     labels: counter(M.labels, 'Label requests, the runs of their jobs and their files deleted, by outcome'),
     flaggedLate: counter(M.flaggedLate, 'Parcels marked late, by stage'),
+    endsFromHistory: counter(M.endsFromHistory, 'Ends of parcels looked up in their history, by outcome'),
+    endsCorrected: counter(M.endsCorrected, 'Recorded ends of parcels that were wrong, by end, correction and source'),
+    lost: counter(M.lost, 'Parcels a member said are lost'),
+    ordersNotReopened: counter(
+      M.ordersNotReopened,
+      'Orders that stayed ended after the end of their parcel was corrected',
+    ),
     // The same description as carriers' own: both feed one series.
     parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
     applyDuration: seconds(M.applyDuration, 'One parcel event applied', APPLY_DURATION_BUCKETS_S),
@@ -64,7 +79,16 @@ const traced = <T>(name: string, work: () => Promise<T>): Promise<T> =>
  * histograms and spans. A failing meter never reaches the caller.
  */
 export class OtelTrackingSignals
-  implements ParcelEventSignals, UndispatchSignals, LabelSignals, LabelExpirySignals, TrackingActionSignals
+  implements
+    ParcelEventSignals,
+    ParcelEndSignals,
+    EndCorrectionSignals,
+    LossSignals,
+    ReopenSignals,
+    UndispatchSignals,
+    LabelSignals,
+    LabelExpirySignals,
+    TrackingActionSignals
 {
   private instruments: Instruments | undefined;
 
@@ -77,6 +101,7 @@ export class OtelTrackingSignals
   start(): void {
     this.record((on) => {
       on.labels.add(0, { outcome: 'failed' });
+      on.ordersNotReopened.add(0);
     });
   }
 
@@ -122,27 +147,35 @@ export class OtelTrackingSignals
     });
   }
 
-  labelling<T>(end: 'queued' | 'printed', work: () => Promise<T>): Promise<T> {
-    return traced(TRACKING_SPANS.labels, async () => {
+  labelling<T>(work: () => Promise<T>): Promise<T> {
+    return this.printing(async () => {
       try {
         const done = await work();
-        this.record((on) => {
-          on.labels.add(1, { outcome: end });
-        });
+        this.countLabels('queued');
         return done;
       } catch (error: unknown) {
-        // `labels-failed`: the carrier gave none of the job's labels, which is an outage, not an answer to the merchant.
-        const refusal = error instanceof TrackingRefusalError && error.code !== C.LABELS_FAILED ? error : null;
-        this.record((on) => {
-          on.labels.add(1, { outcome: refusal === null ? 'failed' : 'refused' });
-        });
-        if (refusal === null) Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
-        // `printed` is the job's run; a refused request (`queued`) is answered to the caller.
-        if (refusal !== null && end === 'printed')
-          Logger.warn(line('parcel.labels.refused', { code: refusal.code }), LOG_CONTEXT);
+        this.countUnlabelled(error);
         throw error;
       }
     });
+  }
+
+  printing<T>(work: () => Promise<T>): Promise<T> {
+    return traced(TRACKING_SPANS.labels, work);
+  }
+
+  labelsPrinted(): void {
+    this.countLabels('printed');
+  }
+
+  labelsNotPrinted(error: unknown): void {
+    const refusal = this.countUnlabelled(error);
+    if (refusal !== null) Logger.warn(line('parcel.labels.refused', { code: refusal.code }), LOG_CONTEXT);
+  }
+
+  labelJobGivenUp(ref: { readonly businessId: string; readonly jobId: string }): void {
+    this.countLabels('failed');
+    Logger.error(line('parcel.labels.given_up', ref), LOG_CONTEXT);
   }
 
   labelsExpired(count: number): void {
@@ -175,6 +208,38 @@ export class OtelTrackingSignals
       });
   }
 
+  endFromHistory(...[parcel, outcome]: Parameters<ParcelEndSignals['endFromHistory']>): void {
+    this.record((on) => {
+      on.endsFromHistory.add(1, { outcome });
+    });
+    if (outcome === 'unknown') Logger.warn(line('parcel.end.unknown', parcel), LOG_CONTEXT);
+  }
+
+  endNotRecorded(parcel: Parameters<ParcelEndSignals['endFromHistory']>[0], error: unknown): void {
+    Logger.error(line('parcel.end.not_recorded', { ...parcel, errorClass: classOf(error) }), LOG_CONTEXT);
+  }
+
+  endCorrected(corrected: Parameters<EndCorrectionSignals['endCorrected']>[0]): void {
+    const { from, to, source } = corrected;
+    this.record((on) => {
+      on.endsCorrected.add(1, { from, to, source });
+    });
+    Logger.info(line('parcel.end.corrected', corrected), LOG_CONTEXT);
+  }
+
+  markedLost(): void {
+    this.record((on) => {
+      on.lost.add(1);
+    });
+  }
+
+  orderNotReopened(order: Parameters<ReopenSignals['orderNotReopened']>[0]): void {
+    this.record((on) => {
+      on.ordersNotReopened.add(1);
+    });
+    Logger.warn(line('tracking.order-not-reopened', order), LOG_CONTEXT);
+  }
+
   settledInline(action: Parameters<TrackingActionSignals['settledInline']>[0]): void {
     const { kind, status: outcome, code: reason = 'none' } = action;
     this.record((on) => {
@@ -187,6 +252,19 @@ export class OtelTrackingSignals
 
   eventsRejected(rejected: Parameters<TrackingActionSignals['eventsRejected']>[0]): void {
     Logger.warn(line('tracking.parcel_event.undated', rejected), LOG_CONTEXT);
+  }
+
+  private countLabels(outcome: 'queued' | 'printed' | 'refused' | 'failed'): void {
+    this.record((on) => {
+      on.labels.add(1, { outcome });
+    });
+  }
+
+  private countUnlabelled(error: unknown): TrackingRefusalError | null {
+    const refusal = error instanceof TrackingRefusalError && error.code !== C.LABELS_FAILED ? error : null;
+    this.countLabels(refusal === null ? 'failed' : 'refused');
+    if (refusal === null) Logger.error(line('parcel.labels.failed', { errorClass: classOf(error) }), LOG_CONTEXT);
+    return refusal;
   }
 
   private record(write: (on: Instruments) => void): void {

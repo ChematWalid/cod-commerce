@@ -1,4 +1,4 @@
-import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
+import { requirePermission } from '@cod/plugin-rbac/guard';
 import {
   openReturnBodySchema,
   RETURN_ERROR_CODES as C,
@@ -18,7 +18,6 @@ import { idOf } from './return-id';
  * `orders.view` on its own store, and one out of reach reads as not found.
  */
 @Controller()
-@RequireJson()
 @UseFilters(ReturnsRestErrorFilter)
 export class OrderReturnsController {
   constructor(private readonly returns: OpenReturnService<RequestContext>) {}
@@ -30,7 +29,6 @@ export class OrderReturnsController {
     return this.returns.returnable(ctx, idOf(id));
   }
 
-  /** `{items: [{itemId, quantity}]}`: opens a return of these units; the order stays as it is and nothing is refunded. */
   @Post(R.open)
   @requirePermission(P.create)
   open(@Ctx() ctx: RequestContext, @Param('id') id: string, @Body() body: unknown): Promise<{ id: string }> {

@@ -30,6 +30,11 @@ export const CATALOG_MEDIA_ACTOR_CAPACITY = 120;
 export const COLLECTIONS_PREVIEW_ACTOR_CAPACITY = 30;
 /** Reads of the collection condition builder's options one administrator may make per minute (D2338). */
 export const COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY = 30;
+/** Collections one administrator may have worked out per minute while typing: each reads every order the carrier holds. */
+export const FINANCE_PREVIEW_ACTOR_CAPACITY = 60;
+export const FINANCE_COLLECTION_ACTOR_CAPACITY = 60;
+export const FINANCE_PRODUCT_SEARCH_ACTOR_CAPACITY = 120;
+export const FINANCE_PROFIT_ACTOR_CAPACITY = 60;
 /** Spam rule backtests one client address may run per minute: each replays a draft over 500 orders (D4614). */
 export const SPAM_BACKTEST_IP_CAPACITY = 30;
 /**
@@ -39,6 +44,10 @@ export const SPAM_BACKTEST_IP_CAPACITY = 30;
 export const ORDER_REPRICE_IP_CAPACITY = 120;
 /** Customers exports one client address may ask for per minute: each reads up to 10,000 rows into a file (D4721). */
 export const CUSTOMERS_EXPORT_IP_CAPACITY = 10;
+/** Stock exports one client address may ask for per minute: each reads up to 10,000 rows into a file. */
+export const INVENTORY_EXPORT_IP_CAPACITY = 10;
+/** Steps of a stock sheet one client address may send per minute: a sheet of 1,000 rows takes 12. */
+export const INVENTORY_IMPORT_IP_CAPACITY = 60;
 /** Customer blocks and unblocks one client address may send per minute: each may cancel orders one by one (D4721). */
 export const CUSTOMERS_BLOCK_IP_CAPACITY = 30;
 

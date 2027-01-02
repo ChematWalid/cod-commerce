@@ -7,7 +7,7 @@ export interface BoundOrderOpsAction extends OrderOpsAction {
 }
 
 // Vendure copies the RequestContext inside `withTransaction`, so the action cannot ride on the context object itself.
-const actions = new AsyncLocalStorage<BoundOrderOpsAction>();
+const moves = new AsyncLocalStorage<{ readonly action: BoundOrderOpsAction; refusal?: string }>();
 
 /**
  * Runs `work` (a use case's `OrderService.transitionToState` call) with `action` visible to the order-ops process
@@ -18,11 +18,18 @@ const actions = new AsyncLocalStorage<BoundOrderOpsAction>();
  * @example withOrderOpsAction({ orderId, actorKind: 'staff', actorId: 7, cancel }, () => orders.transitionToState(ctx, orderId, 'Cancelled'))
  */
 export function withOrderOpsAction<T>(action: BoundOrderOpsAction, work: () => Promise<T>): Promise<T> {
-  return actions.run(action, work);
+  return moves.run({ action }, work);
 }
 
 /** The action of the running move of `orderId`: the one a use case set for that order, else {@link SYSTEM_ACTION}. */
 export function currentOrderOpsAction(orderId: string): OrderOpsAction {
-  const action = actions.getStore();
+  const action = moves.getStore()?.action;
   return action?.orderId === orderId ? action : SYSTEM_ACTION;
 }
+
+export function noteMoveRefusal(orderId: string, code: string): void {
+  const move = moves.getStore();
+  if (move?.action.orderId === orderId) move.refusal = code;
+}
+
+export const currentMoveRefusal = (): string | undefined => moves.getStore()?.refusal;

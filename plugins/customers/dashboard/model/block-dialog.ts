@@ -1,5 +1,5 @@
 import type { BlockCancelPolicy, CustomerBlockView, CustomerDetailView, SpamBlockReason } from '@cod/shared';
-import { SPAM_BLOCK_REASONS } from '@cod/shared';
+import { isolateName, SPAM_BLOCK_REASONS } from '@cod/shared';
 
 /** What the block dialog is asked: the customer's counts as the API gave them, and the merchant's choices. */
 export interface BlockDialogModel extends BlockCancelPolicy {
@@ -52,7 +52,7 @@ export const BLOCK_REASONS: readonly SpamBlockReason[] = SPAM_BLOCK_REASONS;
 /** The result line's parts: only the counts that are not zero are said. */
 export interface BlockResultLine {
   readonly id: string;
-  readonly values: { readonly count: number };
+  readonly values: { readonly count: number; readonly numbers?: string };
 }
 
 /**
@@ -65,7 +65,13 @@ export function blockResultOf(result: CustomerBlockView): readonly BlockResultLi
   ];
   if (result.cancelled > 0) lines.push({ id: 'customers.result-cancelled', values: { count: result.cancelled } });
   if (result.skipped > 0) lines.push({ id: 'customers.result-skipped', values: { count: result.skipped } });
-  if (result.failed > 0) lines.push({ id: 'customers.result-failed', values: { count: result.failed } });
+  const failed = result.failed - result.inDoubt;
+  if (failed > 0) lines.push({ id: 'customers.result-failed', values: { count: failed } });
+  if (result.inDoubt > 0) lines.push({ id: 'customers.result-in-doubt', values: { count: result.inDoubt } });
+  if (result.madeForParcels.length > 0) {
+    const numbers = result.madeForParcels.map(isolateName).join(', ');
+    lines.push({ id: 'customers.result-made-for-parcels', values: { count: result.madeForParcels.length, numbers } });
+  }
   if (result.remaining > 0) lines.push({ id: 'customers.result-remaining', values: { count: result.remaining } });
   return lines;
 }

@@ -3,6 +3,7 @@ import {
   type CodOrderState,
   type DeliveryPill,
   type OrderDetail,
+  type OrderDetailAcceptance,
   OrderDetailBuyer,
   OrderDetailDiscount,
   OrderDetailItem,
@@ -12,8 +13,8 @@ import {
   ShippingPriceSource,
 } from '@cod/shared';
 import { z } from 'zod';
-import type { EditItem } from '../edit/cart';
-import type { EditBuyer } from '../edit/edit-diff';
+import type { EditItem, StoredEditItem } from '../edit/cart';
+import type { EditBuyer } from '../edit/buyer';
 import { engineDiscountsOf } from '../edit/manual-adjustment';
 import type { ManualDiscountRow, VariantName } from '../ports/order-detail.port';
 
@@ -30,13 +31,28 @@ const PILLS: Readonly<Record<CodOrderState, { delivery: DeliveryPill; payment: P
   Cancelled: { delivery: 'canceled', payment: 'not_due' },
 };
 
+const ACCEPTANCE_PILLS: Readonly<Record<OrderDetailAcceptance['kind'], Partial<OrderDetail['pills']>>> = {
+  'partly-accepted': { delivery: 'partially_delivered', payment: 'collected' },
+  'kept-everything': {},
+  'paid-on-return': { payment: 'collected' },
+  'back-unpaid': {},
+};
+
 /**
- * The pills of an order. With a live parcel the delivery badge says what the parcel's tracking status says, so it never
+ * The pills of an order; what staff recorded of its buyer wins. With a live parcel the delivery badge says what the parcel's tracking status says, so it never
  * contradicts the shipment card (issue 625).
  */
-export function pillsOf(status: CodOrderState, trackingStatus: string | null = null): OrderDetail['pills'] {
+export function pillsOf(
+  status: CodOrderState,
+  trackingStatus: string | null = null,
+  acceptance: OrderDetailAcceptance | null = null,
+): OrderDetail['pills'] {
   const parcel = z.enum(TRACKING_STATUSES).safeParse(trackingStatus);
-  return parcel.success ? { ...PILLS[status], delivery: parcel.data } : PILLS[status];
+  return {
+    ...PILLS[status],
+    ...(parcel.success ? { delivery: parcel.data } : {}),
+    ...(acceptance === null ? {} : ACCEPTANCE_PILLS[acceptance.kind]),
+  };
 }
 
 /** What the totals need of an order. */
@@ -49,9 +65,10 @@ interface PricedOrder {
 
 /**
  * The money of an order. The shipping price is never stored: it is `total + discountTotal − Σ line totals`, which
- * holds for every row (the identity `total = subtotal − discountTotal + shipping`).
+ * holds for every row (the identity `total = subtotal − discountTotal + shipping`). `collected` is the cash an ended
+ * parcel brought in, told where it is not the total.
  */
-export function totalsOf(order: PricedOrder): OrderDetailTotals {
+export function totalsOf(order: PricedOrder, collected: number | null = null): OrderDetailTotals {
   const subtotal = order.items.reduce((sum, { totalPrice }) => sum + totalPrice, 0);
   return {
     subtotal,
@@ -60,21 +77,48 @@ export function totalsOf(order: PricedOrder): OrderDetailTotals {
     discountTotal: order.discountTotal,
     total: order.total,
     itemCount: order.items.reduce((sum, { quantity }) => sum + quantity, 0),
+    ...(collected === null || collected === order.total ? {} : { collected }),
   };
 }
 
-/** The lines of an order, each named from its variant when the catalogue still has it. */
-export function itemViewsOf(items: readonly EditItem[], names: ReadonlyMap<string, VariantName>): OrderDetailItem[] {
+export const namedVariantIdsOf = (items: readonly StoredEditItem[]): string[] => [
+  ...new Set(items.flatMap(({ variantId, packed }) => [variantId, ...packed.map((units) => units.variantId)])),
+];
+
+export const productIdsWithoutContentsOf = (items: readonly StoredEditItem[]): string[] => [
+  ...new Set(items.flatMap(({ productId, contents }) => (contents === null && productId !== null ? [productId] : []))),
+];
+
+export interface CatalogueFacts {
+  readonly names: ReadonlyMap<string, VariantName>;
+  readonly packProductIds: ReadonlySet<string>;
+}
+
+/** The lines of an order and what is packed in them, each under the name it was ordered with. */
+export function itemViewsOf(
+  items: readonly StoredEditItem[],
+  { names, packProductIds }: CatalogueFacts,
+): OrderDetailItem[] {
+  const nameOf = ({ variantId, variantName }: Pick<StoredEditItem, 'variantId' | 'variantName'>) => ({
+    name: variantName ?? names.get(variantId)?.name ?? null,
+    sku: names.get(variantId)?.sku ?? null,
+  });
   return items.map((item) => ({
     variantId: item.variantId,
     productId: item.productId,
-    name: names.get(item.variantId)?.name ?? null,
-    sku: names.get(item.variantId)?.sku ?? null,
+    ...nameOf(item),
     quantity: item.quantity,
     unitPrice: item.unitPrice,
     lineTotal: item.totalPrice,
+    ...(item.refusedQuantity === undefined ? {} : { refusedQuantity: item.refusedQuantity }),
     originalUnitPrice: item.originalUnitPrice,
     kind: item.kind ?? 'cart',
+    contents: item.contents === null ? null : [...item.contents],
+    components: item.packed.map(({ variantName, ...packed }) => ({
+      ...packed,
+      ...nameOf({ variantId: packed.variantId, variantName }),
+    })),
+    isPack: item.contents !== null || (item.productId !== null && packProductIds.has(item.productId)),
   }));
 }
 

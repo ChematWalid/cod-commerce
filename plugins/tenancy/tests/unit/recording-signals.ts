@@ -1,4 +1,4 @@
-import type { TenancySignalsPort } from '../../domain/ports/tenancy-signals.port';
+import type { RefusedArchive, TenancySignalsPort } from '../../domain/ports/tenancy-signals.port';
 
 /** Keeps every signal as one line, in order. */
 export class RecordingTenancySignals implements TenancySignalsPort {
@@ -19,5 +19,9 @@ export class RecordingTenancySignals implements TenancySignalsPort {
 
   invalidationFailed(): void {
     this.seen.push('invalidationFailed');
+  }
+
+  archiveRefused({ code }: RefusedArchive): void {
+    this.seen.push(`archiveRefused:${code}`);
   }
 }

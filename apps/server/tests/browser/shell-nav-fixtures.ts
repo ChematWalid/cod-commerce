@@ -16,11 +16,6 @@ export const MERCHANT_SECTIONS = [
   'Settings',
 ];
 
-/**
- * Every leaf except `/team`, `/team/roles`, `/settings`, the product and offer lists, the collections, `/delivery`
- * (P3.S1's pricing page), the two spam pages (P4.S5), Status customization (P4.S1), the orders list (P4.S2) the customers list (P4.S7), Order distribution (P4.S4), the tracking list
- * (P5.S2) and the returns page (P5.S3), which have real pages, in tree order.
- */
 export const SKELETON_LEAVES = [
   '/home',
   '/stores/active/themes',
@@ -28,22 +23,11 @@ export const SKELETON_LEAVES = [
   '/analytics',
   '/analytics/team',
   '/analytics/marketing',
-  '/inventory',
-  '/inventory/packaging',
-  '/inventory/movements',
-  '/finance',
-  '/finance/costs',
-  '/finance/products',
-  '/finance/wilayas',
-  '/finance/ads',
-  '/finance/wallets',
-  '/finance/study',
   '/apps',
   '/sourcing',
   '/stores/active/settings/pixels',
   '/stores/active/settings/domains',
   '/stores/active/settings/billing',
-  '/stores/active/settings/locations',
 ];
 
 /** Records, from before the page's own scripts run, whether `testId` is ever in the DOM. */

@@ -4,10 +4,11 @@ import {
   cellsOf,
   headerIdsOf,
   nationalPhoneOf,
+  orderExportJobRequestSchema,
   type OrderExportSource,
   orderExportRowOf,
   templateColumnsOf,
-  withoutIdleCollect,
+  withoutIdleColumns,
 } from '../../domain/order-export';
 
 const SOURCE: OrderExportSource = {
@@ -25,6 +26,7 @@ const SOURCE: OrderExportSource = {
   discountTotal: 500,
   total: 7_600,
   collect: 7_600,
+  refusedUnits: 0,
   offers: ['SUMMER', '5001'],
 };
 
@@ -35,7 +37,7 @@ const LIMITS = { maxRows: 10, deadlineAt: FAR_AWAY, now: () => Date.now() };
 const tableOf = (template: 'delivery-sheet' | 'accounting', sources: readonly OrderExportSource[]) => {
   const columns = templateColumnsOf(template);
   const rows = sources.map((source) => cellsOf(orderExportRowOf(source), columns));
-  return withoutIdleCollect(template, { header: headerIdsOf(columns), rows });
+  return withoutIdleColumns(columns, { header: headerIdsOf(columns), rows });
 };
 
 describe('the cash column of an order export', () => {
@@ -55,21 +57,57 @@ describe('the cash column of an order export', () => {
   it('is left out of a file whose orders all collect their total', () => {
     const { header, rows } = tableOf('accounting', [SOURCE, SOURCE]);
 
-    expect(header).toEqual(headerIdsOf(templateColumnsOf('accounting')).filter((id) => !id.endsWith('.collect')));
+    expect(header).toEqual(headerIdsOf(templateColumnsOf('accounting')).filter((id) => !/collect|refused/u.test(id)));
     expect(rows[0]).toEqual([
       ...['#00000042', '2026-12-01 10:30', 'confirmed', 3, 7_500, 500, 600, 7_600],
       'SUMMER, 5001',
     ]);
   });
+});
 
-  it('keeps the header of a job queued before the column existed', () => {
-    const header = headerIdsOf(templateColumnsOf('delivery-sheet')).slice(0, -1);
-    const rows = [cellsOf(orderExportRowOf(SOURCE), templateColumnsOf('delivery-sheet'))];
+describe('the refused units of an order export', () => {
+  const PARTLY = { ...SOURCE, orderNumber: '#00000043', collect: 5_000, refusedUnits: 1 };
 
-    const table = withoutIdleCollect('delivery-sheet', { header, rows });
+  it('stand beside the cash collected, and the counts and totals stay as ordered', () => {
+    const { header, rows } = tableOf('accounting', [SOURCE, PARTLY]);
+
+    expect(header).toEqual(headerIdsOf(templateColumnsOf('accounting')));
+    expect(rows.map((row) => row.slice(3, 10))).toEqual([
+      [3, 7_500, 500, 600, 7_600, 7_600, 0],
+      [3, 7_500, 500, 600, 7_600, 5_000, 1],
+    ]);
+  });
+
+  it('are left out of a file without any, whatever its orders collected', () => {
+    const { header } = tableOf('accounting', [{ ...SOURCE, collect: 0 }]);
+
+    expect(header).toContain('order-ops.export.collect');
+    expect(header).not.toContain('order-ops.export.refused-units');
+  });
+});
+
+describe('a job queued before a column existed', () => {
+  const LATER = ['refusedUnits', 'collect'] as const;
+  const source = { ...SOURCE, collect: 5_000, refusedUnits: 1 };
+
+  it.each([1, 2])('writes every cell under its own header, %i column(s) short', (missing) => {
+    const gone: readonly string[] = LATER.slice(0, missing);
+    const header = headerIdsOf(templateColumnsOf('accounting').filter((column) => !gone.includes(column)));
+
+    const { columns } = orderExportJobRequestSchema.parse({ template: 'accounting', query: {}, header, script: 'fr' });
+    const table = withoutIdleColumns(columns, { header, rows: [cellsOf(orderExportRowOf(source), columns)] });
 
     expect(table.header).toEqual(header);
+    expect(headerIdsOf(columns)).toEqual(header);
     expect(table.rows[0]).toHaveLength(header.length);
+    expect(table.rows[0]?.at(-1)).toBe('SUMMER, 5001');
+  });
+
+  it('keeps the columns a later job stored', () => {
+    const columns = ['orderNumber', 'total'];
+    const stored = { template: 'accounting', query: {}, header: ['A', 'B'], script: 'fr', columns };
+
+    expect(orderExportJobRequestSchema.parse(stored).columns).toEqual(columns);
   });
 });
 
@@ -121,6 +159,7 @@ describe('an order export row', () => {
       600,
       7_600,
       7_600,
+      0,
       'SUMMER, 5001',
     ]);
     expect(cells.filter((cell) => typeof cell === 'number').every(Number.isInteger)).toBe(true);

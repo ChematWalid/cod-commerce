@@ -4,6 +4,7 @@ import type { OrderDetailDto } from '../dto';
 import type { OrderDialog } from '../model/menu';
 import { useOrderWrite } from '../hooks/use-order-write';
 import { markOrderSpam, trustOrderDevice } from '../writes';
+import { AcceptanceDialog } from './dialogs/acceptance-dialog';
 import { CancelDialog } from './dialogs/cancel-dialog';
 import { ConfirmActionDialog, type ConfirmActionTexts } from './dialogs/confirm-action-dialog';
 import { ContactDialog } from './dialogs/contact-dialog';
@@ -28,7 +29,13 @@ const TRUST_TEXTS: ConfirmActionTexts = {
 interface DialogProps {
   readonly scope: StoreScope | null;
   readonly order: OrderDetailDto;
+  readonly onChanged: () => void;
   readonly onClose: () => void;
+}
+
+interface OrderDialogsProps extends DialogProps {
+  readonly dialog: OrderDialog;
+  readonly onRecordKept: () => void;
 }
 
 function FlagDialog({ kind, scope, order, onClose }: DialogProps & { readonly kind: 'spam' | 'trust' }): ReactNode {
@@ -50,12 +57,14 @@ function FlagDialog({ kind, scope, order, onClose }: DialogProps & { readonly ki
   );
 }
 
-/** The one dialog that is open, if any. Each owns its form and closes itself when its write is done. */
-export function OrderDialogs({ dialog, ...props }: DialogProps & { readonly dialog: OrderDialog | null }): ReactNode {
-  const { scope, order, onClose } = props;
+/** The one dialog that is open. Each owns its form and closes itself when its write is done. */
+export function OrderDialogs({ dialog, onRecordKept, ...props }: OrderDialogsProps): ReactNode {
+  const { scope, order, onChanged, onClose } = props;
   switch (dialog) {
     case 'cancel':
-      return <CancelDialog scope={scope} orderId={order.id} onClose={onClose} />;
+      return (
+        <CancelDialog {...{ scope, onChanged, onClose }} orderId={order.id} awaitsAnswer={order.awaitsParcelAnswer} />
+      );
     case 'schedule':
       return <ScheduleDialog scope={scope} orderId={order.id} scheduledAt={order.scheduledAt} onClose={onClose} />;
     case 'status':
@@ -73,11 +82,11 @@ export function OrderDialogs({ dialog, ...props }: DialogProps & { readonly dial
         />
       );
     case 'goods-back':
-      return <GoodsBackDialog scope={scope} orderId={order.id} onClose={onClose} />;
+      return <GoodsBackDialog {...props} onRecordKept={onRecordKept} />;
+    case 'acceptance':
+      return <AcceptanceDialog {...props} />;
     case 'spam':
     case 'trust':
       return <FlagDialog kind={dialog} {...props} />;
-    case null:
-      return null;
   }
 }

@@ -1,9 +1,10 @@
 import type { DispatchPreflightResult, DispatchRequest, DispatchStartResult, Snowflake } from '@cod/shared';
-import { isLiveParcel } from '../domain/parcel';
+import { isLiveParcel, type ParcelRecord } from '../domain/parcel';
 import type { DispatchQueuePort, DispatchSignals, OrderParcels } from '../domain/ports/dispatch-job.port';
+import type { DispatchOrigins, LocationSight, ParcelOrigin } from '../domain/ports/dispatch-origins.port';
 import type { DispatchActivity, DispatchBatches } from '../domain/ports/dispatch-request.port';
 import type { DispatchCaller, DispatchReach } from '../domain/ports/order-carrier.port';
-import type { DispatchPlan, DispatchPlanner } from './dispatch-plan';
+import type { DispatchPlan, DispatchPlanner, PlanOptions } from './dispatch-plan';
 
 /** What {@link DispatchService} works with; every port but the queue joins the reach's transaction. */
 export interface DispatchPorts<Ctx> {
@@ -16,6 +17,9 @@ export interface DispatchPorts<Ctx> {
   readonly signals: Pick<DispatchSignals, 'preflightRefused' | 'notQueued' | 'batch'>;
   /** The administrator behind the request, or null. */
   readonly requesterOf: (ctx: Ctx) => Promise<string | null>;
+  readonly origins: Pick<DispatchOrigins, 'remember'>;
+  readonly sightOf: (ctx: Ctx) => Promise<LocationSight>;
+  readonly answerableStoresOf: (ctx: Ctx) => Promise<ReadonlySet<string>>;
 }
 
 /** A batch that is saved, and its parcels whose job is still to be queued. */
@@ -26,6 +30,17 @@ interface Started {
   readonly opened: readonly string[];
 }
 
+interface Requester extends Omit<PlanOptions, 'lock'> {
+  readonly requestedById: string | null;
+}
+
+const originIn =
+  ({ origins }: DispatchPlan) =>
+  ({ id: parcelId, codOrderId, storeId }: ParcelRecord): readonly ParcelOrigin[] => {
+    const originId = origins.get(codOrderId);
+    return originId === undefined ? [] : [{ parcelId, codOrderId, storeId, originId }];
+  };
+
 /**
  * Starts dispatches (D5109, D5110): it only writes parcels and queues their jobs, so a hundred orders are answered at
  * once. No carrier is asked here, and no credential is read.
@@ -34,9 +49,10 @@ export class DispatchService<Ctx> {
   constructor(private readonly ports: DispatchPorts<Ctx>) {}
 
   /** What {@link start} would refuse now; it writes nothing. */
-  preflight(ctx: Ctx, request: DispatchRequest): Promise<DispatchPreflightResult> {
+  async preflight(ctx: Ctx, request: DispatchRequest): Promise<DispatchPreflightResult> {
+    const member = await this.memberOf(ctx);
     return this.ports.reach.run(ctx, async (caller) => {
-      const { failures } = await this.ports.planner.plan(caller, request, { lock: false });
+      const { failures } = await this.ports.planner.plan(caller, request, { lock: false, ...member });
       return { preflightFailures: [...failures] };
     });
   }
@@ -53,8 +69,8 @@ export class DispatchService<Ctx> {
   }
 
   private async startBatch(ctx: Ctx, request: DispatchRequest): Promise<DispatchStartResult> {
-    const requestedById = await this.ports.requesterOf(ctx);
-    const started = await this.ports.reach.run(ctx, (caller) => this.open(caller, request, requestedById));
+    const requester = { requestedById: await this.ports.requesterOf(ctx), ...(await this.memberOf(ctx)) };
+    const started = await this.ports.reach.run(ctx, (caller) => this.open(caller, request, requester));
     const { caller, batchId, plan } = started;
     for (const { reason } of plan.failures) {
       this.ports.signals.preflightRefused({ businessId: caller.scope.businessId, reason });
@@ -63,10 +79,19 @@ export class DispatchService<Ctx> {
     return { dispatchBatchId: batchId as Snowflake, preflightFailures: [...plan.failures] };
   }
 
-  private async open(caller: DispatchCaller, request: DispatchRequest, requestedById: string | null): Promise<Started> {
+  private async memberOf(ctx: Ctx): Promise<Omit<PlanOptions, 'lock'>> {
+    const sight = await this.ports.sightOf(ctx);
+    return { sight, answerableStoreIds: await this.ports.answerableStoresOf(ctx) };
+  }
+
+  private async open(
+    caller: DispatchCaller,
+    request: DispatchRequest,
+    { requestedById, ...member }: Requester,
+  ): Promise<Started> {
     const { scope } = caller;
-    const { batches, parcels, planner, activity } = this.ports;
-    const plan = await planner.plan(caller, request, { lock: true });
+    const { batches, parcels, planner, activity, origins } = this.ports;
+    const plan = await planner.plan(caller, request, { lock: true, ...member });
     const batchId = batches.newId();
     const rows = plan.parcels.map((parcel) => {
       const id = batches.newId();
@@ -77,11 +102,12 @@ export class DispatchService<Ctx> {
     const orderIds = rows.map(({ codOrderId }) => codOrderId);
     const live = (await parcels.ofOrders(scope, orderIds)).filter(isLiveParcel);
     const opened = live.filter((parcel) => parcel.batchId === batchId);
+    await origins.remember(scope, opened.flatMap(originIn(plan)));
     await batches.insert(scope, {
       id: batchId,
       carrierAccountId: request.agentId ?? null,
       requestedById,
-      preflightFailures: plan.failures,
+      preflightFailures: plan.failures.map(({ codOrderId, reason, detail }) => ({ codOrderId, reason, detail })),
       // The ones the plan saw stay listed though they ended since: the batch then says how.
       parcelIds: [...plan.live, ...live.map(({ id }) => id)],
     });

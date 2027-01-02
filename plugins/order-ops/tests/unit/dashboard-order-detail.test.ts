@@ -54,6 +54,8 @@ const ORDER: OrderDetailDto = {
   allowedActions: ['confirm', 'edit', 'cancel'],
   editable: true,
   editReach: 'all',
+  awaitsParcelAnswer: false,
+  paymentEditable: true,
   capabilities: { ban: false },
 };
 
@@ -245,8 +247,13 @@ describe('order page pills and timeline', () => {
           actorKind: 'staff',
           actorId: '7',
           changedFields: ['items', 'unknownField'],
-          diff: { totalBefore: 5000, totalAfter: 6000 },
+          diff: { totalBefore: 5000, totalAfter: 6000, contentsChanged: ['90'] },
           mergedWith: null,
+          note: 'Lost by the driver',
+          atLastCount: [
+            { name: 'Shirt', wasBack: true },
+            { name: 'Cap', wasBack: false },
+          ],
         },
         {
           at: '2026-12-05T12:00:00Z',
@@ -268,7 +275,12 @@ describe('order page pills and timeline', () => {
       'order-ops.event-status',
     ]);
     expect(rows.map((row) => row.otherOrderId)).toEqual(['12', null, null]);
-    expect(rows[1]?.fieldIds).toEqual(['order-ops.changed-items']);
+    expect(rows[1]?.fieldIds).toEqual(['order-ops.changed-items', 'order-ops.changed-contents']);
     expect(rows[1]?.total).toEqual({ before: 5000, after: 6000 });
+    expect(rows[1]?.atLastCount.map(({ id }) => id)).toEqual([
+      'order-ops.goods-back-before-count',
+      'order-ops.goods-back-after-count',
+    ]);
+    expect(rows.map((row) => row.note)).toEqual([null, 'Lost by the driver', null]);
   });
 });

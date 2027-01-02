@@ -21,6 +21,16 @@ import { useProductSearch } from '../queries';
 
 type Picked = ReadonlyMap<string, LineDraft>;
 
+export interface PickedGoods {
+  readonly lines: readonly LineDraft[];
+  readonly packs: readonly LineDraft[];
+}
+
+function goodsOf(picked: Picked): PickedGoods {
+  const lines = [...picked.values()];
+  return { lines: lines.filter(({ isPack }) => !isPack), packs: lines.filter(({ isPack }) => isPack) };
+}
+
 interface VariantRowProps {
   readonly product: PickerProductDto;
   readonly variant: PickerVariantDto;
@@ -91,7 +101,6 @@ function Results({ products, picked, onToggle }: ResultsProps): ReactNode {
   );
 }
 
-/** What the dialog's body says: the prompt, a skeleton, an error with retry, no match, or the results. */
 function Body({
   scope,
   term,
@@ -173,7 +182,6 @@ function SearchBox({
   );
 }
 
-/** The ticked variants, as one-unit lines by variant id. */
 function usePicked() {
   const [picked, setPicked] = useState<Picked>(new Map());
   const toggle: ResultsProps['onToggle'] = (product, variant, on) => {
@@ -187,11 +195,10 @@ function usePicked() {
 
 interface ProductPickerDialogProps {
   readonly scope: StoreScope | null;
-  readonly onAdd: (lines: readonly LineDraft[]) => void;
+  readonly onAdd: (goods: PickedGoods) => void;
   readonly onClose: () => void;
 }
 
-/** Searches the store's products by name or SKU, lets the agent tick variants, and adds them as one-unit lines. */
 export function ProductPickerDialog({ scope, onAdd, onClose }: ProductPickerDialogProps): ReactNode {
   const { i18n } = useLingui();
   const [term, setTerm] = useState('');
@@ -216,7 +223,7 @@ export function ProductPickerDialog({ scope, onAdd, onClose }: ProductPickerDial
           count={picked.size}
           onClose={onClose}
           onAdd={() => {
-            onAdd([...picked.values()]);
+            onAdd(goodsOf(picked));
             onClose();
           }}
         />

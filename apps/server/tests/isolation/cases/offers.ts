@@ -1,5 +1,5 @@
 import type { INestApplicationContext } from '@nestjs/common';
-import { OfferAdminService, PricingService } from '@cod/plugin-offers';
+import { OfferAdminService, PricingService, STAFF_QUOTE_OPTIONS } from '@cod/plugin-offers';
 import type { Quote, QuoteRequestInput } from '@cod/shared';
 import { TransactionalConnection } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
@@ -63,7 +63,12 @@ export async function offerRowsOf(
 async function quoteIn(app: INestApplicationContext, business: BusinessWorld, codes: string[] = []): Promise<Quote> {
   const store = business.stores[0];
   const pricing = app.get(PricingService);
-  return pricing.quoteForScope(await storeContextOf(app, store), scopeOf(business, store), requestFor(business, codes));
+  return pricing.quoteForScope(
+    await storeContextOf(app, store),
+    scopeOf(business, store),
+    requestFor(business, codes),
+    STAFF_QUOTE_OPTIONS,
+  );
 }
 
 /**

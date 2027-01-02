@@ -26,6 +26,7 @@ export const MERCHANT_NOT_FOUND_TEST_ID = 'merchant-not-found';
 export const SHELL_FORBIDDEN_TEST_ID = 'shell-forbidden';
 
 export const SWITCHABLE_STORES_QUERY_KEY = ['merchant-shell', 'switchable-stores'] as const;
+export const STORES_EVER_OPENED_QUERY_KEY = ['merchant-shell', 'stores-ever-opened'] as const;
 
 /** The stock channel provider's query key for the active channel, matched as a prefix. */
 export const ACTIVE_CHANNEL_QUERY_KEY = ['activeChannel'] as const;
@@ -186,3 +187,6 @@ export const LOGO_IMAGE_ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
 
 /** The Create Store dialog's "check again" button, offered after a timeout instead of a second submit (SHELL-8). */
 export const CREATE_STORE_RECHECK_TEST_ID = 'merchant-create-store-recheck';
+
+export const PRODUCT_SEARCH_DELAY_MS = 300;
+export const PRODUCT_MATCHES_LIMIT = 8;

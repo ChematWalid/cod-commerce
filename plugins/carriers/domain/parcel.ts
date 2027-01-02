@@ -1,5 +1,5 @@
-import type { DispatchReason, ParcelState, TrackingStatus } from '@cod/shared';
-import { LIVE_PARCEL_STATES } from './constants';
+import type { DispatchReason, ParcelState, SentOrder, TrackingStatus } from '@cod/shared';
+import { LIVE_PARCEL_STATES, type NeverSentBy } from './constants';
 
 /** A parcel as stored (D5108): one attempt to hand an order to a carrier. */
 export interface ParcelRecord {
@@ -20,6 +20,11 @@ export interface ParcelRecord {
   readonly lookupAt: Date | null;
   /** The number a lookup found for a failed parcel the carrier may have; not the parcel's own until taken over. */
   readonly foundNumber: string | null;
+  readonly neverSentAt: Date | null;
+  readonly neverSentBy: NeverSentBy | null;
+  readonly sentOrder: SentOrder | null;
+  readonly ownOrderId: string | null;
+  readonly handledAt: Date | null;
   readonly trackingStatus: TrackingStatus | null;
   readonly fulfilmentId: string | null;
   readonly openingAllowed: boolean;
@@ -45,7 +50,9 @@ export interface ParcelRecord {
   readonly unknownChecks: number;
   /** When the carrier said it no longer carries the parcel; it is not asked for again. */
   readonly carrierDeletedAt: Date | null;
-  /** When the carrier last said the parcel ended otherwise than a member said; null once it agrees (D5126). */
+  readonly lastReportedAt: Date | null;
+  readonly checksStoppedAt: Date | null;
+  readonly reopenedAt: Date | null;
   readonly disputedAt: Date | null;
 }
 
@@ -61,12 +68,15 @@ export const isDeliveredParcel = ({ state, trackingStatus }: Pick<ParcelRecord, 
 export const shownParcelOf = <P extends Pick<ParcelRecord, 'state'>>(newestFirst: readonly P[]): P | undefined =>
   newestFirst.find(isLiveParcel) ?? newestFirst[0];
 
-/** What a dispatch sets when it opens a parcel; the call's mark, hash and login come with a reused reference (B1). */
+/** What a dispatch sets when it opens a parcel; the call's mark, hash, login and goods come with a reused reference (B1). */
 export type NewParcel = Pick<
   ParcelRecord,
   'id' | 'storeId' | 'codOrderId' | 'orderId' | 'carrierAccountId' | 'batchId' | 'reference'
 > &
-  Partial<Pick<ParcelRecord, 'callStartedAt' | 'inputHash' | 'loginStamp'>>;
+  Partial<Pick<ParcelRecord, 'callStartedAt' | 'inputHash' | 'loginStamp' | 'fulfilmentId'>>;
+
+export type SentParcel = Required<Omit<NewParcel, 'callStartedAt'>> &
+  Pick<ParcelRecord, 'trackingNumber' | 'carrierParcelId' | 'trackingStatus' | 'openingAllowed' | 'reasonDetail'>;
 
 type Fixed = 'id' | 'storeId' | 'codOrderId' | 'orderId' | 'carrierAccountId' | 'batchId' | 'reference' | 'createdAt';
 /** What may change on a parcel; which order, account and reference it is never do. */

@@ -29,6 +29,10 @@ export interface CustomerOrderView {
   readonly itemCount: number;
   /** Whole DZD. */
   readonly total: number;
+  /** The cash really collected; absent while the parcel is out and when it is the total. */
+  readonly collected?: number;
+  /** The buyer kept only a part of the parcel; absent on any other order. */
+  readonly isPartlyAccepted?: true;
 }
 
 /** A page of a customer's orders and how many match. */
@@ -46,6 +50,14 @@ export interface CustomerAddressView {
   readonly count: number;
 }
 
+/** The cash of orders made for parcels found at a carrier: part of `kpis.spent`, business-wide like it. */
+export interface CustomerFoundParcels {
+  readonly amount: number;
+  readonly count: number;
+  /** Those within the viewer's order reach only. */
+  readonly orders: readonly { readonly id: string; readonly orderNumber: string | null }[];
+}
+
 /**
  * `GET /customers/:id` (D4703): the header, KPIs (business-wide counters), the note, the standing, and the order
  * tables and addresses within the viewer's order reach. `phone` is masked unless `phoneVisible`; a masked viewer gets
@@ -61,6 +73,8 @@ export interface CustomerDetailView {
   readonly firstOrderAt: string | null;
   readonly lastOrderAt: string | null;
   readonly kpis: CustomerKpis;
+  /** Null when no found parcel brought in cash. */
+  readonly foundParcels: CustomerFoundParcels | null;
   readonly internalNote: string;
   /** The ban standing; absent for a caller who may not learn it (D4718). */
   readonly isBanned?: boolean;

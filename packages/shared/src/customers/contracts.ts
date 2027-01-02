@@ -152,7 +152,7 @@ export interface CustomerListItemView {
   readonly ordersCount: number;
   readonly deliveredCount: number;
   readonly returnedCount: number;
-  /** In whole DZD, delivered orders only. */
+  /** In whole DZD, the cash really collected (D6301). */
   readonly spent: number;
   readonly lastOrderAt: string | null;
   /** Absent for a caller who may not learn ban standings (D4718). */
@@ -175,6 +175,10 @@ export interface CustomerBlockView {
   readonly cancelled: number;
   readonly skipped: number;
   readonly failed: number;
+  /** Of the failed ones, those whose parcel may be at the carrier: someone has to answer for it first (D6143). */
+  readonly inDoubt: number;
   /** Unshipped orders in the caller's cancel reach left untried past the inline cap; a new block cancels them (D4720). */
   readonly remaining: number;
+  /** Numbers of the unshipped orders left as they are because they were made for a parcel found at the carrier. */
+  readonly madeForParcels: readonly string[];
 }

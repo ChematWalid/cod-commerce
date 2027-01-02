@@ -1,4 +1,4 @@
-import { CarrierUnavailableError } from '@cod/shared';
+import { CarrierUnavailableError, type DispatchReason } from '@cod/shared';
 import { type Counter, type Histogram, type Meter, metrics, SpanStatusCode, trace } from '@opentelemetry/api';
 import { Logger } from '@vendure/core';
 import {
@@ -13,13 +13,14 @@ import type { CarrierAccountSignals } from '../domain/ports/carrier-activity.por
 import type { CarrierCallOutcome, CarrierCallSignals } from '../domain/ports/carrier-call.port';
 import type { DispatchSignal, DispatchSignals } from '../domain/ports/dispatch-job.port';
 import type { ParcelActionSignals } from '../domain/ports/parcel-action.port';
-import type { TakeoverSignals } from '../domain/ports/takeover.port';
+import type { DoubtEnd, TakeoverSignals } from '../domain/ports/takeover.port';
 
 const LOG_CONTEXT = 'Carriers';
 
 const line = (event: string, fields: object): string => JSON.stringify({ event: `carriers.${event}`, ...fields });
 
 interface Instruments {
+  readonly locationShort: Counter;
   readonly attempts: Counter;
   readonly preflightFailures: Counter;
   readonly accountsChanged: Counter;
@@ -38,10 +39,15 @@ function instrumentsOn(meter: Meter): Instruments {
     preflightFailures: counter(M.preflightFailures, 'Orders refused before any parcel, by reason'),
     accountsChanged: counter(M.accountsChanged, 'Carrier accounts changed, by action and system'),
     parcelActions: counter(M.parcelActions, 'Parcel requests ended, by kind, outcome and reason'),
-    takeovers: counter(M.takeovers, 'Unconfirmed parcels found at a carrier, by carrier system and result'),
+    takeovers: counter(M.takeovers, 'Unconfirmed parcels settled or found, by carrier system and result'),
+    locationShort: counter(M.locationShort, 'Dispatches refused because the location lacked the units'),
     dispatchDuration: seconds(M.dispatchDuration, 'Dispatch asked to parcel settled', DISPATCH_DURATION_BUCKETS_S),
     callDuration: seconds(M.callDuration, 'One carrier call, by system and result', CALL_DURATION_BUCKETS_S),
   };
+}
+
+function countShortLocation({ locationShort }: Instruments, reason: DispatchReason): void {
+  if (reason === 'locationShort') locationShort.add(1);
 }
 
 /** Runs `work` in an active span named `name`, marked failed when it throws. */
@@ -74,6 +80,7 @@ export class OtelCarrierSignals
   preflightRefused(refusal: Parameters<DispatchSignals['preflightRefused']>[0]): void {
     this.record((on) => {
       on.preflightFailures.add(1, { reason: refusal.reason });
+      countShortLocation(on, refusal.reason);
     });
     Logger.verbose(line('dispatch.refused', refusal), LOG_CONTEXT);
   }
@@ -90,6 +97,9 @@ export class OtelCarrierSignals
 
   failed(parcel: Parameters<DispatchSignals['failed']>[0]): void {
     this.settled(parcel, 'failed', parcel.reason);
+    this.record((on) => {
+      countShortLocation(on, parcel.reason);
+    });
     Logger.warn(line('dispatch.failed', parcel), LOG_CONTEXT);
   }
 
@@ -110,9 +120,10 @@ export class OtelCarrierSignals
   }
 
   /** Starts the alerted series at 0: `increase()` misses the first event of a series born with it. */
-  start(): void {
+  start(systems: readonly string[]): void {
     this.record((on) => {
       on.takeovers.add(0, { carrier_system: 'unknown', result: 'faulted' });
+      for (const system of systems) on.takeovers.add(0, { carrier_system: system, result: 'not_adopted' });
     });
   }
 
@@ -125,11 +136,13 @@ export class OtelCarrierSignals
     else Logger.info(taken, LOG_CONTEXT);
   }
 
-  leftOutdated(parcel: Parameters<TakeoverSignals['leftOutdated']>[0]): void {
+  doubtEnded(parcel: DoubtEnd): void {
     this.record((on) => {
-      on.takeovers.add(1, { carrier_system: parcel.system, result: 'left_outdated' });
+      on.takeovers.add(1, { carrier_system: parcel.system, result: parcel.result });
     });
-    Logger.warn(line('takeover.left_outdated', parcel), LOG_CONTEXT);
+    const ended = line('doubt.ended', parcel);
+    if (parcel.result === 'not_adopted') Logger.warn(ended, LOG_CONTEXT);
+    else Logger.info(ended, LOG_CONTEXT);
   }
 
   takeoverFaulted(fault: Parameters<TakeoverSignals['takeoverFaulted']>[0]): void {
@@ -180,6 +193,10 @@ export class OtelCarrierSignals
 
   parcel<T>(work: () => Promise<T>): Promise<T> {
     return traced(CARRIERS_SPANS.parcel, work);
+  }
+
+  ownOrder<T>(work: () => Promise<T>): Promise<T> {
+    return traced(CARRIERS_SPANS.ownOrder, work);
   }
 
   calling<T extends CarrierCallOutcome>(system: string, work: () => Promise<T>): Promise<T> {
