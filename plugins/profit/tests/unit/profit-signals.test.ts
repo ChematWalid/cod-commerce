@@ -50,7 +50,7 @@ describe('the signals of the profit report', () => {
     const { seeded } = booted();
 
     expect(seeded).toEqual(
-      ['report', 'health', 'changes'].flatMap((view) =>
+      ['report', 'health', 'changes', 'products', 'wilayas', 'ads'].flatMap((view) =>
         ['answered', 'refused', 'failed'].map((outcome) => [REPORTS, 0, { view, outcome }]),
       ),
     );

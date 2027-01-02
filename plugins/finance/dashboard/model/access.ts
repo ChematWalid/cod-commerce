@@ -1,4 +1,4 @@
-import { FINANCE_KEYS_OF as K, type PermissionKey } from '@cod/shared';
+import { FINANCE_KEYS_OF as K, jobsHeld, type PermissionKey } from '@cod/shared';
 
 const SEES_BALANCES = [K.viewWallets, K.viewBuyPrices] as const;
 
@@ -26,13 +26,10 @@ const KEYS_OF = {
 
 export type Access = Readonly<Record<keyof typeof KEYS_OF | 'seesMoneyMap', boolean>>;
 
-export function accessOf(held: ReadonlySet<string>): Access {
-  const has = Object.entries(KEYS_OF).map(([job, keys]) => [job, keys.every((key) => held.has(key))] as const);
-  return {
-    ...(Object.fromEntries(has) as Record<keyof typeof KEYS_OF, boolean>),
-    seesMoneyMap: held.has(K.viewCarrierCash) || held.has(K.viewBuyPrices),
-  };
-}
+export const accessOf = (held: ReadonlySet<string>): Access => ({
+  ...jobsHeld(KEYS_OF, held),
+  seesMoneyMap: held.has(K.viewCarrierCash) || held.has(K.viewBuyPrices),
+});
 
 export const FINANCE_TABS = ['wallets', 'carrier-cash', 'to-give-back', 'lost-parcels'] as const;
 export type FinanceTab = (typeof FINANCE_TABS)[number];
@@ -47,5 +44,5 @@ const IS_OPEN: Readonly<Record<FinanceTab, (access: Access) => boolean>> = {
 
 export const tabsFor = (access: Access): readonly FinanceTab[] => FINANCE_TABS.filter((tab) => IS_OPEN[tab](access));
 
-export const tabShown = (tabs: readonly FinanceTab[], asked: FinanceTab | undefined): FinanceTab | undefined =>
+export const tabShown = <Tab extends string>(tabs: readonly Tab[], asked: Tab | undefined): Tab | undefined =>
   tabs.find((tab) => tab === asked) ?? tabs[0];

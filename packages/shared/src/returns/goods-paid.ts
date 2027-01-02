@@ -51,6 +51,14 @@ export function paidSplitSql(alias: string, keptGoodsSql: string): PaidSplit<str
   return { goods, delivery: `(${cash} - ${goods})` };
 }
 
+/** What the credit an exchange used adds to {@link paidSplitSql}: with its cash, the goods part is {@link goodsPaidOf}; for an exchange that reached its buyer and whose credit was paid. */
+export function creditSplitSql(alias: string): PaidSplit<string> {
+  const used = `LEAST(${alias}."exchangeCredit", COALESCE(${alias}."acceptedTotal", ${alias}."total"))`;
+  const paid = `(${collectedCashSql(alias)}) + ${used}`;
+  const goods = `(GREATEST(${paid} - ${deliveryPriceSql(alias)}, 0) - ${paidSplitSql(alias, '0').goods})`;
+  return { goods, delivery: `(${used} - ${goods})` };
+}
+
 /** What the buyer paid for the goods, in cash and, on an exchange, in credit; 0 for goods that never reached them. */
 export function goodsPaidOf(
   order: CollectedCashFacts & {

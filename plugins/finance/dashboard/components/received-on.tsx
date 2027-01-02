@@ -1,8 +1,7 @@
-import { DateField } from '@cod/plugin-merchant-shell/shell-api';
+import { DateField, Day } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { receivedAtOf } from '../model/collection-form';
-import { Day } from './atoms';
 import type { CollectionPartProps } from './collection-reasons';
 
 interface ReceivedOnProps extends Pick<CollectionPartProps, 'form' | 'onChange'> {

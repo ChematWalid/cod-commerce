@@ -2781,6 +2781,9 @@ importers:
 
   plugins/profit:
     dependencies:
+      '@cod/plugin-catalog':
+        specifier: workspace:*
+        version: link:../catalog
       '@cod/plugin-finance':
         specifier: workspace:*
         version: link:../finance

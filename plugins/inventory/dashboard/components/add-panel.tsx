@@ -1,8 +1,7 @@
-import { type StoreScope, TapButton } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TapButton, type PickedProduct } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, useState } from 'react';
 import { ADD_TEST_ID, STOCK_KEYS } from '../constants';
-import type { PickedProduct } from '../queries';
 import { AddForm } from './add-form';
 import { ItemName } from './atoms';
 import { PanelFrame } from './panel-frame';

@@ -32,7 +32,7 @@ const REFUND: RefundView = {
 };
 const ENTRY: Entry = {
   ...{ amount: 500, walletId: '9', toWalletId: '', method: 'cash', currency: 'DZD', name: '' },
-  ...{ occurredAt: '2026-12-02T10:00:00.000Z', note: 'agreed' },
+  ...{ occurredAt: '2026-12-02T10:00:00.000Z', day: '', category: '', note: 'agreed' },
 };
 const sent = (spec: EntrySpec, change: Partial<Entry> = {}) => {
   const { path, body } = spec.write({ ...ENTRY, ...change });

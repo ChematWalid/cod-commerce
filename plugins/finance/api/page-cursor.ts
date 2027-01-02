@@ -6,8 +6,11 @@ import { parsed } from './finance-request';
 
 const positionSchema = z.tuple([z.iso.datetime({ precision: 3 }), idSchema, z.boolean()]);
 
+export const cursorOfParts = (parts: readonly unknown[]): string =>
+  Buffer.from(JSON.stringify(parts)).toString('base64url');
+
 export const cursorOf = ({ occurredAt, id, isAhead = false }: PagePosition): string =>
-  Buffer.from(JSON.stringify([occurredAt.toISOString(), id, isAhead])).toString('base64url');
+  cursorOfParts([occurredAt.toISOString(), id, isAhead]);
 
 function jsonOf(text: string): unknown {
   try {
@@ -17,8 +20,11 @@ function jsonOf(text: string): unknown {
   }
 }
 
+export const partsOfCursor = <S extends z.ZodType>(schema: S, cursor: string): z.output<S> =>
+  parsed(schema, jsonOf(Buffer.from(cursor, 'base64url').toString()));
+
 function positionOf(cursor: string): PagePosition {
-  const [occurredAt, id, isAhead] = parsed(positionSchema, jsonOf(Buffer.from(cursor, 'base64url').toString()));
+  const [occurredAt, id, isAhead] = partsOfCursor(positionSchema, cursor);
   return { occurredAt: new Date(occurredAt), id, isAhead };
 }
 

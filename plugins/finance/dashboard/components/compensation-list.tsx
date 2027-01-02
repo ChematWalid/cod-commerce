@@ -1,4 +1,4 @@
-import { NameText } from '@cod/plugin-merchant-shell/shell-api';
+import { NameText, Day, Money, type Column, RowList } from '@cod/plugin-merchant-shell/shell-api';
 import type { CompensationView, DueEntryView, MemberNamesView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
@@ -6,10 +6,9 @@ import { COMPENSATION_TEST_ID } from '../constants';
 import { useWords } from '../hooks/use-words';
 import type { Access } from '../model/access';
 import { COMPENSATION_ENTRY_IDS, standingIdOf } from '../model/due-entries';
-import { Day, Money, OrderLink } from './atoms';
+import { OrderLink } from './atoms';
 import { DueHistory } from './due-history';
 import { RowActions } from './row-actions';
-import { type Column, RowList } from './row-list';
 
 export type CompensationJob =
   | { readonly kind: 'expect' | 'receive' | 'give-back' | 'keep'; readonly compensation: CompensationView }

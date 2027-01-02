@@ -3,7 +3,10 @@ export { pageOf } from './domain/page';
 export { ExpenseNames } from './domain/ports/expense-names.port';
 export { FixedCosts } from './domain/ports/fixed-costs.port';
 export { OwedRefunds } from './domain/ports/owed-refunds.port';
-export { WALLETS_PAGE_TEST_ID as FINANCE_WALLETS_PAGE_TEST_ID } from './dashboard/constants';
+export {
+  COSTS_PAGE_TEST_ID as FINANCE_COSTS_PAGE_TEST_ID,
+  WALLETS_PAGE_TEST_ID as FINANCE_WALLETS_PAGE_TEST_ID,
+} from './dashboard/constants';
 export { FinanceSettingsRepository } from './infrastructure/finance-settings.repository';
 export { StoresAdapter } from './infrastructure/stores.adapter';
 export { CARRIER_CHARGE_GUARDS_SQL } from './infrastructure/charges/carrier-charge-guards';

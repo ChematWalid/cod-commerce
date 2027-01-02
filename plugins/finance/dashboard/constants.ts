@@ -1,7 +1,6 @@
 export const FINANCE_QUERY_KEY = ['finance'] as const;
 export const COLLECTION_PREVIEW_QUERY_KEY = ['finance-collection-preview'] as const;
 export const TYPING_DELAY_MS = 400;
-export const COSTS_PATH = '/finance/costs';
 
 export const WIDER_THAN_A_PHONE = '(min-width: 40rem)';
 
@@ -18,3 +17,10 @@ export const PAYOUT_TEST_ID = 'finance-payout';
 export const REFUND_TEST_ID = 'finance-refund';
 export const COMPENSATION_TEST_ID = 'finance-compensation';
 export const DIALOG_TEST_ID = 'finance-dialog';
+export const COSTS_PAGE_ID = 'finance-costs';
+export const COSTS_PAGE_TEST_ID = 'finance-costs-page';
+export const COST_TEST_ID = 'finance-cost';
+export const COST_ENTRY_TEST_ID = 'finance-cost-entry';
+export const SALARY_PAYMENT_TEST_ID = 'finance-salary-payment';
+export const AD_SPEND_TEST_ID = 'finance-ad-spend';
+export const RATE_TEST_ID = 'finance-rate';

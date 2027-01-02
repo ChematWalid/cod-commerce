@@ -6,8 +6,10 @@ import {
   type CollectionView,
   FINANCE_ROUTES as R,
   isolateName,
+  HOME_CURRENCY,
+  type Sign,
 } from '@cod/shared';
-import { amountTextOf, HOME_CURRENCY, type Sign } from './amount';
+import { amountTextOf } from './amount';
 import type { EntrySpec } from './entry';
 
 export const CHARGE_KIND_IDS: Readonly<Record<CarrierChargeKind, string>> = {

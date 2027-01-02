@@ -31,3 +31,16 @@ export const FINANCE_KEYS_OF = {
   viewSalaries: 'team.salaries.view',
   viewBuyPrices: 'inventory.buy-prices',
 } as const satisfies Record<string, PermissionKey>;
+
+/** Any of these opens the names of the wallets; what is in them is {@link FINANCE_KEYS_OF}'s `viewWallets`. */
+export const NAMES_A_WALLET = [
+  FINANCE_KEYS_OF.viewWallets,
+  FINANCE_KEYS_OF.manageWallets,
+  FINANCE_KEYS_OF.correctWallets,
+  FINANCE_KEYS_OF.recordEntries,
+  FINANCE_KEYS_OF.recordTransfers,
+  FINANCE_KEYS_OF.recordCollections,
+  FINANCE_KEYS_OF.payCharges,
+  FINANCE_KEYS_OF.recordRefunds,
+  FINANCE_KEYS_OF.recordCompensations,
+] as const;

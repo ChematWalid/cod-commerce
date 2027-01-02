@@ -43,6 +43,9 @@ reads live in `infrastructure/vendure-product-facts.query.ts`, a reviewed raw-da
 `weightGrams` per product for carriers. It finds the store's channel itself, so a job may call it from any context;
 another store's or business's product is left out.
 
+`ProductNamesReader.of(scope, productIds)` answers the names of the business's own products, deleted ones too, for the
+profit views; another business's product is left out, so it also says whether a product is the business's.
+
 ### What a pack allows (P6.S7, D6711-D6713)
 
 `catalog_pack_option` holds one row per pack variant and position, by id; catalog-packs hands the rows over in

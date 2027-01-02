@@ -17,4 +17,4 @@ export const goodsCostSql = (parameters: ProfitParameters): string => `
   WITH costed AS (${costedUnitsSql(parameters)})
   ${profitRowSql({ line: 'goods-cost', ...ROW })} FROM costed WHERE NOT costed."isLoss"
   UNION ALL
-  ${profitRowSql({ line: 'goods-lost', ...ROW })} FROM costed WHERE costed."isLoss"`;
+  ${profitRowSql({ line: 'goods-lost', ...ROW, splitBy: 'ordered' })} FROM costed WHERE costed."isLoss"`;

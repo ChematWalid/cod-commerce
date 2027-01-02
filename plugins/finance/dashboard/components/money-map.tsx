@@ -1,37 +1,17 @@
-import type { StoreScope } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, Day, Money, SignedMoney, Section, FigureTile } from '@cod/plugin-merchant-shell/shell-api';
 import type { MoneyMapView, WalletView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { MONEY_MAP_TEST_ID } from '../constants';
 import { useWords } from '../hooks/use-words';
 import { useMoneyMap } from '../queries';
-import { CARRIER_BALANCE, Day, Money, SignedMoney, WALLET_BALANCE } from './atoms';
-import { Loaded, Section } from './list-states';
+import { CARRIER_BALANCE, WALLET_BALANCE } from './atoms';
+import { Loaded } from './list-states';
 import { WalletName } from './wallet-name';
-
-interface TileProps {
-  readonly labelId: string;
-  readonly note?: ReactNode;
-  readonly isWide?: boolean;
-  readonly children: ReactNode;
-}
-
-function Tile({ labelId, note, isWide = false, children }: TileProps): ReactNode {
-  const { i18n } = useLingui();
-  return (
-    <div
-      className={`bg-card grid content-start gap-1 rounded-lg border p-3 @xl:p-4 ${isWide ? 'col-span-2 @xl:col-span-1' : ''}`}
-    >
-      <dt className="text-muted-foreground text-xs @xl:text-sm">{i18n._(labelId)}</dt>
-      <dd className="text-base font-semibold @xl:text-xl">{children}</dd>
-      {note !== undefined && <dd className="text-muted-foreground text-xs">{note}</dd>}
-    </div>
-  );
-}
 
 function WalletTiles({ wallets }: { readonly wallets: readonly WalletView[] }): ReactNode {
   return (
-    <Tile labelId="finance.in-wallets" isWide>
+    <FigureTile labelId="finance.in-wallets" isWide>
       <ul className="grid gap-1">
         {wallets
           .filter(({ isArchived }) => isArchived !== true)
@@ -44,7 +24,7 @@ function WalletTiles({ wallets }: { readonly wallets: readonly WalletView[] }): 
             </li>
           ))}
       </ul>
-    </Tile>
+    </FigureTile>
   );
 }
 
@@ -64,24 +44,24 @@ function Tiles({ map }: { readonly map: MoneyMapView }): ReactNode {
     <dl data-testid={MONEY_MAP_TEST_ID} className="grid grid-cols-2 gap-2 @xl:gap-3 @5xl:grid-cols-5">
       {wallets !== undefined && <WalletTiles wallets={wallets} />}
       {atCarriers !== undefined && (
-        <Tile labelId="finance.at-carriers" note={lastNote}>
+        <FigureTile labelId="finance.at-carriers" note={lastNote}>
           <SignedMoney amount={atCarriers} words={CARRIER_BALANCE} />
-        </Tile>
+        </FigureTile>
       )}
       {onTheRoad !== undefined && (
-        <Tile labelId="finance.on-the-road" note={i18n._('finance.on-the-road-note')}>
+        <FigureTile labelId="finance.on-the-road" note={i18n._('finance.on-the-road-note')}>
           <Money amount={onTheRoad} />
-        </Tile>
+        </FigureTile>
       )}
       {inStock !== undefined && (
-        <Tile labelId="finance.in-stock" note={unpriced}>
+        <FigureTile labelId="finance.in-stock" note={unpriced}>
           <Money amount={inStock} />
-        </Tile>
+        </FigureTile>
       )}
       {workingMoney !== undefined && (
-        <Tile labelId="finance.working-money" note={i18n._('finance.working-money-note')}>
+        <FigureTile labelId="finance.working-money" note={i18n._('finance.working-money-note')}>
           <SignedMoney amount={workingMoney} words={WALLET_BALANCE} />
-        </Tile>
+        </FigureTile>
       )}
     </dl>
   );

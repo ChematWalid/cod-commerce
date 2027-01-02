@@ -1,13 +1,12 @@
-import { type StoreScope, TabBar, useHeldPermissionsAnswer } from '@cod/plugin-merchant-shell/shell-api';
+import { type StoreScope, TabBar, useHeldPermissionsAnswer, Quiet } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import { TabsContent } from '@vendure/dashboard';
 import type { ComponentType, ReactNode } from 'react';
-import { PAGE_ELEMENT_ID, WALLETS_PAGE_TEST_ID } from '../constants';
 import { useFinanceSearch } from '../hooks/use-finance-search';
 import { useOpensAtTabs } from '../hooks/use-opens-at-tabs';
 import { accessOf, type FinanceTab, tabShown, tabsFor } from '../model/access';
 import { CarrierTab } from './carrier-tab';
-import { Loaded, Quiet } from './list-states';
+import { Loaded } from './list-states';
 import { LostParcelsTab } from './lost-parcels-tab';
 import { MoneyMap } from './money-map';
 import { RefundsTab } from './refunds-tab';
@@ -57,23 +56,16 @@ export function FinanceScreen({ scope }: { readonly scope: StoreScope | null }):
   const state = useFinanceSearch();
   const permissions = useHeldPermissionsAnswer(scope);
   return (
-    <div
-      id={PAGE_ELEMENT_ID}
-      tabIndex={-1}
-      data-testid={WALLETS_PAGE_TEST_ID}
-      className="@container grid grid-cols-1 gap-6 outline-none"
-    >
-      <Loaded answer={permissions}>
-        {(held) => {
-          const access = accessOf(held);
-          return (
-            <>
-              {access.seesMoneyMap && <MoneyMap scope={scope} />}
-              <FinanceTabs {...state} scope={scope} access={access} />
-            </>
-          );
-        }}
-      </Loaded>
-    </div>
+    <Loaded answer={permissions}>
+      {(held) => {
+        const access = accessOf(held);
+        return (
+          <>
+            {access.seesMoneyMap && <MoneyMap scope={scope} />}
+            <FinanceTabs {...state} scope={scope} access={access} />
+          </>
+        );
+      }}
+    </Loaded>
   );
 }
