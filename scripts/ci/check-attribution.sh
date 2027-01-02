@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 pattern="$(dirname "$0")/../../.githooks/ai-attribution.pattern"
+[[ -s "$pattern" ]]
 found=0
 
 refuse_matches() {

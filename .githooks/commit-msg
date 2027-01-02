@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 pattern="$(dirname "$0")/ai-attribution.pattern"
+[[ -s "$pattern" ]]
 {
   cat "$1"
   echo "authored-by: $(git var GIT_AUTHOR_IDENT)"
