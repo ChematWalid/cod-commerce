@@ -46,6 +46,7 @@ export interface QuoteRows {
  */
 export interface FeeGroupRepositoryPort {
   list(ctx: OperationContext, scope: StoreScope, query: FeeGroupListQuery): Promise<FeeGroupPage>;
+  count(ctx: OperationContext, scope: StoreScope): Promise<number>;
   find(ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<FeeGroupRecord | undefined>;
   /** The business's groups that name the carrier account, in every store, oldest first. */
   namingCarrier(ctx: OperationContext, scope: TenantScope, carrierId: Snowflake): Promise<readonly FeeGroupRef[]>;

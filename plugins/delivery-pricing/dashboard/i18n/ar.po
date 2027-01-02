@@ -268,6 +268,10 @@ msgid "delivery-pricing.not-found"
 msgstr "خيار التسعير هذا غير موجود في هذا المتجر."
 
 #. js-lingui-explicit-id
+msgid "delivery-pricing.options-full"
+msgstr "وصل هذا المتجر إلى الحد الأقصى لخيارات التسعير. احذف خيارًا لم تعد تستخدمه ثم حاول من جديد."
+
+#. js-lingui-explicit-id
 msgid "delivery-pricing.group-in-use"
 msgstr "خيار التسعير هذا هو الافتراضي للمتجر أو جدول المنصة الافتراضي ولا يمكن حذفه. اختر خيارًا افتراضيًا آخر أولًا."
 

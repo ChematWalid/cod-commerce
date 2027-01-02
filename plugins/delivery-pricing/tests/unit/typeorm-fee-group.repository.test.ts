@@ -14,6 +14,7 @@ import { ctx, STORE_A1 } from '../support/world';
 const repositoryStub = (affected: number) => ({
   update: vi.fn(() => Promise.resolve(affected)),
   insert: vi.fn(() => Promise.resolve()),
+  insertAll: vi.fn((_scope: unknown, _rows: readonly unknown[]) => Promise.resolve()),
   delete: vi.fn(() => Promise.resolve()),
 });
 
@@ -102,7 +103,22 @@ describe('TypeOrmFeeGroupRepository.writeCommuneRows', () => {
     expect(groups.update).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: '42' }), {
       updatedAt: expect.any(Date) as unknown,
     });
-    expect(communes.insert).toHaveBeenCalledTimes(1);
+    expect(communes.insertAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the communes of a whole option in one statement', async () => {
+    // Arrange
+    const { repository, communes } = repositoryWith(1);
+    const [town] = COMMUNE_CHANGE.upserts;
+    if (town === undefined) throw new Error('the change holds no commune');
+    const upserts = Array.from({ length: 1000 }, (_, index) => ({ ...town, codeOns: index + 1 }));
+
+    // Act
+    await repository.writeCommuneRows(ctx, STORE_A1, toSnowflake('42'), { upserts, removals: [] });
+
+    // Assert
+    expect(communes.insert).not.toHaveBeenCalled();
+    expect(communes.insertAll.mock.calls.map(([, rows]) => rows.length)).toEqual([1000]);
   });
 
   it('writes no commune row and answers not found when the group header UPDATE touches no row', async () => {
@@ -115,6 +131,6 @@ describe('TypeOrmFeeGroupRepository.writeCommuneRows', () => {
     // Assert
     await expect(write).rejects.toBeInstanceOf(DeliveryFeeGroupNotFoundError);
     expect(communes.delete).not.toHaveBeenCalled();
-    expect(communes.insert).not.toHaveBeenCalled();
+    expect(communes.insertAll).not.toHaveBeenCalled();
   });
 });

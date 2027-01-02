@@ -41,6 +41,10 @@ export class InMemoryFeeGroups implements FeeGroupRepositoryPort {
     return Promise.resolve({ items: all.slice(query.skip, query.skip + query.take), totalItems: all.length });
   }
 
+  count(_ctx: OperationContext, scope: StoreScope): Promise<number> {
+    return Promise.resolve(this.of(scope).size);
+  }
+
   find(_ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<FeeGroupRecord | undefined> {
     return Promise.resolve(this.of(scope).get(id));
   }

@@ -268,6 +268,10 @@ msgid "delivery-pricing.not-found"
 msgstr "This pricing option does not exist in this store."
 
 #. js-lingui-explicit-id
+msgid "delivery-pricing.options-full"
+msgstr "This store already keeps the most pricing options it can. Delete one you no longer use, then try again."
+
+#. js-lingui-explicit-id
 msgid "delivery-pricing.group-in-use"
 msgstr "This pricing option is the store's default or the platform default table and cannot be deleted. Choose another default first."
 

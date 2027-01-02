@@ -77,6 +77,10 @@ export class TypeOrmFeeGroupRepository implements FeeGroupRepositoryPort {
     return { items: rows.map(headerOf), totalItems };
   }
 
+  count(ctx: OperationContext, scope: StoreScope): Promise<number> {
+    return this.groups.count(requestScope(ctx, scope), inStore(scope));
+  }
+
   async find(ctx: OperationContext, scope: StoreScope, id: Snowflake): Promise<FeeGroupRecord | undefined> {
     const tenant = requestScope(ctx, scope);
     const row = await this.groups.findOne(tenant, { ...inStore(scope), id });
@@ -121,7 +125,10 @@ export class TypeOrmFeeGroupRepository implements FeeGroupRepositoryPort {
     const now = new Date();
     const { rates, ...header } = group;
     await this.groups.insert(tenant, { id, ...inStore(scope), ...header, createdAt: now, updatedAt: now });
-    for (const row of rates) await this.rates.insert(tenant, { ...inStore(scope), ...wilayaColumnsOf(id, row) });
+    await this.rates.insertAll(
+      tenant,
+      rates.map((row) => ({ ...inStore(scope), ...wilayaColumnsOf(id, row) })),
+    );
     return id;
   }
 
@@ -203,9 +210,10 @@ export class TypeOrmFeeGroupRepository implements FeeGroupRepositoryPort {
     if (header !== 1) throw new DeliveryFeeGroupNotFoundError();
     const touched = [...change.removals, ...change.upserts.map((row) => row.codeOns)];
     if (touched.length > 0) await this.communes.delete(tenant, { ...inStore(scope), groupId, codeOns: In(touched) });
-    for (const row of change.upserts) {
-      await this.communes.insert(tenant, { ...inStore(scope), ...communeColumnsOf(groupId, row) });
-    }
+    await this.communes.insertAll(
+      tenant,
+      change.upserts.map((row) => ({ ...inStore(scope), ...communeColumnsOf(groupId, row) })),
+    );
   }
 
   /** The group `id` of the store, as a tenant query a caller adds its lock to. */

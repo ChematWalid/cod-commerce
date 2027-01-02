@@ -9,6 +9,7 @@ import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
 import type { FeeGroupPorts } from './fee-group-ports';
 import { withLockedGroup } from './locked-group';
+import { lockRoomForAnOption } from './pricing-option-room';
 
 export class SaveFeeGroupService {
   constructor(
@@ -22,6 +23,7 @@ export class SaveFeeGroupService {
    */
   async create(ctx: OperationContext, scope: StoreScope, input: DeliveryFeeGroupInput): Promise<FeeGroupRecord> {
     return this.ports.transaction.run(ctx, scope, async (tx) => {
+      await lockRoomForAnOption(this.ports, tx, scope);
       const carrierId = await this.carrierOf(tx, scope, input.carrierId, null);
       const settings = settingsOfGroup({ ...input, carrierId });
       const rates = wilayaRowsOf(input.rates, await this.defaultRatesOf(tx, scope));

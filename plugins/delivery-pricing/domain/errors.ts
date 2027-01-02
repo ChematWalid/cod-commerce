@@ -27,6 +27,13 @@ export class DeliveryFeeGroupInUseError extends DomainError {
   }
 }
 
+export class PricingOptionsFullError extends DomainError {
+  readonly code = C.OPTIONS_FULL;
+  constructor() {
+    super('The store keeps the most pricing options it can');
+  }
+}
+
 /** The group was written since the client read the prices it saves, so the save would bring old ones back (issue 360). */
 export class StaleFeeGroupError extends DomainError {
   readonly code = C.STALE;
