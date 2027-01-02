@@ -19,10 +19,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-staging
-  cancel-in-progress: false
-
 jobs:
   # No environment here: a job that names one creates it, and the switch must work before it exists.
   gate:
@@ -91,6 +87,9 @@ jobs:
     timeout-minutes: 30
     environment:
       name: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
     env:
       VERSION: ${{ needs.gate.outputs.version }}
     steps:

@@ -19,6 +19,7 @@ interface Step {
 interface Job {
   if?: string;
   permissions?: Record<string, string>;
+  concurrency?: { group?: string; 'cancel-in-progress'?: boolean };
   env?: Record<string, string>;
   steps?: Step[];
 }
@@ -182,8 +183,11 @@ describe('image.yml (D3505)', () => {
   });
 
   it('builds each commit once, never cancelling a build in flight', () => {
-    expect(image.concurrency?.group).toBe('image-${{ github.event.workflow_run.head_sha || github.sha }}');
-    expect(image.concurrency?.['cancel-in-progress']).toBe(false);
+    expect(image.concurrency).toBeUndefined();
+    expect(job.concurrency).toEqual({
+      group: 'image-${{ github.event.workflow_run.head_sha || github.sha }}',
+      'cancel-in-progress': false,
+    });
   });
 });
 

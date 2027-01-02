@@ -22,6 +22,7 @@ interface Job {
   permissions?: Record<string, string>;
   needs?: string | string[];
   environment?: string | { name?: string };
+  concurrency?: { group?: string; 'cancel-in-progress'?: boolean };
   outputs?: Record<string, string>;
   env?: Record<string, string>;
   steps?: Step[];
@@ -126,8 +127,20 @@ describe('deploy-staging.yml (D3505)', () => {
 
   it('runs the deploy job in the staging environment, one deploy at a time, never cancelled midway', () => {
     expect(job.environment).toEqual({ name: 'staging' });
-    expect(deploy.concurrency).toEqual({ group: 'deploy-staging', 'cancel-in-progress': false });
+    expect(job.concurrency).toEqual({ group: 'deploy-staging', 'cancel-in-progress': false });
     expect(deploy.permissions).toEqual({ contents: 'read' });
+  });
+
+  it('lets a run that ends in the gate take no place in the deploy queue, where it would push out a waiting deploy', () => {
+    expect(deploy.concurrency).toBeUndefined();
+    expect(gate.concurrency).toBeUndefined();
+  });
+
+  it('has the history to tell an older commit, and marks the runs nobody started by hand', () => {
+    const checkouts = stepsOf(job).filter((step) => step.uses?.startsWith('actions/checkout@'));
+
+    expect(checkouts.map((step) => step.with?.['fetch-depth'])).toEqual([0, 0]);
+    expect(deployStep?.env?.['STARTED_BY_AN_IMAGE_RUN']).toBe("${{ github.event_name == 'workflow_run' }}");
   });
 
   it('loads the deploy key into an agent and trusts only the pinned host key', () => {
