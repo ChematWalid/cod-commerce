@@ -13,7 +13,7 @@ import { useLingui } from '@lingui/react';
 import { type ReactNode, useRef, useState } from 'react';
 import { PagedList } from '../../components/list-states';
 import { usePages } from '../../queries';
-import { type CostFor, foundProductsOf, storeIdOf, WHOLE_BUSINESS } from '../model/cost-for';
+import { type CostFor, foundProductsOf, pickedFor, storeIdOf, WHOLE_BUSINESS, withoutProduct } from '../model/cost-for';
 
 const PICKER_TEXTS = { listId: 'finance.products', noneId: 'finance.no-product' } as const;
 
@@ -38,8 +38,8 @@ function FoundProducts({ scope, costFor, text, onPick }: FoundProductsProps): Re
       products={foundProductsOf(rows)}
       texts={PICKER_TEXTS}
       storeNameOf={({ storeId }) => (isOfManyStores ? stores.find(({ id }) => id === storeId)?.name : undefined)}
-      onPick={({ id, title, storeId }) => {
-        onPick({ storeId, product: { id, title } });
+      onPick={(product) => {
+        onPick(pickedFor(costFor, product));
       }}
     />
   );
@@ -91,7 +91,7 @@ function ProductChoice({ scope, costFor, onChange }: CostForProps): ReactNode {
         <ChosenProduct
           title={costFor.product.title}
           onRemove={() => {
-            choose({ ...costFor, product: null });
+            choose(withoutProduct(costFor));
           }}
         />
       ) : (

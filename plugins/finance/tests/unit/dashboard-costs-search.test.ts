@@ -5,7 +5,14 @@ import {
   expensesQuerySchema,
 } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
-import { FOR_THE_BUSINESS, foundProductsOf, storeIdOf } from '../../dashboard/costs/model/cost-for';
+import {
+  FOR_THE_BUSINESS,
+  foundProductsOf,
+  pickedFor,
+  scopeBodyOf,
+  storeIdOf,
+  withoutProduct,
+} from '../../dashboard/costs/model/cost-for';
 import {
   areCostsNarrowed,
   costParamsOf,
@@ -61,5 +68,15 @@ describe('the product a cost is for', () => {
     expect(foundProductsOf([{ id: '12', name: 'Watch', storeId: '7' }])).toEqual([
       { id: '12', title: 'Watch', storeId: '7' },
     ]);
+  });
+
+  it.each([
+    ['the whole business', FOR_THE_BUSINESS],
+    ['one store', { storeId: '7', product: null }],
+  ])('moves the cost to its store, and removing it puts back %s', (_before, before) => {
+    const picked = pickedFor(before, { id: '12', title: 'Watch', storeId: '7' });
+
+    expect(scopeBodyOf(picked)).toEqual({ storeId: '7', productId: '12' });
+    expect(withoutProduct(picked)).toEqual(before);
   });
 });
