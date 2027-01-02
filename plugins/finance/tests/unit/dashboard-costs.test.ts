@@ -17,7 +17,7 @@ import { bookedRowsOf, correctionIdOf } from '../../dashboard/costs/model/booked
 import {
   correctAdSpendOf,
   correctCostOf,
-  type CostAction,
+  type CostChange,
   costActionsOf,
   costSpecOf,
 } from '../../dashboard/costs/model/cost-entries';
@@ -31,7 +31,7 @@ import { FinanceApiError } from '../../dashboard/model/errors';
 const TODAY = '2027-01-15';
 const ONCE = { idempotencyKey: '5f0c7a52-6a51-4a0e-9a8e-3f1f0a0d9b11' };
 const holding = (...keys: string[]) => costAccessOf(new Set(keys));
-const OWNER = holding(...Object.values(K), 'catalog.products.view');
+const OWNER = holding(...Object.values(K));
 
 const wallet = (id: string, change: Partial<WalletView> = {}): WalletView => ({
   ...{ id, name: `W${id}`, currency: 'DZD', isDefault: false, isArchived: false },
@@ -46,13 +46,14 @@ const WALLETS = [
 
 const rent = (change: Partial<ExpenseView> = {}): ExpenseView => ({
   ...{ id: '9', schedule: 'monthly', category: 'rent', name: 'Shop rent', storeId: null, productId: null },
+  productName: null,
   ...{ walletId: '4', startsOn: '2026-12-01', nextDueOn: '2027-02-01', endsOn: null, isEnded: false, amount: 20_000 },
   amounts: [{ amount: 20_000, validFrom: '2026-12-01' }],
   ...change,
 });
 const PER_ORDER = { schedule: 'per-order', walletId: null, nextDueOn: null } as const;
 
-const writeOf = (action: CostAction, cost: ExpenseView, change: Partial<EntryForm> = {}) => {
+const writeOf = (action: CostChange, cost: ExpenseView, change: Partial<EntryForm> = {}) => {
   const spec = costSpecOf(action, cost, { today: TODAY, mayChangePast: false });
   const form = { ...firstForm(spec.fields, new Date()), ...change };
   const { entry, problems } = readEntry(spec.fields, form, walletChoicesOf(spec.fields, form, WALLETS));
@@ -84,15 +85,19 @@ describe('what a member may open on the costs page', () => {
 
 describe('what may be changed of a cost', () => {
   it('offers the owner everything of a running cost, and of an ended one only its name and category', () => {
-    expect(costActionsOf(rent(), OWNER, TODAY)).toEqual(['rename', 'amount', 'wallet', 'category', 'stop']);
-    expect(costActionsOf(rent({ isEnded: true, nextDueOn: null }), OWNER, TODAY)).toEqual(['rename', 'category']);
+    expect(costActionsOf(rent(), OWNER, TODAY)).toEqual(['history', 'rename', 'amount', 'wallet', 'category', 'stop']);
+    expect(costActionsOf(rent({ isEnded: true, nextDueOn: null }), OWNER, TODAY)).toEqual([
+      'history',
+      'rename',
+      'category',
+    ]);
   });
 
   it('leaves money alone for who may not take it out of a wallet', () => {
     const editor = holding(K.viewExpenses, K.editExpenses);
 
-    expect(costActionsOf(rent(), editor, TODAY)).toEqual(['rename']);
-    expect(costActionsOf(rent({ walletId: null }), editor, TODAY)).toEqual(['rename', 'amount', 'stop']);
+    expect(costActionsOf(rent(), editor, TODAY)).toEqual(['history', 'rename']);
+    expect(costActionsOf(rent({ walletId: null }), editor, TODAY)).toEqual(['history', 'rename', 'amount', 'stop']);
   });
 
   it('gives a category that was never counted to who edits, and later only to who corrects', () => {
@@ -101,6 +106,13 @@ describe('what may be changed of a cost', () => {
 
     expect(costActionsOf(notYet, editor, TODAY)).toContain('category');
     expect(costActionsOf(rent({ ...PER_ORDER }), editor, TODAY)).not.toContain('category');
+  });
+
+  it('shows its history to everybody who sees it, except of a cost per order, which books nothing', () => {
+    const reader = holding(K.viewExpenses);
+
+    expect(costActionsOf(rent(), reader, TODAY)).toEqual(['history']);
+    expect(costActionsOf(rent({ ...PER_ORDER }), reader, TODAY)).toEqual([]);
   });
 
   it('offers no wallet for a cost per order', () => {

@@ -41,7 +41,7 @@ function CostsTabs(props: CostsTabProps): ReactNode {
       tabs={tabs.map((value) => ({ value, label: i18n._(TAB_LABEL_IDS[value]) }))}
       shown={shown}
       onShow={(tab) => {
-        props.change({ tab, add: undefined });
+        props.change({ tab, add: undefined, cost: undefined });
       }}
     >
       <TabsContent value={shown} className="grid grid-cols-1 gap-6">

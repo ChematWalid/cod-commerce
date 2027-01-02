@@ -14,7 +14,7 @@ interface SelectFieldProps {
 export function SelectField({ label, value, choices, disabled = false, onChange }: SelectFieldProps): ReactNode {
   const id = useId();
   return (
-    <div className="grid w-full gap-1 sm:w-48">
+    <div className="grid w-full gap-1 sm:w-fit sm:min-w-48">
       <Label htmlFor={id}>{label}</Label>
       <Select
         value={value}

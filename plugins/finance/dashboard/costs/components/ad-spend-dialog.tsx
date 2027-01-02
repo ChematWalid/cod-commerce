@@ -86,18 +86,12 @@ function Spent({ form, problems, today, onChange }: FieldsProps & { readonly tod
   );
 }
 
-function SpentFor({
-  scope,
-  access,
-  form,
-  onChange,
-}: Omit<FieldsProps, 'problems'> & Omit<AdSpendDialogProps, 'onClose'>) {
+function SpentFor({ scope, form, onChange }: Omit<FieldsProps, 'problems'> & Pick<AdSpendDialogProps, 'scope'>) {
   const { costFor, adId, note } = form;
   return (
     <>
       <CostForFields
         scope={scope}
-        picksProducts={access.picksProducts}
         costFor={costFor}
         onChange={(next) => {
           onChange({ costFor: next, adId: NO_AD });
@@ -159,7 +153,7 @@ export function AdSpendDialog(props: AdSpendDialogProps): ReactNode {
             change({ walletId });
           }}
         />
-        <SpentFor scope={scope} access={access} form={form} onChange={change} />
+        <SpentFor scope={scope} form={form} onChange={change} />
         <Problem error={saving.error} />
         {isRateMissing(saving.error) && (access.setsRates || access.correctsRates) && (
           <RateNeeded scope={scope} currency={currency} day={spentOn} onSet={saving.forgetError} />

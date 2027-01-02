@@ -58,13 +58,19 @@ export function costsKit(kit: ReturnType<typeof financeApiKit>) {
     if (found === undefined) throw new Error(text);
     return found;
   };
-  const productIn = async (business: BusinessFixture, store: StoreFixture): Promise<string> => {
+  const productIn = async (
+    business: BusinessFixture,
+    store: StoreFixture,
+    product: { readonly title?: string; readonly status?: string } = {},
+  ): Promise<string> => {
     await kit.store().asOwner(business, store);
-    const input = { title: `Product of ${store.id}`, price: 1_000, status: 'active' };
+    const input = { title: `Product of ${store.id}`, price: 1_000, status: 'active', ...product };
     const made = await kit
       .store()
       .gql<{ createCatalogProduct: { product: { id: string } } }>(CREATE_PRODUCT, { input });
     return made.createCatalogProduct.product.id.replace(/^T_/, '');
   };
-  return { rent, add, expenseOf, bookedOf, entryIdOf, spendOf, productIn };
+  const deleteProduct = (productId: string): Promise<unknown> =>
+    kit.sql('UPDATE product SET "deletedAt" = now() WHERE id = $1', [productId]);
+  return { rent, add, expenseOf, bookedOf, entryIdOf, spendOf, productIn, deleteProduct };
 }

@@ -1688,8 +1688,8 @@ msgid "finance.whole-business"
 msgstr "النشاط كله"
 
 #. js-lingui-explicit-id
-msgid "finance.for-product-of"
-msgstr "منتج واحد من {name}"
+msgid "finance.a-product"
+msgstr "منتج"
 
 #. js-lingui-explicit-id
 msgid "finance.a-store"
@@ -1938,3 +1938,35 @@ msgstr "1 {currency} = {rate} د.ج"
 #. js-lingui-explicit-id
 msgid "finance.rates-empty"
 msgstr "لا يوجد سعر صرف بعد. تحتاج إليه فقط للإعلانات المدفوعة بالدولار أو اليورو."
+
+#. js-lingui-explicit-id
+msgid "finance.with-or-without-wallet"
+msgstr "بمحفظة أو بدونها"
+
+#. js-lingui-explicit-id
+msgid "finance.due-within"
+msgstr "تُستحق خلال"
+
+#. js-lingui-explicit-id
+msgid "finance.any-time"
+msgstr "أي وقت"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history"
+msgstr "السجل"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-of"
+msgstr "سجل {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-empty"
+msgstr "لم يُسجَّل شيء لهذه التكلفة بعد."
+
+#. js-lingui-explicit-id
+msgid "finance.all-costs"
+msgstr "العودة إلى كل التكاليف"
+
+#. js-lingui-explicit-id
+msgid "finance.see-these-costs"
+msgstr "عرض هذه التكاليف"

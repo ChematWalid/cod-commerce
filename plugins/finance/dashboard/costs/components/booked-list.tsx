@@ -1,9 +1,16 @@
 import { Day, ListToolbar, NameText, RowList, Section, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { categoryLabelOf, type ExpenseEntriesView, type ExpenseEntryView, FINANCE_ROUTES } from '@cod/shared';
+import {
+  categoryLabelOf,
+  type ExpenseEntriesView,
+  type ExpenseEntryView,
+  FINANCE_ROUTES,
+  type MemberNamesView,
+} from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { ActionButton } from '../../components/action-button';
 import { DayFilters } from '../../components/day-filters';
+import { Footnote } from '../../components/footnote';
 import { useEntryDialog } from '../../hooks/use-entry-dialog';
 import { NothingHere, PagedList } from '../../components/list-states';
 import { COST_ENTRY_TEST_ID } from '../../constants';
@@ -13,7 +20,7 @@ import { usePages } from '../../queries';
 import type { CostAccess } from '../model/access';
 import { type BookedRow, bookedRowsOf } from '../model/booked-view';
 import { correctCostOf } from '../model/cost-entries';
-import { dayParamsOf, EVERY_DAY, isDaysNarrowed } from '../model/costs-search';
+import { type CostsSearch, entryParamsOf, EVERY_DAY, isDaysNarrowed } from '../model/costs-search';
 import { Corrections, StandingAmount } from './corrections';
 import { CountsFor } from './counts-for';
 import { MonthName, SalaryPayments } from './salary-payments';
@@ -25,7 +32,16 @@ interface BookedProps {
   readonly onCorrect: (spec: EntrySpec) => void;
 }
 
-function BookedCost({ entry }: { readonly entry: ExpenseEntryView }): ReactNode {
+interface WithMembers extends BookedProps {
+  readonly members: MemberNamesView;
+}
+
+interface BookedCostProps {
+  readonly entry: ExpenseEntryView;
+  readonly members: MemberNamesView;
+}
+
+function BookedCost({ entry, members }: BookedCostProps): ReactNode {
   const { i18n } = useLingui();
   return (
     <div className="grid justify-items-start gap-1">
@@ -34,15 +50,16 @@ function BookedCost({ entry }: { readonly entry: ExpenseEntryView }): ReactNode 
       </span>
       <span className="text-muted-foreground text-sm">
         {categoryLabelOf(entry.category, i18n.locale)}
-        <CountsFor storeId={entry.storeId} productId={entry.productId} />
+        <CountsFor {...entry} />
       </span>
-      <Corrections bookedAmount={entry.bookedAmount} corrections={entry.corrections} />
+      <Footnote note={null} memberId={entry.actorId} members={members} />
+      <Corrections bookedAmount={entry.bookedAmount} corrections={entry.corrections} members={members} />
     </div>
   );
 }
 
-function What({ row, ...props }: BookedProps & { readonly row: BookedRow }): ReactNode {
-  if (row.kind === 'cost') return <BookedCost entry={row} />;
+function What({ row, members, ...props }: WithMembers & { readonly row: BookedRow }): ReactNode {
+  if (row.kind === 'cost') return <BookedCost entry={row} members={members} />;
   return <SalaryPayments {...props} month={row.month} />;
 }
 
@@ -61,7 +78,7 @@ function CorrectCost({ row, onCorrect }: Pick<BookedProps, 'onCorrect'> & { read
   );
 }
 
-function BookedRows({ rows, ...props }: BookedProps & { readonly rows: readonly BookedRow[] }): ReactNode {
+function BookedRows({ rows, ...props }: WithMembers & { readonly rows: readonly BookedRow[] }): ReactNode {
   const correct = (row: BookedRow): ReactNode => <CorrectCost row={row} onCorrect={props.onCorrect} />;
   return (
     <RowList
@@ -81,8 +98,11 @@ function BookedRows({ rows, ...props }: BookedProps & { readonly rows: readonly 
   );
 }
 
-export function BookedList({ scope, access, search, change }: CostsTabProps): ReactNode {
-  const booked = usePages<ExpenseEntriesView>(scope, FINANCE_ROUTES.expenseEntries, dayParamsOf(search));
+export const useBooked = (scope: StoreScope | null, search: CostsSearch) =>
+  usePages<ExpenseEntriesView>(scope, FINANCE_ROUTES.expenseEntries, entryParamsOf(search));
+
+export function BookedEntries(props: CostsTabProps & { readonly emptyId: string }): ReactNode {
+  const { scope, access, search, change, emptyId } = props;
   const { openEntry, dialog } = useEntryDialog(scope);
   const clear = (): void => {
     change(EVERY_DAY);
@@ -90,17 +110,27 @@ export function BookedList({ scope, access, search, change }: CostsTabProps): Re
   const empty = isDaysNarrowed(search) ? (
     <NothingHere titleId="finance.no-match" onClear={clear} />
   ) : (
-    <NothingHere titleId="finance.booked-empty" />
+    <NothingHere titleId={emptyId} />
   );
   return (
-    <Section titleId="finance.booked">
+    <>
       <ListToolbar>
         <DayFilters search={search} change={change} />
       </ListToolbar>
-      <PagedList list={booked} empty={empty}>
-        {(rows) => <BookedRows scope={scope} access={access} rows={bookedRowsOf(rows)} onCorrect={openEntry} />}
+      <PagedList list={useBooked(scope, search)} empty={empty}>
+        {(rows, members) => (
+          <BookedRows scope={scope} access={access} rows={bookedRowsOf(rows)} members={members} onCorrect={openEntry} />
+        )}
       </PagedList>
       {dialog}
+    </>
+  );
+}
+
+export function BookedList(props: CostsTabProps): ReactNode {
+  return (
+    <Section titleId="finance.booked">
+      <BookedEntries {...props} emptyId="finance.booked-empty" />
     </Section>
   );
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { FINANCE_ERROR_CODES as C } from '@cod/shared';
+import { type ExpenseEntriesView, FINANCE_ERROR_CODES as C } from '@cod/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BookDueExpenses } from '../../application/costs/book-due-expenses.service';
 import { costsKit, dayFromToday, idOf, today } from './costs-kit';
@@ -204,5 +204,32 @@ describe('the lists of costs', () => {
     const old = (await kit.expenseEntries({ to: dayFromToday(-3), from: dayFromToday(-3) })).body;
     const { rows } = old as { rows: { dueOn: string }[] };
     expect(new Set(rows.map(({ dueOn }) => dueOn))).toEqual(new Set([dayFromToday(-3)]));
+  });
+
+  it('keeps to the history of one cost, page after page and within days, under its name', async () => {
+    const weekly = await add({ name: 'Cleaning', schedule: 'weekly', startsOn: dayFromToday(-14) });
+    await add({ name: 'Other', startsOn: dayFromToday(-7) });
+    const historyOf = async (query: Readonly<Record<string, string>>) =>
+      (await kit.expenseEntries({ expenseId: weekly, ...query })).body as ExpenseEntriesView;
+    const daysIn = ({ rows }: ExpenseEntriesView) => rows.map((row) => (row.kind === 'cost' ? row.dueOn : row.month));
+
+    const first = await historyOf({ limit: '2' });
+    const second = await historyOf({ limit: '2', cursor: first.nextCursor ?? '' });
+    const oneDay = await historyOf({ from: dayFromToday(-7), to: dayFromToday(-7) });
+
+    expect([first, second, oneDay].map(daysIn)).toEqual([
+      [today(), dayFromToday(-7)],
+      [dayFromToday(-14)],
+      [dayFromToday(-7)],
+    ]);
+    expect([first.costName, second.costName, second.nextCursor]).toEqual(['Cleaning', 'Cleaning', null]);
+  });
+
+  it('has an empty history, under its name, for a cost that never fell due', async () => {
+    const later = await add({ name: 'Later', startsOn: dayFromToday(20) });
+
+    const { status, body } = await kit.expenseEntries({ expenseId: later });
+
+    expect([status, body]).toEqual([200, { rows: [], nextCursor: null, members: {}, costName: 'Later' }]);
   });
 });

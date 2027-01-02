@@ -1,3 +1,4 @@
+import { ProductNamesReader, StoreProductsReader } from '@cod/plugin-catalog';
 import { BaseSalariesReader, MemberNamesReader } from '@cod/plugin-team';
 import { asOperationContext, BusinessStoreDirectory, BusinessTransactions } from '@cod/plugin-tenancy';
 import type { Provider } from '@nestjs/common';
@@ -8,6 +9,7 @@ import { ChangeExpenseService } from '../../application/costs/change-expense.ser
 import { ComingExpensesService } from '../../application/costs/coming-expenses.service';
 import { CostListsService } from '../../application/costs/cost-lists.service';
 import type { CostPorts } from '../../application/costs/cost-ports';
+import { CostProductsService } from '../../application/costs/cost-products.service';
 import {
   AD_SPEND_CORRECTIONS,
   CorrectBookedAmountService,
@@ -51,6 +53,7 @@ const SERVICES = [
   RecordAdSpendService,
   SetExchangeRateService,
   CostListsService,
+  CostProductsService,
   FixedCostsService,
 ] as const;
 
@@ -64,6 +67,8 @@ type Ports = [
   CostPorts['stores'],
   CostPorts['products'],
   CostPorts['ads'],
+  CostPorts['productSearch'],
+  CostPorts['productNames'],
   CostPorts['wallets'],
   CostPorts['ledger'],
   CostPorts['keys'],
@@ -105,6 +110,8 @@ export const COST_PROVIDERS: Provider[] = [
         stores,
         products,
         ads,
+        productSearch,
+        productNames,
         wallets,
         ledger,
         keys,
@@ -113,7 +120,8 @@ export const COST_PROVIDERS: Provider[] = [
         signals,
       ]: Ports
     ): CostPorts => ({
-      ...{ expenses, entries, salaries, memberNames, adSpends, rates, stores, products, ads },
+      ...{ expenses, entries, salaries, memberNames, adSpends, rates },
+      ...{ stores, products, ads, productSearch, productNames },
       ...{ wallets, ledger, keys, settings, activity, signals },
     }),
     inject: [
@@ -126,6 +134,8 @@ export const COST_PROVIDERS: Provider[] = [
       StoresAdapter,
       StoreProductsAdapter,
       ProductAdsAdapter,
+      StoreProductsReader,
+      ProductNamesReader,
       WALLETS,
       LEDGER,
       FINANCE_KEYS,

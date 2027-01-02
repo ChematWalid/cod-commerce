@@ -1,4 +1,4 @@
-import { daysAfter, monthOf, type OutlookView } from '@cod/shared';
+import { daysAfter, dueDaysOf, type ExpensesView, type ExpenseView, monthOf, type OutlookView } from '@cod/shared';
 import type { BusinessFixture } from '@cod/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DUE_EXPENSES, type DueExpenses } from '../../domain/ports/due-expenses.port';
@@ -55,6 +55,59 @@ describe('the costs no wallet pays', () => {
     expect(Number(after.cashAfter) - Number(before.cashAfter)).toBe(30_000);
     expect(Number(after.dueTotal) - Number(before.dueTotal)).toBe(5_000);
     expect(after.due.map(({ name }) => name)).not.toContain('Unpaid');
+  });
+
+  it.each(['7', '30', '90'])(
+    'are the list the forecast of %s days links to, and add up to its amount',
+    async (days) => {
+      await add({ name: 'Cleaning', schedule: 'weekly', startsOn: dayFromToday(-3), amount: 1_100 });
+      const ending = await add({
+        name: 'Cleaning that ends',
+        schedule: 'weekly',
+        startsOn: dayFromToday(1),
+        amount: 130,
+      });
+      idOf(await kit.stopExpense(ending, dayFromToday(10)), 200);
+      const stopped = await add({ name: 'Ended', schedule: 'weekly', startsOn: today(), amount: 170 });
+      idOf(await kit.stopExpense(stopped, dayFromToday(1)), 200);
+      await add({ name: 'Tape', schedule: 'per-order', category: 'packaging', amount: 25 });
+      const rising = await add({ name: 'Hosting', schedule: 'weekly', startsOn: dayFromToday(2), amount: 500 });
+      idOf(await kit.changeExpense(rising, { amount: 600, validFrom: dayFromToday(9) }), 200);
+      const lastDay = dayFromToday(Number(days));
+      const amountOn = ({ amounts }: ExpenseView, day: string): number =>
+        amounts.find(({ validFrom }) => validFrom <= day)?.amount ?? 0;
+      const dueIn = (cost: ExpenseView): number =>
+        dueDaysOf(
+          ...([cost.schedule, cost.startsOn, daysAfter(cost.nextDueOn ?? '', -1)] as const),
+          cost.endsOn !== null && cost.endsOn < lastDay ? cost.endsOn : lastDay,
+        ).reduce((sum, day) => sum + amountOn(cost, day), 0);
+
+      const { rows } = (await kit.expenses({ wallet: 'none', dueWithin: days, limit: '100' })).body as ExpensesView;
+
+      const { dueWithoutWallet } = await forecast(days);
+      expect(String(rows.reduce((sum, cost) => sum + dueIn(cost), 0))).toBe(dueWithoutWallet);
+      expect(rows.every(({ walletId }) => walletId === null)).toBe(true);
+      expect(rows.every((cost) => dueIn(cost) > 0)).toBe(true);
+      const names = rows.map(({ name }) => name);
+      expect(names).toEqual(expect.arrayContaining(['Unpaid', 'Cleaning', 'Hosting']));
+      for (const left of ['Internet', 'Rent', 'Ended', 'Tape', 'Theirs']) expect(names).not.toContain(left);
+    },
+  );
+
+  it('are listed without a window too, ended ones with them, and never a cost per order', async () => {
+    const { rows } = (await kit.expenses({ wallet: 'none', limit: '100' })).body as ExpensesView;
+
+    const names = rows.map(({ name }) => name);
+    expect(names).toEqual(expect.arrayContaining(['Unpaid', 'Later', 'Ended']));
+    expect(names).not.toContain('Tape');
+    expect(names).not.toContain('Internet');
+  });
+
+  it.each([
+    ['wallet', '12'],
+    ['dueWithin', '31'],
+  ])('are asked for in no other way: %s %s', async (field, value) => {
+    expect((await kit.expenses({ [field]: value })).status).toBe(422);
   });
 
   it('stay hidden from who may not see expenses', async () => {

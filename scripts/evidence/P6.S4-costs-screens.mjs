@@ -1,5 +1,6 @@
 /* global process */
 import { mkdirSync, readFileSync } from 'node:fs';
+import { fail } from './lib/p3-s4-browser.mjs';
 import { byTestId, loaded, poCatalogue, shoot, visible, walkScreens } from './lib/dashboard-shots.mjs';
 
 const [base, outDir, factsFile, tag] = process.argv.slice(2);
@@ -42,6 +43,37 @@ const emptyTab = (address, textId, name) =>
     await visible(page.getByText(t(textId), { exact: true })).waitFor();
     await snap(page, name);
   };
+
+async function withoutWallet(page) {
+  await open(page, `/finance/wallets?days=30`);
+  await visible(page.getByRole('link', { name: t('finance.see-these-costs') })).click();
+  await rowOf(page, 'finance-cost', 'Studio insurance').waitFor();
+  if (await rowOf(page, 'finance-cost', 'Shop rent').count()) fail('a cost with a wallet is among those without one');
+  await snap(page, 'costs-without-wallet');
+}
+
+async function history(page) {
+  await openTab(page, 'costs');
+  await rowOf(page, 'finance-cost', 'Shop rent')
+    .getByRole('button', { name: /Shop rent/ })
+    .click();
+  await page.getByRole('menuitem', { name: t('finance.cost-history'), exact: true }).click();
+  await page.getByRole('heading', { name: /Shop rent/ }).waitFor();
+  await rowOf(page, 'finance-cost-entry', 'Shop rent').waitFor();
+  await snap(page, 'costs-history');
+}
+
+async function pickProduct(page) {
+  await openTab(page, 'costs&add=cost');
+  await button(dialogOf(page), 'finance.choose-product').click();
+  await dialogOf(page)
+    .getByRole('searchbox', { name: t('finance.search-product') })
+    .fill('sandals');
+  await dialogOf(page)
+    .getByRole('button', { name: /Synthetic sandals/ })
+    .waitFor();
+  await snap(page, 'costs-pick-product');
+}
 
 async function addCost(page) {
   await openTab(page, 'costs&add=cost');
@@ -98,7 +130,7 @@ await walkScreens(
       facts.channelToken,
       {
         costs: tabWith('costs', 'finance-cost-entry', 'costs-tab'),
-        ...{ addCost, correctCost, salaryMonth },
+        ...{ withoutWallet, history, pickProduct, addCost, correctCost, salaryMonth },
         adSpend: tabWith('ad-spend', 'finance-ad-spend', 'costs-ad-spend'),
         rateNeeded,
         rates: tabWith('rates', 'finance-rate', 'costs-rates'),

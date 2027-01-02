@@ -32,6 +32,14 @@ export const FINANCE_KEYS_OF = {
   viewBuyPrices: 'inventory.buy-prices',
 } as const satisfies Record<string, PermissionKey>;
 
+/** Any of these opens the search for the product a cost or ad spend is for. */
+export const TIES_TO_A_PRODUCT = [
+  FINANCE_KEYS_OF.addExpenses,
+  FINANCE_KEYS_OF.correctExpenses,
+  FINANCE_KEYS_OF.recordAdSpend,
+  FINANCE_KEYS_OF.correctAdSpend,
+] as const;
+
 /** Any of these opens the names of the wallets; what is in them is {@link FINANCE_KEYS_OF}'s `viewWallets`. */
 export const NAMES_A_WALLET = [
   FINANCE_KEYS_OF.viewWallets,

@@ -1688,8 +1688,8 @@ msgid "finance.whole-business"
 msgstr "The whole business"
 
 #. js-lingui-explicit-id
-msgid "finance.for-product-of"
-msgstr "one product of {name}"
+msgid "finance.a-product"
+msgstr "a product"
 
 #. js-lingui-explicit-id
 msgid "finance.a-store"
@@ -1938,3 +1938,35 @@ msgstr "1 {currency} = {rate} DA"
 #. js-lingui-explicit-id
 msgid "finance.rates-empty"
 msgstr "No exchange rate yet. You need one only for ads paid in dollars or euros."
+
+#. js-lingui-explicit-id
+msgid "finance.with-or-without-wallet"
+msgstr "With or without a wallet"
+
+#. js-lingui-explicit-id
+msgid "finance.due-within"
+msgstr "Due within"
+
+#. js-lingui-explicit-id
+msgid "finance.any-time"
+msgstr "Any time"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history"
+msgstr "History"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-of"
+msgstr "History of {name}"
+
+#. js-lingui-explicit-id
+msgid "finance.cost-history-empty"
+msgstr "Nothing was recorded for this cost yet."
+
+#. js-lingui-explicit-id
+msgid "finance.all-costs"
+msgstr "Back to all costs"
+
+#. js-lingui-explicit-id
+msgid "finance.see-these-costs"
+msgstr "See these costs"

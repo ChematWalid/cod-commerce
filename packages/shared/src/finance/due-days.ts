@@ -15,6 +15,9 @@ export const SCHEDULES = Object.keys(schedules) as [Schedule, ...Schedule[]];
 /** Whether a cost of `schedule` counts on each delivered order, and so never falls due. */
 export const isPerOrder = (schedule: Schedule): boolean => RULES[schedule].isPerOrder === true;
 
+/** The schedules with a day to pay on, so that a wallet may pay them. */
+export const DATED_SCHEDULES: readonly Schedule[] = SCHEDULES.filter((schedule) => !isPerOrder(schedule));
+
 /** Whether a cost of `schedule` falls due again and again. */
 export const isRecurring = (schedule: Schedule): boolean => RULES[schedule].every !== undefined;
 
