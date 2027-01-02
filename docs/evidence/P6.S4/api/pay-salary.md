@@ -16,13 +16,13 @@ Content-Type: application/json
 
 HTTP/1.1 403 Forbidden
 content-type: application/json; charset=utf-8
-etag: W/"8b-JMYx0mdUJUHW/ckXR1xdUAcm41U"
-date: Fri, 01 Jan 2027 19:24:17 GMT
+etag: W/"8b-UKrJudoElYyOzCOB1ZXg/WLxR7U"
+date: Sat, 02 Jan 2027 09:33:31 GMT
 
 {
   "statusCode": 403,
   "message": "FORBIDDEN: error.forbidden",
-  "timestamp": "2027-01-01T19:24:17.798Z",
+  "timestamp": "2027-01-02T09:33:31.332Z",
   "path": "/employees/<MEMBER>/pay"
 }
 ```
@@ -41,15 +41,15 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"9d-k9erIxsl3Dt0wPXmw5JbbS80thI"
-date: Fri, 01 Jan 2027 19:24:17 GMT
+etag: W/"9d-dg1OxAz2zuJzdPmE902r3joDgtc"
+date: Sat, 02 Jan 2027 09:33:31 GMT
 
 {
   "id": "<PAYMENT>",
   "memberId": "<MEMBER>",
   "idempotencyKey": "january-salary",
   "paidByAdministratorId": "5",
-  "paidAt": "2027-01-01T19:24:17.865Z"
+  "paidAt": "2027-01-02T09:33:31.396Z"
 }
 ```
 
@@ -67,8 +67,8 @@ Content-Type: application/json
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"ac-QuUmUoDgGWZtYm+ryMwTfOLb1IQ"
-date: Fri, 01 Jan 2027 19:24:18 GMT
+etag: W/"ac-8BSNQynXj7YI4q10NjzmEjqEpP8"
+date: Sat, 02 Jan 2027 09:33:31 GMT
 
 {
   "id": "<PAYMENT>",
@@ -76,7 +76,7 @@ date: Fri, 01 Jan 2027 19:24:18 GMT
   "amount": 47300,
   "idempotencyKey": "january-salary",
   "paidByAdministratorId": "5",
-  "paidAt": "2027-01-01T19:24:17.865Z"
+  "paidAt": "2027-01-02T09:33:31.396Z"
 }
 ```
 

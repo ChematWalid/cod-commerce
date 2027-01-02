@@ -11,8 +11,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"229-VbatF0+6Hg1Ey1LcUA1h7Q4HPIo"
-date: Fri, 01 Jan 2027 19:24:17 GMT
+etag: W/"229-bXJVjJ+z++m6RyWJx5OhbSifmws"
+date: Sat, 02 Jan 2027 09:33:31 GMT
 
 {
   "items": [
@@ -28,13 +28,13 @@ date: Fri, 01 Jan 2027 19:24:17 GMT
       "maxOpenOrders": null,
       "receivingOrders": true,
       "invitedAt": null,
-      "joinedAt": "2027-01-01T19:24:06.770Z",
+      "joinedAt": "2027-01-02T09:33:17.292Z",
       "tab": "active",
       "invitationExpired": false,
       "name": "NoView Member",
       "roles": [
         {
-          "id": "264836096020455424",
+          "id": "265049798053208064",
           "name": "Demo no view"
         }
       ],
@@ -63,8 +63,8 @@ vendure-token: [REDACTED]
 
 HTTP/1.1 200 OK
 content-type: application/json; charset=utf-8
-etag: W/"216-Nmyoqu76FIbNCzhT//MDXP/71fk"
-date: Fri, 01 Jan 2027 19:24:17 GMT
+etag: W/"216-Xx6gsGQlJTP8TGXmg0lrfgN5GU8"
+date: Sat, 02 Jan 2027 09:33:31 GMT
 
 {
   "items": [
@@ -79,13 +79,13 @@ date: Fri, 01 Jan 2027 19:24:17 GMT
       "maxOpenOrders": null,
       "receivingOrders": true,
       "invitedAt": null,
-      "joinedAt": "2027-01-01T19:24:06.770Z",
+      "joinedAt": "2027-01-02T09:33:17.292Z",
       "tab": "active",
       "invitationExpired": false,
       "name": "NoView Member",
       "roles": [
         {
-          "id": "264836096020455424",
+          "id": "265049798053208064",
           "name": "Demo no view"
         }
       ],
