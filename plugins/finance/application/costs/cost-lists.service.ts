@@ -8,12 +8,13 @@ import {
   type ExpenseView,
   monthOf,
   PLATFORM_CURRENCY_CODE,
+  ProductNotFoundError,
   type SalariesOfMonthView,
   type SalaryPaymentRowView,
   type TenantScope,
 } from '@cod/shared';
 import { todayOf } from '../../domain/costs/business-day';
-import { ProductNotFoundError, RateMissingError } from '../../domain/costs/cost-errors';
+import { RateMissingError } from '../../domain/costs/cost-errors';
 import { type Correction, standingAmountOf } from '../../domain/costs/correction';
 import { isEnded } from '../../domain/costs/expense';
 import { wholeMonthsOf } from '../../domain/costs/salaries';
