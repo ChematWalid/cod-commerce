@@ -1,4 +1,4 @@
-import { BUSINESS_TIME_ZONE, HOME_CURRENCY, isolateLtr, separatorOf, sizeOf, type WalletCurrency } from '@cod/shared';
+import { BUSINESS_TIME_ZONE, HOME_CURRENCY, isolateLtr, listOfNames, sizeOf, type WalletCurrency } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { useLocalFormat } from '@vendure/dashboard';
 import { useCallback } from 'react';
@@ -16,6 +16,6 @@ export function useFormats() {
     (at: string): string => formatDate(at, { dateStyle: 'medium', timeZone: BUSINESS_TIME_ZONE }),
     [formatDate],
   );
-  const list = useCallback((names: readonly string[]): string => names.join(separatorOf(i18n.locale)), [i18n]);
+  const list = useCallback((names: readonly string[]): string => listOfNames(names, i18n.locale), [i18n]);
   return { money, day, list, language: i18n.locale };
 }
