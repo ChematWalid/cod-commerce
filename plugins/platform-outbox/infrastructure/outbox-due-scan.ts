@@ -37,27 +37,21 @@ const BEFORE_EVERYTHING = '0';
 export class PostgresOutboxDueScan implements OutboxDueScanPort {
   constructor(private readonly connection: TransactionalConnection) {}
 
-  async sweepBatch(
+  pendingEvents(
     range: { readonly from: Date; readonly to: Date },
     after: PendingEventRow | null,
     limit: number,
-    work: (rows: readonly PendingEventRow[]) => Promise<void>,
   ): Promise<readonly PendingEventRow[]> {
     const cursorTime = after?.createdAt ?? new Date(range.from.getTime() - 1);
-    return this.connection.rawConnection.transaction(async (manager) => {
-      const rows = await manager.query<EventRowShape[]>(
-        `SELECT "id"::text AS "id", "createdAt", "businessId"::text AS "businessId"
-           FROM "outbox_event"
-          WHERE "status" = 'pending' AND "createdAt" >= $1 AND "createdAt" < $2
-            AND ("createdAt", "id") > ($3, $4::bigint)
-          ORDER BY "createdAt", "id"
-          LIMIT $5
-          FOR UPDATE SKIP LOCKED`,
-        [range.from, range.to, cursorTime, after?.id ?? BEFORE_EVERYTHING, limit],
-      );
-      await work(rows);
-      return rows;
-    });
+    return this.connection.rawConnection.query<EventRowShape[]>(
+      `SELECT "id"::text AS "id", "createdAt", "businessId"::text AS "businessId"
+         FROM "outbox_event"
+        WHERE "status" = 'pending' AND "createdAt" >= $1 AND "createdAt" < $2
+          AND ("createdAt", "id") > ($3, $4::bigint)
+        ORDER BY "createdAt", "id"
+        LIMIT $5`,
+      [range.from, range.to, cursorTime, after?.id ?? BEFORE_EVERYTHING, limit],
+    );
   }
 
   async dueDeliveries(
