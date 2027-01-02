@@ -27,6 +27,17 @@ beforeAll(async () => {
 });
 
 describe.each(ROUTES)('the %s', (_name, ask) => {
+  it('answers for an archived store, whose past still counts in the whole', async () => {
+    await store().asOwner(a());
+    const storeId = a().stores[1].id;
+    await kit.sql(`UPDATE store SET status = 'archived' WHERE id = $1`, [storeId]);
+
+    const { status } = await ask({ ...DECEMBER, storeId });
+    await kit.sql(`UPDATE store SET status = 'active' WHERE id = $1`, [storeId]);
+
+    expect(status).toBe(200);
+  });
+
   it('refuses a caller who is not signed in', async () => {
     await anonymously();
 

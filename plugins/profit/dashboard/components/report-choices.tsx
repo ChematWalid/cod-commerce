@@ -2,8 +2,10 @@ import {
   ChoiceField,
   DayRangeFields,
   ListToolbar,
+  type StoreScope,
   TabBar,
   type UrlState,
+  useArchivedStores,
   useBusinessStores,
 } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
@@ -16,6 +18,7 @@ import {
   type ReportSearch,
   withDays,
 } from '../model/report-search';
+import { storeChoicesOf } from '../model/store-choices';
 
 const CHOICE_IDS: Readonly<Record<DaysChoice, string>> = {
   today: 'profit.days-today',
@@ -25,18 +28,22 @@ const CHOICE_IDS: Readonly<Record<DaysChoice, string>> = {
   custom: 'profit.days-custom',
 };
 
-type ChoicesProps = UrlState<ReportSearch>;
+interface ChoicesProps extends UrlState<ReportSearch> {
+  readonly scope: StoreScope | null;
+}
 
-function StoreChoice({ search, change }: ChoicesProps): ReactNode {
+function StoreChoice({ scope, search, change }: ChoicesProps): ReactNode {
   const { i18n } = useLingui();
-  const stores = useBusinessStores();
+  const open = useBusinessStores();
+  const archived = useArchivedStores(scope);
+  const stores = storeChoicesOf({ open, archived }, (name) => i18n._('profit.store-archived', { name }));
   if (stores.length < 2 && search.store === undefined) return null;
   return (
     <ChoiceField
       label={i18n._('profit.store')}
       anyLabel={i18n._('profit.every-store')}
       value={search.store}
-      choices={stores.map(({ id, name }) => ({ value: id, label: name }))}
+      choices={stores}
       onChange={(store) => {
         change({ store });
       }}
@@ -44,7 +51,7 @@ function StoreChoice({ search, change }: ChoicesProps): ReactNode {
   );
 }
 
-export function ReportChoices({ today, search, change }: ChoicesProps & { readonly today: string }): ReactNode {
+export function ReportChoices({ today, scope, search, change }: ChoicesProps & { readonly today: string }): ReactNode {
   const { i18n } = useLingui();
   const chosen = daysChosen(search);
   return (
@@ -66,7 +73,7 @@ export function ReportChoices({ today, search, change }: ChoicesProps & { readon
             onChange={change}
           />
         )}
-        <StoreChoice search={search} change={change} />
+        <StoreChoice scope={scope} search={search} change={change} />
       </ListToolbar>
     </div>
   );

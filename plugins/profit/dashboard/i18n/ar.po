@@ -48,6 +48,10 @@ msgid "profit.store"
 msgstr "المتجر"
 
 #. js-lingui-explicit-id
+msgid "profit.store-archived"
+msgstr "{name} (مؤرشف)"
+
+#. js-lingui-explicit-id
 msgid "profit.every-store"
 msgstr "كل المتاجر"
 
