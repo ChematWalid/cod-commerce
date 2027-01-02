@@ -1,5 +1,6 @@
 import type { Order, ProductVariant, ProductVariantService, RequestContext } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
+import { STOCK_REFUSAL_STEP } from '../../domain/constants';
 import { SaleableStockCheck } from '../../infrastructure/vendure/saleable-stock';
 import type { StockRowLocks } from '../../infrastructure/vendure/stock-row-locks';
 import type { VariantStockRules } from '../../infrastructure/vendure/variant-stock-rules';
@@ -8,7 +9,9 @@ const ctx = {} as RequestContext;
 const variantsUnderLock = (over: object = {}) =>
   ({
     lockForOrder: (_ctx: unknown, ids: Iterable<string>) =>
-      Promise.resolve(new Map([...ids].map((id) => [id, { id: Number(id), ...over } as ProductVariant]))),
+      Promise.resolve(
+        new Map([...ids].map((id) => [id, { id: Number(id), deletedAt: null, ...over } as ProductVariant])),
+      ),
   }) as unknown as StockRowLocks;
 const rulesTakingOrdersWhenOutOf = (...ids: number[]) =>
   ({
@@ -56,6 +59,23 @@ describe('SaleableStockCheck.isSaleable', () => {
     const saleable = await check.isSaleable(ctx, order);
 
     expect(saleable).toBe(false);
+  });
+});
+
+describe('an order on an option removed while the order waited for its stock', () => {
+  const order = { lines: [{ productVariantId: 2, productVariant: { id: 2, deletedAt: null }, quantity: 1 }] };
+  const check = new SaleableStockCheck(
+    variantsUnderLock({ deletedAt: new Date() }),
+    { getSaleableStockLevel: () => Promise.resolve(Number.MAX_SAFE_INTEGER) } as unknown as ProductVariantService,
+    rulesTakingOrdersWhenOutOf(),
+  );
+
+  it('is refused like one that is sold out, so the buyer gets a fresh quote', async () => {
+    await expect(check.assertStillSaleable(ctx, order)).rejects.toMatchObject({ step: STOCK_REFUSAL_STEP });
+  });
+
+  it('is no reason to refuse an order placed before', async () => {
+    expect(await check.isSaleable(ctx, order)).toBe(true);
   });
 });
 

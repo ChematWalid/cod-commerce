@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type RestAnswer, TEST_TIMEOUT_MS } from '../../../carriers/tests/integration/carriers-kit';
 import { dispatchKit } from '../../../carriers/tests/integration/dispatch-kit';
 import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-kit';
+import { orderProcessKit } from '../../../order-ops/tests/integration/order-process-kit';
 import { LOCK_LEVEL_SQL } from './dispatch-places-kit';
 import { orderStockKit, orderStockSuite } from './order-stock-kit';
 import { stockApiKit } from './stock-api-kit';
@@ -12,6 +13,7 @@ const orders = orderEditKit(suite);
 const dispatching = dispatchKit(suite, orders);
 const kit = orderStockKit(suite, dispatching, orders);
 const stock = stockApiKit(dispatching);
+const buyers = orderProcessKit(suite);
 
 const { OPTION_HAS_STOCK, PRODUCT_HAS_STOCK, PRODUCT_NOT_FOUND } = CATALOG_ERROR_CODES;
 const SIZES = { optionGroups: [{ name: 'Size', values: ['S', 'M'] }] };
@@ -167,5 +169,26 @@ describe('an option that still has units', { timeout: TEST_TIMEOUT_MS }, () => {
       [409, OPTION_HAS_STOCK],
     ]);
     expect((await kit.levelOf(removedFirst.variantId)).onHand).toBe(0);
+  });
+
+  it('is refused to an order that waited while it was removed, and is kept for an order that came first', async () => {
+    const [removedFirst, orderedFirst] = [await counted('Gone first', 0), await counted('Ordered first', 0)];
+    const removing = (productId: string) => () => withoutS(productId);
+    const ordering = (variantId: string) => () => buyers.place(kit.storeOf(a()), variantId, 2);
+
+    const [, late] = await kit.whileHeld<unknown>(LOCK_LEVEL_SQL, removedFirst.variantId, [
+      removing(removedFirst.productId),
+      ordering(removedFirst.variantId),
+    ]);
+    await kit.whileHeld<unknown>(LOCK_LEVEL_SQL, orderedFirst.variantId, [
+      ordering(orderedFirst.variantId),
+      removing(orderedFirst.productId),
+    ]);
+
+    expect(late).toMatchObject({ status: 'rejected', reason: { message: expect.stringContaining('409') as string } });
+    expect(await isLive(removedFirst.variantId)).toBe(false);
+    expect(await kit.levelOf(removedFirst.variantId)).toEqual({ onHand: 0, allocated: 0 });
+    expect(await isLive(orderedFirst.variantId)).toBe(true);
+    expect(await kit.levelOf(orderedFirst.variantId)).toEqual({ onHand: 0, allocated: 2 });
   });
 });
