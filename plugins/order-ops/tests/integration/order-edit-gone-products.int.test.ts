@@ -69,6 +69,22 @@ describe('editing an order that holds a product no longer sold (issue 809)', () 
     expect(await orders.rowOf(order.codOrderId)).toMatchObject({ phoneE164: '+213555998801' });
   });
 
+  it.each(OFF_SALE)('answers a contact edit beside a %s product, with nothing to compare', async (how) => {
+    const { shirt, order } = await anOrder(`Contact ${how}`);
+    await kit.takeOffSale(shirt, how);
+
+    const answer = await orders.gql(
+      `mutation ($id: String!, $input: CodOrderContactInput!) {
+         editCodOrderContact(id: $id, input: $input) { before { total } drift delta after { total } } }`,
+      { id: order.codOrderId, input: { name: 'Amina B.', phone: '+213555998807' } },
+    );
+
+    expect(answer.data?.['editCodOrderContact']).toEqual({
+      ...{ before: null, drift: null, delta: 0, after: { total: PLACED_TOTAL } },
+    });
+    expect(await orders.rowOf(order.codOrderId)).toMatchObject({ phoneE164: '+213555998807' });
+  });
+
   it.each(OFF_SALE)('charges the delivery of another wilaya beside a %s product', async (how) => {
     const { shirt, cap, order } = await anOrder(`Moved ${how}`);
     await kit.takeOffSale(shirt, how);

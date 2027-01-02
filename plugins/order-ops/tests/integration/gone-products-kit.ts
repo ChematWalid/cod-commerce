@@ -1,5 +1,6 @@
+import { asOperationContext as asOffersContext, OfferAdminService } from '@cod/plugin-offers';
+import { toBusinessId, toStoreId } from '@cod/shared';
 import type { StoreFixture } from '@cod/testing';
-import { ProductService } from '@vendure/core';
 import { beforeAll, expect } from 'vitest';
 import type { IntakeSuite } from '../../../order-intake/tests/integration/order-intake-http-kit';
 import { aTrackedVariant, storeContext } from '../../../order-intake/tests/integration/order-mechanics-kit';
@@ -18,6 +19,7 @@ const SET_DELIVERY_SQL = `UPDATE delivery_fee_rate SET "overrideHome" = CASE "pr
 
 export type OffSale = 'disabled' | 'deleted';
 
+type OfferDraft = Parameters<OfferAdminService['createDraft']>[2];
 type PackGoods = ReturnType<typeof packGoodsKit>;
 type Lines = Parameters<PackGoods['place']>[1];
 
@@ -56,7 +58,33 @@ export function goneProductsKit(
       await sql('UPDATE product SET enabled = false WHERE id = $1', [productId]);
       return;
     }
-    await suite.app.get(ProductService).softDelete(await storeContext(suite.app, store(), 'admin'), productId);
+    await sql('UPDATE product_variant SET "deletedAt" = now() WHERE "productId" = $1', [productId]);
+    await sql('UPDATE product SET "deletedAt" = now() WHERE id = $1', [productId]);
+  };
+
+  const offersOf = async () => ({
+    offers: suite.app.get(OfferAdminService),
+    ctx: asOffersContext(await storeContext(suite.app, store(), 'admin')),
+    scope: { businessId: toBusinessId(suite.fixtures.a.businessId), storeId: toStoreId(store().id) },
+  });
+
+  const publish = async (draft: OfferDraft): Promise<string> => {
+    const { offers, ctx, scope } = await offersOf();
+    const { id } = await offers.createDraft(ctx, scope, draft);
+    await offers.publish(ctx, scope, id);
+    return id;
+  };
+
+  const pause = async (offerId: string): Promise<void> => {
+    const { offers, ctx, scope } = await offersOf();
+    await offers.setStatus(ctx, scope, offerId, 'paused');
+  };
+
+  const usesOf = async (offerId: string): Promise<number | undefined> => {
+    const [offer] = await kit
+      .http()
+      .sql<{ uses: number }>('SELECT "usageCount" AS uses FROM offers_offer WHERE id = $1', [offerId]);
+    return offer?.uses;
   };
 
   const place = async (lines: Lines, phone?: string): Promise<PlacedOrder> => {
@@ -105,8 +133,13 @@ export function goneProductsKit(
     return [answer.status, fieldsOf(answer)['code']];
   };
 
+  const previewRefusalOf = async (order: PlacedOrder, lines: Lines, client?: Record<string, unknown>) => {
+    const answer = await kit.preview(order.codOrderId, await bodyWith(order, lines, client));
+    return [answer.status, fieldsOf(answer)['code']];
+  };
+
   return {
     ...{ store, aShirtAndACap, takeOffSale, productOf, place, bodyWith, edited, expectOneTotal, allocatedOf },
-    ...{ everythingOf, refusalOf },
+    ...{ everythingOf, refusalOf, previewRefusalOf, publish, pause, usesOf },
   };
 }
