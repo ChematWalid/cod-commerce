@@ -5,6 +5,7 @@ import { orderEditKit } from '../../../order-ops/tests/integration/order-edit-ki
 import { correctEndKit } from '../../../tracking/tests/integration/correct-end-kit';
 import { consumerKit } from './consumer-kit';
 import { exchangeKit } from './exchange-kit';
+import { foundExchangeKit } from './found-exchange-kit';
 import { processKit } from './process-kit';
 import { returnsKit, returnsSuite } from './returns-kit';
 
@@ -17,36 +18,35 @@ const kit = {
   ...exchangeKit(suite, orders, dispatching, returns),
 };
 const { correct } = correctEndKit(suite, dispatching);
+const { foundFor, heardTwice } = foundExchangeKit(suite, dispatching, kit);
 
 describe('an exchange whose delivery is corrected', { timeout: TEST_TIMEOUT_MS }, () => {
   beforeEach(() => kit.api().asOwner(suite.fixtures.a));
 
-  const exchangedOne = async ({ codOrderId }: ConfirmedOrder, end: 'delivered' | 'returned') => {
-    const order = await kit.exchange(codOrderId, [{ itemId: await kit.lineOf(codOrderId), quantity: 1 }]);
-    const parcelId = await kit.sent(order);
-    await kit.hear(parcelId, end);
-    await kit.consume(order.codOrderId);
-    await kit.api().asOwner(suite.fixtures.a);
-    return { order, parcelId };
-  };
   const currentOf = async (order: ConfirmedOrder) => (await kit.orderRowOf(order))['exchangeSiblingOrderId'];
 
-  it('is named by its original again when it travels, after a second exchange that failed', async () => {
+  it('is named by its original again when it travels, after an order made for its found parcel failed', async () => {
     const original = await kit.aDelivered(2);
-    const first = await exchangedOne(original, 'delivered');
-    const [open] = await kit.returnsOf(original.codOrderId);
-    const returnId = open?.id ?? '';
-    const goods = await kit.goodsOf(original.codOrderId);
-    const came = { ...goods, totalQuantity: 1, damageQuantity: 0 };
-    expect((await kit.processReturn(first.order.codOrderId, { products: [came] })).status).toBe(200);
-    const second = await exchangedOne(original, 'returned');
+    const { codOrderId } = original;
+    const order = await kit.exchange(codOrderId, [{ itemId: await kit.lineOf(codOrderId), quantity: 1 }]);
+    await kit.confirm(order);
+    const came = { ...(await kit.goodsOf(codOrderId)), totalQuantity: 1, damageQuantity: 0 };
+    const found = await foundFor(order, async () => {
+      const again = { ...order, parcelId: await kit.dispatched(order) };
+      await heardTwice(again, 'delivered');
+      await kit.api().asOwner(suite.fixtures.a);
+      expect((await kit.processReturn(order.codOrderId, { products: [came] })).status).toBe(200);
+    });
+    await heardTwice(found, 'returned');
+    await kit.api().asOwner(suite.fixtures.a);
     const before = await currentOf(original);
+    const [processed] = await kit.returnsOf(codOrderId);
 
-    const corrected = await correct(first, 'on_the_way', { reverseReturnIds: [returnId] });
+    const corrected = await correct({ order }, 'on_the_way', { reverseReturnIds: [processed?.id] });
 
     expect(corrected.status, corrected.text).toBe(201);
-    expect(before).toBe(second.order.codOrderId);
-    expect(await currentOf(original)).toBe(first.order.codOrderId);
+    expect(before).toBe(found.codOrderId);
+    expect(await currentOf(original)).toBe(order.codOrderId);
     expect(await kit.statesOf(original)).toEqual([
       ['exchange', 'reversed', 1],
       ['exchange', 'void', 1],
