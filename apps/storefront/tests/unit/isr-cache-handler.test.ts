@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CACHE_COMMAND_TIMEOUT_MS, CACHE_ENTRY_MAX_BYTES, CACHE_ENTRY_MAX_TTL_SECONDS } from '../../cache/constants';
 import { createIsrCacheHandler, type IsrCacheHandler } from '../../cache/isr-cache-handler';
-import { writesOffKey } from '../../cache/keys';
+import { useCacheTagKey, writesOffKey } from '../../cache/keys';
 import { CacheUnavailableError } from '../../cache/redis-connection';
 import { CacheWriteGuard } from '../../cache/write-guard';
 import { FakeCacheRedis } from '../support/fake-cache-redis';
@@ -48,6 +48,30 @@ describe('ISR cache handler', () => {
     // Assert
     await expect(v1.get(PAGE_KEY)).resolves.toBeNull();
     await expect(v2.get(PAGE_KEY)).resolves.toBeNull();
+  });
+
+  it('does not serve an entry its tag was revalidated after, even one the revalidation could not delete', async () => {
+    // Arrange: Next tells every cache handler the revalidation time, and this entry was being written meanwhile.
+    const redis = new FakeCacheRedis();
+    const handler = handlerFor(redis, 'v1');
+    await handler.set(PAGE_KEY, appPageEntry('old'));
+    redis.strings.set(useCacheTagKey(STORE_TAG), String(Date.now() + 1));
+    // Act
+    const hit = await handler.get(PAGE_KEY);
+    // Assert
+    expect(hit).toBeNull();
+  });
+
+  it('serves an entry written after the last revalidation of its tags', async () => {
+    // Arrange
+    const redis = new FakeCacheRedis();
+    const handler = handlerFor(redis, 'v1');
+    redis.strings.set(useCacheTagKey(STORE_TAG), String(Date.now() - 1));
+    await handler.set(PAGE_KEY, appPageEntry('new'));
+    // Act
+    const hit = await handler.get(PAGE_KEY);
+    // Assert
+    expect(hit).not.toBeNull();
   });
 
   it('does not serve one deployment the other deployment entry', async () => {
