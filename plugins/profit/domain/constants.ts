@@ -4,5 +4,6 @@ export const PROFIT_METRICS = {
   duration: 'profit_report_duration_seconds',
 } as const;
 export const PROFIT_DURATION_BUCKETS_S = [0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 10, 30];
+export const PROFIT_TARGET_S = 3;
 export const PROFIT_SPAN = 'profit.report';
 export const PROFIT_FAILURE_MAX_LENGTH = 200;

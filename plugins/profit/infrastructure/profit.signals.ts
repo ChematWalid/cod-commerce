@@ -9,6 +9,7 @@ import {
   PROFIT_METER_NAME,
   PROFIT_METRICS,
   PROFIT_SPAN,
+  PROFIT_TARGET_S,
 } from '../domain/constants';
 
 const LOG_CONTEXT = 'Profit';
@@ -30,7 +31,7 @@ export class OtelProfitSignals implements ReportSignals, OnApplicationBootstrap 
       try {
         const answer = await work();
         this.count(view, 'answered');
-        this.time(view, startedAt);
+        this.tellTime(view, businessId, (performance.now() - startedAt) / 1000);
         return answer;
       } catch (error: unknown) {
         span.setStatus({ code: SpanStatusCode.ERROR });
@@ -52,14 +53,20 @@ export class OtelProfitSignals implements ReportSignals, OnApplicationBootstrap 
     Logger.error(JSON.stringify({ event: 'profit.report.failed', view, businessId, failure }), LOG_CONTEXT);
   }
 
-  private time(view: ProfitView, startedAt: number): void {
+  private tellTime(view: ProfitView, businessId: string, seconds: number): void {
+    this.time(view, seconds);
+    if (seconds <= PROFIT_TARGET_S) return;
+    Logger.warn(JSON.stringify({ event: 'profit.report.slow', view, businessId, seconds }), LOG_CONTEXT);
+  }
+
+  private time(view: ProfitView, seconds: number): void {
     quietly(() => {
       this.duration ??= metrics.getMeter(PROFIT_METER_NAME).createHistogram(PROFIT_METRICS.duration, {
         description: 'One view of the profit report worked out',
         unit: 's',
         advice: { explicitBucketBoundaries: PROFIT_DURATION_BUCKETS_S },
       });
-      this.duration.record((performance.now() - startedAt) / 1000, { view });
+      this.duration.record(seconds, { view });
     });
   }
 
