@@ -1,7 +1,7 @@
 import { type Browser, chromium, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DASHBOARD_URL } from './dashboard-pages';
-import { loginAsDemoOwner } from './dashboard-session';
+import { loginAsDemoOwner, setDisplayLanguage } from './dashboard-session';
 import { placeOrder, storeAndVariant } from './dispatch-fixtures';
 import { answerFor } from './packs-answers';
 
@@ -31,6 +31,7 @@ describe('the edit form of an order', () => {
   beforeEach(async () => {
     page = await browser.newPage();
     await loginAsDemoOwner(page, DASHBOARD_URL);
+    await setDisplayLanguage(page, 'en');
   });
 
   afterEach(async () => {
