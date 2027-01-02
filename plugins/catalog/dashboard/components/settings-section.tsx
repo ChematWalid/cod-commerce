@@ -1,5 +1,5 @@
 import { NAME_IN_DELIVERY_MAX } from '@cod/shared';
-import { TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { SwitchRow, TextField } from '@cod/plugin-merchant-shell/shell-api';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import type { EditorForm, SettingsDraft } from '../model/editor-form';
@@ -7,7 +7,6 @@ import { packFieldReadOnly } from '../model/editor-pack';
 import { settingsSwitchesOf } from '../model/settings-switches';
 import { OrderManagersField } from './order-managers-field';
 import type { ScopedSectionProps } from './section-props';
-import { SwitchRow } from './switch-row';
 
 type SettingsProps = ScopedSectionProps & { readonly held: ReadonlySet<string> };
 type SizeKey = 'weight' | 'width' | 'height' | 'length';

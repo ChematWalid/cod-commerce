@@ -86,6 +86,7 @@ export { useSaveEnds } from './hooks/use-save-ends';
 export { useSettled } from './hooks/use-settled';
 export { type ChangeUrl, type UrlState, useUrlState } from './hooks/use-url-state';
 export { TabBar } from './components/tab-bar';
+export { SwitchRow } from './components/switch-row';
 export { TapButton } from './components/tap-button';
 export { Fact } from './components/fact';
 export { Day, Money, SignedMoney } from './components/money';

@@ -5,18 +5,25 @@ interface SwitchRowProps {
   readonly label: string;
   readonly hint?: string;
   readonly checked: boolean;
-  readonly disabled: boolean;
+  readonly disabled?: boolean;
   readonly locked?: boolean;
   readonly onChange: (checked: boolean) => void;
 }
 
 /** One on/off setting: its label and hint at the start, the switch at the end of the row. */
-export function SwitchRow({ label, hint, checked, disabled, locked = false, onChange }: SwitchRowProps): ReactNode {
+export function SwitchRow({
+  label,
+  hint,
+  checked,
+  disabled = false,
+  locked = false,
+  onChange,
+}: SwitchRowProps): ReactNode {
   const id = useId();
   const hintId = `${id}-hint`;
   return (
     <div className="flex items-start justify-between gap-3">
-      <div className="grid gap-0.5">
+      <div className="grid gap-1">
         <Label htmlFor={id}>{label}</Label>
         {hint !== undefined && (
           <p id={hintId} className="text-muted-foreground text-xs">
