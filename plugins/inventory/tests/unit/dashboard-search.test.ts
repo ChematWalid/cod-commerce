@@ -1,7 +1,8 @@
+import { urlParamsOf } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import * as movements from '../../dashboard/model/movements-search';
 import * as stock from '../../dashboard/model/stock-search';
-import { pageStepOf, paramsOf, withChange } from '../../dashboard/model/url-state';
+import { pageStepOf, withChange } from '../../dashboard/model/url-state';
 
 describe('the address of the stock page', () => {
   it('reads a shared link, numbers included, and drops what it cannot read', () => {
@@ -34,7 +35,7 @@ describe('the address of the stock page', () => {
     expect(stock.isNarrowed({ stores: 'all', after: '9' })).toBe(false);
     expect(stock.isNarrowed({ q: 'cap' })).toBe(true);
     const shown: stock.StockSearch = { q: 'cap', status: 'low', stores: 'all', after: '9' };
-    expect(paramsOf(withChange(shown, stock.NO_FILTERS))).toEqual({ stores: 'all' });
+    expect(urlParamsOf(withChange(shown, stock.NO_FILTERS))).toEqual({ stores: 'all' });
   });
 });
 
@@ -75,13 +76,13 @@ describe('the address of the movements page', () => {
 
     expect(movements.movementsParamsOf(shown, '3')).toEqual({ locationId: '7', storeIds: '3' });
     expect(movements.isNarrowed(shown)).toBe(true);
-    expect(paramsOf(withChange(shown, movements.NO_FILTERS))).toEqual({});
+    expect(urlParamsOf(withChange(shown, movements.NO_FILTERS))).toEqual({});
   });
 
   it('is narrowed by any filter, not by the page or the stores', () => {
     expect(movements.isNarrowed({ stores: 'all', after: 'c' })).toBe(false);
     expect(movements.isNarrowed({ variantId: '4' })).toBe(true);
     const shown: movements.MovementsSearch = { variantId: '4', reason: 'damaged', stores: 'all', after: 'c' };
-    expect(paramsOf(withChange(shown, movements.NO_FILTERS))).toEqual({ stores: 'all' });
+    expect(urlParamsOf(withChange(shown, movements.NO_FILTERS))).toEqual({ stores: 'all' });
   });
 });

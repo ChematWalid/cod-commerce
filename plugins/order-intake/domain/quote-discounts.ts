@@ -7,10 +7,10 @@ const storedDiscountsSchema = z.array(z.looseObject({ amount: z.number().int().m
 
 /**
  * The text an order stores in its `quoteDiscounts` custom field: the quote's order discounts `d[]` as JSON (ADR 0004;
- * Vendure has no json custom field type).
+ * Vendure has no json custom field type), or null for none.
  */
-export function serializeQuoteDiscounts(discounts: readonly QuotedDiscount[]): string {
-  return JSON.stringify(discounts);
+export function serializeQuoteDiscounts(discounts: readonly QuotedDiscount[]): string | null {
+  return discounts.length === 0 ? null : JSON.stringify(discounts);
 }
 
 function parseStored(raw: string): unknown {

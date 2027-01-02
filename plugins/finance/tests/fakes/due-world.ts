@@ -94,7 +94,7 @@ export function dueWorld({ wallets, ports: money }: MoneyWorld = chargeWorld()) 
         await work?.();
         return compensated(id);
       },
-      compensationsOldestFirst: (_scope, _state, { limit }) =>
+      compensationsOldestFirst: (_scope, _asked, { limit }) =>
         Promise.resolve({ compensations: compensations.slice(0, limit), entries: [...entries] }),
       leftInCompensations: () => Promise.resolve(0n),
     },

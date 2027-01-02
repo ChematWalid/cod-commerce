@@ -848,8 +848,8 @@ msgid "inventory.by-system"
 msgstr "Automatic"
 
 #. js-lingui-explicit-id
-msgid "inventory.by-former-member"
-msgstr "A former member"
+msgid "inventory.by-outsider"
+msgstr "Someone outside your team"
 
 #. js-lingui-explicit-id
 msgid "inventory.bucket-shelf"
@@ -1150,6 +1150,10 @@ msgstr "This store has as many locations as it can have. Rename or reopen one yo
 #. js-lingui-explicit-id
 msgid "inventory.reason-transfer"
 msgstr "Transfer between locations"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-found-after-count"
+msgstr "Found at the delivery company, already left out by a count"
 
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"

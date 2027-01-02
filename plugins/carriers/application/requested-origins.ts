@@ -35,7 +35,7 @@ async function requestedOrigins(
 
 interface InDoubtPorts {
   readonly origins: Pick<DispatchOrigins, 'resolve' | 'originOf' | 'openAt'>;
-  readonly units: UnitsAsSent;
+  readonly units: Pick<UnitsAsSent, 'stillHeld'>;
 }
 
 async function holderOf(

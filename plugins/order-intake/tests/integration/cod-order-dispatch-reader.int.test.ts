@@ -87,6 +87,7 @@ describe('cod order dispatch reader', () => {
         deliveryType: 'desk',
         collect: 9_600,
         exchange: null,
+        isForFoundParcel: false,
         items: [
           {
             id: expect.any(String) as string,

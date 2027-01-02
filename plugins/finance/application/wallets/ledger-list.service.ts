@@ -5,7 +5,7 @@ import type { LedgerFilter, LedgerRow } from '../../domain/ports/ledger-reads.po
 import { type CurrencyTotal, totalsByCurrency } from '../../domain/wallets/totals';
 import type { WalletDeskPorts } from './wallet-desk-ports';
 
-export type LedgerPage = Omit<LedgerPageView, 'nextCursor'> & { readonly next: PagePosition | null };
+export type LedgerPage = Omit<LedgerPageView, 'nextCursor' | 'members'> & { readonly next: PagePosition | null };
 
 const rowView = (row: LedgerRow): LedgerRowView => ({ ...row, occurredAt: row.occurredAt.toISOString() });
 

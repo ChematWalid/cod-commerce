@@ -1,13 +1,11 @@
 import { RequireJson, requirePermission } from '@cod/plugin-rbac/guard';
 import {
-  BUSINESS_TIME_ZONE,
   type CarrierCashSummaryView,
   collectionBodySchema,
   collectionsQuerySchema,
   type CollectionsView,
   collectionUndoBodySchema,
   type CollectionView,
-  dayStartIn,
   FINANCE_ROUTES as R,
   heldOrdersQuerySchema,
   type HeldOrdersView,
@@ -21,15 +19,14 @@ import { HeldCashService } from '../../application/collections/held-cash.service
 import { OpeningBalanceService } from '../../application/collections/opening-balance.service';
 import { RecordCollectionService } from '../../application/collections/record-collection.service';
 import { UndoCollectionService } from '../../application/collections/undo-collection.service';
+import { NamedMembers } from '../../application/named-members.service';
 import { OverdraftCheck } from '../../application/wallets/overdraft-check.service';
 import { FinanceRestErrorFilter } from '../error-mapping';
 import { FinanceDesk, scopeOf } from '../finance-desk';
 import { FinanceGate } from '../finance-gate';
-import { carrierIdOf, collectionIdOf, keyedRequestOf, parsed } from '../finance-request';
+import { carrierIdOf, collectionIdOf, keyedRequestOf, parsed, startOfDay } from '../finance-request';
 import { FINANCE_KEYS_OF as K } from '../permissions';
 import { collectionView } from './collection-view';
-
-const startOf = (day: string): Date => dayStartIn(day, BUSINESS_TIME_ZONE);
 
 @Controller()
 @RequireJson()
@@ -45,6 +42,7 @@ export class CollectionsController {
     private readonly openings: OpeningBalanceService,
     private readonly undoing: UndoCollectionService,
     private readonly overdrafts: OverdraftCheck,
+    private readonly members: NamedMembers,
   ) {}
 
   @Get(R.cashSummary)
@@ -63,7 +61,7 @@ export class CollectionsController {
   ): Promise<HeldOrdersView> {
     await this.gate.require(ctx, K.viewCarrierCash);
     const { deliveredBefore, cursor: afterId, limit } = parsed(heldOrdersQuerySchema, query);
-    const endedBefore = deliveredBefore === undefined ? undefined : startOf(deliveredBefore);
+    const endedBefore = deliveredBefore === undefined ? undefined : startOfDay(deliveredBefore);
     return this.held.orders(scopeOf(ctx), carrierIdOf(agentId), { endedBefore, afterId, limit });
   }
 
@@ -73,7 +71,11 @@ export class CollectionsController {
     await this.gate.require(ctx, K.viewCarrierCash);
     const { cursor: afterId, limit } = parsed(collectionsQuerySchema, query);
     const { rows, nextAfterId } = await this.payouts.page(scopeOf(ctx), { afterId, limit });
-    return { rows: rows.map(collectionView), nextCursor: nextAfterId };
+    const members = await this.members.of(
+      scopeOf(ctx),
+      rows.flatMap(({ actorId, undoneById }) => [actorId, undoneById]),
+    );
+    return { rows: rows.map(collectionView), nextCursor: nextAfterId, members };
   }
 
   @Post(R.collections)
@@ -94,7 +96,7 @@ export class CollectionsController {
     await this.gate.require(ctx, K.correctCarrierBalance, K.viewCarrierCash);
     const { input, request } = keyedRequestOf(openingBalanceBodySchema, 'opening-balance', body);
     const { deliveryAgentId: carrierAccountId, deliveredBefore, ...opening } = input;
-    const endedBefore = startOf(deliveredBefore);
+    const endedBefore = startOfDay(deliveredBefore);
     const { id } = await this.desk.run(ctx, (caller) =>
       this.openings.record(caller, { carrierAccountId, endedBefore, ...opening }, request),
     );

@@ -34,7 +34,7 @@ export interface PlannerPorts {
   readonly places: Places;
   readonly stock: StockAvailability;
   readonly origins: Pick<DispatchOrigins, 'resolve' | 'originOf' | 'openAt'>;
-  readonly units: UnitsAsSent;
+  readonly units: Pick<UnitsAsSent, 'stillHeld'>;
 }
 
 export interface PlanOptions {
@@ -160,6 +160,7 @@ export class DispatchPlanner {
   private async decide(shared: Shared, order: DispatchOrderFacts): Promise<PlannedParcel | DispatchReason> {
     const { request, accounts, originals, heldFulfilments } = shared;
     const { id: codOrderId, orderId, storeId, recipient, exchange } = order;
+    if (order.isForFoundParcel && order.status === 'Confirmed') return 'madeForFoundParcel';
     // An order may still name an account deleted since: that is no carrier (M14).
     const account = accounts.get(request.agentId ?? order.carrierAccountId ?? '');
     if (account === undefined) return order.status === 'Confirmed' ? 'noCarrier' : 'notConfirmed';

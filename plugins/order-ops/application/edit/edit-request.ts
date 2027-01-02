@@ -8,7 +8,7 @@ import { OrderEditRefusedError } from '../../domain/edit/errors';
 import type { ManualAdjustment } from '../../domain/edit/manual-adjustment';
 import type { ActionCaller } from '../action-caller';
 import type { EditDraft } from './edit-draft';
-import type { EditableOrder, LockedOrder } from './ports';
+import type { EditableOrder, LinkedOrder, LockedOrder } from './ports';
 
 export interface EditPricingCaller extends ActionCaller {
   readonly discountStoreIds: readonly string[];
@@ -23,6 +23,7 @@ export interface LoadedOrder {
   readonly order: EditableOrder;
   readonly locked: LockedOrder;
   readonly discount: number;
+  readonly linked: readonly LinkedOrder[];
 }
 
 export interface RequestedEdit {

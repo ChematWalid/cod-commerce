@@ -21,12 +21,27 @@ export interface TakenBackParcel {
   readonly fulfilmentId: string;
 }
 
+export interface ParcelOutWith {
+  readonly parcelId: string;
+  readonly storeId: string;
+  readonly fulfilmentId: string;
+}
+
+export interface FoundParcelUnits extends ParcelOutWith {
+  readonly codOrderId: string;
+  readonly originId: string | null;
+  readonly settledParcelIds: readonly string[];
+}
+
 /** The stock locations parcels leave from; every call joins the scope's transaction. */
 export interface DispatchOrigins {
   resolve(scope: TenantScope, orders: readonly StockOrder[], requested: string | undefined): Promise<OriginsFound>;
   remember(scope: TenantScope, parcels: readonly ParcelOrigin[]): Promise<void>;
   /** The store's default once the remembered location closed; null for a parcel nobody remembered. */
   originOf(scope: TenantScope, parcel: Pick<ParcelRecord, 'id' | 'storeId'>): Promise<string | null>;
+  wentOut(scope: TenantScope, parcel: ParcelOutWith): Promise<void>;
+  /** Gives the shelf back the units of `fulfilmentId` that the last count left out, and names their variants. */
+  keepCounted(scope: TenantScope, found: FoundParcelUnits): Promise<readonly string[]>;
   openAt(scope: TenantScope, storeIds: readonly string[]): Promise<ReadonlyMap<string, readonly DispatchOriginView[]>>;
   reroutedOf(scope: TenantScope, parcel: TakenBackParcel): Promise<ReroutedUnits | null>;
 }

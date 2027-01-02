@@ -1,4 +1,11 @@
-import type { Attribution, OrderChannel, PlaceName, SpamBlockReason, TenantScope } from '@cod/shared';
+import type {
+  Attribution,
+  OrderChannel,
+  OrderDetailLinkedOrder,
+  PlaceName,
+  SpamBlockReason,
+  TenantScope,
+} from '@cod/shared';
 
 /** What the catalogue calls a variant. */
 export interface VariantName {
@@ -73,7 +80,7 @@ export interface OrderAssignmentStates {
 
 /** Resolves administrator ids to display names. */
 export interface AdministratorNames {
-  /** The name of each administrator the platform still holds; an unknown id is absent. */
+  /** The name of each member of the scope's business, removed ones too; any other id is absent. */
   namesOf(scope: TenantScope, ids: readonly number[]): Promise<ReadonlyMap<number, string>>;
 }
 
@@ -84,6 +91,10 @@ export interface AdministratorNames {
 export interface ExchangeConflicts {
   /** The other order of such an exchange of order `codOrderId`, the latest one; null for none. */
   conflictOf(scope: TenantScope, codOrderId: string): Promise<string | null>;
+}
+
+export interface MadeOrders {
+  madeForParcelsOf(scope: TenantScope, codOrderId: string): Promise<readonly OrderDetailLinkedOrder[]>;
 }
 
 /** What another plugin sees behind `EXCHANGE_CONFLICT_REGISTRAR`. */

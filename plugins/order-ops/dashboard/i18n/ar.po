@@ -12,6 +12,38 @@ msgid "order-ops.changed-parcel-never-sent"
 msgstr "لم يُرسل الطرد قط"
 
 #. js-lingui-explicit-id
+msgid "order-ops.changed-parcel-followed-after-hand"
+msgstr "هذا الطرد لدى شركة التوصيل. سبق تعليم هذا الطلب يدويًا على أنه مشحون، لذلك يتابع الطرد من جديد."
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-found-parcel-order"
+msgstr "حصل طرد من هذا الطلب على طلب خاص به"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-made-for-found-parcel"
+msgstr "أُنشئ لطرد وُجد لدى شركة التوصيل"
+
+#. js-lingui-explicit-id
+msgid "order-ops.changed-street-left-out"
+msgstr "تُرك عنوان الشارع فارغًا: تغيّرت بلدية الطلب الأول بعد إرسال هذا الطرد"
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-title"
+msgstr "طرد تم العثور عليه"
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-made-for"
+msgstr "أُنشئ هذا الطلب من أجل طرد من الطلب {number} عُثر عليه لدى شركة التوصيل. لم يطلب المشتري مرتين."
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-own-order"
+msgstr "كان لدى شركة التوصيل طرد لم يعد بإمكان هذا الطلب متابعته. أصبح له طلب خاص به: {number}."
+
+#. js-lingui-explicit-id
+msgid "order-ops.found-parcel-open"
+msgstr "فتح الطلب {number}"
+
+#. js-lingui-explicit-id
 msgid "order-ops.page-title"
 msgstr "تخصيص الحالات"
 
@@ -1480,6 +1512,10 @@ msgid "order-ops.exchange-restore-refused"
 msgstr "لا يمكن استعادة استبدال ملغى. أنشئ استبدالا جديدا من الطلب الأول."
 
 #. js-lingui-explicit-id
+msgid "order-ops.found-parcel-restore-refused"
+msgstr "لم يطلب الزبون هذا مرة ثانية، لذلك لا يمكن استعادته. إذا أراده الآن، أنشئ طلبا جديدا."
+
+#. js-lingui-explicit-id
 msgid "order-ops.order-merge-restore-refused"
 msgstr "تم دمج هذا الطلب في طلب آخر، لذلك لا يمكن استعادته."
 
@@ -2516,6 +2552,10 @@ msgid "order-ops.exchange-owed-pending"
 msgstr "يُرَدّ بعد تسليم الاستبدال"
 
 #. js-lingui-explicit-id
+msgid "order-ops.exchange-see-refunds"
+msgstr "عرض المبالغ الواجب إرجاعها"
+
+#. js-lingui-explicit-id
 msgid "order-ops.exchange-page-title"
 msgstr "استبدال الطلب"
 
@@ -2573,7 +2613,7 @@ msgstr "إغلاق"
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-note"
-msgstr "يسجّل هذا السلع فقط. المبالغ المردودة لا تُتابَع بعد."
+msgstr "يسجّل هذا السلع. بعد معالجة الإرجاع، يظهر المبلغ المسترد في المالية ضمن «مبالغ للإرجاع»."
 
 #. js-lingui-explicit-id
 msgid "order-ops.goods-back-nothing-left"

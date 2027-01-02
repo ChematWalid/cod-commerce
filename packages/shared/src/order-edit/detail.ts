@@ -185,6 +185,18 @@ export interface OrderDetailExchange extends OrderExchange {
   conflictWith: string | null;
 }
 
+export interface OrderDetailLinkedOrder {
+  id: string;
+  orderNumber: string | null;
+}
+
+/** A parcel an order could no longer follow, which became an order of its own: shown on both. */
+export interface OrderDetailFoundParcel {
+  /** Set on an order made for a found parcel. */
+  firstOrder: OrderDetailLinkedOrder | null;
+  madeOrders: OrderDetailLinkedOrder[];
+}
+
 /** What staff recorded once the parcel ended: the buyer kept only a part of it, or what they paid on one that came back. */
 export interface OrderDetailAcceptance {
   acceptanceId: string;
@@ -219,6 +231,7 @@ export interface OrderDetail {
   carrierAccountId: string | null;
   /** Absent on an order that is no exchange and has none. */
   exchange?: OrderDetailExchange;
+  foundParcel?: OrderDetailFoundParcel;
   acceptance: OrderDetailAcceptance | null;
   source: { channel: OrderChannel; source: string; attribution: Attribution | null };
   customFields: { values: CustomFieldValues; missingFields: string[] };

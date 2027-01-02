@@ -92,7 +92,7 @@ export interface DamagedGoods {
 
 export interface StockItems {
   has(scope: TenantScope, item: ItemRef): Promise<boolean>;
-  countsOf(scope: TenantScope, item: ItemRef): Promise<BucketCounts | null>;
+  countsOf(scope: TenantScope, item: Pick<ItemRef, 'storeId' | 'variantId'>): Promise<BucketCounts | null>;
   counted(scope: TenantScope, item: ItemRef, part: CountedPart): Promise<void>;
   changeDamaged(scope: TenantScope, item: ItemRef, change: number): Promise<void>;
   mended(scope: TenantScope, item: ItemRef, mended: UnitsAtPlace): Promise<void>;

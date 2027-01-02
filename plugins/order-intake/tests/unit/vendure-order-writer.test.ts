@@ -12,7 +12,7 @@ const REQUEST: OrderBuildRequest = {
   customerId: '11',
   recipient: { name: 'Test Buyer', phoneE164: '+213555000001', provinceCode: '16', townOns: '1601' },
   shipping: 400,
-  discounts: [],
+  quoteDiscounts: null,
   total: 3400,
   channel: 'storefront',
 };

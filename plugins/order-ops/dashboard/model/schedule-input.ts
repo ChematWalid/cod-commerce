@@ -1,19 +1,12 @@
-import { SCHEDULE_MAX_DAYS_AHEAD } from '@cod/shared';
+import { localMinuteOf, SCHEDULE_MAX_DAYS_AHEAD } from '@cod/shared';
 
 const DAY_MS = 86_400_000;
-const MINUTE_MS = 60_000;
-
-/** The `value` of a `datetime-local` input for `at`, in the browser's own zone. */
-export function localInputValueOf(at: Date): string {
-  const shifted = new Date(at.getTime() - at.getTimezoneOffset() * MINUTE_MS);
-  return shifted.toISOString().slice(0, 'YYYY-MM-DDTHH:mm'.length);
-}
 
 /** The earliest and latest `datetime-local` values a callback may take from `now`. */
 export function scheduleBoundsOf(now: Date): { readonly min: string; readonly max: string } {
   return {
-    min: localInputValueOf(now),
-    max: localInputValueOf(new Date(now.getTime() + SCHEDULE_MAX_DAYS_AHEAD * DAY_MS)),
+    min: localMinuteOf(now),
+    max: localMinuteOf(new Date(now.getTime() + SCHEDULE_MAX_DAYS_AHEAD * DAY_MS)),
   };
 }
 

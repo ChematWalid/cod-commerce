@@ -65,6 +65,7 @@
     "order-ops-order-merge-no-twin": "لا يوجد طلب مكرر قيد الانتظار لدمجه مع هذا الطلب.",
     "order-ops-order-merge-not-pending": "أحد هذين الطلبين لم يعد قيد الانتظار، لذلك لا يمكن دمجهما.",
     "order-ops-exchange-restore-refused": "لا يمكن استعادة استبدال ملغى. أنشئ استبدالا جديدا من الطلب الأول.",
+    "order-ops-found-parcel-restore-refused": "لم يطلب الزبون هذا مرة ثانية، لذلك لا يمكن استعادته. إذا أراده الآن، أنشئ طلبا جديدا.",
     "order-ops-order-merge-restore-refused": "تم دمج هذا الطلب في طلب آخر، لذلك لا يمكن استعادته.",
     "order-ops-order-merge-too-large": "هذان الطلبان معًا أكبر من أن يُدمجا في طلب واحد. عدّل أحدهما بدلًا من ذلك."
   },

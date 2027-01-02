@@ -1,5 +1,4 @@
-import type { StockEntryView, StockReason, StockStatus } from '@cod/shared';
-import type { Words } from './words';
+import type { StockEntryView, StockReason, StockStatus, Words } from '@cod/shared';
 
 export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   received: 'inventory.reason-received',
@@ -21,6 +20,7 @@ export const REASON_LABEL_IDS: Readonly<Record<StockReason, string>> = {
   missing_damaged: 'inventory.reason-missing-damaged',
   missing_written_off: 'inventory.reason-missing-written-off',
   transfer: 'inventory.reason-transfer',
+  found_after_count: 'inventory.reason-found-after-count',
 };
 
 export const reasonLabelIdOf = ({ reason, direction }: Pick<StockEntryView, 'reason' | 'direction'>): string =>
@@ -65,5 +65,5 @@ export function changeOf({ kind, quantity, price, previousPrice }: StockEntryVie
 
 export const authorOf = ({ member }: Pick<StockEntryView, 'member'>): string | Words => {
   if (member === null) return { id: 'inventory.by-system' };
-  return member.name ?? { id: 'inventory.by-former-member' };
+  return member.name ?? { id: 'inventory.by-outsider' };
 };

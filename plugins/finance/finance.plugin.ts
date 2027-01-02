@@ -10,6 +10,7 @@ import { TrackingPlugin } from '@cod/plugin-tracking';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { ChargesController } from './api/charges/charges.controller';
+import { CollectionPreviewController } from './api/collections/collection-preview.controller';
 import { CollectionsController } from './api/collections/collections.controller';
 import { CompensationsController } from './api/dues/compensations.controller';
 import { RefundsController } from './api/dues/refunds.controller';
@@ -38,6 +39,7 @@ import { FinanceKeyRepository } from './infrastructure/finance-key.repository';
 import { FinanceSettingsEntity } from './infrastructure/finance-settings.entity';
 import { FinanceSettingsRepository } from './infrastructure/finance-settings.repository';
 import { FinanceSignals } from './infrastructure/finance.signals';
+import { MEMBER_NAMES_PROVIDERS } from './infrastructure/member-names.providers';
 import { OUTLOOK_PROVIDERS } from './infrastructure/outlook/outlook.providers';
 import { FinancePartitions } from './infrastructure/partitions-bootstrap';
 import { LedgerRepository } from './infrastructure/wallets/ledger.repository';
@@ -51,6 +53,7 @@ const CONTROLLERS = [
   WalletsController,
   TransactionsController,
   ChargesController,
+  CollectionPreviewController,
   CollectionsController,
   RefundsController,
   CompensationsController,
@@ -98,8 +101,10 @@ const CONTROLLERS = [
     ...COLLECTION_PROVIDERS,
     ...DUE_PROVIDERS,
     ...OUTLOOK_PROVIDERS,
+    ...MEMBER_NAMES_PROVIDERS,
   ],
   controllers: CONTROLLERS,
+  dashboard: './dashboard/index.tsx',
   exports: [FinanceSettingsRepository],
   compatibility: '^3.8.0',
 })

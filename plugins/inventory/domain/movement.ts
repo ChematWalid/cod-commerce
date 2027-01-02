@@ -24,6 +24,7 @@ const ALLOWED: Readonly<Record<StockReason, AllowedDirections>> = {
   missing_damaged: { damaged: ['in'] },
   missing_written_off: { carrier: ['in', 'out'] },
   transfer: { shelf: ['in', 'out'] },
+  found_after_count: { shelf: ['in'] },
 };
 
 const REASONS_VENDURE_ALREADY_COUNTED: readonly StockReason[] = ['order_dispatched', 'dispatch_cancelled'];

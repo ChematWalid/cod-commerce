@@ -1,11 +1,10 @@
-import { Modal, type StoreScope, TextField } from '@cod/plugin-merchant-shell/shell-api';
+import { Modal, type StoreScope, TextField, useRequestKey } from '@cod/plugin-merchant-shell/shell-api';
 import { INVENTORY_ROUTES, isolateLtr, isolateName, type MissingKind, type MissingUnitsView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { routeOf } from '../api';
 import { DIALOG_TEST_ID } from '../constants';
 import { useItemWrite } from '../hooks/use-item-write';
-import { useRequestKey } from '../hooks/use-request-key';
 import {
   FIRST_SETTLE_FORM,
   type OpenUnits,

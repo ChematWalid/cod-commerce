@@ -23,4 +23,5 @@ export const plainDetailPorts = (orders: InMemoryOrders, edit: InMemoryEditPorts
   assignments: { stateOf: () => Promise.resolve({ assignedAt: new Date(2), hops: 0, flagged: false }) },
   events: { listOf: () => Promise.resolve([]), isMergedAway: () => Promise.resolve(false) },
   conflicts: { conflictOf: () => Promise.resolve(null) },
+  madeOrders: { madeForParcelsOf: () => Promise.resolve([]) },
 });

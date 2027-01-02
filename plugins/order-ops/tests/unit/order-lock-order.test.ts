@@ -39,6 +39,7 @@ async function editLocks(): Promise<OrderLock[]> {
   const service = new OrderEditService({
     orders,
     projection: ports,
+    linked: ports,
     editor: ports,
     repricer: ports,
     discounts: ports,
@@ -136,7 +137,7 @@ async function moveRun(from: OrderState, to: OrderState, activeUserId?: number):
     {
       record: () => Promise.resolve(),
       isMergedAway: () => Promise.resolve(false),
-      isExchange: () => Promise.resolve(false),
+      madeForOf: () => Promise.resolve(null),
       hasUnsettledParcel: () => Promise.resolve(false),
     } as never,
     { move: take('counters') } as never,

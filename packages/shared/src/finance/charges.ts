@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { idSchema } from '../ids/id-schema';
 import { amountOrNoneSchema, amountSchema, noteSchema, once, pageFields } from './fields';
+import type { MemberNamesView } from './members';
 
 export const CARRIER_CHARGE_KINDS = [
   'return-fee',
@@ -50,4 +51,5 @@ export interface CarrierChargesView {
   readonly nextCursor: string | null;
   /** What you owe the carrier, as decimal text; below 0 the carrier owes you. */
   readonly open: string;
+  readonly members: MemberNamesView;
 }

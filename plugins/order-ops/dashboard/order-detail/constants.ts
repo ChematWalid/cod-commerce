@@ -8,6 +8,7 @@ export const ORDER_DETAIL_BLOCK_IDS = {
   header: 'order-detail-header',
   acceptance: 'order-detail-acceptance',
   exchange: 'order-detail-exchange',
+  foundParcel: 'order-detail-found-parcel',
   items: 'order-detail-items',
   upsell: 'order-detail-upsell',
   totals: 'order-detail-totals',
@@ -70,6 +71,7 @@ export const ORDER_STANDING_TEST_ID = 'order-detail-standing';
 export const ORDER_UPSELL_TEST_ID = 'order-detail-upsell';
 export const ORDER_MISSING_FIELDS_TEST_ID = 'order-detail-missing-fields';
 
+export const FOUND_PARCEL_CARD_TEST_ID = 'order-found-parcel-card';
 export const EXCHANGE_CARD_TEST_ID = 'order-exchange-card';
 export const EXCHANGE_MONEY_TEST_ID = 'order-exchange-money';
 export const EXCHANGE_CONFLICT_TEST_ID = 'order-exchange-conflict';
@@ -84,5 +86,6 @@ export const RECORD_ACCEPTANCE_PERMISSION_KEY: PermissionKey = 'orders.acceptanc
 export const CORRECT_ACCEPTANCE_PERMISSION_KEY: PermissionKey = 'orders.acceptance.correct';
 export const OPEN_RETURN_PERMISSION_KEY: PermissionKey = 'orders.returns.create';
 export const SEE_RETURNS_PERMISSION_KEY: PermissionKey = 'orders.returns.view';
+export const SEE_REFUNDS_PERMISSION_KEY: PermissionKey = 'finance.refunds.view';
 export const COMMENT_PERMISSION_KEY: PermissionKey = 'orders.comment';
 export const COMMENT_DELETE_PERMISSION_KEY: PermissionKey = 'orders.comments.delete';

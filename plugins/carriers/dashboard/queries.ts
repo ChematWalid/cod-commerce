@@ -80,7 +80,10 @@ export interface CarrierWrite {
  * Runs a write for the tab's store, only while it is still the active one. Every carriers read refetches after it. A
  * success shows as a toast; a refusal does too, unless the caller shows it itself (`silent`).
  */
-export function useCarrierWrite(scope: StoreScope | null, { silent = false } = {}) {
+export function useCarrierWrite(
+  scope: StoreScope | null,
+  { silent = false, onSettled }: { readonly silent?: boolean; readonly onSettled?: () => void } = {},
+) {
   const { i18n } = useLingui();
   const client = useQueryClient();
   return useMutation({
@@ -93,6 +96,9 @@ export function useCarrierWrite(scope: StoreScope | null, { silent = false } = {
     onError: (error) => {
       if (!silent) toast.error(i18n._(errorMessageIdOf(error), errorValuesOf(error)));
     },
-    onSettled: () => client.invalidateQueries({ queryKey: CARRIERS_QUERY_KEY }),
+    onSettled: () => {
+      onSettled?.();
+      return client.invalidateQueries({ queryKey: CARRIERS_QUERY_KEY });
+    },
   });
 }

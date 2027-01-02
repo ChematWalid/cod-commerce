@@ -1,4 +1,5 @@
 export { FinancePlugin } from './finance.plugin';
+export { WALLETS_PAGE_TEST_ID as FINANCE_WALLETS_PAGE_TEST_ID } from './dashboard/constants';
 export { FinanceSettingsRepository } from './infrastructure/finance-settings.repository';
 export { CARRIER_CHARGE_GUARDS_SQL } from './infrastructure/charges/carrier-charge-guards';
 export { FINANCE_DUE_GUARDS_SQL } from './infrastructure/dues/finance-due-guards';

@@ -848,8 +848,8 @@ msgid "inventory.by-system"
 msgstr "تلقائي"
 
 #. js-lingui-explicit-id
-msgid "inventory.by-former-member"
-msgstr "عضو سابق"
+msgid "inventory.by-outsider"
+msgstr "شخص من خارج فريقك"
 
 #. js-lingui-explicit-id
 msgid "inventory.bucket-shelf"
@@ -1150,6 +1150,10 @@ msgstr "بلغ هذا المتجر أقصى عدد من المواقع. أعيد
 #. js-lingui-explicit-id
 msgid "inventory.reason-transfer"
 msgstr "نقل بين المواقع"
+
+#. js-lingui-explicit-id
+msgid "inventory.reason-found-after-count"
+msgstr "وُجدت لدى شركة التوصيل بعد جرد لم يحسبها"
 
 #. js-lingui-explicit-id
 msgid "inventory.row-held-elsewhere"

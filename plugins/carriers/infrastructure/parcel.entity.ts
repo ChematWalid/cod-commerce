@@ -1,6 +1,6 @@
 import { TenantEntity } from '@cod/plugin-tenancy';
-import { type DispatchReason, PARCEL_STATES, type ParcelState, type TrackingStatus } from '@cod/shared';
-import { Check, Column, Entity, Index, PrimaryColumn } from 'typeorm';
+import { type DispatchReason, PARCEL_STATES, type ParcelState, type SentOrder, type TrackingStatus } from '@cod/shared';
+import { Check, Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { LIVE_PARCEL_STATES, NEVER_SENT_BY, type NeverSentBy } from '../domain/constants';
 import { oneOf } from './checks';
 
@@ -20,6 +20,8 @@ const UNCONFIRMED = `"state" = 'failed' AND "callStartedAt" IS NOT NULL AND "tra
 @Check('CHK_parcel_state', oneOf('state', PARCEL_STATES))
 @Check('CHK_parcel_never_sent_by', oneOf('neverSentBy', NEVER_SENT_BY))
 @Check('CHK_parcel_never_sent', '("neverSentAt" IS NULL) = ("neverSentBy" IS NULL)')
+@Check('CHK_parcel_own_order', '"ownOrderId" IS NULL OR "foundNumber" IS NOT NULL')
+@Index('parcel_own_order', ['businessId', 'ownOrderId'], { unique: true, where: '"ownOrderId" IS NOT NULL' })
 // Decides two dispatches of one order at once (D5109).
 @Index('parcel_live_order', ['businessId', 'codOrderId'], { unique: true, where: LIVE })
 // Live only: a private courier's number is the order number, so a failed parcel must not block the next (D5120).
@@ -81,6 +83,20 @@ export class ParcelEntity extends TenantEntity {
 
   @Column({ type: 'text', nullable: true })
   neverSentBy!: NeverSentBy | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  sentOrder!: SentOrder | null;
+
+  @Column({ type: 'bigint', nullable: true })
+  ownOrderId!: string | null;
+
+  @ManyToOne('cod_order', { nullable: true })
+  @JoinColumn([
+    { name: 'businessId', referencedColumnName: 'businessId', foreignKeyConstraintName: 'FK_parcel_own_order' },
+    { name: 'storeId', referencedColumnName: 'storeId' },
+    { name: 'ownOrderId', referencedColumnName: 'id' },
+  ])
+  ownOrder?: unknown;
 
   /** The carrier's own id, when it has one beside the tracking number. */
   @Column({ type: 'text', nullable: true })

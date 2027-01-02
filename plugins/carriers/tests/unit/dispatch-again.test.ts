@@ -35,6 +35,7 @@ const UNANSWERED = {
   trackingNumber: null,
   foundNumber: null,
   neverSentAt: null,
+  ownOrderId: null,
   reasonDetail: null,
   fulfilmentId: '70',
   loginStamp: loginStampOf(ACCOUNT),
@@ -55,11 +56,13 @@ interface Given {
   readonly kind?: DispatchFake;
   readonly locationId?: string;
   readonly origin?: string | null;
+  readonly beside?: DispatchOrderFacts;
 }
 
-const planOf = ({ row, stillHeld = true, retryUnanswered = false, locationId, origin = 'depot', ...given }: Given) =>
-  new DispatchPlanner({
-    orders: { placesOf: () => Promise.resolve([ORDER]), findForDispatch: () => Promise.resolve([ORDER]) },
+const planOf = ({ row, stillHeld = true, retryUnanswered = false, locationId, origin = 'depot', ...given }: Given) => {
+  const asked = given.beside === undefined ? [ORDER] : [ORDER, given.beside];
+  return new DispatchPlanner({
+    orders: { placesOf: () => Promise.resolve(asked), findForDispatch: () => Promise.resolve(asked) },
     parcels: { ofOrders: (_scope, ids) => Promise.resolve(ids.length === 0 ? [] : [{ ...UNANSWERED, ...row }]) },
     accounts: { shareAll: () => Promise.resolve([ACCOUNT]) },
     adapters: { find: () => new DispatchingCarrier(given.kind ?? 'finds') },
@@ -73,13 +76,14 @@ const planOf = ({ row, stillHeld = true, retryUnanswered = false, locationId, or
     },
   }).plan(
     { scope: SCOPE, storeIds: ['11'] },
-    { ids: ['1'], retryUnanswered, locationId } as unknown as DispatchRequest,
+    { ids: asked.map(({ id }) => id), retryUnanswered, locationId } as unknown as DispatchRequest,
     {
       lock: true,
       sight: EVERYTHING,
       answerableStoreIds: new Set(given.mayAnswer === false ? ['12'] : ['11']),
     },
   );
+};
 
 describe('dispatching an order whose earlier parcel got no answer', () => {
   it('goes on under the same reference while the order holds the units that were sent', async () => {
@@ -96,6 +100,15 @@ describe('dispatching an order whose earlier parcel got no answer', () => {
       expect(plan.origins.get('1')).toBe('depot');
     },
   );
+
+  it('never goes for an order made for a found parcel, whatever its carrier, and the others still go', async () => {
+    const made = { ...ORDER, id: '2', isForFoundParcel: true, carrierAccountId: null };
+
+    const plan = await planOf({ beside: made });
+
+    expect(plan.failures).toEqual([{ codOrderId: '2', reason: 'madeForFoundParcel', detail: null }]);
+    expect(plan.parcels.map(({ codOrderId }) => codOrderId)).toEqual(['1']);
+  });
 
   it('opens a second parcel on the units the one in doubt holds', async () => {
     const plan = await planOf({ retryUnanswered: true });

@@ -11,6 +11,8 @@ import type {
   EditedOrderFields,
   EditItemIds,
   HeldOffer,
+  LinkedOrder,
+  LinkedOrders,
   LockedOrder,
   ManualDiscountTotals,
   OrderContactEdited,
@@ -98,6 +100,7 @@ export const anEditableOrder = (over: Partial<EditableOrder> = {}): EditableOrde
   hasParcelInDoubt: false,
   hasUnsettledParcel: false,
   isExchange: false,
+  isForFoundParcel: false,
   recordedContents: [],
   items: [anItem('7', 1, 2_500)],
   ...over,
@@ -130,6 +133,7 @@ export const anEditInput = (
 export class InMemoryEditPorts
   implements
     OrderEditProjection,
+    LinkedOrders,
     OrderRepricer,
     OrderEditor,
     ManualDiscountTotals,
@@ -157,6 +161,8 @@ export class InMemoryEditPorts
   readonly published: OrderEdited[] = [];
   readonly contactEdits: OrderContactEdited[] = [];
   readonly relinked: string[] = [];
+  linkedOrders: readonly LinkedOrder[] = [];
+  readonly followed: string[] = [];
   readonly moved: { held: readonly HeldOffer[]; taken: readonly HeldOffer[] }[] = [];
 
   next(): string {
@@ -181,6 +187,15 @@ export class InMemoryEditPorts
   relinkGuest(_scope: TenantScope, _storeId: string, _id: string, phoneE164: string): Promise<void> {
     this.writes.push('relink');
     this.relinked.push(phoneE164);
+    return Promise.resolve();
+  }
+
+  lockAround(): Promise<readonly LinkedOrder[]> {
+    return Promise.resolve(this.linkedOrders);
+  }
+
+  followPhone(_scope: TenantScope, from: LinkedOrder, to: LinkedOrder, phoneE164: string): Promise<void> {
+    this.followed.push(`${to.id} takes ${phoneE164} of ${from.id}`);
     return Promise.resolve();
   }
 

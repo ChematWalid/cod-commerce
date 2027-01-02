@@ -85,7 +85,8 @@ export class PlacedWorld {
 
   private moved(units: number, more: Partial<PlacedMove>): void {
     const movementId = String(this.moves.length + 1);
-    this.moves = [...this.moves, { movementId, variantId: VARIANT, units, isCounted: true, places: [], ...more }];
+    const figures = { unitCost: 900, shelfCounts: 0, places: [] };
+    this.moves = [...this.moves, { movementId, variantId: VARIANT, units, isCounted: true, ...figures, ...more }];
     this.inStore((this.locationWorld.onHand.get(VARIANT) ?? 0) - (more.isCounted === false ? 0 : units));
   }
 }
