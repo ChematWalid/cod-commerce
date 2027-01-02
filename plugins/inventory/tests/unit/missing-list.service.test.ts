@@ -44,7 +44,7 @@ function listing(rows: readonly MissingRow[], { visible = ['70'], priced = ['5',
   const page = (query: Partial<MissingQuery> = {}, limit = 50) =>
     service.page(
       SCOPE,
-      { storeIds: ['5', '6'], pricedStoreIds: new Set(priced), ...STORES },
+      { storeIds: ['5', '6'], storeCount: 2, pricedStoreIds: new Set(priced), ...STORES },
       { kind: 'missing', ...query },
       { limit },
     );

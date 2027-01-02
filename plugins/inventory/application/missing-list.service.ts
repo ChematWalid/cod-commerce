@@ -26,7 +26,7 @@ export interface MissingQuery {
   readonly carrierAccountId?: string;
 }
 
-type MissingSight = Pick<StockReach, 'storeIds' | 'pricedStoreIds'> & PastStores;
+type MissingSight = Pick<StockReach, 'storeIds' | 'pricedStoreIds'> & Pick<MissingUnitsPage, 'storeCount'> & PastStores;
 
 const positionOf = ({ id, since }: MissingRow): EntryPosition => ({ id, recordedAt: since });
 
@@ -51,6 +51,7 @@ export class MissingListService {
     const seesPrices = storeIds.every((storeId) => pricedStoreIds.has(storeId));
     const totals = await missing.totalsOf(scope, { storeIds, kind });
     return {
+      storeCount: sight.storeCount,
       totals: totals.map((total) => missingTotalViewOf(total, seesPrices)),
       items: rows.map((row) => missingViewOf(row, visible, sight)),
       pageInfo,

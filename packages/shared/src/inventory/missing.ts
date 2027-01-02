@@ -83,8 +83,9 @@ export interface MissingTotalView extends StockTotalView {
   readonly carrierAccount: MissingCarrierAccount | null;
 }
 
-/** `totals` are of every carrier account in the stores asked for, whichever one the rows are of. */
+/** `totals` are of every carrier account in the stores asked for, whichever one the rows are of; `storeCount` is how many stores the member may ask for, archived ones too. */
 export interface MissingUnitsPage {
+  readonly storeCount: number;
   readonly totals: readonly MissingTotalView[];
   readonly items: readonly MissingUnitsView[];
   readonly pageInfo: StockPageInfo;

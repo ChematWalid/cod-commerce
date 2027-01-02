@@ -112,18 +112,19 @@ describe('who sees and settles missing units', { timeout: TEST_TIMEOUT_MS }, () 
 
   it('reaches an archived store, marked as one, when its id is named, and only for its own members', async () => {
     const [first, second] = a().stores;
+    const ofSecond = await dispatching.api().member(a(), EVERY_KEY, [second]);
     await kit.whileArchived(first, async () => {
-      await signedInAt(a(), second);
+      await dispatching.api().team.signIn(ofSecond, second);
       const unseen = await reads.missing();
       await refusedWithoutAWrite(403, askIn(first));
       await stock.asOwnerOf(b());
       await refusedWithoutAWrite(403, askIn(first));
       await stock.asOwnerOf(a(), second);
-      const { items } = await reads.missing();
+      const { items, storeCount } = await reads.missing();
       await refusedWithoutAWrite(404);
       const settled = await askIn(first)();
 
-      expect(unseen.items).toEqual([]);
+      expect([unseen.items, unseen.storeCount, storeCount]).toEqual([[], 1, 2]);
       expect(items).toMatchObject([{ id: units.id, storeId: first.id, isStoreArchived: true, maySettle: true }]);
       expect([settled.status, settled.body]).toEqual([200, { id: units.id, missing: 1, writtenOff: 0 }]);
     });

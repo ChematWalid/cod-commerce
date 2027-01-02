@@ -20,7 +20,7 @@ export function MissingScreen({ scope }: { readonly scope: StoreScope | null }):
   return (
     <div data-testid={MISSING_PAGE_TEST_ID} className="@container grid grid-cols-1 gap-4">
       <p className="text-muted-foreground max-w-prose text-sm">{i18n._('inventory.missing-hint')}</p>
-      <MissingToolbar {...state} stores={stores} />
+      <MissingToolbar {...state} stores={stores} storeCount={page.data?.storeCount} />
       <MissingTotals {...state} totals={page.data?.totals ?? []} />
       <MissingBody
         key={kindOf(state.search)}

@@ -22,7 +22,9 @@ interface PastKeys {
   readonly change: PermissionKey;
 }
 
-type PastReach = Pick<StockReach, 'storeIds' | 'pricedStoreIds'> & PastStores;
+interface PastReach extends Pick<StockReach, 'storeIds' | 'pricedStoreIds'>, PastStores {
+  readonly storeCount: number;
+}
 
 type StoreAccess = Awaited<ReturnType<PlatformStoreLookup['findStoreAccess']>>[number];
 
@@ -60,6 +62,7 @@ export class StockReaches {
     assertAmong(storeIds, named);
     return {
       storeIds: named ?? storeIds,
+      storeCount: storeIds.length,
       pricedStoreIds: new Set(idsHolding(ctx, K.viewPrices, stores)),
       changeableStoreIds: new Set(holdsHere(ctx, keys.change) ? idsHolding(ctx, keys.change, stores) : []),
       archivedStoreIds: new Set(stores.filter(isArchived).map(({ id }) => id)),
