@@ -4,6 +4,7 @@ import { authorOf, changeOf, countedWordsOf, reasonLabelIdOf, signOf } from '../
 import {
   changeOfferOf,
   choiceAmong,
+  offersAllStores,
   flagOf,
   heldByStore,
   isOpen,
@@ -208,5 +209,13 @@ describe('all my stores', () => {
   it('is shown for as many stores as one request may name', () => {
     expect(choiceAmong(stores(STOCK_STORES_MAX), 'all')).toBe('all');
     expect(choiceAmong(stores(STOCK_STORES_MAX + 1), 'all')).toBeUndefined();
+  });
+
+  it('is offered once there is a second store to see, and while it is chosen', () => {
+    expect([offersAllStores(undefined, 1), offersAllStores(undefined, 2), offersAllStores('all', 1)]).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 });

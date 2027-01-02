@@ -33,13 +33,19 @@ it('every view of the profit spends the same budget of a member', async () => {
 it.each([
   ['the report', () => askReport()],
   ['the products', () => askProducts(DECEMBER)],
-])('a member who asks for %s too often is refused with 429, and another one is not', async (_name, ask) => {
-  await store().signInAsMember(a(), ['finance.profit.view']);
-  const burst = RATE_LIMIT_POLICIES[BUDGET].capacity * 2;
+])(
+  'a member who asks for %s too often is refused with 429, and another one is not',
+  async (_name, ask) => {
+    await store().signInAsMember(a(), ['finance.profit.view']);
+    const { capacity } = RATE_LIMIT_POLICIES[BUDGET];
 
-  const answers = await Promise.all(Array.from({ length: burst }, () => ask()));
+    const statuses: number[] = [];
+    while (statuses.length < capacity * 2 && statuses.at(-1) !== 429) statuses.push((await ask()).status);
 
-  expect(new Set(answers.map(({ status }) => status))).toEqual(new Set([200, 429]));
-  await store().asOwner(a());
-  expect((await ask()).status).toBe(200);
-});
+    expect(new Set(statuses.slice(0, capacity))).toEqual(new Set([200]));
+    expect(statuses.at(-1)).toBe(429);
+    await store().asOwner(a());
+    expect((await ask()).status).toBe(200);
+  },
+  60_000,
+);

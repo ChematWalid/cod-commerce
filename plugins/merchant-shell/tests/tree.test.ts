@@ -60,6 +60,7 @@ const EXPECTED: ReadonlyArray<readonly [string, string, readonly string[], strin
   ['inventory.packaging', '/inventory/packaging', ['inventory.packaging.view'], 'P6.S2'],
   ['inventory.movements', '/inventory/movements', ['inventory.stock.view'], 'P6.S1'],
   ['inventory.missing', '/inventory/missing', ['inventory.missing.view'], 'P6.S1'],
+  ['inventory.buy-prices', '/inventory/buy-prices', ['inventory.buy-prices'], 'P6.S4'],
   ['finance.report', '/finance', ['finance.profit.view'], 'P6.S4'],
   ['finance.costs', '/finance/costs', COSTS_PAGE_KEYS, 'P6.S4'],
   ['finance.products', '/finance/products', ['finance.profit.view'], 'P6.S4'],

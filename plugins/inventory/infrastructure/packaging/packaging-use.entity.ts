@@ -25,6 +25,9 @@ export class PackagingUseEntity extends TenantEntity {
   @Column({ type: 'integer', nullable: true })
   unitCost!: number | null;
 
+  @Column({ type: 'timestamptz', nullable: true })
+  costFilledAt!: Date | null;
+
   @Column({ type: 'text', default: 'unsent' })
   journalledStage!: PackagingStage;
 

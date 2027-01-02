@@ -1217,11 +1217,11 @@ msgstr "هذا الطرد مسجّل كمفقود، لذلك لا يمكن تس�
 
 #. js-lingui-explicit-id
 msgid "inventory.code-order-costs-not-found"
-msgstr "لا يوجد في هذا المتجر طلب بيع فيه هذا المنتج."
+msgstr "لم يُبع هذا ولم يُستعمل ولم يضع في هذا المتجر."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-order-costs-changed"
-msgstr "تغيّر عدد الطلبات التي ليس لها سعر شراء منذ أن فتحت هذه النافذة. تحقق من العدد الجديد ثم أعد المحاولة."
+msgstr "تغيّر ما ينقصه سعر الشراء منذ أن فتحت هذه النافذة. تحقق منه ثم أعد المحاولة."
 
 #. js-lingui-explicit-id
 msgid "inventory.code-conflict"
@@ -1662,3 +1662,103 @@ msgstr "تم تحويل المخزون"
 #. js-lingui-explicit-id
 msgid "inventory.place-with-units"
 msgstr "{name} ({count})"
+
+#. js-lingui-explicit-id
+msgid "inventory.buy-prices"
+msgstr "أسعار شراء ناقصة"
+
+#. js-lingui-explicit-id
+msgid "inventory.buy-prices-hint"
+msgstr "بيعت هذه أو استُعملت أو ضاعت دون سعر شراء، لذلك يحسبها ربحك مجانية. أضف السعر مرة واحدة ليُستعمل لها كلها."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-products"
+msgstr "المنتجات"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-without-price"
+msgstr "بلا سعر شراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.col-price-now"
+msgstr "السعر الآن"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-orders"
+msgstr "{count, plural, zero {لا طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلبًا} other {# طلب}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-lost"
+msgstr "{count, plural, zero {لا وحدات ضائعة أو تالفة أو مُهداة} one {وحدة واحدة ضاعت أو تلفت أو أُهديت} two {وحدتان ضاعتا أو تلفتا أو أُهديتا} few {# وحدات ضاعت أو تلفت أو أُهديت} many {# وحدة ضاعت أو تلفت أو أُهديت} other {# وحدة ضاعت أو تلفت أو أُهديت}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-put-back"
+msgstr "{count, plural, zero {وحدات خرجت من الرف ثم عادت إليه} one {وحدة واحدة عادت إلى الرف} two {وحدتان عادتا إلى الرف} few {# وحدات عادت إلى الرف} many {# وحدة عادت إلى الرف} other {# وحدة عادت إلى الرف}}"
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-next-stock"
+msgstr "ستبقى الطلبات الجديدة بلا سعر أيضًا. أضف سعره في المخزون."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-next-uncounted"
+msgstr "ستبقى الطلبات الجديدة بلا سعر أيضًا. ابدأ عدّه في المخزون ليُحفظ سعره."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-next-packaging"
+msgstr "ستبقى الطلبات الجديدة بلا سعر أيضًا. أضف سعرها في مواد التغليف."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-days"
+msgstr "ما ينقصه سعر شراء في الربح من {from} إلى {to}. الأعداد والسعر الذي تضيفه تشمل كل الأيام."
+
+#. js-lingui-explicit-id
+msgid "inventory.unpriced-everything"
+msgstr "عرض الكل"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-unpriced-title"
+msgstr "لا ينقص أي سعر شراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.no-unpriced-body"
+msgstr "كل ما بعته أو استعملته أو ضاع منك له سعر شراء."
+
+#. js-lingui-explicit-id
+msgid "inventory.no-unpriced-days-body"
+msgstr "كل ما يُحسب في ربح هذه الأيام له سعر شراء."
+
+#. js-lingui-explicit-id
+msgid "inventory.fill"
+msgstr "إضافة السعر"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-of"
+msgstr "إضافة سعر {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-title"
+msgstr "سعر شراء {name}"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-body"
+msgstr "يُستعمل هذا السعر لكل ما يلي، في اليوم الذي حدث فيه. الأسعار التي أضفتها من قبل لا تتغيّر."
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-hint"
+msgstr "لوحدة واحدة. اكتب 0 إذا لم تكلّفك شيئًا."
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-save"
+msgstr "استعمال هذا السعر"
+
+#. js-lingui-explicit-id
+msgid "inventory.fill-gone"
+msgstr "لم يعد ينقص أي سعر هنا. أغلق هذه النافذة وراجع القائمة."
+
+#. js-lingui-explicit-id
+msgid "inventory.price-filled"
+msgstr "أُضيف سعر الشراء"
+
+#. js-lingui-explicit-id
+msgid "inventory.store-archived"
+msgstr "متجر مؤرشف"

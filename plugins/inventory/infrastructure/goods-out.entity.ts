@@ -48,6 +48,9 @@ export class GoodsOutEntity extends TenantEntity {
   unitCost!: number | null;
 
   @Column({ type: 'timestamptz', nullable: true })
+  costFilledAt!: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
   dispatchedAt!: Date | null;
 
   @ManyToOne('cod_order', { onDelete: 'CASCADE', nullable: false })

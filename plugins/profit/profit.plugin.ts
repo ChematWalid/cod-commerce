@@ -17,24 +17,25 @@ import type { ViewPorts } from './application/view-ports';
 import { WilayaProfitsService } from './application/wilaya-profits.service';
 import { ProfitRepository } from './infrastructure/profit.repository';
 import { OtelProfitSignals } from './infrastructure/profit.signals';
+import { ProfitRuns } from './infrastructure/profit-runs';
 
 type Ports = [
   ReportPorts['reads'] & ReportPorts['changes'],
   ReportPorts['refunds'],
   ReportPorts['fixedCosts'],
   ReportPorts['stores'],
-  ReportPorts['signals'],
+  ReportPorts['runs'],
 ];
 type PortsOfChanges = [
   ChangePorts['changes'],
   ChangePorts['orders'],
   ChangePorts['expenses'],
   ChangePorts['stores'],
-  ChangePorts['signals'],
+  ChangePorts['runs'],
 ];
-type PortsOfViews = [ViewPorts['views'], ViewPorts['names'], ViewPorts['stores'], ViewPorts['signals']];
+type PortsOfViews = [ViewPorts['views'], ViewPorts['names'], ViewPorts['stores'], ViewPorts['runs']];
 
-const VIEW_PORTS = [ProfitRepository, ProductNamesReader, StoresAdapter, OtelProfitSignals];
+const VIEW_PORTS = [ProfitRepository, ProductNamesReader, StoresAdapter, ProfitRuns];
 const VIEWS = [ProductProfitsService, WilayaProfitsService, AdProfitsService] as const;
 
 /** What a business earned in a range of days, over REST. */
@@ -43,21 +44,22 @@ const VIEWS = [ProductProfitsService, WilayaProfitsService, AdProfitsService] as
   providers: [
     ProfitRepository,
     OtelProfitSignals,
+    ProfitRuns,
     {
       provide: ProfitReportService,
-      useFactory: (...[reads, refunds, fixedCosts, stores, signals]: Ports) =>
-        new ProfitReportService({ reads, changes: reads, refunds, fixedCosts, stores, signals }),
-      inject: [ProfitRepository, OwedRefunds, FixedCosts, StoresAdapter, OtelProfitSignals],
+      useFactory: (...[reads, refunds, fixedCosts, stores, runs]: Ports) =>
+        new ProfitReportService({ reads, changes: reads, refunds, fixedCosts, stores, runs }),
+      inject: [ProfitRepository, OwedRefunds, FixedCosts, StoresAdapter, ProfitRuns],
     },
     {
       provide: ProfitChangesService,
-      useFactory: (...[changes, orders, expenses, stores, signals]: PortsOfChanges) =>
-        new ProfitChangesService({ changes, orders, expenses, stores, signals }),
-      inject: [ProfitRepository, CodOrderRefundsReader, ExpenseNames, StoresAdapter, OtelProfitSignals],
+      useFactory: (...[changes, orders, expenses, stores, runs]: PortsOfChanges) =>
+        new ProfitChangesService({ changes, orders, expenses, stores, runs }),
+      inject: [ProfitRepository, CodOrderRefundsReader, ExpenseNames, StoresAdapter, ProfitRuns],
     },
     ...VIEWS.map((View) => ({
       provide: View,
-      useFactory: (...[views, names, stores, signals]: PortsOfViews) => new View({ views, names, stores, signals }),
+      useFactory: (...[views, names, stores, runs]: PortsOfViews) => new View({ views, names, stores, runs }),
       inject: VIEW_PORTS,
     })),
   ],

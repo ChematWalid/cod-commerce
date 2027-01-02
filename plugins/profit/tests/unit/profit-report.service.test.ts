@@ -10,7 +10,7 @@ const DECEMBER = { from: '2026-12-01', to: '2026-12-31' };
 const SEES_ALL = { seesExpenses: true, seesRefunds: true };
 const LOST: ReportRow = {
   ...{ line: 'stock-lost', day: '2026-12-10', category: null, isShared: false },
-  ...{ amount: 0, unpricedProductIds: ['3'] },
+  ...{ amount: 0, unpricedProductIds: ['3'], unpricedPackagingIds: [] },
 };
 
 afterEach(() => {
@@ -36,7 +36,7 @@ function desk(rows: readonly ReportRow[] = [LOST], hasUntoldCosts = false) {
     refunds: { owedCount },
     fixedCosts: { areUntold: () => Promise.resolve(hasUntoldCosts) },
     stores: { has: (_scope, storeId) => Promise.resolve(storeId === OWN_STORE) },
-    signals: { measured: (_view, _scope, work) => work() },
+    runs: { run: (_view, _scope, work) => work() },
   };
   return { asked, owedCount, service: new ProfitReportService(ports) };
 }

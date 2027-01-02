@@ -48,6 +48,7 @@
     "finance-correction-above-entry": "You can't take off more than this entry still holds.",
     "finance-store-not-found": "This store was not found.",
     "finance-product-not-found": "This product was not found.",
+    "finance-range-too-large": "This period holds too many orders to work out at once. Choose a shorter one.",
     "finance-product-of-another-store": "This product isn't in the store you chose. Choose its store, or another product.",
     "finance-expense-not-found": "This cost was not found.",
     "finance-expense-entry-not-found": "This amount was not found among the recorded costs.",

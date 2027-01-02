@@ -5,7 +5,7 @@ import { useLocalFormat } from '@vendure/dashboard';
 import type { ReactNode } from 'react';
 import { daysSince, settleOfferOf } from '../model/missing-view';
 import type { StoreReach } from '../model/stock-view';
-import { ItemName, Money, Sku, StoreName } from './atoms';
+import { ItemName, Money, RowStore, Sku } from './atoms';
 import { SwitchStore } from './switch-store';
 
 export interface MissingProps {
@@ -15,7 +15,7 @@ export interface MissingProps {
 export interface MissingActions {
   readonly reach: StoreReach;
   readonly isBusy: boolean;
-  readonly storeNameOf: (storeId: string) => string | null;
+  readonly showsStores: boolean;
   readonly onSwitch: (storeId: string) => void;
   readonly onSettle: (item: MissingUnitsView) => void;
 }
@@ -25,14 +25,14 @@ export function CarrierName({ account }: { readonly account: MissingCarrierAccou
   return account === null ? i18n._('inventory.no-carrier') : <ItemName>{account.name}</ItemName>;
 }
 
-export function MissingItem({ item, storeName }: MissingProps & { readonly storeName: string | null }): ReactNode {
+export function MissingItem({ item, showsStore }: MissingProps & { readonly showsStore: boolean }): ReactNode {
   return (
     <div className="grid justify-items-start gap-1">
       <span className="font-medium">
         <ItemName>{item.name}</ItemName>
       </span>
       <Sku sku={item.sku} />
-      <StoreName name={storeName} />
+      {showsStore && <RowStore row={item} />}
     </div>
   );
 }
@@ -73,10 +73,11 @@ export function MissingValue({ item: { value } }: MissingProps): ReactNode {
 
 export function SettleAction({ item, actions }: MissingProps & { readonly actions: MissingActions }): ReactNode {
   const { i18n } = useLingui();
-  const { reach, isBusy, storeNameOf, onSwitch, onSettle } = actions;
+  const { reach, isBusy, onSwitch, onSettle } = actions;
   const offer = settleOfferOf(item, reach);
   if (offer === null) return null;
-  if (offer === 'switch') return <SwitchStore storeId={item.storeId} {...{ storeNameOf, onSwitch }} />;
+  if (offer === 'switch')
+    return <SwitchStore storeId={item.storeId} storeNameOf={() => item.storeName} onSwitch={onSwitch} />;
   return (
     <TapButton
       variant="outline"

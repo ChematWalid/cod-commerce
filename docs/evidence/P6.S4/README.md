@@ -1,17 +1,47 @@
 # Evidence for P6.S4 (profit report, costs and ad spend)
 
 Transcripts and screenshots from a live stack (CLAUDE.md §3a.14), produced by `scripts/evidence/P6.S4.sh` (with
-`P6.S4-*-api.sh`, `P6.S4-*-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
+`P6.S4-*-api.sh`, `P6.S4-{costs,report,views,prices}-data.sh`, `P6.S4-*-screens.mjs` and `scripts/evidence/lib/*`). Data is synthetic.
 
-- Image tagged `cod-platform:evidence-1fff9fb9`, last image-relevant commit `1fff9fb9d8c96a1d7c268ad78333c1e0abc90e6e`.
+**No carrier was called.** The parcels go with the browser tests' made-up carrier
+(`apps/server/tests/browser/exchange-carrier.cjs`), whose ends staff record. One order was delivered two days back in the
+database, so that the chart has more than one day, and the ads that brought two orders of the scarf were written there.
+
+- Image tagged `cod-platform:evidence-4127b62a`, last image-relevant commit `4127b62a0673660692af24d8e794f948620598d5`.
 
 ## API transcripts
 
 | File | Endpoint |
 | --- | --- |
+| [`api/ad-spend-correction.md`](api/ad-spend-correction.md) | POST /finance/ads-spend/:id/correction |
+| [`api/ad-spend-record.md`](api/ad-spend-record.md) | POST /finance/ads-spend |
+| [`api/ad-spend.md`](api/ad-spend.md) | GET /finance/ads-spend |
+| [`api/ads-of-product.md`](api/ads-of-product.md) | GET /finance/ads-spend/ads |
+| [`api/cost-add.md`](api/cost-add.md) | POST /expenses |
+| [`api/cost-change.md`](api/cost-change.md) | PATCH /expenses/:id |
+| [`api/cost-correction.md`](api/cost-correction.md) | POST /expenses/entries/:id/correction |
+| [`api/cost-entries.md`](api/cost-entries.md) | GET /expenses/entries |
+| [`api/cost-products.md`](api/cost-products.md) | GET /finance/cost-products |
+| [`api/cost-stop.md`](api/cost-stop.md) | POST /expenses/:id/stop |
+| [`api/costs.md`](api/costs.md) | GET /expenses |
+| [`api/fill-prices-shelf-packaging.md`](api/fill-prices-shelf-packaging.md) | POST /inventory/order-costs/fill, shelf and packaging |
+| [`api/fill-prices.md`](api/fill-prices.md) | POST /inventory/order-costs/fill |
+| [`api/fixed-costs.md`](api/fixed-costs.md) | PUT /finance/health/fixed-costs |
 | [`api/member-salary.md`](api/member-salary.md) | PATCH /employees/:id, the salary |
 | [`api/members-list.md`](api/members-list.md) | GET /employees |
+| [`api/missing-prices-shelf-packaging.md`](api/missing-prices-shelf-packaging.md) | GET /inventory/order-costs/missing, shelf and packaging |
+| [`api/missing-prices.md`](api/missing-prices.md) | GET /inventory/order-costs/missing |
 | [`api/pay-salary.md`](api/pay-salary.md) | POST /employees/:id/pay |
+| [`api/profit-ads.md`](api/profit-ads.md) | GET /finance/products/:id/ads |
+| [`api/profit-changes.md`](api/profit-changes.md) | GET /finance/pnl/changes |
+| [`api/profit-health.md`](api/profit-health.md) | GET /finance/health |
+| [`api/profit-products.md`](api/profit-products.md) | GET /finance/products |
+| [`api/profit-wilayas.md`](api/profit-wilayas.md) | GET /finance/products/:id/wilayas |
+| [`api/profit.md`](api/profit.md) | GET /finance/pnl |
+| [`api/rate-set.md`](api/rate-set.md) | POST /finance/exchange-rates |
+| [`api/rates.md`](api/rates.md) | GET /finance/exchange-rates |
+| [`api/salaries.md`](api/salaries.md) | GET /expenses/salaries |
+| [`api/salary-correction.md`](api/salary-correction.md) | POST /expenses/salaries/:id/correction |
 
 ## Screenshots
 

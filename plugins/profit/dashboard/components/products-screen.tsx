@@ -81,7 +81,12 @@ function Products({ search, change, scope, access, params }: AskedRange & Produc
   return (
     <>
       <ProductChoices search={search} change={change} showsProfit={showsProfit} />
-      <ViewNotes access={access} showsProfit={showsProfit} isIncomplete={isAnyProductIncomplete(pages)} />
+      <ViewNotes
+        access={access}
+        params={params}
+        showsProfit={showsProfit}
+        isIncomplete={isAnyProductIncomplete(pages)}
+      />
       <PagedList list={list} empty={<Quiet id={isLosingOnly ? 'profit.none-losing' : 'profit.no-products'} />}>
         {(rows) => <ProductsList rows={listedProductsOf(rows)} search={search} showsProfit={showsProfit} />}
       </PagedList>

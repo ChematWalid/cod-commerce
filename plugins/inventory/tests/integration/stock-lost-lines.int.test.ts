@@ -74,6 +74,7 @@ describe('stock lost or given away as a profit line', { timeout: TEST_TIMEOUT_MS
     expect(await linesOfVariant(variantId)).toEqual([
       {
         ...{ storeId: kit.a().stores[0].id, codOrderId: null, itemId: null, returnId: null, adId: null },
+        ...{ packagingId: null },
         ...{ line: 'stock-lost', day: recorded?.day, amount: '-1800', isUnknown: false },
         ...{ productId: await productOf(variantId), splitBy: null, detail: null },
       },

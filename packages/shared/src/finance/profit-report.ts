@@ -122,13 +122,15 @@ export interface ProfitChangesView {
   readonly nextCursor: string | null;
 }
 
-/** What can be missing from a profit: products without a buy price, costs that come back every month, units nobody settled, refunds still owed. */
+/** What can be missing from a profit: products and packaging without a buy price, costs that come back every month, units nobody settled, refunds still owed. */
 export const PROFIT_HEALTH_KEYS = ['buy-prices', 'fixed-costs', 'missing-units', 'refunds-owed'] as const;
 export type ProfitHealthKey = (typeof PROFIT_HEALTH_KEYS)[number];
 
 export interface ProfitHealthItem {
   readonly key: ProfitHealthKey;
   readonly count: number;
+  /** How many of `count` are packaging, where there is any. */
+  readonly packagings?: number;
 }
 
 /** What is missing from the profit of a range; `missingCount` counts the items. */
