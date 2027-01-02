@@ -5,7 +5,7 @@ import { RequestContextService } from '@vendure/core';
 import { describe, expect, it, vi } from 'vitest';
 import { STORE_DEFAULTS } from '../../application/tokens';
 import type { StoreDefaultsPort } from '../../domain/ports/store-defaults.port';
-import { asOperationContext, DeliveryDefaultsConvergeService } from '../../index';
+import { asOperationContext, type DeliveryDefaultsConvergeReport, DeliveryDefaultsConvergeService } from '../../index';
 import { deliveryPricingSuite } from './delivery-pricing-kit';
 
 const suite = deliveryPricingSuite({ plugins: [RbacPlugin], partitionedSchemas: [ACTIVITY_LOG_SCHEMA] });
@@ -54,7 +54,7 @@ async function refusalOf(store: StoreFixture, input: Record<string, unknown>): P
 }
 
 /** Runs the migrate converge as platform code does, outside any request's tenant. */
-async function converge(): Promise<{ stores: number; linked: number }> {
+async function converge(): Promise<DeliveryDefaultsConvergeReport> {
   const ctx = await suite.kit.app.get(RequestContextService).create({ apiType: 'admin' });
   return suite.kit.app.get(DeliveryDefaultsConvergeService).convergeAll(asOperationContext(ctx));
 }

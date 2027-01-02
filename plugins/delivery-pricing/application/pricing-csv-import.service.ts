@@ -1,9 +1,4 @@
-import {
-  type DeliveryFeeCsvChange,
-  type DeliveryFeeCsvIssue,
-  PRICING_CSV_MAX_BYTES,
-  type WilayaCode,
-} from '@cod/shared';
+import { type DeliveryFeeCsvChange, type DeliveryFeeCsvIssue, PRICING_CSV_MAX_BYTES } from '@cod/shared';
 import { type CsvImportPlan, planCsvImport } from '../domain/csv/csv-import-plan';
 import { isEmptyCommuneChange } from '../domain/commune-rows';
 import { DeliveryFeeGroupNotFoundError, InvalidPricingCsvRowsError, PricingCsvTooLargeError } from '../domain/errors';
@@ -14,6 +9,7 @@ import type { PricingCsvPort } from '../domain/ports/pricing-csv.port';
 import type { StoreScope } from '../domain/store-scope';
 import type { FeeGroupPorts } from './fee-group-ports';
 import { withLockedGroup } from './locked-group';
+import { provinceOfTowns } from './town-provinces';
 
 /** The header record, counted by the row cap besides one row per wilaya and per commune. */
 const HEADER_RECORDS = 1;
@@ -108,10 +104,10 @@ export class PricingCsvImportService {
   /** The import planned against the group as stored; the row cap comes from its wilayas and geo's communes (#304). */
   private async planOf(group: FeeGroupRecord, bytes: Uint8Array): Promise<CsvImportPlan> {
     if (bytes.byteLength > PRICING_CSV_MAX_BYTES) throw new PricingCsvTooLargeError();
-    const provinceOfTown = new Map<number, WilayaCode>();
-    for (const { provinceCode } of group.rates) {
-      for (const codeOns of await this.ports.towns.townsOf(provinceCode)) provinceOfTown.set(codeOns, provinceCode);
-    }
+    const provinceOfTown = await provinceOfTowns(
+      this.ports.towns,
+      group.rates.map(({ provinceCode }) => provinceCode),
+    );
     const maxRecords = group.rates.length + provinceOfTown.size + HEADER_RECORDS;
     return planCsvImport(this.csv.read(bytes, maxRecords), { group, provinceOfTown });
   }

@@ -1,11 +1,6 @@
 import type { Snowflake } from '@cod/shared';
-import {
-  DEFAULT_CHARGE_OVERWEIGHT,
-  DEFAULT_OVERWEIGHT_ALLOWANCE_KG,
-  DEFAULT_OVERWEIGHT_RATE,
-} from '../domain/constants';
 import { platformDefaultGroupName } from '../domain/default-group-name';
-import { defaultRates } from '../domain/default-prices';
+import { DEFAULT_OVERWEIGHT, defaultRates } from '../domain/default-prices';
 import type { OperationContext } from '../domain/ports/operation-context';
 import type { StoreScope } from '../domain/store-scope';
 import type { FeeGroupPorts } from './fee-group-ports';
@@ -26,9 +21,9 @@ export class DefaultTableService {
       return this.ports.groups.insert(tx, scope, {
         name: platformDefaultGroupName(language),
         carrierId: null,
-        chargeOverweight: DEFAULT_CHARGE_OVERWEIGHT,
-        overweightAllowanceKg: DEFAULT_OVERWEIGHT_ALLOWANCE_KG,
-        overweightRate: DEFAULT_OVERWEIGHT_RATE,
+        chargeOverweight: DEFAULT_OVERWEIGHT.charge,
+        overweightAllowanceKg: DEFAULT_OVERWEIGHT.allowanceKg,
+        overweightRate: DEFAULT_OVERWEIGHT.rate,
         isPlatformDefault: true,
         rates: defaultRates(),
       });

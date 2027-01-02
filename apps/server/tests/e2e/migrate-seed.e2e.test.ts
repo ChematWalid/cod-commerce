@@ -126,7 +126,7 @@ describe('migrate role', () => {
       seed: { changes: [] },
       rbacConverged: { businesses: 0, changed: 0 },
       teamConverged: { businesses: 0, created: 0, skipped: 0 },
-      deliveryDefaults: { stores: 0, linked: 0 },
+      deliveryDefaults: { stores: 0, linked: 0, corrected: 0 },
       orderChannels: { stores: 0, provisioned: 0 },
       packOptions: { stores: 0, packs: 0 },
     });

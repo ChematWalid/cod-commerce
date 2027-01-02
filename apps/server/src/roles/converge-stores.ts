@@ -64,7 +64,7 @@ export async function convergeStores(app: INestApplicationContext): Promise<Stor
   const deliveryDefaults = await loggingFailedStores(
     {
       failedError: DeliveryDefaultsConvergeFailedError,
-      describe: () => 'failed to link its default delivery fee group',
+      describe: () => 'failed to converge its delivery prices',
     },
     () => app.get(DeliveryDefaultsConvergeService).convergeAll(asDeliveryPricingContext(ctx)),
   );
