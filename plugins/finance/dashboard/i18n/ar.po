@@ -1336,6 +1336,10 @@ msgid "finance.code-wallet-in-use"
 msgstr "ما زال مصروف غير مكتمل يستعمل هذه المحفظة. غيّر محفظته أو أكمله، ثم أرشفها."
 
 #. js-lingui-explicit-id
+msgid "finance.code-wallet-limit-reached"
+msgstr "بلغت أكبر عدد ممكن من المحافظ، بما فيها المؤرشفة. أعد محفظة مؤرشفة وغيّر اسمها بدل إنشاء محفظة جديدة."
+
+#. js-lingui-explicit-id
 msgid "finance.code-carrier-not-found"
 msgstr "لم نجد شركة التوصيل هذه."
 

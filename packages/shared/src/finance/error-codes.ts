@@ -8,6 +8,7 @@ export const FINANCE_ERROR_CODES = {
   WALLET_IS_DEFAULT: 'finance.wallet-is-default',
   WALLET_NOT_EMPTY: 'finance.wallet-not-empty',
   WALLET_IN_USE: 'finance.wallet-in-use',
+  WALLET_LIMIT_REACHED: 'finance.wallet-limit-reached',
   CARRIER_NOT_FOUND: 'finance.carrier-not-found',
   CHARGE_NOT_FOUND: 'finance.charge-not-found',
   CHARGE_ABOVE_OPEN: 'finance.charge-above-open',

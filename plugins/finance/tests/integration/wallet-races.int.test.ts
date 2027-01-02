@@ -4,14 +4,17 @@ import type { OperationRequest } from '../../application/once';
 import { RecordMovementService } from '../../application/wallets/record-movement.service';
 import { SetBalanceService } from '../../application/wallets/set-balance.service';
 import { WalletAdminService } from '../../application/wallets/wallet-admin.service';
+import { WALLETS_MAX } from '../../domain/constants';
 import { financeKit, heldTransaction, untilWaiting } from './finance-kit';
 
 const kit = financeKit(941);
 const { app, wallets, ledger, sql, scopeOf, inTransaction, makeWallet, post, newId } = kit;
 let business: string;
+let other: string;
 
 beforeAll(async () => {
-  business = (await kit.actingAsOwners()).a.businessId;
+  const { a, b } = await kit.actingAsOwners();
+  [business, other] = [a.businessId, b.businessId];
 });
 
 const requestOf = (key = newId()): OperationRequest => ({ key, bodyHash: 'body' });
@@ -67,6 +70,23 @@ describe('two requests at once', () => {
 
     expect(isNew).toBe(true);
     expect(await entriesOf(walletId)).toEqual([{ id }]);
+  });
+});
+
+describe('the last free place for a wallet', () => {
+  const create = (tx: TenantScope) =>
+    app().get(WalletAdminService).create(callerOf(tx), { name: 'Safe', currency: 'DZD' }, requestOf());
+
+  it('goes to one of two requests at once', async () => {
+    await inTransaction(other, (tx) => wallets().ensureDefault(tx));
+    for (let made = 2; made < WALLETS_MAX; made += 1) await makeWallet(other);
+    const first = await heldTransaction(kit, other, create);
+    const refused = expect(inTransaction(other, create)).rejects.toMatchObject({ code: C.WALLET_LIMIT_REACHED });
+    await untilWaiting(kit);
+    await first.commit();
+
+    await refused;
+    expect(await wallets().all(await scopeOf(other))).toHaveLength(WALLETS_MAX);
   });
 });
 

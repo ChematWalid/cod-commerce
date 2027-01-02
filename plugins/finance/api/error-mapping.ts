@@ -17,6 +17,7 @@ export const STATUS_OF_CODE: ReadonlyMap<string, HttpStatus> = new Map<string, H
   [C.WALLET_IS_DEFAULT, HttpStatus.CONFLICT],
   [C.WALLET_NOT_EMPTY, HttpStatus.CONFLICT],
   [C.WALLET_IN_USE, HttpStatus.CONFLICT],
+  [C.WALLET_LIMIT_REACHED, HttpStatus.CONFLICT],
   [C.CARRIER_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.CHARGE_NOT_FOUND, HttpStatus.NOT_FOUND],
   [C.CHARGE_ABOVE_OPEN, HttpStatus.CONFLICT],

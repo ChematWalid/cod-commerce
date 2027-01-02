@@ -4,6 +4,8 @@ export const WALLET_TRANSACTION_RETAIN_MONTHS = 12_000;
 
 export const NO_MONEY = 0n;
 
+export const WALLETS_MAX = 50;
+
 export const FINANCE_METER_NAME = 'cod-platform';
 export const FINANCE_METRICS = {
   ledgerEntries: 'finance_ledger_entries_total',

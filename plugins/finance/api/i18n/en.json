@@ -9,6 +9,7 @@
     "finance-wallet-is-default": "This is your main wallet. It can't be archived.",
     "finance-wallet-not-empty": "This wallet's balance must be 0 before you can archive it.",
     "finance-wallet-in-use": "An unfinished cost still uses this wallet. Change its wallet or finish it, then archive this one.",
+    "finance-wallet-limit-reached": "You have as many wallets as you can have, archived ones included. Bring an archived wallet back and rename it instead.",
     "finance-carrier-not-found": "This delivery company was not found.",
     "finance-charge-not-found": "This charge was not found.",
     "finance-charge-above-open": "You can't pay more than you owe this delivery company now. Reload the page to see the amount.",

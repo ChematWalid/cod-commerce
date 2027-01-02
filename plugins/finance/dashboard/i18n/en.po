@@ -1336,6 +1336,10 @@ msgid "finance.code-wallet-in-use"
 msgstr "An unfinished cost still uses this wallet. Change its wallet or finish it, then archive this one."
 
 #. js-lingui-explicit-id
+msgid "finance.code-wallet-limit-reached"
+msgstr "You have as many wallets as you can have, archived ones included. Bring an archived wallet back and rename it instead."
+
+#. js-lingui-explicit-id
 msgid "finance.code-carrier-not-found"
 msgstr "This delivery company was not found."
 

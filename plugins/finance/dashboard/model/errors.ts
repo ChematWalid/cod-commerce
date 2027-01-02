@@ -36,6 +36,7 @@ const CODE_MESSAGE_IDS: Readonly<Record<string, string>> = {
   [C.WALLET_IS_DEFAULT]: 'finance.code-wallet-is-default',
   [C.WALLET_NOT_EMPTY]: 'finance.code-wallet-not-empty',
   [C.WALLET_IN_USE]: 'finance.code-wallet-in-use',
+  [C.WALLET_LIMIT_REACHED]: 'finance.code-wallet-limit-reached',
   [C.CARRIER_NOT_FOUND]: 'finance.code-carrier-not-found',
   [C.CHARGE_NOT_FOUND]: 'finance.code-charge-not-found',
   [C.CHARGE_ABOVE_OPEN]: 'finance.code-charge-above-open',
