@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 const CHECK = 'CHK_cod_order_returned_cash';
 
@@ -17,9 +18,11 @@ export class ReturnedWithoutCash1799900000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `UPDATE "cod_order" SET "acceptanceId" = NULL, "returnedCash" = NULL WHERE "returnedCash" = 0`,
-    );
+    await refuseToLose(queryRunner, {
+      migration: 'ReturnedWithoutCash1799900000000',
+      lost: 'which orders came back without any cash',
+      when: ['"cod_order" WHERE "returnedCash" = 0'],
+    });
     await checkedBy(queryRunner, '"returnedCash" > 0 AND "returnedCash" <= "total"');
   }
 }

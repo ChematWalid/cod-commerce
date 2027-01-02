@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 export class Packaging1800000000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -15,7 +16,11 @@ export class Packaging1800000000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DELETE FROM "inventory_movement" WHERE "packagingId" IS NOT NULL`);
+    await refuseToLose(queryRunner, {
+      migration: 'Packaging1800000000000',
+      lost: 'the packaging of stores and its stock history',
+      when: ['"packaging"', '"inventory_movement" WHERE "packagingId" IS NOT NULL'],
+    });
     await queryRunner.query(`ALTER TABLE "inventory_movement" DROP CONSTRAINT "CHK_inventory_movement_item", DROP COLUMN "packagingId", ALTER COLUMN "variantId" SET NOT NULL, ALTER COLUMN "productId" SET NOT NULL, ALTER COLUMN "itemSku" SET NOT NULL`);
     await queryRunner.query(`DROP TABLE "packaging_product"`);
     await queryRunner.query(`DROP TABLE "packaging"`);

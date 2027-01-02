@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 const ACCEPTANCE = 'CHK_cod_order_acceptance';
 const DELIVERED = 'CHK_cod_order_accepted_delivered';
@@ -31,9 +32,11 @@ export class KeptEverything1799900000010 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `UPDATE "cod_order" SET "acceptanceId" = NULL, "keptEverything" = false WHERE "keptEverything"`,
-    );
+    await refuseToLose(queryRunner, {
+      migration: 'KeptEverything1799900000010',
+      lost: 'which buyers kept everything they were sent',
+      when: ['"cod_order" WHERE "keptEverything"'],
+    });
     await checkedBy(
       queryRunner,
       `("acceptanceId" IS NOT NULL)::int = num_nonnulls("acceptedTotal", "returnedCash")`,

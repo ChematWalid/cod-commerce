@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 export class FinanceWallets1799200000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -46,6 +47,11 @@ export class FinanceWallets1799200000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'FinanceWallets1799200000000',
+      lost: 'the wallets of businesses and the money booked in them',
+      when: ['"wallet_transaction"', '"wallet" WHERE NOT "isDefault" OR "name" IS NOT NULL'],
+    });
     await queryRunner.query(`DROP TABLE "finance_key"`);
     await queryRunner.query(`DROP TABLE "wallet_transaction"`);
     await queryRunner.query(`DROP TABLE "wallet"`);

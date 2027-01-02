@@ -1,4 +1,11 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
+
+const LOCATIONS_SOMEBODY_ADDED_OR_CHANGED = `"inventory_location" location WHERE NOT EXISTS (
+        SELECT 1 FROM "store" WHERE "store"."businessId" = location."businessId" AND "store"."id" = location."storeId"
+          AND location."id" = "store"."id" AND location."name" = "store"."name" AND location."kind" = 'warehouse'
+          AND num_nonnulls(location."wilayaCode", location."address") = 0
+          AND location."holdsRest" AND location."isDefault" AND location."shipsFromHere" AND location."isOpen")`;
 
 export class StockLocations1799600000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
@@ -9,6 +16,11 @@ export class StockLocations1799600000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'StockLocations1799600000000',
+      lost: 'the stock locations stores added or changed and the units kept in them',
+      when: ['"inventory_elsewhere"', LOCATIONS_SOMEBODY_ADDED_OR_CHANGED],
+    });
     await queryRunner.query(`DROP TRIGGER "store_first_location" ON "store"`);
     await queryRunner.query(`DROP FUNCTION store_first_location()`);
     await queryRunner.query(`DROP TABLE "inventory_elsewhere"`);

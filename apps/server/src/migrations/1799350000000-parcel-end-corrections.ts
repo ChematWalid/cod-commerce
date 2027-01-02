@@ -1,4 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
+import { refuseToLose } from './shared/refuse-to-lose';
 
 const RETURN_CHECKS = {
   CHK_return_record_state: [
@@ -57,6 +58,15 @@ export class ParcelEndCorrections1799350000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await refuseToLose(queryRunner, {
+      migration: 'ParcelEndCorrections1799350000000',
+      lost: 'corrected parcel ends, when carriers last reported, stopped checks, reopened parcels and the days of silence stores set',
+      when: [
+        '"parcel_end_correction"',
+        '"order_settings" WHERE "carrierSilenceDays" IS NOT NULL',
+        '"parcel" WHERE num_nonnulls("checksStoppedAt", "reopenedAt", "lastReportedAt") > 0',
+      ],
+    });
     for (const [name, [, check]] of Object.entries(RETURN_CHECKS)) await this.replace(queryRunner, name, check);
     await queryRunner.query(`ALTER TABLE "parcel_end" DROP CONSTRAINT "FK_e43e7a8912fd62e29f6db22e366"`);
     await queryRunner.query(`DROP TABLE "parcel_end_correction"`);
