@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { CarrierAdapterRegistry } from '../application/adapter-registry';
 import { CarrierAccountRefusalError, CarrierFieldsError } from '../domain/errors';
 import { isSameSave } from '../domain/ports/account-store.port';
+import { loginStampOf } from '../domain/login-stamp';
 import type { CallAccounts, CarrierCallAccount } from '../domain/ports/carrier-call.port';
 import { TenantAccountSecrets } from './account-secrets.adapter';
 import { CarrierAccountDirectory, type CarrierAccountRef, type PollableAccount } from './carrier-account-directory';
@@ -66,7 +67,16 @@ export class CarrierAccounts implements CallAccounts {
       if (reread === null) return null;
       if (!isSameSave(reread, account)) continue;
       const { system, autoValidate, config, status, credentialsVersion } = account;
-      return { accountId, system, autoValidate, credentials, config, status, credentialsVersion };
+      return {
+        accountId,
+        system,
+        autoValidate,
+        credentials,
+        config,
+        status,
+        credentialsVersion,
+        loginStamp: loginStampOf(account),
+      };
     }
     throw new CarrierAccountRefusalError(CARRIER_ACCOUNT_ERROR_CODES.CHANGED);
   }

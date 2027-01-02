@@ -47,7 +47,8 @@ export class ProductSync {
       if (id === null) {
         if (store === null) return { ok: false, detail: D.storeUnknown };
         if (now() - startedAt > RUN_MS) throw new CarrierRateLimitedError(PRODUCTS_RETRY_SECONDS);
-        id = await products.save(owner, variantId, await this.make(account, { store, label }, call));
+        const made = await this.make(account, { store, label }, call);
+        id = await products.save({ ...owner, loginStamp: account.loginStamp }, variantId, made);
       }
       if (id === null) return { ok: false, detail: D.productNotMade };
       lines.push({ product_id: id, quantity, logistical_description: label });

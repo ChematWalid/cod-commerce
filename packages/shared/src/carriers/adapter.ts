@@ -14,6 +14,8 @@ export interface CarrierAccountView {
   readonly autoValidate: boolean;
   readonly credentials: Readonly<Record<string, string>>;
   readonly config: Readonly<Record<string, string>>;
+  /** Tells the saved login of this call from a later one; absent while a login is only being checked. */
+  readonly loginStamp?: string;
 }
 
 /** One order as a carrier is asked to carry it; every buyer value comes from `cod_order` (issue 509). */

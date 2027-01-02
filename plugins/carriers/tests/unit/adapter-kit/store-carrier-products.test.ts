@@ -4,6 +4,7 @@ import { StoreCarrierProducts } from '../../../infrastructure/adapter-kit/store-
 import type { CarrierProductRepository } from '../../../infrastructure/carrier-product.repository';
 
 const OWNER = { storeId: '3', accountId: '7' };
+const MAKER = { ...OWNER, loginStamp: 'login-1' };
 
 /** The kit's products over one store, `3` of business 5. */
 function world({ isServed = true } = {}) {
@@ -25,13 +26,18 @@ describe('StoreCarrierProducts', () => {
 
     // Act
     const known = await products.idsOf(OWNER, ['1', '2']);
-    const stored = await products.save(OWNER, '1', 'product-2');
+    const stored = await products.save(MAKER, '1', 'product-2');
 
     // Assert
     expect(known).toEqual(new Map([['1', 'product-1']]));
     expect(stored).toBe('product-1');
     expect(idsOf).toHaveBeenCalledWith(scope, '7', ['1', '2']);
-    expect(save).toHaveBeenCalledWith(scope, { carrierAccountId: '7', variantId: '1', carrierProductId: 'product-2' });
+    expect(save).toHaveBeenCalledWith(scope, {
+      carrierAccountId: '7',
+      loginStamp: 'login-1',
+      variantId: '1',
+      carrierProductId: 'product-2',
+    });
   });
 
   it('answers nothing for a store that is not served, and touches no row', async () => {
@@ -39,7 +45,7 @@ describe('StoreCarrierProducts', () => {
     const { idsOf, save, products } = world({ isServed: false });
 
     // Act
-    const answers = [await products.idsOf(OWNER, ['1']), await products.save(OWNER, '1', 'product-1')];
+    const answers = [await products.idsOf(OWNER, ['1']), await products.save(MAKER, '1', 'product-1')];
 
     // Assert
     expect(answers).toEqual([null, null]);
