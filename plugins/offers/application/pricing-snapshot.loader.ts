@@ -3,6 +3,7 @@ import type { BuyerRef, CartAddon, PricedLine } from '../domain/cart';
 import { type CoreId, parseCoreId } from '../domain/core-id';
 import type { OfferKindRegistry } from '../domain/engine/kind-registry';
 import type { MergeableLine } from '../domain/engine/merge-lines';
+import type { UnsoldStates } from '../domain/kept-lines';
 import type { Offer } from '../domain/offer';
 import type { AcceptedContents } from '../domain/pack-contents';
 import type { BuyerHistory } from '../domain/ports/buyer-history.port';
@@ -16,7 +17,7 @@ import type { PackOptionsPort, PacksByVariant } from '../domain/ports/pack-optio
 import type { PricingLogger } from '../domain/ports/pricing-logger.port';
 import type { LoadedCart, PricingSnapshotSource, SnapshotRequest } from '../domain/ports/pricing-snapshot-source.port';
 import type { ShippingQuoteSource } from '../domain/ports/shipping-quote.port';
-import type { ResolvedUnitPrice, UnitPriceSource } from '../domain/ports/unit-price-resolver.port';
+import type { UnitPriceSource } from '../domain/ports/unit-price-resolver.port';
 import {
   type CodeEntry,
   type PricingSnapshot,
@@ -24,6 +25,7 @@ import {
   UNRESOLVED_SHIPPING,
 } from '../domain/snapshot';
 import type { StoreScope } from '../domain/store-scope';
+import { type UnitPrices, unsoldIdsOf, withAgreedPrices } from './agreed-prices';
 import type { SourceHolder } from './single-source.registry';
 
 /** Everything a quote's snapshot is read through (D2423, D2424). */
@@ -57,7 +59,7 @@ type Memberships = ReadonlyMap<string, readonly string[]>;
 /** The accepted lines in cart order, each in its product's collections; the product always comes from the gate. */
 function pricedLinesOf(
   lines: readonly MergeableLine[],
-  prices: ReadonlyMap<string, ResolvedUnitPrice>,
+  prices: UnitPrices,
   memberships: Memberships,
 ): PricedLine[] {
   return lines.flatMap((line) => {
@@ -72,7 +74,7 @@ function pricedLinesOf(
 /** The add-ons in request order with the gate's price of their variant, or `priced: null` when it refused it. */
 function cartAddonsOf(
   addons: readonly QuoteAddonInput[],
-  prices: ReadonlyMap<string, ResolvedUnitPrice>,
+  prices: UnitPrices,
   { memberships, packs }: { readonly memberships: Memberships; readonly packs: PacksByVariant },
 ): CartAddon[] {
   return addons.map(({ offerId, variantId, quantity }) => {
@@ -103,16 +105,18 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
   constructor(private readonly ports: PricingSnapshotPorts) {}
 
   /**
-   * The snapshot of `request` in `scope`, the lines the gate accepted (at their unit price, in cart order) and
+   * The snapshot of `request` in `scope`, the lines with a price of today or one agreed (in cart order) and
    * `unavailableVariantIds`, the variants it refused: a refused variant is reported, never thrown (D2425). The shipping
    * source is not asked without a destination (unresolved delivery, fees 0, D2423); buyer history and per-buyer usage
    * are not read without a phone, and usage only for offers with a per-buyer limit (D2418).
    */
   async load(ctx: OperationContext, scope: StoreScope, request: SnapshotRequest): Promise<LoadedCart> {
     const variantIds = coreIdsOf(request.lines, request.addons);
-    const prices = await this.ports.unitPrices.pricesOf(ctx, scope, variantIds);
+    const today = await this.ports.unitPrices.pricesOf(ctx, scope, variantIds);
     const packs = await this.ports.packs.of(ctx, scope, variantIds);
     const liveAcceptedIds = await this.liveAcceptedIds(ctx, request.acceptedContents);
+    const unsold = await this.unsoldStatesOf(ctx, unsoldIdsOf(today, liveAcceptedIds, request));
+    const prices = withAgreedPrices(today, request);
     const memberships = await this.membershipsOf(ctx, scope, prices);
     const lines = pricedLinesOf(request.lines, prices, memberships);
     const offers = await this.knownOffers(ctx, scope);
@@ -123,9 +127,15 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
       ...(await this.buyerOf(ctx, scope, request.buyer, offers)),
       now: this.ports.clock.now(),
     };
-    const unavailableVariantIds = request.lines.filter((line) => !prices.has(line.variantId)).map((l) => l.variantId);
-    const addons = cartAddonsOf(request.addons, prices, { memberships, packs });
-    return { snapshot, lines, unavailableVariantIds, addons, packs, liveAcceptedIds };
+    const unavailableVariantIds = request.lines.filter((line) => !today.has(line.variantId)).map((l) => l.variantId);
+    const addons = cartAddonsOf(request.addons, today, { memberships, packs });
+    return { snapshot, lines, unavailableVariantIds, addons, packs, liveAcceptedIds, unsold };
+  }
+
+  private async unsoldStatesOf(ctx: OperationContext, variantIds: readonly string[]): Promise<UnsoldStates> {
+    if (variantIds.length === 0) return new Map();
+    const existing = await this.ports.liveVariants.existingIdsAmong(ctx, variantIds);
+    return new Map(variantIds.map((variantId) => [variantId, existing.has(variantId) ? 'withdrawn' : 'gone']));
   }
 
   private async liveAcceptedIds(
@@ -141,7 +151,7 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
   private async membershipsOf(
     ctx: OperationContext,
     scope: StoreScope,
-    prices: ReadonlyMap<string, ResolvedUnitPrice>,
+    prices: UnitPrices,
   ): Promise<Memberships> {
     const productIds = [...new Set([...prices.values()].map((price) => price.productId))];
     if (productIds.length === 0) return new Map();
@@ -191,7 +201,7 @@ export class PricingSnapshotLoader implements PricingSnapshotSource {
     ctx: OperationContext,
     scope: StoreScope,
     { destination, lines }: SnapshotRequest,
-    prices: ReadonlyMap<string, ResolvedUnitPrice>,
+    prices: UnitPrices,
   ): Promise<ShippingQuoteResult> {
     if (destination === null) return Promise.resolve(UNRESOLVED_SHIPPING);
     const items = lines.flatMap((line) => {

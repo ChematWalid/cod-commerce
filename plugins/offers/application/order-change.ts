@@ -1,4 +1,4 @@
-import type { LineProblem, Quote, QuoteRequestInput } from '@cod/shared';
+import type { AgreedGoods, LineProblem, Quote, QuoteRequestInput } from '@cod/shared';
 import type { OrderUsage } from '../domain/engine/order-usage';
 import type { TokenAddon, TokenUse } from '../domain/engine/priced-quote';
 import type { AcceptedContents } from '../domain/pack-contents';
@@ -28,6 +28,7 @@ export interface RepriceInput {
    */
   readonly orderUsage: OrderUsage;
   readonly acceptedContents?: readonly AcceptedContents[];
+  readonly held?: AgreedGoods;
 }
 
 /** One order line as the order stores it (ADR 0004 `quotedUnitPrice`). */

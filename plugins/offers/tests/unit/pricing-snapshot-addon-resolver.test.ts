@@ -10,6 +10,7 @@ import { PricingSnapshotLoader } from '../../application/pricing-snapshot.loader
 import { UnitPriceRegistry } from '../../application/unit-price.registry';
 import { OfferKindRegistry } from '../../domain/engine/kind-registry';
 import { BUILT_IN_OFFER_KINDS } from '../../domain/kinds';
+import { NOTHING_HELD } from '../../domain/kept-lines';
 import { asOperationContext } from '../../domain/ports/operation-context.port';
 import type { GatedLine, ResolverPrice, UnitPriceResolver } from '../../domain/ports/unit-price-resolver.port';
 import { T0 } from '../support/builders';
@@ -75,6 +76,7 @@ describe('PricingSnapshotLoader: add-ons through the unit price resolvers (D2506
       buyer: null,
       codes: [],
       acceptedContents: [],
+      held: NOTHING_HELD,
       addons,
     });
 
@@ -102,6 +104,7 @@ describe('PricingSnapshotLoader: add-ons through the unit price resolvers (D2506
       buyer: null,
       codes: [],
       acceptedContents: [],
+      held: NOTHING_HELD,
       addons,
     });
 

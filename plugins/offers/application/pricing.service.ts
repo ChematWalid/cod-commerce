@@ -1,4 +1,4 @@
-import type { AddonPlacement, Quote, QuoteRequest, QuoteRequestInput } from '@cod/shared';
+import type { AddonPlacement, AgreedGoods, Quote, QuoteRequest, QuoteRequestInput } from '@cod/shared';
 import type { BuyerHistoryMode } from '../domain/buyer-history-mode';
 import type { PricingCart } from '../domain/cart';
 import { MS_PER_SECOND } from '../domain/constants';
@@ -9,6 +9,7 @@ import { type OrderRelease, type OrderUsage, releaseOrderUsage } from '../domain
 import { priceCart } from '../domain/engine/pipeline';
 import type { PricedQuote } from '../domain/engine/priced-quote';
 import { NoActiveStoreError } from '../domain/errors';
+import { NOTHING_HELD } from '../domain/kept-lines';
 import type { AcceptedContents } from '../domain/pack-contents';
 import type { ActiveStorePort } from '../domain/ports/active-store.port';
 import type { LineStockPort } from '../domain/ports/line-stock.port';
@@ -84,6 +85,7 @@ interface Evaluation {
   readonly options: ScopedQuoteOptions;
   readonly release: OrderRelease | null;
   readonly contents: ContentsCheck['contents'];
+  readonly held: AgreedGoods;
 }
 
 /** What a scoped quote gives back: an existing order's own uses, with its own buyer (the cart is the order's). */
@@ -193,12 +195,14 @@ export class PricingService {
       options: STAFF_QUOTE_OPTIONS,
       release: { ...usage, ownBuyer: true },
       contents: 'history',
+      held: NOTHING_HELD,
     });
-    const { acceptedContents } = input;
+    const { acceptedContents, held = NOTHING_HELD } = input;
     const after = await this.evaluate(ctx, scope, next, {
       options: { ...STAFF_QUOTE_OPTIONS, acceptedContents },
       release: { ...usage, ownBuyer },
       contents: 'checked',
+      held,
     });
     this.tellPackLines(scope, { lines: next.lines, packs: after.packs, problems: after.refusedLines }, 'refused');
     const [beforeQuote, afterQuote] = [quoteOfChange(before), quoteOfChange(after)];
@@ -226,6 +230,7 @@ export class PricingService {
       options,
       release: releaseOf(options),
       contents: 'checked',
+      held: NOTHING_HELD,
     });
     const { priced } = evaluated;
     const problems = await lineProblemsOf(ctx, scope, evaluated, {
@@ -245,7 +250,7 @@ export class PricingService {
     ctx: OperationContext,
     scope: StoreScope,
     request: QuoteRequest,
-    { options, release, contents }: Evaluation,
+    { options, release, contents, held }: Evaluation,
   ): Promise<EvaluatedCart> {
     const destination = request.destination ?? null;
     const phone = request.phone ?? null;
@@ -257,7 +262,7 @@ export class PricingService {
     const historyOf = newBuyer ? null : buyer;
     const acceptedContents = options.acceptedContents ?? [];
     const loaded = await this.deps.snapshots.load(ctx, scope, {
-      ...{ lines, destination, buyer: historyOf, codes, addons, acceptedContents },
+      ...{ lines, destination, buyer: historyOf, codes, addons, acceptedContents, held },
     });
     const cart: PricingCart = {
       ...{ channel: request.channel, lines: loaded.lines, destination, buyer, codes },
@@ -266,7 +271,7 @@ export class PricingService {
     const read = newBuyer ? asNewBuyer(loaded.snapshot) : loaded.snapshot;
     const snapshot = release === null ? read : releaseOrderUsage(read, release);
     const priced = priceCart({ registry: this.deps.kinds, snapshot, cart });
-    const refusedLines = refusedLinesOf(request, loaded, { contents, accepted: acceptedContents });
+    const refusedLines = refusedLinesOf(request, loaded, { contents, accepted: acceptedContents, held });
     return { priced, refusedLines, packs: loaded.packs, buyerOrdersBefore: snapshot.buyerOrderCount };
   }
 

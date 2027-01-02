@@ -15,10 +15,17 @@ export class FakePackOptions implements PackOptionsPort {
 
 export class FakeLiveVariants implements LiveVariantsPort {
   readonly retired = new Set<string>();
+  readonly existing = new Set<string>();
+  readonly askedToExist: (readonly string[])[] = [];
   readonly asked: (readonly string[])[] = [];
 
   liveIdsAmong(_ctx: OperationContext, variantIds: readonly string[]) {
     this.asked.push(variantIds);
     return Promise.resolve(new Set(variantIds.filter((variantId) => !this.retired.has(variantId))));
+  }
+
+  existingIdsAmong(_ctx: OperationContext, variantIds: readonly string[]) {
+    this.askedToExist.push(variantIds);
+    return Promise.resolve(new Set(variantIds.filter((variantId) => this.existing.has(variantId))));
   }
 }
