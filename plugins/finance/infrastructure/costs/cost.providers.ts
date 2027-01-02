@@ -14,11 +14,13 @@ import {
   EXPENSE_CORRECTIONS,
   SALARY_CORRECTIONS,
 } from '../../application/costs/correct-booked-amount.service';
+import { FixedCostsService } from '../../application/costs/fixed-costs.service';
 import { ProcessDueExpensesService } from '../../application/costs/process-due-expenses.service';
 import { RecordAdSpendService } from '../../application/costs/record-ad-spend.service';
 import { SetExchangeRateService } from '../../application/costs/set-exchange-rate.service';
 import type { BookedAmounts } from '../../domain/ports/booked-amounts.port';
 import { DUE_EXPENSES } from '../../domain/ports/due-expenses.port';
+import { FixedCosts } from '../../domain/ports/fixed-costs.port';
 import { FINANCE_KEYS } from '../../domain/ports/keys.port';
 import { LEDGER } from '../../domain/ports/ledger.port';
 import { WALLET_USES } from '../../domain/ports/wallet-uses.port';
@@ -33,6 +35,7 @@ import { ExchangeRateRepository } from './exchange-rate.repository';
 import { ExpenseEntryRepository } from './expense-entry.repository';
 import { ExpenseRepository } from './expense.repository';
 import { OtelExpenseSignals } from './expense.signals';
+import { FixedCostsReader } from './fixed-costs.reader';
 import { ProductAdsAdapter } from './product-ads.adapter';
 import { SalaryEntryRepository } from './salary-entry.repository';
 import { SalaryPaidConsumer } from './salary-paid.consumer';
@@ -47,6 +50,7 @@ const SERVICES = [
   RecordAdSpendService,
   SetExchangeRateService,
   CostListsService,
+  FixedCostsService,
 ] as const;
 
 type Ports = [
@@ -84,6 +88,7 @@ export const COST_PROVIDERS: Provider[] = [
   ProductAdsAdapter,
   OtelExpenseSignals,
   DueExpenseScan,
+  { provide: FixedCosts, useClass: FixedCostsReader },
   { provide: WALLET_USES, useExisting: ExpenseRepository },
   {
     provide: COST_PORTS,

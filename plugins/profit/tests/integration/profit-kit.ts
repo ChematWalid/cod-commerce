@@ -44,7 +44,11 @@ export function profitKit(snowflakeWorkerId: number) {
   const kit = financeApiKit(snowflakeWorkerId, [ProfitPlugin]);
   const orders = heldOrdersKit(kit, snowflakeWorkerId * 1_000);
   beforeAll(async () => {
-    await kit.store().asOwner(kit.a());
+    for (const business of [kit.b(), kit.a()]) {
+      await kit.store().asOwner(business);
+      const told = await kit.tellFixedCosts(true);
+      expect(told.status, told.text).toBe(200);
+    }
     await madeProduct('Sold by every order');
   });
 

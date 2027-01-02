@@ -13,7 +13,7 @@ const LOST: ReportRow = {
   ...{ amount: 0, unpricedProductIds: ['3'] },
 };
 
-function desk(rows: readonly ReportRow[] = [LOST]) {
+function desk(rows: readonly ReportRow[] = [LOST], hasUntoldCosts = false) {
   const asked: ReportRange[] = [];
   const owedCount = vi.fn(() => Promise.resolve(2));
   const ports: ReportPorts = {
@@ -26,6 +26,7 @@ function desk(rows: readonly ReportRow[] = [LOST]) {
       missingUnits: () => Promise.resolve(0),
     },
     refunds: { owedCount },
+    fixedCosts: { areUntold: () => Promise.resolve(hasUntoldCosts) },
     stores: { has: (_scope, storeId) => Promise.resolve(storeId === OWN_STORE) },
     signals: { measured: (_view, _scope, work) => work() },
   };
@@ -53,6 +54,13 @@ describe('the profit of a range', () => {
       { key: 'refunds-owed', count: 2 },
     ]);
     expect([missingCount, (await service.report(SCOPE, DECEMBER, SEES_ALL)).missingCount]).toEqual([2, 2]);
+  });
+
+  it('misses the fixed costs until they are added or said not to exist', async () => {
+    const { service } = desk([], true);
+    const seesNoRefunds = { ...SEES_ALL, seesRefunds: false };
+
+    expect((await service.health(SCOPE, DECEMBER, seesNoRefunds)).items).toEqual([{ key: 'fixed-costs', count: 1 }]);
   });
 
   it.each<[string, readonly (string | null)[]]>([

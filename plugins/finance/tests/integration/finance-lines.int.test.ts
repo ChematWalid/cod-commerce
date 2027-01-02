@@ -18,7 +18,7 @@ import {
 } from '../fakes/money-rows';
 import { financeKit } from './finance-kit';
 
-const kit = financeKit(976);
+const kit = financeKit(1008);
 const SQL = financeLinesSql({ business: '$1', from: '$2', before: '$3' });
 const [ORDER, SECOND_ORDER, RETURN] = ['5', '6', '8'];
 

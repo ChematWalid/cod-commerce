@@ -109,6 +109,13 @@ export const COST_SWEEP: readonly Route[] = [
   },
   byId(R.adSpendCorrection, 'adSpendId', RIGHT_AMOUNT, C.AD_SPEND_NOT_FOUND),
   reading(R.exchangeRates),
+  writing('PUT', R.fixedCosts, () => ({ path: R.fixedCosts, body: { none: false } }), [
+    {
+      label: 'their business named in the body',
+      call: (_own, { businessId }) => ({ path: R.fixedCosts, body: { none: false, businessId } }),
+      refusal: { status: 422, code: C.INVALID_INPUT },
+    },
+  ]),
   writing('POST', R.exchangeRates, () => setRate(), [
     {
       label: 'their business named in the body',

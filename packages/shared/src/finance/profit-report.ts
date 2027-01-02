@@ -89,8 +89,8 @@ export interface Pnl {
   readonly series: readonly PnlDay[];
 }
 
-/** What can be missing from a profit: products without a buy price, units nobody settled, refunds still owed. */
-export const PROFIT_HEALTH_KEYS = ['buy-prices', 'missing-units', 'refunds-owed'] as const;
+/** What can be missing from a profit: products without a buy price, costs that come back every month, units nobody settled, refunds still owed. */
+export const PROFIT_HEALTH_KEYS = ['buy-prices', 'fixed-costs', 'missing-units', 'refunds-owed'] as const;
 export type ProfitHealthKey = (typeof PROFIT_HEALTH_KEYS)[number];
 
 export interface ProfitHealthItem {

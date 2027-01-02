@@ -1,4 +1,4 @@
-import { FinancePlugin, OwedRefunds, StoresAdapter } from '@cod/plugin-finance';
+import { FinancePlugin, FixedCosts, OwedRefunds, StoresAdapter } from '@cod/plugin-finance';
 import { RestI18nMiddleware } from '@cod/plugin-finance/desk';
 import { TenancyPlugin } from '@cod/plugin-tenancy';
 import type { MiddlewareConsumer, NestModule } from '@nestjs/common';
@@ -9,7 +9,13 @@ import type { ReportPorts } from './application/report-ports';
 import { ProfitRepository } from './infrastructure/profit.repository';
 import { OtelProfitSignals } from './infrastructure/profit.signals';
 
-type Ports = [ReportPorts['reads'], ReportPorts['refunds'], ReportPorts['stores'], ReportPorts['signals']];
+type Ports = [
+  ReportPorts['reads'],
+  ReportPorts['refunds'],
+  ReportPorts['fixedCosts'],
+  ReportPorts['stores'],
+  ReportPorts['signals'],
+];
 
 /** What a business earned in a range of days, over REST. */
 @VendurePlugin({
@@ -19,9 +25,9 @@ type Ports = [ReportPorts['reads'], ReportPorts['refunds'], ReportPorts['stores'
     OtelProfitSignals,
     {
       provide: ProfitReportService,
-      useFactory: (...[reads, refunds, stores, signals]: Ports) =>
-        new ProfitReportService({ reads, refunds, stores, signals }),
-      inject: [ProfitRepository, OwedRefunds, StoresAdapter, OtelProfitSignals],
+      useFactory: (...[reads, refunds, fixedCosts, stores, signals]: Ports) =>
+        new ProfitReportService({ reads, refunds, fixedCosts, stores, signals }),
+      inject: [ProfitRepository, OwedRefunds, FixedCosts, StoresAdapter, OtelProfitSignals],
     },
   ],
   controllers: [ProfitController],

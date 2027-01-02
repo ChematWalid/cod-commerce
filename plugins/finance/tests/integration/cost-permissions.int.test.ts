@@ -92,6 +92,7 @@ const ROUTES: readonly Route[] = [
     needs: [VIEW_ADS, 'finance.exchange-rates.edit'],
     call: () => kit.setRate({ currency: 'USD', dzdPer100: 24_550, validFrom: dayFromToday(1) }),
   },
+  { name: 'say there are no fixed costs', needs: ['finance.expenses.add'], call: () => kit.tellFixedCosts(true) },
 ];
 const MISSING_ONE = ROUTES.flatMap((route) => route.needs.map((missing) => ({ ...route, missing })));
 const UNKNOWN: Rows = {

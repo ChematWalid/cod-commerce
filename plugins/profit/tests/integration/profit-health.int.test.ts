@@ -61,6 +61,17 @@ describe('what is missing from a profit', () => {
     expect((await health({ from: '2026-07-01', to: '2026-07-31' })).items).toEqual([{ key: 'buy-prices', count: 1 }]);
   });
 
+  it('misses the fixed costs until they are added or said not to exist, whatever the range', async () => {
+    const range = { from: '2026-02-01', to: '2026-02-01' };
+
+    await kit.tellFixedCosts(false);
+    const untold = await health(range);
+    await kit.tellFixedCosts(true);
+
+    expect(untold).toEqual({ items: [{ key: 'fixed-costs', count: 1 }], missingCount: 1 });
+    expect(await health(range)).toEqual({ items: [], missingCount: 0 });
+  });
+
   it('is asked for one store, and the other one misses nothing', async () => {
     const [first, second] = a().stores;
 

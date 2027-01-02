@@ -660,6 +660,10 @@ msgid "finance.return-fee.changed"
 msgstr "Default return fee changed"
 
 #. js-lingui-explicit-id
+msgid "finance.fixed-costs.told"
+msgstr "Said whether there are fixed costs"
+
+#. js-lingui-explicit-id
 msgid "finance.expense.added"
 msgstr "Cost added"
 

@@ -76,6 +76,7 @@ export function financeApiKit(snowflakeWorkerId: number, after?: VendureConfig['
     moneyMap: () => store.rest('GET', R.moneyMap),
     outlook: (days = '7') => store.rest('GET', `${R.outlook}?${new URLSearchParams({ days }).toString()}`),
     settings: () => store.rest('GET', R.settings),
+    tellFixedCosts: (none: unknown) => store.rest('PUT', R.fixedCosts, { none }),
     changeSettings: (body: Body) => once('PUT', R.settings, body),
   };
 

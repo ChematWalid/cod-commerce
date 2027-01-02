@@ -19,7 +19,7 @@ import {
 } from '../fakes/money-rows';
 import { financeKit } from './finance-kit';
 
-const kit = financeKit(978);
+const kit = financeKit(1010);
 const SQL = financeChangesSql({ business: '$1', from: '$2', before: '$3' });
 const AFTER = '2027-01-03T10:00:00.000Z';
 const ORDER = '5';

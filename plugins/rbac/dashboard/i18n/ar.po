@@ -660,6 +660,10 @@ msgid "finance.return-fee.changed"
 msgstr "تغيير رسوم الإرجاع الافتراضية"
 
 #. js-lingui-explicit-id
+msgid "finance.fixed-costs.told"
+msgstr "تحديد وجود تكاليف ثابتة أو عدمه"
+
+#. js-lingui-explicit-id
 msgid "finance.expense.added"
 msgstr "إضافة مصروف"
 

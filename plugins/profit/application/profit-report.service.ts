@@ -61,9 +61,10 @@ export class ProfitReportService {
     rows: readonly ReportRow[],
     { seesRefunds }: Pick<ReportSight, 'seesRefunds'>,
   ): Promise<readonly ProfitHealthItem[]> {
-    const { reads, refunds } = this.ports;
+    const { reads, refunds, fixedCosts } = this.ports;
     return checklistOf({
       'buy-prices': unpricedProductsIn(rows),
+      'fixed-costs': Number(await fixedCosts.areUntold(scope)),
       'missing-units': await reads.missingUnits(scope, range),
       'refunds-owed': seesRefunds ? await refunds.owedCount(scope, range) : 0,
     });

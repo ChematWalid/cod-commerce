@@ -9,11 +9,14 @@ const unpriced = (productIds: readonly (string | null)[], isShared = false): Rep
 
 describe('what is missing from a profit', () => {
   it('lists only what is there, always in one order', () => {
-    expect(checklistOf({ 'refunds-owed': 1, 'missing-units': 0, 'buy-prices': 3 })).toEqual([
+    const nothing = { 'refunds-owed': 0, 'missing-units': 0, 'fixed-costs': 0, 'buy-prices': 0 };
+
+    expect(checklistOf({ ...nothing, 'refunds-owed': 1, 'fixed-costs': 1, 'buy-prices': 3 })).toEqual([
       { key: 'buy-prices', count: 3 },
+      { key: 'fixed-costs', count: 1 },
       { key: 'refunds-owed', count: 1 },
     ]);
-    expect(checklistOf({ 'refunds-owed': 0, 'missing-units': 0, 'buy-prices': 0 })).toEqual([]);
+    expect(checklistOf(nothing)).toEqual([]);
   });
 
   it('counts a product without a buy price once, whatever its days, and none that is not in the figures', () => {

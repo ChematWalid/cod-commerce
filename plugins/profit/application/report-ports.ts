@@ -17,6 +17,10 @@ export interface RefundsOwed {
   owedCount(scope: TenantScope, range: ReportRange): Promise<number>;
 }
 
+export interface FixedCosts {
+  areUntold(scope: TenantScope): Promise<boolean>;
+}
+
 export interface Stores {
   has(scope: TenantScope, storeId: string): Promise<boolean>;
 }
@@ -31,6 +35,7 @@ export interface ReportSignals {
 export interface ReportPorts {
   readonly reads: ProfitReads;
   readonly refunds: RefundsOwed;
+  readonly fixedCosts: FixedCosts;
   readonly stores: Stores;
   readonly signals: ReportSignals;
 }

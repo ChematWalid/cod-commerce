@@ -1,4 +1,5 @@
 export { FinancePlugin } from './finance.plugin';
+export { FixedCosts } from './domain/ports/fixed-costs.port';
 export { OwedRefunds } from './domain/ports/owed-refunds.port';
 export { WALLETS_PAGE_TEST_ID as FINANCE_WALLETS_PAGE_TEST_ID } from './dashboard/constants';
 export { FinanceSettingsRepository } from './infrastructure/finance-settings.repository';

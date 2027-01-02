@@ -18,6 +18,7 @@ import { AdSpendController } from './api/costs/ad-spend.controller';
 import { ExchangeRatesController } from './api/costs/exchange-rates.controller';
 import { ExpenseEntriesController } from './api/costs/expense-entries.controller';
 import { ExpensesController } from './api/costs/expenses.controller';
+import { FixedCostsController } from './api/costs/fixed-costs.controller';
 import { SalariesController } from './api/costs/salaries.controller';
 import { CompensationsController } from './api/dues/compensations.controller';
 import { RefundsController } from './api/dues/refunds.controller';
@@ -29,6 +30,7 @@ import { RestI18nMiddleware } from './api/rest-i18n.middleware';
 import { OutlookController } from './api/outlook/outlook.controller';
 import { TransactionsController } from './api/wallets/transactions.controller';
 import { WalletsController } from './api/wallets/wallets.controller';
+import { FixedCosts } from './domain/ports/fixed-costs.port';
 import { FINANCE_KEYS } from './domain/ports/keys.port';
 import { LEDGER } from './domain/ports/ledger.port';
 import { OwedRefunds } from './domain/ports/owed-refunds.port';
@@ -77,6 +79,7 @@ const CONTROLLERS = [
   OutlookController,
   FinanceSettingsController,
   ExpensesController,
+  FixedCostsController,
   ExpenseEntriesController,
   SalariesController,
   AdSpendController,
@@ -137,7 +140,7 @@ const CONTROLLERS = [
   controllers: CONTROLLERS,
   configuration: configureExpensesProcessDue,
   dashboard: './dashboard/index.tsx',
-  exports: [FinanceSettingsRepository, FinanceGate, FinanceDesk, OwedRefunds, StoresAdapter],
+  exports: [FinanceSettingsRepository, FinanceGate, FinanceDesk, FixedCosts, OwedRefunds, StoresAdapter],
   compatibility: '^3.8.0',
 })
 export class FinancePlugin implements NestModule {

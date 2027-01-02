@@ -6,7 +6,7 @@ import { costRows, type GivenCosts, type GivenReached, reachedRows } from '../fa
 import { BEFORE, BUSINESS, FROM, OTHER_BUSINESS, OTHER_STORE, STORE, together } from '../fakes/money-rows';
 import { financeKit } from './finance-kit';
 
-const kit = financeKit(977);
+const kit = financeKit(1009);
 const SQL = costLinesSql({ business: '$1', from: '$2', before: '$3' });
 
 interface Line {

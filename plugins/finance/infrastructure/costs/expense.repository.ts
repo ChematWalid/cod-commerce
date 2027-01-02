@@ -5,7 +5,7 @@ import {
   TenantRepositoryFactory,
   tenantQuery,
 } from '@cod/plugin-tenancy';
-import type { TenantScope } from '@cod/shared';
+import { RECURRING_SCHEDULES, type TenantScope } from '@cod/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { In, IsNull, LessThanOrEqual, Not } from 'typeorm';
 import { ExpenseAmountMissingError, ExpenseNotFoundError } from '../../domain/costs/cost-errors';
@@ -118,6 +118,13 @@ export class ExpenseRepository implements Expenses {
 
   async isInUse(tx: TenantScope, walletId: string): Promise<boolean> {
     return (await this.expenses.count(tx, { walletId, nextDueOn: Not(IsNull()) })) > 0;
+  }
+
+  hasRecurring(scope: TenantScope): Promise<boolean> {
+    return tenantQuery(scope, this.expenses, 'expense')
+      .andWhere('expense.schedule IN (:...schedules)', { schedules: RECURRING_SCHEDULES })
+      .andWhere('COALESCE(expense.endsOn >= expense.startsOn, TRUE)')
+      .getExists();
   }
 
   async latestFirst(scope: TenantScope, today: string, window: PageWindow): Promise<readonly ListedExpense[]> {
