@@ -23,7 +23,7 @@ function WideRows<T extends { readonly id: string }>(props: RowListProps<T>): Re
   const { i18n } = useLingui();
   const { labelId, testId, rows, actions } = props;
   const columns =
-    actions === undefined ? props.columns : [...props.columns, { labelId: 'finance.col-actions', cell: actions }];
+    actions === undefined ? props.columns : [...props.columns, { labelId: 'shell.col-actions', cell: actions }];
   return (
     <div className="hidden @4xl:block">
       <Table aria-label={i18n._(labelId)}>

@@ -113,10 +113,7 @@ export function CostList({ scope, access }: CostListProps): ReactNode {
   const costs = usePages<ExpensesView>(scope, FINANCE_ROUTES.expenses);
   const wallets = useWalletNames(scope, access);
   const { openEntry, dialog } = useEntryDialog(scope);
-  const menu = {
-    labelId: 'finance.col-actions',
-    cell: (cost: ExpenseView) => <CostMenu cost={cost} access={access} onOpen={openEntry} />,
-  };
+  const menu = (cost: ExpenseView): ReactNode => <CostMenu cost={cost} access={access} onOpen={openEntry} />;
   return (
     <>
       <PagedList list={costs} empty={<NothingHere titleId="finance.costs-empty" />}>
@@ -125,13 +122,13 @@ export function CostList({ scope, access }: CostListProps): ReactNode {
             labelId="finance.tab-costs"
             testId={COST_TEST_ID}
             rows={rows}
+            {...(changesAny(access) && { actions: menu })}
             columns={[
               { labelId: 'finance.col-cost', cell: (cost) => <CostName cost={cost} /> },
               { labelId: 'finance.how-often', cell: ({ schedule }) => i18n._(SCHEDULE_IDS[schedule]) },
               { labelId: 'finance.amount', isEnd: true, cell: ({ amount }) => <Money amount={amount} /> },
               { labelId: 'finance.next-payment', cell: (cost) => <NextPayment cost={cost} /> },
               { labelId: 'finance.paid-from', cell: (cost) => <CostPaidFrom cost={cost} wallets={wallets} /> },
-              ...(changesAny(access) ? [menu] : []),
             ]}
           />
         )}

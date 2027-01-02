@@ -604,10 +604,6 @@ msgid "finance.col-last-collection"
 msgstr "Last collection"
 
 #. js-lingui-explicit-id
-msgid "finance.col-actions"
-msgstr "Actions"
-
-#. js-lingui-explicit-id
 msgid "finance.col-difference"
 msgstr "Difference"
 

@@ -604,10 +604,6 @@ msgid "finance.col-last-collection"
 msgstr "آخر تحصيل"
 
 #. js-lingui-explicit-id
-msgid "finance.col-actions"
-msgstr "إجراءات"
-
-#. js-lingui-explicit-id
 msgid "finance.col-difference"
 msgstr "الفرق"
 
