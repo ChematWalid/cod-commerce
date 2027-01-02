@@ -24,7 +24,9 @@ const TABLES = [
 ] as const;
 
 const named = (routes: readonly P4SweptRoute[]) => routes.map((swept) => ({ swept, name: sweptKey(swept) }));
-const SWEEP = named([...SPAM_SWEEP, ...CUSTOMERS_SWEEP]);
+const ROUTES = [...SPAM_SWEEP, ...CUSTOMERS_SWEEP];
+const READS_BEFORE_A_SAVES_THE_SAME_VALUES = ROUTES.filter(({ method }) => method === 'GET');
+const SWEEP = named([...READS_BEFORE_A_SAVES_THE_SAME_VALUES, ...ROUTES.filter(({ method }) => method !== 'GET')]);
 
 describe('P4 isolation sweep: every spam and customers route, as business A against the rows of B', () => {
   const world = spamSuite('p4-sweep', E2E_PORTS.p4Sweep);
