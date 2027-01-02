@@ -46,21 +46,25 @@ class PackUnitsRun {
   ) {}
 
   async mismatches(): Promise<number> {
-    await attemptEach(this.storesOfUnreadPages(), {
+    try {
+      await this.readAll();
+    } catch (error: unknown) {
+      if (this.mismatched > 0) recordMismatches(this.mismatched);
+      throw error;
+    }
+    recordMismatches(this.mismatched);
+    return this.mismatched;
+  }
+
+  private readAll(): Promise<void> {
+    return attemptEach(this.storesOfUnreadPages(), {
       work: (storeId) => this.read([storeId]),
       failed: (storeId, error) => {
         this.named += 1;
         if (this.named <= PACK_UNITS_FAILURES_NAMED) loggedUnread(storeId, error);
       },
-      error: (stores) => this.incomplete(stores),
+      error: (stores) => new PackUnitsCheckIncompleteError(stores),
     });
-    recordMismatches(this.mismatched);
-    return this.mismatched;
-  }
-
-  private incomplete(stores: number): Error {
-    if (this.mismatched > 0) recordMismatches(this.mismatched);
-    return new PackUnitsCheckIncompleteError(stores);
   }
 
   private async *storesOfUnreadPages(): AsyncGenerator<string> {

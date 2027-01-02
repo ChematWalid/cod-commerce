@@ -95,6 +95,16 @@ describe('the nightly check of the units in packs', () => {
     ]);
   });
 
+  it('tells what it found before the list of stores could not be read', async () => {
+    const reader = readerOf({ '5': ['51'] });
+    const storesAfter = (after: string) =>
+      after === '0' ? Promise.resolve(['5']) : Promise.reject(new Error('unreadable'));
+
+    await expect(checkPackUnits({ ...reader, storesAfter }, 1)).rejects.toThrow('unreadable');
+
+    expect(recorded).toEqual([['order_pack_units_mismatch_orders', 1]]);
+  });
+
   it('does not say that all is right when a store could not be read', async () => {
     const reader = { ...readerOf({ '5': [], '6': [] }), mismatchesIn: () => Promise.reject(new Error('unreadable')) };
 
