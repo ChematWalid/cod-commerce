@@ -41,7 +41,9 @@ export class ExpensesController {
   @requirePermission(K.viewExpenses)
   async list(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<ExpensesView> {
     await this.gate.require(ctx, K.viewExpenses);
-    const { rows, next } = await this.lists.expenses(scopeOf(ctx), windowOf(parsed(expensesQuerySchema, query)));
+    const { wallet, dueWithin, ...page } = parsed(expensesQuerySchema, query);
+    const asked = { isWithoutWallet: wallet === 'none', dueWithin };
+    const { rows, next } = await this.lists.expenses(scopeOf(ctx), asked, windowOf(page));
     return { rows, nextCursor: nextCursorOf(next) };
   }
 

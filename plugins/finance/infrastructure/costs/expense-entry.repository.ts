@@ -12,7 +12,7 @@ import { standingAmountOf } from '../../domain/costs/correction';
 import { ExpenseEntryNotFoundError, ExpenseNotFoundError } from '../../domain/costs/cost-errors';
 import type { PageWindow } from '../../domain/page';
 import type { BookedAmounts, NewCorrection, StandingAmount } from '../../domain/ports/booked-amounts.port';
-import type { BookedDays, ExpenseCharge, ExpenseEntries, ListedExpenseEntry } from '../../domain/ports/expenses.port';
+import type { BookedFilter, ExpenseCharge, ExpenseEntries, ListedExpenseEntry } from '../../domain/ports/expenses.port';
 import { correctionOfRow } from './correction-rows';
 import { correctionsAbout } from './entry-corrections';
 import { ExpenseEntryEntity } from './expense-entry.entity';
@@ -86,10 +86,15 @@ export class ExpenseEntryRepository implements ExpenseEntries, BookedAmounts {
     return id;
   }
 
-  async latestFirst(scope: TenantScope, days: BookedDays, window: PageWindow): Promise<readonly ListedExpenseEntry[]> {
+  async latestFirst(
+    scope: TenantScope,
+    { expenseId: onlyOf, ...days }: BookedFilter,
+    window: PageWindow,
+  ): Promise<readonly ListedExpenseEntry[]> {
     const listed = tenantQuery(scope, this.entries, 'entry').andWhere(
       'entry.aboutEntryId IS NULL AND entry.expenseId IS NOT NULL',
     );
+    if (onlyOf !== undefined) listed.andWhere('entry.expenseId = :onlyOf', { onlyOf });
     const page = latestDayFirst(withinDays(listed, DAY, days), DAY, window);
     const charges = (await page.getMany()).filter(isChargeRow);
     const correctionsOf = await correctionsAbout(this.entries, scope, charges);
@@ -97,10 +102,11 @@ export class ExpenseEntryRepository implements ExpenseEntries, BookedAmounts {
     return charges.map(({ id, expenseId, dueOn, amount, walletId }) => {
       const expense = expenses.find((one) => one.id === expenseId);
       if (expense === undefined) throw new ExpenseNotFoundError();
-      const { name, category, storeId, productId } = expense;
+      const { name, category, storeId, productId, createdById } = expense;
       return {
         ...{ id, expenseId, dueOn, amount: Number(amount), walletId, ...dayPositionOf(dueOn) },
         ...{ name, category, storeId, productId, corrections: correctionsOf(id) },
+        actorId: createdById === null ? null : String(createdById),
       };
     });
   }

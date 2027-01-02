@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FINANCE_ERROR_CODES } from '@cod/shared';
+import { categoryLabelOf, FINANCE_ERROR_CODES } from '@cod/shared';
 import { describe, expect, it } from 'vitest';
 import {
   archivedWalletWordsOf,
@@ -12,7 +12,6 @@ import {
   SHOWN_CODES,
   unknownEndsOf,
 } from '../../dashboard/model/errors';
-import { categoryLabelOf } from '../../dashboard/model/expense-category';
 
 const DASHBOARD = join(__dirname, '../../dashboard');
 const wordsIn = (language: string): ReadonlyMap<string, string> => {
@@ -53,7 +52,7 @@ describe('the words of the wallets and costs pages', () => {
     const ids = Object.values(FINANCE_ERROR_CODES).map((code) => errorWordsOf(new FinanceApiError(409, code)).id);
 
     expect([...SHOWN_CODES].sort()).toEqual(Object.values(FINANCE_ERROR_CODES).sort());
-    expect(ids).not.toContain('finance.error-generic');
+    expect(ids).not.toContain('shell.error-generic');
   });
 
   it('tell why a write-off is refused, not only that it is', () => {
@@ -82,10 +81,10 @@ describe('the words of the wallets and costs pages', () => {
     const errors = [new TypeError('Failed to fetch'), slow, new FinanceApiError(403, 'FORBIDDEN'), null];
 
     expect(errors.map((error) => errorWordsOf(error).id)).toEqual([
-      'finance.error-offline',
-      'finance.error-no-answer',
-      'finance.error-forbidden',
-      'finance.error-generic',
+      'shell.error-offline',
+      'shell.error-no-answer',
+      'shell.error-forbidden',
+      'shell.error-generic',
     ]);
   });
 });

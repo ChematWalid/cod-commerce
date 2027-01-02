@@ -1,24 +1,28 @@
-import { Day, Money, NameText, RowList, RowMenu, type StoreScope } from '@cod/plugin-merchant-shell/shell-api';
-import { type ExpensesView, type ExpenseView, FINANCE_ROUTES, isPerOrder, type WalletView } from '@cod/shared';
+import { Day, Money, NameText, RowList, RowMenu } from '@cod/plugin-merchant-shell/shell-api';
+import {
+  categoryLabelOf,
+  type ExpensesView,
+  type ExpenseView,
+  FINANCE_ROUTES,
+  isPerOrder,
+  type WalletView,
+} from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { useEntryDialog } from '../../hooks/use-entry-dialog';
 import { NothingHere, PagedList } from '../../components/list-states';
 import { COST_TEST_ID } from '../../constants';
 import type { EntrySpec } from '../../model/entry';
-import { categoryLabelOf } from '../../model/expense-category';
 import { usePages } from '../../queries';
 import { useToday } from '../hooks/use-today';
 import type { CostAccess } from '../model/access';
 import { COST_ACTION_IDS, costActionsOf, costSpecOf } from '../model/cost-entries';
 import { SCHEDULE_IDS } from '../model/cost-form';
+import { areCostsNarrowed, costParamsOf, EVERY_COST, historyOf } from '../model/costs-search';
+import { CostFilters } from './cost-filters';
 import { CountsFor } from './counts-for';
 import { PaidFrom, useWalletNames } from './paid-from';
-
-interface CostListProps {
-  readonly scope: StoreScope | null;
-  readonly access: CostAccess;
-}
+import type { CostsTabProps } from './tab-props';
 
 interface OfCost {
   readonly cost: ExpenseView;
@@ -52,7 +56,7 @@ function CostName({ cost }: OfCost): ReactNode {
       </span>
       <span className="text-muted-foreground text-sm">
         {categoryLabelOf(cost.category, i18n.locale)}
-        <CountsFor storeId={cost.storeId} productId={cost.productId} />
+        <CountsFor {...cost} />
       </span>
       <EveryAmount cost={cost} />
     </div>
@@ -89,9 +93,10 @@ function CostPaidFrom({ cost, wallets }: OfCost & { readonly wallets: readonly W
 interface CostMenuProps extends OfCost {
   readonly access: CostAccess;
   readonly onOpen: (spec: EntrySpec) => void;
+  readonly onHistory: (costId: string) => void;
 }
 
-function CostMenu({ cost, access, onOpen }: CostMenuProps): ReactNode {
+function CostMenu({ cost, access, onOpen, onHistory }: CostMenuProps): ReactNode {
   const today = useToday();
   return (
     <RowMenu
@@ -100,29 +105,46 @@ function CostMenu({ cost, access, onOpen }: CostMenuProps): ReactNode {
       actions={costActionsOf(cost, access, today)}
       labelIds={COST_ACTION_IDS}
       onChoose={(action) => {
-        onOpen(costSpecOf(action, cost, { today, mayChangePast: access.correctsCosts }));
+        if (action === 'history') onHistory(cost.id);
+        else onOpen(costSpecOf(action, cost, { today, mayChangePast: access.correctsCosts }));
       }}
     />
   );
 }
 
-const changesAny = ({ editsCosts, correctsCosts }: CostAccess): boolean => editsCosts || correctsCosts;
+function NoCosts({ search, change }: Pick<CostsTabProps, 'search' | 'change'>): ReactNode {
+  if (!areCostsNarrowed(search)) return <NothingHere titleId="finance.costs-empty" />;
+  return (
+    <NothingHere
+      titleId="finance.no-match"
+      onClear={() => {
+        change(EVERY_COST);
+      }}
+    />
+  );
+}
 
-export function CostList({ scope, access }: CostListProps): ReactNode {
+export function CostList({ scope, access, search, change }: CostsTabProps): ReactNode {
   const { i18n } = useLingui();
-  const costs = usePages<ExpensesView>(scope, FINANCE_ROUTES.expenses);
+  const costs = usePages<ExpensesView>(scope, FINANCE_ROUTES.expenses, costParamsOf(search));
   const wallets = useWalletNames(scope, access);
   const { openEntry, dialog } = useEntryDialog(scope);
-  const menu = (cost: ExpenseView): ReactNode => <CostMenu cost={cost} access={access} onOpen={openEntry} />;
+  const showHistory = (costId: string): void => {
+    change(historyOf(search, costId));
+  };
+  const menu = (cost: ExpenseView): ReactNode => (
+    <CostMenu cost={cost} access={access} onOpen={openEntry} onHistory={showHistory} />
+  );
   return (
     <>
-      <PagedList list={costs} empty={<NothingHere titleId="finance.costs-empty" />}>
+      <CostFilters search={search} change={change} />
+      <PagedList list={costs} empty={<NoCosts search={search} change={change} />}>
         {(rows) => (
           <RowList
             labelId="finance.tab-costs"
             testId={COST_TEST_ID}
             rows={rows}
-            {...(changesAny(access) && { actions: menu })}
+            actions={menu}
             columns={[
               { labelId: 'finance.col-cost', cell: (cost) => <CostName cost={cost} /> },
               { labelId: 'finance.how-often', cell: ({ schedule }) => i18n._(SCHEDULE_IDS[schedule]) },

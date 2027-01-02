@@ -39,6 +39,11 @@ const READS: readonly Route[] = [
 ];
 const NAMING: readonly Route[] = [
   {
+    name: 'list what was booked for one cost',
+    needs: [VIEW_COSTS],
+    call: ({ expenseId }) => kit.expenseEntries({ expenseId }),
+  },
+  {
     name: 'list the ads of a product',
     needs: ['finance.ad-spend.record'],
     call: ({ productId }) => kit.adsOfProduct(productId),

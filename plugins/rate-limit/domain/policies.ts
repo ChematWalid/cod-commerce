@@ -13,6 +13,7 @@ import {
   COLLECTIONS_PREVIEW_ACTOR_CAPACITY,
   FINANCE_COLLECTION_ACTOR_CAPACITY,
   FINANCE_PREVIEW_ACTOR_CAPACITY,
+  FINANCE_PRODUCT_SEARCH_ACTOR_CAPACITY,
   COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY,
   CUSTOMERS_BLOCK_IP_CAPACITY,
   CUSTOMERS_EXPORT_IP_CAPACITY,
@@ -119,6 +120,7 @@ export const RATE_LIMIT_POLICIES = {
   'collections-rule-options-actor': perMinute(COLLECTIONS_RULE_OPTIONS_ACTOR_CAPACITY, 'in-process'),
   'finance-preview-actor': perMinute(FINANCE_PREVIEW_ACTOR_CAPACITY, 'in-process'),
   'finance-collection-actor': perMinute(FINANCE_COLLECTION_ACTOR_CAPACITY, 'in-process'),
+  'finance-product-search-actor': perMinute(FINANCE_PRODUCT_SEARCH_ACTOR_CAPACITY, 'in-process'),
   // Spam rule backtests by client address (D4614): each reads up to 500 orders, so they keep limiting from memory too.
   'spam-backtest-ip': perMinute(SPAM_BACKTEST_IP_CAPACITY, 'in-process'),
   // Order upsell options, re-price and edit previews and the create quote by client address (D4304): each runs the

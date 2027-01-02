@@ -13,6 +13,7 @@ export { CatalogOrderability, type OrderedUnits } from './infrastructure/catalog
 export { isCountedSql } from './infrastructure/sold-out.sql';
 export { CatalogProductNews } from './infrastructure/catalog-product-news';
 export { ProductNamesReader } from './infrastructure/product-names.reader';
+export { StoreProductsReader } from './infrastructure/store-products.reader';
 // Distribution reads the order managers of an order's products (P4.S4, D4407).
 export { ProductOrderManagersReader } from './infrastructure/product-order-managers.reader';
 // Carriers reads what a parcel says of an order's products (P5.S1).

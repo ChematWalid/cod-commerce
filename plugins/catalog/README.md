@@ -41,10 +41,14 @@ reads live in `infrastructure/vendure-product-facts.query.ts`, a reviewed raw-da
 
 `ProductParcelFactsReader.of(scope, storeId, productIds)` answers `allowParcelOpening`, `nameInDelivery` and
 `weightGrams` per product for carriers. It finds the store's channel itself, so a job may call it from any context;
-another store's or business's product is left out.
+another store's or business's product is left out. A deleted product that had settings is answered, for its parcels;
+`hasLive(scope, storeId, productId)` says whether the store has the product today.
 
 `ProductNamesReader.of(scope, productIds)` answers the names of the business's own products, deleted ones too, for the
 profit views; another business's product is left out, so it also says whether a product is the business's.
+
+`StoreProductsReader.page(scope, { storeId, search, after, limit })` answers id, name and store of the products of a
+business's open stores, newest first, for finance's search; deleted products and archived stores are left out.
 
 ### What a pack allows (P6.S7, D6711-D6713)
 

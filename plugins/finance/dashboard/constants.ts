@@ -19,6 +19,7 @@ export const COMPENSATION_TEST_ID = 'finance-compensation';
 export const DIALOG_TEST_ID = 'finance-dialog';
 export const COSTS_PAGE_ID = 'finance-costs';
 export const COSTS_PAGE_TEST_ID = 'finance-costs-page';
+export const COST_HISTORY_TEST_ID = 'finance-cost-history';
 export const COST_TEST_ID = 'finance-cost';
 export const COST_ENTRY_TEST_ID = 'finance-cost-entry';
 export const SALARY_PAYMENT_TEST_ID = 'finance-salary-payment';

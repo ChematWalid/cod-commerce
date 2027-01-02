@@ -7,7 +7,7 @@ import {
 } from '@cod/shared';
 import { rankedByOrders } from '../domain/ranking';
 import { breakEvenOf, splitOf, type ViewFigures } from '../domain/view-figures';
-import { requireOwnProduct } from './own-product';
+import { nameOfOwnProduct } from './own-product';
 import { ownRangeOf } from './report-range';
 import type { ViewPorts, ViewSight } from './view-ports';
 
@@ -29,9 +29,10 @@ export class AdProfitsService {
   ): Promise<AdProfitsView> {
     return this.ports.signals.measured('ads', scope, async () => {
       const range = await ownRangeOf(this.ports.stores, scope, asked);
-      await requireOwnProduct(this.ports.names, scope, productId);
+      const productName = await nameOfOwnProduct(this.ports.names, scope, productId);
       const split = splitOf(await this.ports.views.ofAds(scope, range, productId));
       return {
+        productName,
         rows: rankedByOrders(split.inside).map((row) => ({
           adId: row.key,
           campaign: row.campaign ?? null,
@@ -41,7 +42,10 @@ export class AdProfitsService {
           collected: row.collected,
           ...(seesBuyPrices && moneyOf(row)),
         })),
-        ...(seesBuyPrices && { breakEven: breakEvenOf(split), withoutOrder: split.outside.profit }),
+        ...(seesBuyPrices && {
+          breakEven: breakEvenOf(split),
+          withoutOrder: { profit: split.outside.profit, incomplete: split.outside.isIncomplete },
+        }),
       };
     });
   }

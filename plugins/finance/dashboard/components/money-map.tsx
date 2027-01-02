@@ -1,8 +1,17 @@
-import { type StoreScope, Day, Money, SignedMoney, Section, FigureTile } from '@cod/plugin-merchant-shell/shell-api';
+import {
+  type MoneyMapProps,
+  useHeldPermissions,
+  Day,
+  Money,
+  SignedMoney,
+  Section,
+  FigureTile,
+} from '@cod/plugin-merchant-shell/shell-api';
 import type { MoneyMapView, WalletView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import type { ReactNode } from 'react';
 import { MONEY_MAP_TEST_ID } from '../constants';
+import { accessOf } from '../model/access';
 import { useWords } from '../hooks/use-words';
 import { useMoneyMap } from '../queries';
 import { CARRIER_BALANCE, WALLET_BALANCE } from './atoms';
@@ -67,10 +76,15 @@ function Tiles({ map }: { readonly map: MoneyMapView }): ReactNode {
   );
 }
 
-export function MoneyMap({ scope }: { readonly scope: StoreScope | null }): ReactNode {
+function ReadMoneyMap({ scope }: MoneyMapProps): ReactNode {
   return (
     <Section titleId="finance.money-now">
       <Loaded answer={useMoneyMap(scope)}>{(map) => <Tiles map={map} />}</Loaded>
     </Section>
   );
+}
+
+export function MoneyMap({ scope }: MoneyMapProps): ReactNode {
+  const { seesMoneyMap } = accessOf(useHeldPermissions(scope));
+  return seesMoneyMap ? <ReadMoneyMap scope={scope} /> : null;
 }

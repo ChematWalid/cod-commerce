@@ -24,9 +24,6 @@ export const emptyAdSpendOn = (today: string): AdSpendForm => ({
   costFor: FOR_THE_BUSINESS,
 });
 
-export const platformLabelOf = (platform: AdPlatform, language: string): string =>
-  AD_PLATFORMS.find(({ key }) => key === platform)?.label[language.startsWith('ar') ? 'ar' : 'en'] ?? platform;
-
 export type AdSpendProblems = Partial<Record<'amount' | 'spentOn' | 'wallet', string>>;
 
 export function readAdSpend(form: AdSpendForm, walletId: string | null | undefined) {

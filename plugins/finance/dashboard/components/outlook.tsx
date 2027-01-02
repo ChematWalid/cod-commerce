@@ -7,14 +7,13 @@ import {
   SignedMoney,
   Section,
 } from '@cod/plugin-merchant-shell/shell-api';
-import { COSTS_LINK, OUTLOOK_WINDOWS, type OutlookView } from '@cod/shared';
+import { categoryLabelOf, COSTS_LINK, costsWithoutWalletLink, OUTLOOK_WINDOWS, type OutlookView } from '@cod/shared';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { OUTLOOK_TEST_ID } from '../constants';
 import type { SearchState } from '../hooks/use-finance-search';
 import { useWords } from '../hooks/use-words';
-import { categoryLabelOf } from '../model/expense-category';
 import { useOutlook } from '../queries';
 import { WALLET_BALANCE } from './atoms';
 import { Loaded } from './list-states';
@@ -22,11 +21,16 @@ import { Loaded } from './list-states';
 const WINDOWS = OUTLOOK_WINDOWS.map(String);
 const [FIRST_WINDOW = ''] = WINDOWS;
 
-export function CostsLink(): ReactNode {
+interface CostsLinkProps {
+  readonly link?: typeof COSTS_LINK | ReturnType<typeof costsWithoutWalletLink>;
+  readonly textId?: string;
+}
+
+export function CostsLink({ link = COSTS_LINK, textId = 'finance.go-to-costs' }: CostsLinkProps): ReactNode {
   const { i18n } = useLingui();
   return (
-    <Link {...COSTS_LINK} className="-my-2 inline-flex min-h-11 items-center underline underline-offset-2">
-      {i18n._('finance.go-to-costs')}
+    <Link {...link} className="-my-2 inline-flex min-h-11 items-center underline underline-offset-2">
+      {i18n._(textId)}
     </Link>
   );
 }
@@ -54,18 +58,24 @@ function DueList({ due }: Pick<OutlookView, 'due'>): ReactNode {
   );
 }
 
-function NotCounted({ dueWithoutWallet }: Pick<OutlookView, 'dueWithoutWallet'>): ReactNode {
+interface ForecastProps {
+  readonly outlook: OutlookView;
+  readonly days: string;
+}
+
+function NotCounted({ outlook: { dueWithoutWallet }, days }: ForecastProps): ReactNode {
   const { i18n } = useLingui();
   const { money } = useWords();
   if (dueWithoutWallet === '0') return null;
   return (
     <p className="text-sm">
-      {i18n._('finance.outlook-without-wallet', { amount: money(dueWithoutWallet) })} <CostsLink />
+      {i18n._('finance.outlook-without-wallet', { amount: money(dueWithoutWallet) })}{' '}
+      <CostsLink link={costsWithoutWalletLink(days)} textId="finance.see-these-costs" />
     </p>
   );
 }
 
-function Forecast({ outlook }: { readonly outlook: OutlookView }): ReactNode {
+function Forecast({ outlook, days }: ForecastProps): ReactNode {
   const { i18n } = useLingui();
   const lines = [
     ['finance.outlook-now', outlook.cashNow],
@@ -85,7 +95,7 @@ function Forecast({ outlook }: { readonly outlook: OutlookView }): ReactNode {
         ))}
       </dl>
       <DueList due={outlook.due} />
-      <NotCounted dueWithoutWallet={outlook.dueWithoutWallet} />
+      <NotCounted outlook={outlook} days={days} />
     </div>
   );
 }
@@ -106,7 +116,7 @@ export function Outlook({ scope, search, change }: SearchState & { readonly scop
   );
   return (
     <Section titleId="finance.outlook" actions={windows}>
-      <Loaded answer={outlook}>{(data) => <Forecast outlook={data} />}</Loaded>
+      <Loaded answer={outlook}>{(data) => <Forecast outlook={data} days={days} />}</Loaded>
     </Section>
   );
 }

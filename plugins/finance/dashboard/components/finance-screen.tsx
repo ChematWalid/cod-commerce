@@ -61,7 +61,7 @@ export function FinanceScreen({ scope }: { readonly scope: StoreScope | null }):
         const access = accessOf(held);
         return (
           <>
-            {access.seesMoneyMap && <MoneyMap scope={scope} />}
+            <MoneyMap scope={scope} />
             <FinanceTabs {...state} scope={scope} access={access} />
           </>
         );

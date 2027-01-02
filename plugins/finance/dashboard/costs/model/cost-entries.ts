@@ -12,9 +12,11 @@ import { type EntrySpec, NO_WALLET } from '../../model/entry';
 import type { Write } from '../../model/write';
 import type { CostAccess } from './access';
 
-export type CostAction = 'rename' | 'amount' | 'wallet' | 'category' | 'stop';
+export type CostChange = 'rename' | 'amount' | 'wallet' | 'category' | 'stop';
+export type CostAction = CostChange | 'history';
 
 export const COST_ACTION_IDS: Readonly<Record<CostAction, string>> = {
+  history: 'finance.cost-history',
   rename: 'finance.rename',
   amount: 'finance.change-amount',
   wallet: 'finance.change-wallet',
@@ -35,6 +37,7 @@ const mayChangeWallet = ({ schedule, isEnded }: ExpenseView, { editsCosts, usesW
 
 export function costActionsOf(cost: ExpenseView, access: CostAccess, today: string): readonly CostAction[] {
   const isOpen: Readonly<Record<CostAction, boolean>> = {
+    history: !isPerOrder(cost.schedule),
     rename: access.editsCosts,
     amount: mayChangeWhatComes(cost, access),
     wallet: mayChangeWallet(cost, access),
@@ -116,11 +119,11 @@ const stopOf = (cost: ExpenseView, { today, mayChangePast }: Asked): EntrySpec =
   write: ({ day: endsOn }) => ({ path: R.expenseStop.replace(':id', cost.id), body: { endsOn } }),
 });
 
-const SPEC_OF: Readonly<Record<CostAction, (cost: ExpenseView, asked: Asked) => EntrySpec>> = {
+const SPEC_OF: Readonly<Record<CostChange, (cost: ExpenseView, asked: Asked) => EntrySpec>> = {
   ...{ rename: renameOf, amount: amountOf, wallet: walletOf, category: categoryOf, stop: stopOf },
 };
 
-export const costSpecOf = (action: CostAction, cost: ExpenseView, asked: Asked): EntrySpec =>
+export const costSpecOf = (action: CostChange, cost: ExpenseView, asked: Asked): EntrySpec =>
   SPEC_OF[action](cost, asked);
 
 export interface Booked {
