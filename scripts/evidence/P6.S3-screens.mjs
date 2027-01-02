@@ -131,6 +131,12 @@ const intoNoWallet = (name, needId) =>
     await snap(page, name);
   };
 
+async function refundGivenElsewhere(page) {
+  await openTab(page, 'to-give-back&refunds=settled');
+  await rowWith(page, 'finance-refund', numberOf('overpaid')).waitFor();
+  await snap(page, 'refund-given-elsewhere');
+}
+
 async function openingBalance(page) {
   const dialog = await carrierDialog(page, 'finance.opening-balance');
   await shown(dialog, 'finance.charges-before-day');
@@ -256,7 +262,7 @@ const OWNER_WALKS = {
   ...{ collectionDifference, collectionOptions, openingBalance, charges, billedAnother, lostParcelOfCharge, payRefund },
   refundsOverpaid: refundsWith('overpaid', 'overpaid', 'refunds-overpaid'),
   refundsToReview: refundsWith('to-review', 'reviewed', 'refunds-to-review'),
-  ...{ lostReceived, lostFound, returnLink, exchangeLink, goodsAlreadyPaid, roleEditor },
+  ...{ refundGivenElsewhere, lostReceived, lostFound, returnLink, exchangeLink, goodsAlreadyPaid, roleEditor },
 };
 
 const browser = await chromium.launch();

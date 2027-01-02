@@ -10,7 +10,8 @@ COURIER_NAME='Test courier'
 STARTING_CASH=500000
 RETURN_FEE=250
 LOST_WORTH=3000
-PREVIEWS_A_MINUTE=60
+CALLS_A_MINUTE=60
+WALLETS_MOST=50
 ORDER_TOTAL=3500
 DELIVERED_BEFORE_TODAY='2 days'
 LISTED=100
@@ -213,18 +214,38 @@ overview_api() {
   probe outlook GET '/finance/outlook?days=30' -
 }
 
-too_many_previews() {
-  local path=/finance/cashout/delivery/preview body asked
+over_the_limit() {
+  local file=$1 title=$2 path=$3 body=$4 answered=$5 asked
   reset_limits
-  read_held "$courier"
-  body=$(vars "{deliveryAgentId:'$courier',heldKey:'$HELD_KEY'}")
-  for ((asked = 0; asked < 2 * PREVIEWS_A_MINUTE; asked++)); do
+  for ((asked = 0; asked < 2 * CALLS_A_MINUTE; asked++)); do
     rest POST "$path" "$body" "$owner" "$demo"
-    [[ "$status" == 200 ]] || break
+    [[ "$status" == "$answered" ]] || break
   done
-  expect_status 'more previews than a minute allows' 429
-  emit_rest "$(transcript_of collection-preview)" 'More previews than one member may ask for in a minute: 429' POST "$path" "$body"
+  expect_status "$title" 429
+  emit_rest "$(transcript_of "$file")" "$title" POST "$path" "$body"
   reset_limits
+}
+
+limits_api() {
+  local path=/finance/cashout/delivery
+  read_held "$courier"
+  over_the_limit collection-preview 'More previews than one member may ask for in a minute: 429' "$path/preview" \
+    "$(vars "{deliveryAgentId:'$courier',heldKey:'$HELD_KEY'}")" 200
+  over_the_limit collection-record 'One wrong request again and again: 429' "$path" \
+    "$(once_body "deliveryAgentId:'$courier',walletId:'$cash_wallet',heldKey:'older-figures'")" 409
+  every_wallet
+}
+
+every_wallet() {
+  local made
+  as_other_business
+  for ((made = 0; made <= WALLETS_MOST; made++)); do
+    rest POST /finance/wallets "$(once_body "name:'Drawer $made',currency:'DZD'")" "$second_owner" "$second"
+    [[ "$status" == 201 ]] || break
+  done
+  shown wallet-create 'A business that has as many wallets as it may have: 409' POST /finance/wallets "$(once_body "name:'One more',currency:'DZD'")" 409 \
+    'b.code==="finance.wallet-limit-reached"'
+  as_owner
 }
 
 remember_keys() {
@@ -253,7 +274,7 @@ finance_api() {
   opening_api
   overview_api
   refused_everywhere
-  too_many_previews
+  limits_api
   remember_keys
 }
 
